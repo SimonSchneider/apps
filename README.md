@@ -5,6 +5,7 @@ Small web apps that work offline and sync, and that you can host yourself. Each 
 | | |
 | --- | --- |
 | [Butterbean](apps/butterbean) | Shopping lists, recipes and meal plans |
+| [Chores](apps/chores) | What has to be done at home, and when it's time again |
 | [Parplan](apps/parplan) | Plans Swedish parental leave |
 | [Workout](apps/workout) | A strength workout log |
 
@@ -57,6 +58,7 @@ To put data back:
 | --- | --- |
 | Butterbean | `backup/backup pack /srv/backups/butterbean/<day>.json` makes a file with the photos, which the app imports |
 | Workout | The app imports the JSON file |
+| Chores | The app can't import a backup yet, but the JSON has it all |
 | Parplan | The app imports the JSON file, as new plans that are your own |
 
 ## Add an app

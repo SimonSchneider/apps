@@ -1,0 +1,57 @@
+# Chores
+
+Lists of chores that work offline and that you can share. A chore comes back a while after it was last done, on certain days, or never.
+
+- **A tap on the circle** says that it's done today. **A tap on the other side** moves it to tomorrow, or to today if it's for later. Both can be undone. Hold either button, or click it with the right mouse button, for other days.
+- **Time between** is typed as `2w4d`: `d`, `w`, `m` and `y` are days, weeks, 30 days and 365 days.
+- **Calendars** can subscribe to a list, with a link from its settings. The link works until someone turns it off, or until who made it leaves the list.
+
+## Move from Chore Tracker
+
+It takes over the lists, chores and history of [the older app](https://github.com/SimonSchneider/chore-tracker), except who has access to which list.
+
+1. On the server with the old database, run `python3 tools/export-chores.py /path/to/chores.sqlite chores-export.json`, from this folder. It only reads the database, and leaves out passwords.
+2. Choose "Import from the old app" on the start page or under Account. Importing a newer file later only adds what's new.
+
+The file says what people do at home, so keep it out of the repository.
+
+## Run it on Cloudflare
+
+GitHub deploys it with the other apps, see [Deploying](../../README.md#deploying). Then open its address, choose "Sign in", and create the first account with the setup code. Others get in with an invitation to a list.
+
+If you lose every passkey, set a variable `CHORES_RECOVER` to the name of the account. A link that lets you add a new one shows up in the Worker's logs. Remove the variable afterwards.
+
+## Run it on a server
+
+You need https, because browsers only allow offline apps and passkeys there (or on localhost).
+
+```sh
+make image
+docker run -d --name chores -p 127.0.0.1:8080:8080 -v chores:/data \
+  -e CHORES_URL=https://chores.example.com \
+  -e CHORES_PASSKEYS=on \
+  -e CHORES_SETUP_CODE=... \
+  chores
+```
+
+Then point a reverse proxy at port 8080.
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `CHORES_URL` | Address people open in the browser | required |
+| `CHORES_PASSKEYS` | `on` to let people sign in with passkeys | `off`, on Cloudflare `on` without a login provider |
+| `CHORES_SETUP_CODE` | A secret of 16 characters or more, for creating the first account | |
+| `CHORES_OIDC_ISSUER` | Address of an OpenID Connect provider, to use instead of passkeys or next to them. Its callback URL is `/auth/callback`. | |
+| `CHORES_OIDC_CLIENT_ID`, `CHORES_OIDC_CLIENT_SECRET` | | |
+| `CHORES_DB` | Database file | `chores.db`, in Docker `/data/chores.db` |
+| `CHORES_ADDR` | Address to listen on | `:8080` |
+| `CHORES_SESSION_TTL` | How long a device stays signed in | `2160h` (90 days) |
+
+The secrets can be read from files instead, with `_FILE` after the name.
+
+- **Lost every passkey?** `docker exec chores /chores recover Anna` prints a link that lets Anna add a new one.
+- **Back up** the whole server with `docker exec chores /chores backup /data/backup.db`. Don't copy the live file.
+
+## Develop
+
+`make dev` runs it on http://localhost:8080, with `make dev-login` next to it. [The README at the top](../../README.md#work-on-it) has the rest.

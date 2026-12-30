@@ -1,0 +1,8 @@
+{
+  "name": "chores",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "platform": "*"
+  }
+}
