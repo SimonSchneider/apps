@@ -13,7 +13,7 @@ The app is in Swedish. It's a help for planning, and Försäkringskassan decides
 
 A family should fit in the free plan. If you've never used Workers, open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) in Cloudflare first and choose a subdomain. The address will be `https://parplan.<your subdomain>.workers.dev`, and passkeys stop working if it changes.
 
-A copy (fork) of this repository on GitHub does it, without a terminal. [Deploying](../../README.md#deploying) says which two secrets it needs: a token for Cloudflare, and a setup code. After that, GitHub deploys every change to `main` once its tests pass. The copy deploys all the apps, except those with a file called `.nodeploy` in their folder.
+A copy (fork) of this repository on GitHub does it, without a terminal. [Deploying](../../README.md#deploying) says which two secrets it needs: a token for Cloudflare, and a setup code. After that, GitHub deploys every change to `main` once its tests pass. The copy deploys all the apps.
 
 Then open the address, choose "Logga in", enter your name and the setup code, and create your passkey. After that the code does nothing. Others get in with an invitation to a plan, which creates their account too.
 

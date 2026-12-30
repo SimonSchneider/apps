@@ -599,7 +599,8 @@ test("signing out clears the device", async ({ browser }) => {
     const refused = page.waitForResponse((r) => r.url().endsWith("/api/sync") && r.status() === 401);
     await page.evaluate(() => dispatchEvent(new Event("online")));
     await refused;
-    await expect(page.getByText("Up to date")).toBeVisible();
+    // The status stays as it was, and there may have been a sync under way.
+    await expect(page.getByText(/^(Up to date|Syncing…)$/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Sign in" })).toBeHidden();
     await route.fulfill({ response });
   });

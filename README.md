@@ -42,8 +42,6 @@ With a terminal, `tools/deploy <app>` does the same after `npx wrangler login`.
 
 **Never change an app's Worker name or Durable Object class** in `cloudflare/wrangler.jsonc`, as its data belongs to them. Passkeys stop working if the address changes.
 
-An app with a file called `.nodeploy` is only tested.
-
 ## Back up
 
 Every app lets a program download what you see in it, with a token from your account page. `backup/backup` does that for all apps in `backup/apps.json`, for a server at home. It needs only Python.

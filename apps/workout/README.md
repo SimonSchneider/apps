@@ -226,8 +226,7 @@ changes.
 
 A copy (fork) of this repository on GitHub does the rest, without a terminal.
 [Deploying](../../README.md#deploying) says which secrets it needs. After that,
-GitHub deploys every change to `main` once its tests pass. As long as there is a
-file `apps/workout/.nodeploy`, it only runs the tests.
+GitHub deploys every change to `main` once its tests pass.
 
 Then open the address, choose *Sign in to sync*, and create your account. On an
 iPhone, add the app to the home screen from Safari's share menu. The installed

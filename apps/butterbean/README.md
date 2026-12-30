@@ -141,7 +141,7 @@ If you have no server, Butterbean also runs on [Cloudflare Workers](https://work
 
 If you've never used Workers, open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) in Cloudflare first and choose a subdomain. The address will be `https://butterbean.<your subdomain>.workers.dev`, and passkeys stop working if it changes.
 
-A copy (fork) of this repository on GitHub does it, without a terminal. [Deploying](../../README.md#deploying) says which two secrets it needs: a token for Cloudflare, and a setup code. After that, GitHub deploys every change to `main` once its tests pass. The copy deploys all the apps, except those with a file called `.nodeploy` in their folder.
+A copy (fork) of this repository on GitHub does it, without a terminal. [Deploying](../../README.md#deploying) says which two secrets it needs: a token for Cloudflare, and a setup code. After that, GitHub deploys every change to `main` once its tests pass. The copy deploys all the apps.
 
 Then open the address, enter your name and the setup code, and create your passkey. After that the code does nothing. Passkeys are on by default here, unless you set up a login provider.
 

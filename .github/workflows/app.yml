@@ -1,8 +1,6 @@
 name: App
 
 # Tests one app, and deploys it from main. ci.yml says when.
-#
-# An app with a file called .nodeploy is only tested.
 
 on:
   workflow_call:
@@ -98,10 +96,6 @@ jobs:
       - id: check
         name: Check whether to deploy
         run: |
-          if [ -e "apps/$APP/.nodeploy" ]; then
-            echo "$APP has a file called .nodeploy"
-            exit
-          fi
           # Tests of an older commit can finish last. It mustn't replace a newer one.
           git fetch -q origin main
           case $(tools/changed HEAD origin/main) in
