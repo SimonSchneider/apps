@@ -123,7 +123,7 @@ jobs:
       - name: Publish the image
         if: steps.check.outputs.deploy && inputs.app == 'workout'
         run: |
-          image=ghcr.io/$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')/$APP
+          image=ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')/$APP
           echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker buildx create --use
           docker buildx build --push \
