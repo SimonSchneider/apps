@@ -6,9 +6,11 @@ SETTINGS := $(shell echo '$(APP)' | tr 'a-z-' 'A-Z_')
 BIN := ../../node_modules/.bin
 # The packages of all apps are at the top of the repository.
 MODULES := ../../node_modules/.package-lock.json
-SHARED := ../../internal/... ../../tools/...
-GOFILES := cmd internal web/*.go ../../internal ../../tools
+SHARED := ../../internal/... ../../tools/... ../../tests/...
+GOFILES := cmd internal web/*.go ../../internal ../../tools ../../tests
 WASM := GOOS=js GOARCH=wasm
+# The small app that the tests of the shared server run against.
+TESTED := ../../tests/server/app
 
 .PHONY: all build web worker generate check test e2e e2e-worker dev dev-login image
 
@@ -38,9 +40,10 @@ generate:
 check: $(MODULES)
 	@test -z "$$(gofmt -l $(GOFILES))" || { echo "run gofmt on:"; gofmt -l $(GOFILES); exit 1; }
 	go vet ./... $(SHARED)
-	$(WASM) go vet ./cmd/$(APP) ../../internal/...
+	$(WASM) go vet ./cmd/$(APP) ../../internal/... ../../tests/...
 	$(BIN)/tsc -p web
 	$(BIN)/tsc -p e2e
+	$(BIN)/tsc -p ../../tests/server
 	$(BIN)/tsc -p ../../web/platform
 	$(BIN)/tsc -p ../../web/platform/tsconfig.sw.json
 
@@ -48,14 +51,21 @@ test: $(MODULES)
 	go test -race ./... $(SHARED)
 	$(WASM) go test -exec="env -i 'PATH=$$PATH' '$$(go env GOROOT)/lib/wasm/go_js_wasm_exec'" ../../internal/platform/outbound
 	node --test 'web/test/*.test.ts' '../../web/platform/test/*.test.ts'
+	go build -race -o $(TESTED)/build/test $(TESTED)
+	node --test '../../tests/server/*.test.ts'
 
 # Browser tests against the real binary. The first time, get a browser with
 # `npx playwright install chromium`.
 e2e: build
 	$(BIN)/playwright test -c e2e
 
-# The same tests in Cloudflare's own runtime, which runs locally.
+# The same tests in Cloudflare's own runtime, which runs locally, and those of
+# the shared server.
 e2e-worker: worker
+	mkdir -p $(TESTED)/build
+	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $(TESTED)/build/
+	$(WASM) go build -trimpath -ldflags="-s -w" -o $(TESTED)/build/test.wasm $(TESTED)
+	E2E_WORKER=1 node --test '../../tests/server/*.test.ts'
 	E2E_WORKER=1 $(BIN)/playwright test -c e2e
 
 # The app on http://localhost:8080. Run `make dev-login` next to it.
