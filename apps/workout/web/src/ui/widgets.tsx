@@ -1,9 +1,9 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
-import { useDragToClose } from "platform/ui/dismiss.ts";
+import { useState } from "preact/hooks";
+import { Dialog } from "platform/ui/dialog.tsx";
 import { fmtSet, parseNumber, stepValue } from "../log/logic.ts";
 import type { WorkoutSet } from "../log/types.ts";
-import { useApp, useTraining, type Toast } from "./context.tsx";
+import { useApp, useTraining } from "./context.tsx";
 
 export const WEIGHT_STEP = 2.5;
 
@@ -124,14 +124,7 @@ function EditSet({ set }: { set: WorkoutSet }) {
 /** A dialog, at the bottom of a phone. Show it with show() from useApp. */
 export function Sheet(props: { children: ComponentChildren }) {
   const { show } = useApp();
-  const ref = useRef<HTMLDialogElement>(null);
-  useDragToClose(ref, () => show());
-  useEffect(() => ref.current!.showModal(), []);
-  return (
-    <dialog ref={ref} class="sheet" onClose={() => show()} onClick={(e) => e.target === ref.current && show()}>
-      {props.children}
-    </dialog>
-  );
+  return <Dialog onClose={() => show()}>{props.children}</Dialog>;
 }
 
 export function Confirm(props: { question: string; text?: string; action: string; onConfirm: () => void }) {
@@ -154,26 +147,5 @@ export function Confirm(props: { question: string; text?: string; action: string
         Cancel
       </button>
     </Sheet>
-  );
-}
-
-export function ToastView(props: { toast: Toast; onClose: () => void }) {
-  const { text, undo } = props.toast;
-  return (
-    <div class="toast" role="status">
-      {text}
-      {undo && (
-        <button
-          type="button"
-          class="toast-action"
-          onClick={() => {
-            props.onClose();
-            undo();
-          }}
-        >
-          Undo
-        </button>
-      )}
-    </div>
   );
 }

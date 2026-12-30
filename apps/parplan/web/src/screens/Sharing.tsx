@@ -4,8 +4,9 @@ import { maxLength } from "../schema.gen.ts";
 import type { Role } from "platform/sync/protocol.ts";
 import type { Row } from "platform/sync/store.ts";
 import { useApp, useStore } from "../ui/context.tsx";
+import { NameField } from "platform/ui/fields.tsx";
 import { navigate } from "platform/ui/router.tsx";
-import { Confirm, CopyLink, NameField, Screen } from "../ui/widgets.tsx";
+import { Confirm, CopyLink, Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
 
 const roleNames: Record<Role, string> = { viewer: "Kan se", editor: "Kan ändra", owner: "Ägare" };

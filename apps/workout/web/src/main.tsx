@@ -1,5 +1,6 @@
 import { render } from "preact";
 import { match, restoreScroll } from "platform/ui/router.tsx";
+import { toasting } from "platform/ui/toast.tsx";
 import { followUpdates } from "platform/updates.ts";
 import { api, safeReturn } from "./api.ts";
 import { App, openSession } from "./app.tsx";
@@ -35,7 +36,7 @@ async function start(): Promise<void> {
   if (location.pathname !== "/") restoreScroll();
   followUpdates(async () => {
     // Nothing may come between the sets of a workout.
-    if (session.training.active() || session.busy) return false;
+    if (session.training.active() || session.busy || toasting()) return false;
     return session.store.saved().then(
       () => true,
       () => false,

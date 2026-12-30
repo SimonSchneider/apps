@@ -5,6 +5,7 @@ import { AddByLink, SignIn } from "./screens/SignIn.tsx";
 import { saveUser, savedUser, timersRun } from "./session.ts";
 import { HttpError } from "platform/sync/syncer.ts";
 import { match, restoreScroll } from "platform/ui/router.tsx";
+import { toasting } from "platform/ui/toast.tsx";
 import { followUpdates } from "platform/updates.ts";
 
 const root = document.getElementById("app")!;
@@ -34,7 +35,7 @@ async function start(): Promise<void> {
       return false;
     }
     // A message may offer to undo something, and only a tap lets a timer make a sound again.
-    return !session.toasting && !timersRun();
+    return !toasting() && !timersRun();
   });
   void navigator.storage?.persist?.(); // ask the browser not to clear our data when space runs low
 }

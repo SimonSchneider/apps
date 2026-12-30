@@ -1,9 +1,8 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useId, useRef, useState } from "preact/hooks";
-import { loginUrl } from "../api.ts";
-import { useApp, useStore, type Toast } from "./context.tsx";
-import { useOutdated } from "platform/updates.ts";
-import { useDragToClose } from "platform/ui/dismiss.ts";
+import { useEffect, useId, useState } from "preact/hooks";
+import { useApp, useStore } from "./context.tsx";
+import { Banner, type BannerTexts } from "platform/ui/banner.tsx";
+import { Dialog } from "platform/ui/dialog.tsx";
 import { Link } from "platform/ui/router.tsx";
 
 export function Screen(props: {
@@ -35,65 +34,24 @@ export function Screen(props: {
 }
 
 function SyncBanner() {
-  const { status } = useApp();
-  const store = useStore();
-  const waiting = store.unsyncedCount;
-  const outdated = useOutdated();
-  if (store.saveFailed) {
-    return (
-      <p class="banner" role="alert">
-        <span>Ändringar är inte sparade. Ha fliken öppen tills de är det.</span>
-        <button type="button" onClick={() => void store.retrySave()}>Försök igen</button>
-      </p>
-    );
-  }
-  if (outdated) {
-    return (
-      <p class="banner" role="status">
-        <span>Det finns en ny version av Parplan.</span>
-        <button type="button" onClick={() => void store.saved().then(() => location.reload(), () => {})}>Uppdatera</button>
-      </p>
-    );
-  }
-  if (status === "signedOut") {
-    return (
-      <p class="banner" role="status">
-        <span>Du är utloggad. Ändringar stannar på enheten tills du loggar in.</span>
-        <a href={loginUrl()}>Logga in</a>
-      </p>
-    );
-  }
-  if (status === "offline") {
-    return (
-      <p class="banner" role="status">
-        {waiting === 0 ? "Offline. Du kan fortsätta ändå." : `Offline. ${count(waiting, "ändring", "ändringar")} synkas när du är uppkopplad igen.`}
-      </p>
-    );
-  }
-  return null;
+  return <Banner class="banner" store={useStore()} status={useApp().status} texts={banner} />;
 }
+
+const banner: BannerTexts = {
+  unsaved: "Ändringar är inte sparade. Ha fliken öppen tills de är det.",
+  retry: "Försök igen",
+  outdated: "Det finns en ny version av Parplan.",
+  update: "Uppdatera",
+  signedOut: { text: "Du är utloggad. Ändringar stannar på enheten tills du loggar in.", signIn: "Logga in" },
+  offline: (waiting) => (waiting === 0 ? "Offline. Du kan fortsätta ändå." : `Offline. ${count(waiting, "ändring", "ändringar")} synkas när du är uppkopplad igen.`),
+};
 
 /** A dialog that slides up from the bottom. Render it only while open. */
 export function Sheet(props: { title: string; onClose: () => void; children: ComponentChildren }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const head = useRef<HTMLDivElement>(null);
-  useDragToClose(ref, props.onClose);
-  useEffect(() => {
-    // Opening focuses the first control, which should be one of the contents rather than the close button.
-    head.current!.inert = true;
-    ref.current!.showModal();
-    head.current!.inert = false;
-  }, []);
   return (
-    <dialog
-      ref={ref}
-      class="sheet"
-      aria-label={props.title}
-      onClose={props.onClose}
-      onClick={(e) => e.target === ref.current && props.onClose()}
-    >
+    <Dialog label={props.title} onClose={props.onClose}>
       <div class="sheet-body">
-        <div ref={head} class="sheet-head">
+        <div data-head class="sheet-head">
           <h2>{props.title}</h2>
           <button type="button" class="icon-button quiet" aria-label="Stäng" onClick={props.onClose}>
             <Icon name="close" />
@@ -101,7 +59,7 @@ export function Sheet(props: { title: string; onClose: () => void; children: Com
         </div>
         {props.children}
       </div>
-    </dialog>
+    </Dialog>
   );
 }
 
@@ -147,55 +105,6 @@ export function CopyLink(props: { label: string; text: string; url: string; what
         {texts.button}
       </button>
     </label>
-  );
-}
-
-/** A name field that saves when you leave it. */
-export function NameField(props: { label: string; value: string; maxLength: number; disabled: boolean; onSave: (value: string) => void }) {
-  const [draft, setDraft] = useState<string | undefined>();
-  const save = () => {
-    const value = draft?.trim();
-    if (value && value !== props.value) props.onSave(value);
-    setDraft(undefined);
-  };
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        save();
-      }}
-    >
-      <label class="field">
-        <span>{props.label}</span>
-        <input
-          value={draft ?? props.value}
-          maxLength={props.maxLength}
-          disabled={props.disabled}
-          enterKeyHint="done"
-          onInput={(e) => setDraft(e.currentTarget.value)}
-          onBlur={save}
-        />
-      </label>
-    </form>
-  );
-}
-
-export function ToastView(props: { toast: Toast; onClose: () => void }) {
-  return (
-    <div class="toast" role="status">
-      <span>{props.toast.text}</span>
-      {props.toast.action && (
-        <button
-          type="button"
-          onClick={() => {
-            props.toast.action!.run();
-            props.onClose();
-          }}
-        >
-          {props.toast.action.label}
-        </button>
-      )}
-    </div>
   );
 }
 

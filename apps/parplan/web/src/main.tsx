@@ -5,6 +5,7 @@ import { importFromLink } from "./plan/link.ts";
 import { AddByLink, SignIn } from "./screens/SignIn.tsx";
 import { saveUser, savedUser } from "./session.ts";
 import { match, restoreScroll } from "platform/ui/router.tsx";
+import { showToast, toasting } from "platform/ui/toast.tsx";
 import { followUpdates } from "platform/updates.ts";
 
 const root = document.getElementById("app")!;
@@ -28,7 +29,7 @@ async function start(): Promise<void> {
   const session = await openSession(user);
   const imported = await importFromLink(session.store);
   render(<App session={session} />, root);
-  if (imported) session.onToast({ text: "Planen från länken är sparad här. Länken själv ändras inte längre." });
+  if (imported) showToast({ text: "Planen från länken är sparad här. Länken själv ändras inte längre." });
   restoreScroll();
   followUpdates(async () => {
     try {
@@ -36,7 +37,7 @@ async function start(): Promise<void> {
     } catch {
       return false;
     }
-    return !session.toasting; // a message may offer to undo something
+    return !toasting(); // a message may offer to undo something
   });
   void navigator.storage?.persist?.(); // ask the browser not to clear our data when space runs low
 }
