@@ -27,13 +27,13 @@ generate:
 	go run ./cmd/genschema > web/src/schema.gen.ts
 
 check: node_modules
-	@test -z "$$(gofmt -l cmd internal web/*.go)" || { echo "run gofmt on:"; gofmt -l cmd internal web/*.go; exit 1; }
-	go vet ./...
+	@test -z "$$(gofmt -l cmd internal ../../internal web/*.go)" || { echo "run gofmt on:"; gofmt -l cmd internal ../../internal web/*.go; exit 1; }
+	go vet ./... ../../internal/...
 	GOOS=js GOARCH=wasm go vet ./cmd/worker ./internal/outbound
 	npm run --silent check
 
 test: node_modules
-	go test -race ./...
+	go test -race ./... ../../internal/...
 	npm test --silent
 
 # Browser tests against the real binary. The first time, get a browser with

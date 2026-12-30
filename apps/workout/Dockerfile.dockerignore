@@ -1,6 +1,7 @@
 *
 !go.mod
 !go.sum
+!internal
 !apps/workout
 apps/workout/cloudflare
 apps/workout/workout

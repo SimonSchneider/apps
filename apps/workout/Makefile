@@ -14,12 +14,12 @@ cloudflare/node_modules: cloudflare/package-lock.json
 	touch cloudflare/node_modules
 
 check:
-	@test -z "$$(gofmt -l cmd internal *.go)" || { echo "run gofmt on:"; gofmt -l cmd internal *.go; exit 1; }
-	go vet ./...
+	@test -z "$$(gofmt -l cmd internal ../../internal *.go)" || { echo "run gofmt on:"; gofmt -l cmd internal ../../internal *.go; exit 1; }
+	go vet ./... ../../internal/...
 	GOOS=js GOARCH=wasm go vet ./cmd/workout
 
 test:
-	go test -race ./...
+	go test -race ./... ../../internal/...
 	npm test --silent
 
 e2e:

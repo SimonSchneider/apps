@@ -27,13 +27,13 @@ generate:
 	go run ./cmd/genschema > web/src/schema.gen.ts
 
 check: node_modules
-	@test -z "$$(gofmt -l cmd internal web/*.go)" || { echo "run gofmt on:"; gofmt -l cmd internal web/*.go; exit 1; }
-	go vet ./...
+	@test -z "$$(gofmt -l cmd internal ../../internal web/*.go)" || { echo "run gofmt on:"; gofmt -l cmd internal ../../internal web/*.go; exit 1; }
+	go vet ./... ../../internal/...
 	GOOS=js GOARCH=wasm go vet ./cmd/worker ./internal/outbound
 	npm run --silent check
 
 test: node_modules
-	go test -race ./...
+	go test -race ./... ../../internal/...
 	GOOS=js GOARCH=wasm go test -exec="env -i 'PATH=$$PATH' '$$(go env GOROOT)/lib/wasm/go_js_wasm_exec'" ./internal/outbound
 	npm test --silent
 

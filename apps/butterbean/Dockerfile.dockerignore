@@ -1,6 +1,7 @@
 *
 !go.mod
 !go.sum
+!internal
 !apps/butterbean/package.json
 !apps/butterbean/package-lock.json
 !apps/butterbean/cmd

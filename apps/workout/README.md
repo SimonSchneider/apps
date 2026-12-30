@@ -291,7 +291,7 @@ WORKOUT_ADDR=:8081 WORKOUT_URL=http://localhost:8081 \
 | `web.go` | Embeds the files above into the Go binary |
 | `cmd/workout/` | The server: static files, sign-in, `POST /api/sync`, `GET /api/backup`, SQLite, backup. Files ending in `_js.go` are for Cloudflare, `native.go` and `main.go` for everywhere else |
 | `cmd/workout/auth.html`, `auth.js` | The sign-in and account pages |
-| `internal/passkey/` | Checks what browsers answer about passkeys |
+| `internal/platform/passkey/`, at the top of the repository | Checks what browsers answer about passkeys |
 | `cloudflare/` | Runs the server in a Durable Object, and checks that it works |
 | `tools/serve.js`, `tools/fake-oidc.js` | Development only: static server, stand-in sign-in provider |
 

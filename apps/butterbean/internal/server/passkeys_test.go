@@ -4,9 +4,9 @@ import (
 	"testing"
 
 	"github.com/simonschneider/apps/apps/butterbean/internal/auth"
-	"github.com/simonschneider/apps/apps/butterbean/internal/passkey"
-	"github.com/simonschneider/apps/apps/butterbean/internal/passkeytest"
 	"github.com/simonschneider/apps/apps/butterbean/internal/store"
+	"github.com/simonschneider/apps/internal/platform/passkey"
+	"github.com/simonschneider/apps/internal/platform/passkeytest"
 )
 
 const setupCode = "correct horse battery"

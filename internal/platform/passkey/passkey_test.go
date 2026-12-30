@@ -9,11 +9,11 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/simonschneider/apps/apps/workout/internal/passkey"
-	"github.com/simonschneider/apps/apps/workout/internal/passkeytest"
+	"github.com/simonschneider/apps/internal/platform/passkey"
+	"github.com/simonschneider/apps/internal/platform/passkeytest"
 )
 
-var site = passkey.Site{ID: "workout.example.com", Origin: "https://workout.example.com"}
+var site = passkey.Site{ID: "app.example.com", Origin: "https://app.example.com"}
 
 const text = "a challenge"
 
@@ -95,13 +95,13 @@ func TestUseRefuses(t *testing.T) {
 
 func TestNewSite(t *testing.T) {
 	for address, want := range map[string]passkey.Site{
-		"https://workout.example.com":      site,
-		"https://workout.example.com:443":  site,
-		"https://workout.example.com:8443": {ID: "workout.example.com", Origin: "https://workout.example.com:8443"},
-		"http://localhost:8080":            {ID: "localhost", Origin: "http://localhost:8080"},
-		"http://workout.example.com":       {},
-		"https://192.168.1.2":              {},
-		"https://[::1]:8080":               {},
+		"https://app.example.com":      site,
+		"https://app.example.com:443":  site,
+		"https://app.example.com:8443": {ID: "app.example.com", Origin: "https://app.example.com:8443"},
+		"http://localhost:8080":        {ID: "localhost", Origin: "http://localhost:8080"},
+		"http://app.example.com":       {},
+		"https://192.168.1.2":          {},
+		"https://[::1]:8080":           {},
 	} {
 		u, err := url.Parse(address)
 		if err != nil {
