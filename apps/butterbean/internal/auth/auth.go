@@ -3,7 +3,6 @@
 package auth
 
 import (
-	"net/http"
 	"net/url"
 
 	"github.com/simonschneider/apps/apps/butterbean/internal/store"
@@ -39,10 +38,4 @@ type Auth struct {
 // New does not contact the login provider, so the app can start before it does.
 func New(cfg auth.Config, st *store.Store) *Auth {
 	return &Auth{Auth: auth.New(app, cfg, st.Store), store: st, publicURL: cfg.PublicURL}
-}
-
-// Register adds the /auth/ routes, and those for agents.
-func (a *Auth) Register(mux *http.ServeMux) {
-	a.Auth.Register(mux)
-	a.registerAgents(mux)
 }

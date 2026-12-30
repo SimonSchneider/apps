@@ -23,6 +23,7 @@ import (
 	"github.com/simonschneider/apps/apps/butterbean/internal/webimport"
 	signin "github.com/simonschneider/apps/internal/platform/auth"
 	"github.com/simonschneider/apps/internal/platform/oidctest"
+	"github.com/simonschneider/apps/internal/platform/server"
 	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
@@ -336,10 +337,10 @@ func TestImportStaysOutOfTheServersNetwork(t *testing.T) {
 	e := newEnv(t)
 	body := map[string]string{"url": e.url + "/healthz"}
 	e.anonymous().call("POST", "/api/import", body, 401, nil)
-	var res apiError
+	var res server.Error
 	e.login("anna").call("POST", "/api/import", body, 422, &res)
-	if res.Error != webimport.ErrUnreachable.Error() {
-		t.Error(res.Error)
+	if res.Message != webimport.ErrUnreachable.Error() {
+		t.Error(res.Message)
 	}
 }
 

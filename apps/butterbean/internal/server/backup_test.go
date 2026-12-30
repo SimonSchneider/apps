@@ -66,7 +66,7 @@ func TestBackupHasWhatTheUserSees(t *testing.T) {
 	if status, body := e.backup("/api/backup", token, &got); status != 200 {
 		t.Fatalf("got %d %s", status, body)
 	}
-	found := map[string]store.SavedEntity{}
+	found := map[string]platform.SavedEntity{}
 	for _, entity := range got.Entities {
 		found[entity.ID] = entity
 	}
@@ -83,7 +83,7 @@ func TestBackupHasWhatTheUserSees(t *testing.T) {
 		t.Errorf("got %d %q", status, body)
 	}
 
-	var tokens []store.BackupToken
+	var tokens []platform.BackupToken
 	anna.call("GET", "/api/backup/tokens", nil, 200, &tokens)
 	if len(tokens) != 1 || tokens[0].UsedAt == nil {
 		t.Fatalf("got %+v", tokens)

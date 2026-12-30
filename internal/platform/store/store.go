@@ -41,6 +41,9 @@ type Store struct {
 	households bool
 }
 
+// HasHouseholds reports whether scopes can be shared with households.
+func (s *Store) HasHouseholds() bool { return s.households }
+
 // Migration is a step that SQL can't do.
 type Migration func(context.Context, *Store, *sql.Tx) error
 
