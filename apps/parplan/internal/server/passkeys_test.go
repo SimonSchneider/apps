@@ -4,9 +4,9 @@ import (
 	"testing"
 
 	"github.com/simonschneider/apps/apps/parplan/internal/auth"
-	"github.com/simonschneider/apps/apps/parplan/internal/store"
 	"github.com/simonschneider/apps/internal/platform/passkey"
 	"github.com/simonschneider/apps/internal/platform/passkeytest"
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 const setupCode = "correct horse battery"
@@ -27,7 +27,7 @@ type body = map[string]string
 
 type challenged struct {
 	Challenge string
-	User      store.User
+	User      platform.User
 	Known     []string
 }
 
@@ -113,7 +113,7 @@ func TestPasskeyAccounts(t *testing.T) {
 	events := anna.listen("tablet")
 	token := anna.invite("plan-aaa")
 	bert := e.anonymous()
-	var preview store.InvitePreview
+	var preview platform.InvitePreview
 	bert.call("GET", "/auth/invites/"+token, nil, 200, &preview)
 	if preview.Name != "Family" || preview.InvitedBy != "Anna" {
 		t.Errorf("got %+v", preview)
@@ -123,7 +123,7 @@ func TestPasskeyAccounts(t *testing.T) {
 		t.Errorf("got %+v", joined)
 	}
 	wantEvent(t, events, "someone joining")
-	if res := bert.sync(); len(res.Scopes) != 1 || res.Scopes[0].Role != store.Editor {
+	if res := bert.sync(); len(res.Scopes) != 1 || res.Scopes[0].Role != platform.Editor {
 		t.Errorf("got %+v", res.Scopes)
 	}
 	e.anonymous().call("POST", "/auth/passkeys", created{passkeytest.New(site).Create(late.Challenge), ""}, 422, nil)
@@ -136,7 +136,7 @@ func TestPasskeysOfAnAccount(t *testing.T) {
 	phone, laptop, tablet := passkeytest.New(site), passkeytest.New(site), passkeytest.New(site)
 	anna := e.anonymous()
 	anna.create(phone, body{"setup": setupCode, "name": "Anna"})
-	list := func(want int) (out []store.Passkey) {
+	list := func(want int) (out []platform.Passkey) {
 		t.Helper()
 		anna.call("GET", "/auth/passkeys", nil, 200, &out)
 		if len(out) != want {

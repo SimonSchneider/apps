@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/simonschneider/apps/apps/butterbean/internal/auth"
-	"github.com/simonschneider/apps/apps/butterbean/internal/store"
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 // Automatic backups. A program with a token gets the user's export as JSON, and
@@ -27,11 +27,11 @@ func (s *Server) withBackupToken(h func(w http.ResponseWriter, r *http.Request, 
 		w.Header().Set("Cache-Control", "no-store")
 		scheme, token, _ := strings.Cut(r.Header.Get("Authorization"), " ")
 		token = strings.TrimSpace(token)
-		err := store.ErrNotFound
+		err := platform.ErrNotFound
 		if strings.EqualFold(scheme, "Bearer") {
 			_, err = s.store.BackupUser(r.Context(), token)
 		}
-		if errors.Is(err, store.ErrNotFound) {
+		if errors.Is(err, platform.ErrNotFound) {
 			w.Header().Set("WWW-Authenticate", "Bearer")
 			writeJSON(w, http.StatusUnauthorized, apiError{"unknown backup token"})
 			return

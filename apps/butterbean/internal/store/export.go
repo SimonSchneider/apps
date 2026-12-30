@@ -7,6 +7,8 @@ import (
 	"errors"
 
 	"github.com/simonschneider/apps/internal/platform/schema"
+
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 // BackupToken lets a program download what a user can see, and nothing else.
@@ -18,15 +20,15 @@ type BackupToken struct {
 
 // CreateBackupToken returns a new token, which can't be read again later.
 func (s *Store) CreateBackupToken(ctx context.Context, userID string) (string, error) {
-	token, hash := newToken()
-	_, err := s.db.ExecContext(ctx, `INSERT INTO backup_tokens (id, user_id, hash, created_at) VALUES (?, ?, ?, ?)`, newID(), userID, hash, s.now().UnixMilli())
+	token, hash := platform.NewToken()
+	_, err := s.DB.ExecContext(ctx, `INSERT INTO backup_tokens (id, user_id, hash, created_at) VALUES (?, ?, ?, ?)`, platform.NewID(), userID, hash, s.Now().UnixMilli())
 	return token, err
 }
 
 // BackupTokens lists the user's tokens, the latest first.
 func (s *Store) BackupTokens(ctx context.Context, userID string) (out []BackupToken, err error) {
-	err = s.tx(ctx, func(tx *sql.Tx) (err error) {
-		out, err = collect(ctx, tx, func(r *sql.Rows, t *BackupToken) error {
+	err = s.Tx(ctx, func(tx *sql.Tx) (err error) {
+		out, err = platform.Collect(ctx, tx, func(r *sql.Rows, t *BackupToken) error {
 			return r.Scan(&t.ID, &t.CreatedAt, &t.UsedAt)
 		}, `SELECT id, created_at, used_at FROM backup_tokens WHERE user_id = ? ORDER BY created_at DESC, id`, userID)
 		return err
@@ -36,15 +38,15 @@ func (s *Store) BackupTokens(ctx context.Context, userID string) (out []BackupTo
 
 // RemoveBackupToken stops a token from working.
 func (s *Store) RemoveBackupToken(ctx context.Context, userID, id string) error {
-	_, err := s.db.ExecContext(ctx, `DELETE FROM backup_tokens WHERE id = ? AND user_id = ?`, id, userID)
+	_, err := s.DB.ExecContext(ctx, `DELETE FROM backup_tokens WHERE id = ? AND user_id = ?`, id, userID)
 	return err
 }
 
 // BackupUser returns whose token this is, or ErrNotFound.
 func (s *Store) BackupUser(ctx context.Context, token string) (userID string, err error) {
-	err = s.db.QueryRowContext(ctx, `SELECT user_id FROM backup_tokens WHERE hash = ?`, hashToken(token)).Scan(&userID)
+	err = s.DB.QueryRowContext(ctx, `SELECT user_id FROM backup_tokens WHERE hash = ?`, platform.HashToken(token)).Scan(&userID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", ErrNotFound
+		return "", platform.ErrNotFound
 	}
 	return userID, err
 }
@@ -78,10 +80,10 @@ type SavedPhoto struct {
 // web/src/transfer.ts does, and notes that the token was used.
 func (s *Store) Export(ctx context.Context, token string) (Export, error) {
 	out := Export{Entities: []SavedEntity{}, Households: map[string]string{}, Photos: []SavedPhoto{}}
-	err := s.tx(ctx, func(tx *sql.Tx) error {
-		err := tx.QueryRowContext(ctx, `UPDATE backup_tokens SET used_at = ? WHERE hash = ? RETURNING user_id`, s.now().UnixMilli(), hashToken(token)).Scan(&out.User)
+	err := s.Tx(ctx, func(tx *sql.Tx) error {
+		err := tx.QueryRowContext(ctx, `UPDATE backup_tokens SET used_at = ? WHERE hash = ? RETURNING user_id`, s.Now().UnixMilli(), platform.HashToken(token)).Scan(&out.User)
 		if errors.Is(err, sql.ErrNoRows) {
-			return ErrNotFound
+			return platform.ErrNotFound
 		}
 		if err != nil {
 			return err
@@ -90,7 +92,7 @@ func (s *Store) Export(ctx context.Context, token string) (Export, error) {
 			id, typ   string
 			household sql.NullString
 		}
-		scopes, err := collect(ctx, tx, func(r *sql.Rows, sc *scope) error { return r.Scan(&sc.id, &sc.typ, &sc.household) }, `
+		scopes, err := platform.Collect(ctx, tx, func(r *sql.Rows, sc *scope) error { return r.Scan(&sc.id, &sc.typ, &sc.household) }, `
 			WITH mine AS (SELECT DISTINCT scope_id FROM access WHERE user_id = ?)
 			SELECT s.id, s.type,
 			       (SELECT min(g.household_id) FROM grants g WHERE g.scope_id = s.id AND g.household_id IN (SELECT scope_id FROM mine))
@@ -101,7 +103,7 @@ func (s *Store) Export(ctx context.Context, token string) (Export, error) {
 		}
 		wanted := map[string]bool{}
 		for _, sc := range scopes { // one at a time, as memory is limited on Cloudflare
-			found, err := collect(ctx, tx, func(r *sql.Rows, e *SavedEntity) error {
+			found, err := platform.Collect(ctx, tx, func(r *sql.Rows, e *SavedEntity) error {
 				var fields []byte
 				if err := r.Scan(&e.ID, &e.Type, &e.Scope, &fields); err != nil {
 					return err
@@ -133,7 +135,7 @@ func (s *Store) Export(ctx context.Context, token string) (Export, error) {
 				out.Households[sc.id] = sc.household.String
 			}
 		}
-		photos, err := collect(ctx, tx, func(r *sql.Rows, p *SavedPhoto) error { return r.Scan(&p.ID, &p.Type, &p.Size) },
+		photos, err := platform.Collect(ctx, tx, func(r *sql.Rows, p *SavedPhoto) error { return r.Scan(&p.ID, &p.Type, &p.Size) },
 			`SELECT id, type, length(data) FROM photos ORDER BY id`)
 		if err != nil {
 			return err

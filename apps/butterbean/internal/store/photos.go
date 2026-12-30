@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"time"
+
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 // Photo is an image in a format that browsers show.
@@ -36,15 +38,15 @@ const noteUnusedPhotos = `
 // changes, so adding it again does nothing. It returns the users who can see a
 // recipe with this photo, and may have looked for it already.
 func (s *Store) AddPhoto(ctx context.Context, id string, p Photo) (affected []string, err error) {
-	if !idPattern.MatchString(id) {
-		return nil, ErrInvalid
+	if !platform.ValidID(id) {
+		return nil, platform.ErrInvalid
 	}
-	err = s.tx(ctx, func(tx *sql.Tx) error {
+	err = s.Tx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO photos (id, type, created_at, data) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING`,
-			id, p.Type, s.now().UnixMilli(), p.Data); err != nil {
+			id, p.Type, s.Now().UnixMilli(), p.Data); err != nil {
 			return err
 		}
-		affected, err = collect(ctx, tx, scanString, usersWithPhoto, id)
+		affected, err = platform.Collect(ctx, tx, platform.ScanString, usersWithPhoto, id)
 		return err
 	})
 	return affected, err
@@ -54,9 +56,9 @@ func (s *Store) AddPhoto(ctx context.Context, id string, p Photo) (affected []st
 // only those who have seen a recipe with the photo do.
 func (s *Store) Photo(ctx context.Context, id string) (Photo, error) {
 	var p Photo
-	err := s.db.QueryRowContext(ctx, `SELECT type, data FROM photos WHERE id = ?`, id).Scan(&p.Type, &p.Data)
+	err := s.DB.QueryRowContext(ctx, `SELECT type, data FROM photos WHERE id = ?`, id).Scan(&p.Type, &p.Data)
 	if errors.Is(err, sql.ErrNoRows) {
-		return p, ErrNotFound
+		return p, platform.ErrNotFound
 	}
 	return p, err
 }
@@ -64,8 +66,8 @@ func (s *Store) Photo(ctx context.Context, id string) (Photo, error) {
 // DeleteUnusedPhotos deletes photos that no recipe has had for a while. It
 // has to run regularly, as it's also what notices that a photo isn't used.
 func (s *Store) DeleteUnusedPhotos(ctx context.Context) error {
-	now := s.now()
-	return s.tx(ctx, func(tx *sql.Tx) error {
+	now := s.Now()
+	return s.Tx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, noteUnusedPhotos, now.UnixMilli()); err != nil {
 			return err
 		}

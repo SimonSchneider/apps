@@ -1,5 +1,5 @@
 // Quantities on shopping lists are text, as people write them: "2 + 500 g".
-// internal/store/quantities.go is the other implementation, for merging, and
+// internal/platform/store/quantities.go is the other implementation, for merging, and
 // testdata/conflicts.json holds cases for both.
 import { maxLength } from "./schema.gen.ts";
 

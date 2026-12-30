@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"github.com/simonschneider/apps/internal/platform/schema"
+
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 var (
@@ -51,7 +53,7 @@ var recipeTexts = map[string]map[string]bool{
 // The name of an ingredient is only corrected, not read from the text again,
 // as only the app can do that. It does when someone edits the line.
 func (s *Store) correctRecipeTexts(ctx context.Context, tx *sql.Tx) error {
-	entities, err := collect(ctx, tx, scanEntity, `
+	entities, err := platform.Collect(ctx, tx, platform.ScanEntity, `
 		SELECT e.id, e.type, e.scope_id, e.seq, e.fields, e.stamps
 		FROM entities e JOIN scopes s ON s.id = e.scope_id AND s.deleted_at IS NULL
 		WHERE e.type IN ('recipe', 'ingredient', 'step', 'recipeTag') ORDER BY e.seq`)
@@ -83,13 +85,13 @@ func (s *Store) correctRecipeTexts(ctx context.Context, tx *sql.Tx) error {
 				// It was only a space. An import skips those.
 				gone := map[string]json.RawMessage{schema.DeletedField: json.RawMessage("true")}
 				typ, _ := types.Lookup(e.Type)
-				merge(typ, &e, Op{Fields: gone, Stamp: s.clock.next(s.now())})
+				platform.Merge(typ, &e, platform.Op{Fields: gone, Stamp: s.Clock.Next(s.Now())})
 			}
 		}
 		if !changed {
 			continue
 		}
-		if err := save(ctx, tx, e); err != nil {
+		if err := platform.Save(ctx, tx, e); err != nil {
 			return err
 		}
 	}

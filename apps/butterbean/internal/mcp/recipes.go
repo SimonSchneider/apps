@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/simonschneider/apps/apps/butterbean/internal/store"
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 const instructions = `Butterbean holds a household's recipes, meal plans and shopping lists. These tools read and change the recipes. Changes show up on everyone's devices at once, and there is no undo, so agree with the user on what to change before going through many recipes, and show them the first few.
@@ -193,11 +194,11 @@ func call[A any](f func(ctx context.Context, userID string, args A) (any, error)
 		switch {
 		case errors.Is(err, store.ErrChanged):
 			return nil, Problem{"Someone changed the recipe since you read it. Read it again, and make the change to that."}
-		case errors.Is(err, store.ErrNotFound):
+		case errors.Is(err, platform.ErrNotFound):
 			return nil, Problem{"There's no such recipe, or the user can't see it."}
-		case errors.Is(err, store.ErrForbidden):
+		case errors.Is(err, platform.ErrForbidden):
 			return nil, Problem{"The user may only read this, not change it."}
-		case errors.Is(err, store.ErrInvalid):
+		case errors.Is(err, platform.ErrInvalid):
 			return nil, Problem{err.Error()}
 		}
 		return out, err

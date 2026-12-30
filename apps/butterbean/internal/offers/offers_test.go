@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/simonschneider/apps/apps/butterbean/internal/store"
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 func TestRobots(t *testing.T) {
@@ -107,10 +108,10 @@ func TestReadsPolitelyAndOnlyWhatIsUsed(t *testing.T) {
 			t.Error(got, err)
 		}
 		time.Sleep(4 * time.Hour)
-		if _, err := service.Offers(t.Context(), "hemkop", "../kassa"); !errors.Is(err, store.ErrNotFound) {
+		if _, err := service.Offers(t.Context(), "hemkop", "../kassa"); !errors.Is(err, platform.ErrNotFound) {
 			t.Error("unknown branch:", err)
 		}
-		if _, err := service.Offers(t.Context(), "nope", "1"); !errors.Is(err, store.ErrNotFound) {
+		if _, err := service.Offers(t.Context(), "nope", "1"); !errors.Is(err, platform.ErrNotFound) {
 			t.Error("unknown chain:", err)
 		}
 		if got, err := service.Offers(t.Context(), "hemkop", "2"); err != nil || got.FetchedAt != nil {

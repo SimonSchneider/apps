@@ -11,7 +11,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/simonschneider/apps/apps/butterbean/internal/store"
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 // Product is something that shops sell, at its ordinary price: kronor per
@@ -57,7 +57,7 @@ var priceName = regexp.MustCompile(`^[\p{L}\d][\p{L}\d %&'’.-]{0,59}$`)
 // ErrNotFound if there's nowhere to read prices.
 func (s *Service) Prices(ctx context.Context, names []string) (map[string]Prices, error) {
 	if s.primat == nil {
-		return nil, store.ErrNotFound
+		return nil, platform.ErrNotFound
 	}
 	out := map[string]Prices{}
 	asked := false

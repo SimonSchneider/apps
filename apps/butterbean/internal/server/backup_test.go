@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/simonschneider/apps/apps/butterbean/internal/store"
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 func (e *env) backup(path, authorization string, out any) (int, []byte) {
@@ -50,7 +51,7 @@ func TestBackupHasWhatTheUserSees(t *testing.T) {
 	mine["fields"] = map[string]any{"user": anna.user.ID, "yes": 1}
 	theirs["fields"] = map[string]any{"user": bert.user.ID, "yes": 1}
 	for i, r := range anna.sync(recipe, lost, gone, mine, theirs).Results {
-		if r != store.Accepted {
+		if r != platform.Accepted {
 			t.Fatalf("op %d: %s", i, r)
 		}
 	}

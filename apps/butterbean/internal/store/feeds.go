@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"time"
+
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 // Feed is what was last read from a store chain's website.
@@ -20,7 +22,7 @@ type Feed struct {
 func (s *Store) Feed(ctx context.Context, chain, branch string) (Feed, error) {
 	var data []byte
 	var fetched, retry sql.NullInt64
-	err := s.db.QueryRowContext(ctx, `SELECT data, fetched_at, retry_at FROM feeds WHERE chain = ? AND branch = ?`, chain, branch).
+	err := s.DB.QueryRowContext(ctx, `SELECT data, fetched_at, retry_at FROM feeds WHERE chain = ? AND branch = ?`, chain, branch).
 		Scan(&data, &fetched, &retry)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Feed{}, nil
@@ -37,7 +39,7 @@ func (s *Store) Feed(ctx context.Context, chain, branch string) (Feed, error) {
 
 // SaveFeed replaces a feed after reading it successfully.
 func (s *Store) SaveFeed(ctx context.Context, chain, branch string, data json.RawMessage, now time.Time) error {
-	_, err := s.db.ExecContext(ctx, `
+	_, err := s.DB.ExecContext(ctx, `
 		INSERT INTO feeds (chain, branch, data, fetched_at) VALUES (?, ?, ?, ?)
 		ON CONFLICT DO UPDATE SET data = excluded.data, fetched_at = excluded.fetched_at, retry_at = NULL`,
 		chain, branch, string(data), now.UnixMilli())
@@ -46,7 +48,7 @@ func (s *Store) SaveFeed(ctx context.Context, chain, branch string, data json.Ra
 
 // FailFeed notes a failed attempt, keeping what was read before.
 func (s *Store) FailFeed(ctx context.Context, chain, branch string, retryAt time.Time) error {
-	_, err := s.db.ExecContext(ctx, `
+	_, err := s.DB.ExecContext(ctx, `
 		INSERT INTO feeds (chain, branch, retry_at) VALUES (?, ?, ?)
 		ON CONFLICT DO UPDATE SET retry_at = excluded.retry_at`,
 		chain, branch, retryAt.UnixMilli())
@@ -63,8 +65,8 @@ const chosenBranches = `
 // ids come from users and may not exist.
 func (s *Store) ChosenBranches(ctx context.Context, chain string) ([]string, error) {
 	var out []string
-	err := s.tx(ctx, func(tx *sql.Tx) (err error) {
-		out, err = collect(ctx, tx, scanString, chosenBranches, chain)
+	err := s.Tx(ctx, func(tx *sql.Tx) (err error) {
+		out, err = platform.Collect(ctx, tx, platform.ScanString, chosenBranches, chain)
 		return err
 	})
 	return out, err

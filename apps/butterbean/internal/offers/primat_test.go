@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/simonschneider/apps/apps/butterbean/internal/store"
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 // primatSite answers in the shape that Primat's OpenAPI contract describes.
@@ -222,14 +223,14 @@ func TestPricesAreFromChosenStores(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		op := func(n int, typ, id, chain, branch string) store.Op {
+		op := func(n int, typ, id, chain, branch string) platform.Op {
 			fields := map[string]json.RawMessage{"name": json.RawMessage(`"x"`)}
 			if chain != "" {
 				fields["chain"], fields["branch"] = json.RawMessage(`"`+chain+`"`), json.RawMessage(`"`+branch+`"`)
 			}
-			return store.Op{Type: typ, ID: id, Scope: "list-aaa", Fields: fields, Stamp: fmt.Sprintf("%012x0000-testtest", n), Create: typ == "list"}
+			return platform.Op{Type: typ, ID: id, Scope: "list-aaa", Fields: fields, Stamp: fmt.Sprintf("%012x0000-testtest", n), Create: typ == "list"}
 		}
-		res, _, err := service.store.Sync(t.Context(), user.ID, store.SyncRequest{Ops: []store.Op{
+		res, _, err := service.store.Sync(t.Context(), user.ID, platform.SyncRequest{Ops: []platform.Op{
 			op(1, "list", "list-aaa", "", ""),
 			op(2, "shop", "shop-aaa", "hemkop", "1"),
 			op(3, "shop", "shop-bbb", "ica", "made up"),
@@ -309,7 +310,7 @@ func choose(t *testing.T, st *store.Store, chain, branch string) {
 	for k, v := range map[string]string{"chain": chain, "branch": branch} {
 		fields[k], _ = json.Marshal(v)
 	}
-	if _, _, err := st.Sync(t.Context(), user.ID, store.SyncRequest{Ops: []store.Op{
+	if _, _, err := st.Sync(t.Context(), user.ID, platform.SyncRequest{Ops: []platform.Op{
 		{Type: "list", ID: "list-aaa", Scope: "list-aaa", Fields: map[string]json.RawMessage{"name": json.RawMessage(`"x"`)}, Stamp: "0000000000010000-testtest", Create: true},
 		{Type: "shop", ID: "shop-aaa", Scope: "list-aaa", Fields: fields, Stamp: "0000000000020000-testtest"},
 	}}); err != nil {

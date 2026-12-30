@@ -13,6 +13,8 @@ import (
 	"unicode/utf16"
 
 	"github.com/simonschneider/apps/internal/platform/schema"
+
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 // The app reads and writes recipes on the device. What's here does the same on
@@ -77,8 +79,8 @@ type Recipe struct {
 	Source      string      `json:"source,omitempty"`
 
 	scope string
-	role  Role
-	tags  []Entity
+	role  platform.Role
+	tags  []platform.Entity
 }
 
 // RecipeChange says how a recipe should be. What's nil stays as it is.
@@ -120,19 +122,19 @@ type Preparation struct {
 }
 
 func invalid(format string, args ...any) error {
-	return fmt.Errorf("%w: "+format, append([]any{ErrInvalid}, args...)...)
+	return fmt.Errorf("%w: "+format, append([]any{platform.ErrInvalid}, args...)...)
 }
 
 // RecipeList returns every recipe that the user can see, by title.
 func (s *Store) RecipeList(ctx context.Context, userID string) ([]RecipeSummary, error) {
 	type row struct {
 		typ, scope, id, name, recipe string
-		role                         Role
+		role                         platform.Role
 		prepared                     bool
 	}
 	var rows []row
-	err := s.tx(ctx, func(tx *sql.Tx) (err error) {
-		rows, err = collect(ctx, tx, func(r *sql.Rows, v *row) error {
+	err := s.Tx(ctx, func(tx *sql.Tx) (err error) {
+		rows, err = platform.Collect(ctx, tx, func(r *sql.Rows, v *row) error {
 			return r.Scan(&v.typ, &v.scope, &v.role, &v.id, &v.name, &v.recipe, &v.prepared)
 		}, `
 			WITH mine AS (SELECT scope_id, max(role) AS role FROM access WHERE user_id = ? GROUP BY scope_id)
@@ -155,7 +157,7 @@ func (s *Store) RecipeList(ctx context.Context, userID string) ([]RecipeSummary,
 		case "book":
 			books[r.id] = r.name
 		case "recipe":
-			found[r.scope+r.id] = &RecipeSummary{ID: r.id, Title: r.name, Book: r.scope, ReadOnly: r.role < Editor}
+			found[r.scope+r.id] = &RecipeSummary{ID: r.id, Title: r.name, Book: r.scope, ReadOnly: r.role < platform.Editor}
 		}
 	}
 	for _, r := range rows {
@@ -187,7 +189,7 @@ func (s *Store) RecipeList(ctx context.Context, userID string) ([]RecipeSummary,
 
 // Recipes returns the recipes with these ids, without those that the user can't see.
 func (s *Store) Recipes(ctx context.Context, userID string, ids []string) (out []Recipe, err error) {
-	err = s.tx(ctx, func(tx *sql.Tx) (err error) {
+	err = s.Tx(ctx, func(tx *sql.Tx) (err error) {
 		out, err = s.recipes(ctx, tx, userID, ids)
 		return err
 	})
@@ -203,60 +205,60 @@ func (s *Store) recipes(ctx context.Context, tx *sql.Tx, userID string, ids []st
 		return nil, invalid("ask for 1 to %d recipes at once", MaxRecipes)
 	}
 	marks, args := placeholders(ids)
-	found, err := collect(ctx, tx, scanEntity, `SELECT id, type, scope_id, seq, fields, stamps FROM entities WHERE type = 'recipe' AND NOT deleted AND id IN (`+marks+`)`, args...)
+	found, err := platform.Collect(ctx, tx, platform.ScanEntity, `SELECT id, type, scope_id, seq, fields, stamps FROM entities WHERE type = 'recipe' AND NOT deleted AND id IN (`+marks+`)`, args...)
 	if err != nil {
 		return nil, err
 	}
-	parts, err := collect(ctx, tx, scanEntity, recipeParts+marks+`)`, args...)
+	parts, err := platform.Collect(ctx, tx, platform.ScanEntity, recipeParts+marks+`)`, args...)
 	if err != nil {
 		return nil, err
 	}
 	var out []Recipe
 	for _, id := range ids {
-		i := slices.IndexFunc(found, func(e Entity) bool { return e.ID == id })
+		i := slices.IndexFunc(found, func(e platform.Entity) bool { return e.ID == id })
 		if i < 0 || slices.ContainsFunc(out, func(r Recipe) bool { return r.ID == id }) {
 			continue
 		}
 		e := found[i]
-		role, err := roleIn(ctx, tx, userID, e.Scope)
+		role, err := platform.RoleIn(ctx, tx, userID, e.Scope)
 		if err != nil {
 			return nil, err
 		}
-		if role == NoRole {
+		if role == platform.NoRole {
 			continue
 		}
 		r := Recipe{
-			ID: id, scope: e.Scope, role: role, ReadOnly: role < Editor,
-			Title: text(e, "title"), Servings: number(e, "servings"), ServingsUnit: text(e, "servingsUnit"),
-			PrepMinutes: number(e, "prepMinutes"), CookMinutes: number(e, "cookMinutes"), Notes: text(e, "notes"), Source: text(e, "sourceUrl"),
+			ID: id, scope: e.Scope, role: role, ReadOnly: role < platform.Editor,
+			Title: platform.Text(e, "title"), Servings: number(e, "servings"), ServingsUnit: platform.Text(e, "servingsUnit"),
+			PrepMinutes: number(e, "prepMinutes"), CookMinutes: number(e, "cookMinutes"), Notes: platform.Text(e, "notes"), Source: platform.Text(e, "sourceUrl"),
 			Tags: []string{}, Ingredients: []Line{}, Steps: []Line{},
 		}
 		if err := tx.QueryRowContext(ctx, `SELECT coalesce(fields ->> 'name', '') FROM entities WHERE id = ?`, e.Scope).Scan(&r.Book); err != nil {
 			return nil, err
 		}
-		s.clock.see(e)
-		latest := e.seq
+		s.Clock.See(e)
+		latest := e.Seq
 		for _, p := range parts {
 			// Anyone can write that something in their own book is part of this recipe.
-			if p.Scope != e.Scope || text(p, "recipe") != id {
+			if p.Scope != e.Scope || platform.Text(p, "recipe") != id {
 				continue
 			}
-			s.clock.see(p)
-			latest = max(latest, p.seq)
-			if isTrue(p.Fields[schema.DeletedField]) {
+			s.Clock.See(p)
+			latest = max(latest, p.Seq)
+			if platform.IsTrue(p.Fields[schema.DeletedField]) {
 				continue
 			}
-			line := Line{ID: p.ID, Text: text(p, "text"), Heading: isTrue(p.Fields["heading"]), Preparation: text(p, "preparation"), position: number(p, "position")}
+			line := Line{ID: p.ID, Text: platform.Text(p, "text"), Heading: platform.IsTrue(p.Fields["heading"]), Preparation: platform.Text(p, "preparation"), position: number(p, "position")}
 			switch p.Type {
 			case "ingredient":
 				r.Ingredients = append(r.Ingredients, line)
 			case "step":
 				r.Steps = append(r.Steps, line)
 			case "recipeTag":
-				r.Tags = append(r.Tags, text(p, "name"))
+				r.Tags = append(r.Tags, platform.Text(p, "name"))
 				r.tags = append(r.tags, p)
 			case "subrecipe":
-				r.Subrecipes = append(r.Subrecipes, Subrecipe{Recipe: text(p, "uses"), Title: text(p, "title"), Batches: cmp.Or(number(p, "batches"), 1), id: p.ID, position: number(p, "position")})
+				r.Subrecipes = append(r.Subrecipes, Subrecipe{Recipe: platform.Text(p, "uses"), Title: platform.Text(p, "title"), Batches: cmp.Or(number(p, "batches"), 1), id: p.ID, position: number(p, "position")})
 			}
 		}
 		for _, lines := range [][]Line{r.Ingredients, r.Steps} {
@@ -277,9 +279,9 @@ func (s *Store) recipeToChange(ctx context.Context, tx *sql.Tx, userID, id strin
 	case err != nil:
 		return Recipe{}, err
 	case len(found) == 0:
-		return Recipe{}, ErrNotFound
-	case found[0].role < Editor:
-		return Recipe{}, ErrForbidden
+		return Recipe{}, platform.ErrNotFound
+	case found[0].role < platform.Editor:
+		return Recipe{}, platform.ErrForbidden
 	}
 	return found[0], nil
 }
@@ -287,7 +289,7 @@ func (s *Store) recipeToChange(ctx context.Context, tx *sql.Tx, userID, id strin
 // UpdateRecipe changes a recipe, all of it or nothing. Only what differs is
 // written. It returns the recipe as it is then, and the users who should sync.
 func (s *Store) UpdateRecipe(ctx context.Context, userID string, c RecipeChange) (after Recipe, affected []string, err error) {
-	err = s.tx(ctx, func(tx *sql.Tx) error {
+	err = s.Tx(ctx, func(tx *sql.Tx) error {
 		before, err := s.recipeToChange(ctx, tx, userID, c.ID)
 		if err != nil {
 			return err
@@ -315,7 +317,7 @@ func (s *Store) UpdateRecipe(ctx context.Context, userID string, c RecipeChange)
 	return after, affected, err
 }
 
-func changes(before Recipe, c RecipeChange) ([]Op, error) {
+func changes(before Recipe, c RecipeChange) ([]platform.Op, error) {
 	fields := map[string]any{}
 	for _, f := range []struct {
 		name string
@@ -346,9 +348,9 @@ func changes(before Recipe, c RecipeChange) ([]Op, error) {
 			fields[f.name] = nil
 		}
 	}
-	var ops []Op
+	var ops []platform.Op
 	if len(fields) > 0 {
-		ops = append(ops, Op{Type: "recipe", ID: before.ID, Scope: before.scope, Fields: encode(fields)})
+		ops = append(ops, platform.Op{Type: "recipe", ID: before.ID, Scope: before.scope, Fields: platform.Encode(fields)})
 	}
 	if c.Tags != nil {
 		ops = append(ops, changeTags(before, *c.Tags)...)
@@ -370,7 +372,7 @@ func changes(before Recipe, c RecipeChange) ([]Op, error) {
 	return ops, nil
 }
 
-func changeLines(r Recipe, typ string, before []Line, after []LineChange) ([]Op, error) {
+func changeLines(r Recipe, typ string, before []Line, after []LineChange) ([]platform.Op, error) {
 	if len(before) > 0 && len(after) == 0 {
 		return nil, invalid("this would remove every %s", typ)
 	}
@@ -392,10 +394,10 @@ func changeLines(r Recipe, typ string, before []Line, after []LineChange) ([]Op,
 		}
 		inOrder = inOrder && l.ID != "" && (i == 0 || rows[i-1].position < rows[i].position)
 	}
-	var ops []Op
+	var ops []platform.Op
 	add := func(id string, fields map[string]any) {
 		if len(fields) > 0 {
-			ops = append(ops, Op{Type: typ, ID: id, Scope: r.scope, Fields: encode(fields)})
+			ops = append(ops, platform.Op{Type: typ, ID: id, Scope: r.scope, Fields: platform.Encode(fields)})
 		}
 	}
 	for i, l := range after {
@@ -435,7 +437,7 @@ func changeLines(r Recipe, typ string, before []Line, after []LineChange) ([]Op,
 			fields["position"] = i
 		}
 		if l.ID == "" {
-			l.ID = newID()
+			l.ID = platform.NewID()
 			fields["recipe"] = r.ID
 		}
 		add(l.ID, fields)
@@ -448,7 +450,7 @@ func changeLines(r Recipe, typ string, before []Line, after []LineChange) ([]Op,
 	return ops, nil
 }
 
-func changeTags(r Recipe, names []string) []Op {
+func changeTags(r Recipe, names []string) []platform.Op {
 	wanted := map[string]string{}
 	var order []string
 	for _, n := range names {
@@ -459,28 +461,28 @@ func changeTags(r Recipe, names []string) []Op {
 			order = append(order, key)
 		}
 	}
-	var ops []Op
+	var ops []platform.Op
 	for _, t := range r.tags {
-		key := strings.ToLower(text(t, "name"))
+		key := strings.ToLower(platform.Text(t, "name"))
 		name, ok := wanted[key]
 		delete(wanted, key)
 		if !ok {
-			ops = append(ops, Op{Type: "recipeTag", ID: t.ID, Scope: r.scope, Fields: encode(map[string]any{schema.DeletedField: true})})
-		} else if name != text(t, "name") {
-			ops = append(ops, Op{Type: "recipeTag", ID: t.ID, Scope: r.scope, Fields: encode(map[string]any{"name": name})})
+			ops = append(ops, platform.Op{Type: "recipeTag", ID: t.ID, Scope: r.scope, Fields: platform.Encode(map[string]any{schema.DeletedField: true})})
+		} else if name != platform.Text(t, "name") {
+			ops = append(ops, platform.Op{Type: "recipeTag", ID: t.ID, Scope: r.scope, Fields: platform.Encode(map[string]any{"name": name})})
 		}
 	}
 	for _, key := range order {
 		if name, ok := wanted[key]; ok {
-			ops = append(ops, Op{Type: "recipeTag", ID: newID(), Scope: r.scope, Fields: encode(map[string]any{"recipe": r.ID, "name": name})})
+			ops = append(ops, platform.Op{Type: "recipeTag", ID: platform.NewID(), Scope: r.scope, Fields: platform.Encode(map[string]any{"recipe": r.ID, "name": name})})
 		}
 	}
 	return ops
 }
 
-func (s *Store) changeSubrecipes(ctx context.Context, tx *sql.Tx, userID string, r Recipe, after []SubrecipeChange) ([]Op, error) {
+func (s *Store) changeSubrecipes(ctx context.Context, tx *sql.Tx, userID string, r Recipe, after []SubrecipeChange) ([]platform.Op, error) {
 	left := slices.Clone(r.Subrecipes)
-	var ops []Op
+	var ops []platform.Op
 	var added, seen []string
 	for i, c := range after {
 		if slices.Contains(seen, c.Recipe) {
@@ -500,7 +502,7 @@ func (s *Store) changeSubrecipes(ctx context.Context, tx *sql.Tx, userID string,
 			if err != nil {
 				return nil, err
 			}
-			row = Subrecipe{id: newID(), position: -1, Batches: 1}
+			row = Subrecipe{id: platform.NewID(), position: -1, Batches: 1}
 			fields["recipe"], fields["uses"], fields["title"] = r.ID, c.Recipe, title
 			added = append(added, c.Recipe)
 		}
@@ -511,11 +513,11 @@ func (s *Store) changeSubrecipes(ctx context.Context, tx *sql.Tx, userID string,
 			fields["position"] = i
 		}
 		if len(fields) > 0 {
-			ops = append(ops, Op{Type: "subrecipe", ID: row.id, Scope: r.scope, Fields: encode(fields)})
+			ops = append(ops, platform.Op{Type: "subrecipe", ID: row.id, Scope: r.scope, Fields: platform.Encode(fields)})
 		}
 	}
 	for _, s := range left {
-		ops = append(ops, Op{Type: "subrecipe", ID: s.id, Scope: r.scope, Fields: encode(map[string]any{schema.DeletedField: true})})
+		ops = append(ops, platform.Op{Type: "subrecipe", ID: s.id, Scope: r.scope, Fields: platform.Encode(map[string]any{schema.DeletedField: true})})
 	}
 	return ops, notMadeWith(ctx, tx, r.ID, added)
 }
@@ -539,13 +541,13 @@ func notMadeWith(ctx context.Context, tx *sql.Tx, recipe string, parts []string)
 			return invalid("a recipe can't be made with itself, not through other recipes either")
 		}
 		marks, args := placeholders(next)
-		found, err := collect(ctx, tx, scanEntity, recipeParts+marks+`)`, args...)
+		found, err := platform.Collect(ctx, tx, platform.ScanEntity, recipeParts+marks+`)`, args...)
 		if err != nil {
 			return err
 		}
 		next = nil
 		for _, e := range found {
-			if uses := text(e, "uses"); e.Type == "subrecipe" && !isTrue(e.Fields[schema.DeletedField]) && uses != "" && !seen[uses] {
+			if uses := platform.Text(e, "uses"); e.Type == "subrecipe" && !platform.IsTrue(e.Fields[schema.DeletedField]) && uses != "" && !seen[uses] {
 				seen[uses] = true
 				next = append(next, uses)
 			}
@@ -557,19 +559,19 @@ func notMadeWith(ctx context.Context, tx *sql.Tx, recipe string, parts []string)
 // SetPreparations says how to prepare some of a recipe's ingredients, and
 // leaves everything else as it is.
 func (s *Store) SetPreparations(ctx context.Context, userID, recipeID string, all []Preparation) (affected []string, err error) {
-	err = s.tx(ctx, func(tx *sql.Tx) error {
+	err = s.Tx(ctx, func(tx *sql.Tx) error {
 		recipe, err := s.recipeToChange(ctx, tx, userID, recipeID)
 		if err != nil {
 			return err
 		}
-		var ops []Op
+		var ops []platform.Op
 		for _, p := range all {
 			i := slices.IndexFunc(recipe.Ingredients, func(l Line) bool { return l.ID == p.Ingredient })
 			if i < 0 || recipe.Ingredients[i].Heading {
 				return invalid("%q isn't one of the recipe's ingredients", p.Ingredient)
 			}
 			if text := oneLine(p.Preparation); text != recipe.Ingredients[i].Preparation {
-				ops = append(ops, Op{Type: "ingredient", ID: p.Ingredient, Scope: recipe.scope, Fields: encode(map[string]any{"preparation": text})})
+				ops = append(ops, platform.Op{Type: "ingredient", ID: p.Ingredient, Scope: recipe.scope, Fields: platform.Encode(map[string]any{"preparation": text})})
 			}
 		}
 		affected, err = s.edit(ctx, tx, userID, ops)
@@ -609,7 +611,7 @@ type IngredientList struct {
 // most used first.
 func (s *Store) Ingredients(ctx context.Context, userID string) (IngredientList, error) {
 	out := IngredientList{Ingredients: []IngredientUse{}, Categories: slices.Clone(Categories)}
-	err := s.tx(ctx, func(tx *sql.Tx) (err error) {
+	err := s.Tx(ctx, func(tx *sql.Tx) (err error) {
 		if out.Households, err = households(ctx, tx, userID); err != nil {
 			return err
 		}
@@ -618,14 +620,14 @@ func (s *Store) Ingredients(ctx context.Context, userID string) (IngredientList,
 			return err
 		}
 		out.Categories = append(out.Categories, own...)
-		chosen, err := collect(ctx, tx, scanEntity, visible+`e.type = 'ingredientCategory' ORDER BY e.fields ->> 'at', e.id DESC`, userID)
+		chosen, err := platform.Collect(ctx, tx, platform.ScanEntity, visible+`e.type = 'ingredientCategory' ORDER BY e.fields ->> 'at', e.id DESC`, userID)
 		if err != nil {
 			return err
 		}
 		categories := map[string]string{}
 		for _, c := range chosen { // the latest choice counts
-			name := text(c, "name")
-			category := cmp.Or(text(c, "category"), text(c, "categoryName"))
+			name := platform.Text(c, "name")
+			category := cmp.Or(platform.Text(c, "category"), platform.Text(c, "categoryName"))
 			categories[sameName(name)] = category
 			// Earlier versions could suggest a whole line as a category key.
 			if parsed := ingredientName(name); parsed != "" {
@@ -681,14 +683,14 @@ const visible = `SELECT e.id, e.type, e.scope_id, e.seq, e.fields, e.stamps FROM
 	WHERE e.scope_id IN (SELECT scope_id FROM access WHERE user_id = ?) AND NOT e.deleted AND `
 
 func households(ctx context.Context, tx *sql.Tx, userID string) ([]Named, error) {
-	return collect(ctx, tx, func(r *sql.Rows, h *Named) error { return r.Scan(&h.ID, &h.Name) }, `
+	return platform.Collect(ctx, tx, func(r *sql.Rows, h *Named) error { return r.Scan(&h.ID, &h.Name) }, `
 		SELECT e.id, coalesce(e.fields ->> 'name', '') FROM entities e
-		WHERE e.type = 'household' AND e.id IN (SELECT scope_id FROM access WHERE user_id = ? AND role >= ?) ORDER BY 2, 1`, userID, Editor)
+		WHERE e.type = 'household' AND e.id IN (SELECT scope_id FROM access WHERE user_id = ? AND role >= ?) ORDER BY 2, 1`, userID, platform.Editor)
 }
 
 // addedCategories are the names of the categories that people added to their lists.
 func addedCategories(ctx context.Context, tx *sql.Tx, userID string) ([]string, error) {
-	return collect(ctx, tx, scanString, `
+	return platform.Collect(ctx, tx, platform.ScanString, `
 		SELECT DISTINCT e.fields ->> 'name' FROM entities e
 		WHERE e.scope_id IN (SELECT scope_id FROM access WHERE user_id = ?) AND NOT e.deleted AND e.type = 'category'
 		  AND e.id NOT LIKE e.scope_id || '-c-%' AND coalesce(e.fields ->> 'name', '') <> '' AND NOT coalesce(e.fields ->> 'hidden', 0)
@@ -705,7 +707,7 @@ type CategoryChoice struct {
 // ChooseCategories chooses for everyone in a household, or for the user alone
 // if they're in none. Without a household it's the only one they have.
 func (s *Store) ChooseCategories(ctx context.Context, userID, household string, choices []CategoryChoice) (affected []string, err error) {
-	err = s.tx(ctx, func(tx *sql.Tx) error {
+	err = s.Tx(ctx, func(tx *sql.Tx) error {
 		scope, start, err := s.placeForChoices(ctx, tx, userID, household)
 		if err != nil {
 			return err
@@ -729,18 +731,18 @@ func (s *Store) ChooseCategories(ctx context.Context, userID, household string, 
 				return invalid("there's no category %q", c.Category)
 			}
 			id := scope + "-g-" + hashName(sameName(name))
-			known, err := collect(ctx, tx, scanEntity, `SELECT id, type, scope_id, seq, fields, stamps FROM entities WHERE id = ?`, id)
+			known, err := platform.Collect(ctx, tx, platform.ScanEntity, `SELECT id, type, scope_id, seq, fields, stamps FROM entities WHERE id = ?`, id)
 			if err != nil {
 				return err
 			}
-			at := s.now().UnixMilli()
+			at := s.Now().UnixMilli()
 			for _, e := range known {
-				s.clock.see(e)
+				s.Clock.See(e)
 				at = max(at, int64(number(e, "at"))+1)
 				fields[schema.DeletedField] = false
 			}
 			fields["at"] = at
-			ops = append(ops, Op{Type: "ingredientCategory", ID: id, Scope: scope, Fields: encode(fields)})
+			ops = append(ops, platform.Op{Type: "ingredientCategory", ID: id, Scope: scope, Fields: platform.Encode(fields)})
 		}
 		affected, err = s.edit(ctx, tx, userID, ops)
 		return err
@@ -749,7 +751,7 @@ func (s *Store) ChooseCategories(ctx context.Context, userID, household string, 
 }
 
 // placeForChoices returns the scope to keep choices in, and what makes it if there's none yet.
-func (s *Store) placeForChoices(ctx context.Context, tx *sql.Tx, userID, household string) (string, []Op, error) {
+func (s *Store) placeForChoices(ctx context.Context, tx *sql.Tx, userID, household string) (string, []platform.Op, error) {
 	all, err := households(ctx, tx, userID)
 	if err != nil {
 		return "", nil, err
@@ -767,20 +769,20 @@ func (s *Store) placeForChoices(ctx context.Context, tx *sql.Tx, userID, househo
 	default:
 		return "", nil, invalid("the user has several households, so say which one")
 	}
-	own, err := collect(ctx, tx, scanEntity, visible+`e.type = 'tastes' ORDER BY e.id LIMIT 1`, userID)
+	own, err := platform.Collect(ctx, tx, platform.ScanEntity, visible+`e.type = 'tastes' ORDER BY e.id LIMIT 1`, userID)
 	if err != nil {
 		return "", nil, err
 	}
 	if len(own) > 0 {
 		return own[0].ID, nil, nil
 	}
-	id := newID()
-	return id, []Op{{Type: "tastes", ID: id, Scope: id, Create: true, Fields: encode(map[string]any{"name": "Only me"})}}, nil
+	id := platform.NewID()
+	return id, []platform.Op{{Type: "tastes", ID: id, Scope: id, Create: true, Fields: platform.Encode(map[string]any{"name": "Only me"})}}, nil
 }
 
 // edit makes changes on the user's behalf: all of them, or none if one isn't
 // allowed. The clock must have seen the entities. It returns who should sync.
-func (s *Store) edit(ctx context.Context, tx *sql.Tx, userID string, ops []Op) ([]string, error) {
+func (s *Store) edit(ctx context.Context, tx *sql.Tx, userID string, ops []platform.Op) ([]string, error) {
 	var affected []string
 	touched := map[string]bool{}
 	for _, op := range ops {
@@ -788,14 +790,14 @@ func (s *Store) edit(ctx context.Context, tx *sql.Tx, userID string, ops []Op) (
 		if err := typ.Validate(op.Fields); err != nil {
 			return nil, invalid("%v", err)
 		}
-		op.Stamp = s.clock.next(s.now())
-		rejection, changed, err := s.apply(ctx, tx, userID, op, &affected)
+		op.Stamp = s.Clock.Next(s.Now())
+		rejection, changed, err := s.Apply(ctx, tx, userID, op, &affected)
 		switch {
 		case err != nil:
 			return nil, err
-		case rejection == RejectedForbidden:
-			return nil, ErrForbidden
-		case rejection != Accepted:
+		case rejection == platform.RejectedForbidden:
+			return nil, platform.ErrForbidden
+		case rejection != platform.Accepted:
 			return nil, invalid("%s %s: %s", op.Type, op.ID, rejection)
 		}
 		if changed {
@@ -803,7 +805,7 @@ func (s *Store) edit(ctx context.Context, tx *sql.Tx, userID string, ops []Op) (
 		}
 	}
 	for scope := range touched {
-		users, err := usersWithAccess(ctx, tx, scope)
+		users, err := platform.UsersWithAccess(ctx, tx, scope)
 		if err != nil {
 			return nil, err
 		}
@@ -819,20 +821,7 @@ func placeholders(values []string) (marks string, args []any) {
 	return strings.TrimSuffix(strings.Repeat("?,", len(values)), ","), args
 }
 
-func encode(fields map[string]any) map[string]json.RawMessage {
-	out := make(map[string]json.RawMessage, len(fields))
-	for name, v := range fields {
-		out[name], _ = json.Marshal(v) // plain values always work
-	}
-	return out
-}
-
-func text(e Entity, field string) (s string) {
-	json.Unmarshal(e.Fields[field], &s) // missing or null is ""
-	return s
-}
-
-func number(e Entity, field string) (n float64) {
+func number(e platform.Entity, field string) (n float64) {
 	json.Unmarshal(e.Fields[field], &n)
 	return n
 }

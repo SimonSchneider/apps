@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"unicode/utf16"
 )
 
@@ -110,6 +111,11 @@ func (t Type) Validate(values map[string]json.RawMessage) error {
 		}
 	}
 	return nil
+}
+
+// Combines reports whether edits to the type can need the values from before.
+func (t Type) Combines() bool {
+	return t.PartOf != "" || slices.ContainsFunc(t.Fields, func(f Field) bool { return f.Merge != "" })
 }
 
 // Field returns how a field is declared.

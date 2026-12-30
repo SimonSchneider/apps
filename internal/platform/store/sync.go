@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"regexp"
 	"time"
 
@@ -18,9 +19,16 @@ type Op struct {
 	Scope  string                     `json:"scope"`
 	Fields map[string]json.RawMessage `json:"fields"`
 	Stamp  string                     `json:"stamp"`
+	// Was has the values that the user started from, for fields where edits can
+	// be combined. With them, the server can tell what this edit changed.
+	Was map[string]json.RawMessage `json:"was,omitempty"`
+	// Add and Take say what was added to a quantity or taken away from it.
+	Add  map[string]json.RawMessage `json:"add,omitempty"`
+	Take map[string]json.RawMessage `json:"take,omitempty"`
 	// Create marks the op that brings a root entity, and so its scope, into
-	// being.
-	Create bool `json:"create,omitempty"`
+	// being. Household optionally shares the new scope right away.
+	Create    bool   `json:"create,omitempty"`
+	Household string `json:"household,omitempty"`
 }
 
 // Rejection says why an op was dropped. The device then drops it too, and
@@ -53,12 +61,13 @@ type SyncResponse struct {
 
 // ScopeState is the user's view of a scope.
 type ScopeState struct {
-	ID      string `json:"id"`
-	Type    string `json:"type"`
-	Role    Role   `json:"role"`
-	Members int    `json:"members"` // people with access
-	Cursor  int64  `json:"cursor"`  // opaque, echoed by the device on its next sync
-	Reset   bool   `json:"reset"`   // forget the scope's entities before applying changes
+	ID         string   `json:"id"`
+	Type       string   `json:"type"`
+	Role       Role     `json:"role"`
+	Members    int      `json:"members"`    // people with access, however they got it
+	Households []string `json:"households"` // the user's households it is shared with
+	Cursor     int64    `json:"cursor"`     // opaque, echoed by the device on its next sync
+	Reset      bool     `json:"reset"`      // forget the scope's entities before applying changes
 }
 
 // Entity is the merged state of a synced entity.
@@ -68,7 +77,7 @@ type Entity struct {
 	Scope  string                     `json:"scope"`
 	Fields map[string]json.RawMessage `json:"fields"`
 	Stamps map[string]string          `json:"stamps"`
-	seq    int64
+	Seq    int64                      `json:"-"` // grows with every write to the database
 }
 
 const pageSize = 500
@@ -78,12 +87,12 @@ var idPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{8,64}$`)
 // Sync applies the user's edits and returns what they are missing, along with
 // the users who should sync because of those edits.
 func (s *Store) Sync(ctx context.Context, userID string, req SyncRequest) (SyncResponse, []string, error) {
-	res := SyncResponse{Results: make([]Rejection, len(req.Ops)), Changes: []Entity{}, Now: s.now().UnixMilli()}
+	res := SyncResponse{Results: make([]Rejection, len(req.Ops)), Changes: []Entity{}, Now: s.Now().UnixMilli()}
 	var affected []string
-	err := s.tx(ctx, func(tx *sql.Tx) error {
+	err := s.Tx(ctx, func(tx *sql.Tx) error {
 		touched := map[string]bool{}
 		for i, op := range req.Ops {
-			rejection, changed, err := s.apply(ctx, tx, userID, op, &affected)
+			rejection, changed, err := s.Apply(ctx, tx, userID, op, &affected)
 			if err != nil {
 				return err
 			}
@@ -93,7 +102,7 @@ func (s *Store) Sync(ctx context.Context, userID string, req SyncRequest) (SyncR
 			}
 		}
 		for scope := range touched {
-			users, err := usersWithAccess(ctx, tx, scope)
+			users, err := UsersWithAccess(ctx, tx, scope)
 			if err != nil {
 				return err
 			}
@@ -107,15 +116,22 @@ func (s *Store) Sync(ctx context.Context, userID string, req SyncRequest) (SyncR
 	return res, affected, nil
 }
 
-func (s *Store) apply(ctx context.Context, tx *sql.Tx, userID string, op Op, affected *[]string) (_ Rejection, changed bool, _ error) {
-	typ, ok := types.Lookup(op.Type)
+// Apply makes one edit, if the user may. affected gets who should hear about it
+// although they can't see it anymore, and changed is for everyone else.
+func (s *Store) Apply(ctx context.Context, tx *sql.Tx, userID string, op Op, affected *[]string) (_ Rejection, changed bool, _ error) {
+	typ, ok := s.types.Lookup(op.Type)
 	if !ok || !idPattern.MatchString(op.ID) || !stampPattern.MatchString(op.Stamp) ||
 		typ.Root != (op.ID == op.Scope) || typ.Validate(op.Fields) != nil {
 		return RejectedInvalid, false, nil
 	}
+	for _, values := range []map[string]json.RawMessage{op.Was, op.Add, op.Take} {
+		if len(values) > 0 && typ.Validate(values) != nil {
+			return RejectedInvalid, false, nil
+		}
+	}
 	stamp := op.Stamp
-	if stampTime(stamp).After(s.now().Add(maxClockSkew)) {
-		stamp = s.clock.next(s.now())
+	if StampTime(stamp).After(s.Now().Add(maxClockSkew)) {
+		stamp = s.Clock.Next(s.Now())
 	}
 
 	entity := Entity{ID: op.ID, Type: op.Type, Scope: op.Scope, Fields: map[string]json.RawMessage{}, Stamps: map[string]string{}}
@@ -133,11 +149,11 @@ func (s *Store) apply(ctx context.Context, tx *sql.Tx, userID string, op Op, aff
 			return "", false, err
 		}
 	}
-	role, err := roleIn(ctx, tx, userID, op.Scope)
+	role, err := RoleIn(ctx, tx, userID, op.Scope)
 	if err != nil {
 		return "", false, err
 	}
-	deletesScope := typ.Root && isTrue(op.Fields[schema.DeletedField])
+	deletesScope := typ.Root && IsTrue(op.Fields[schema.DeletedField])
 	if role < Editor || deletesScope && role < Owner {
 		return RejectedForbidden, false, nil
 	}
@@ -150,34 +166,100 @@ func (s *Store) apply(ctx context.Context, tx *sql.Tx, userID string, op Op, aff
 			return "", false, err
 		}
 	}
-	if !merge(&entity, op.Fields, stamp) {
-		return Accepted, false, nil
+	if len(op.Was) > 0 && typ.Combines() {
+		// Combining twice would add twice, if the device never got our answer.
+		first, err := s.firstTime(ctx, tx, op.Stamp)
+		if err != nil || !first {
+			return Accepted, false, err
+		}
 	}
-	if err := save(ctx, tx, entity); err != nil {
+	op.Stamp = stamp
+	changed, gone := Merge(typ, &entity, op)
+	if err := s.keepOverwritten(ctx, tx, typ, entity, gone); err != nil {
 		return "", false, err
 	}
-	if deletesScope && isTrue(entity.Fields[schema.DeletedField]) {
+	if !changed {
+		return Accepted, len(gone) > 0, nil
+	}
+	if err := Save(ctx, tx, entity); err != nil {
+		return "", false, err
+	}
+	if deletesScope && IsTrue(entity.Fields[schema.DeletedField]) {
 		// Nobody has access once it is gone, so remember who had it.
-		users, err := usersWithAccess(ctx, tx, op.Scope)
+		users, err := UsersWithAccess(ctx, tx, op.Scope)
 		if err != nil {
 			return "", false, err
 		}
 		*affected = append(*affected, users...)
-		_, err = tx.ExecContext(ctx, `UPDATE scopes SET deleted_at = ? WHERE id = ?`, s.now().UnixMilli(), op.Scope)
+		_, err = tx.ExecContext(ctx, `UPDATE scopes SET deleted_at = ? WHERE id = ?`, s.Now().UnixMilli(), op.Scope)
 		return Accepted, true, err
 	}
 	return Accepted, true, nil
 }
 
+// mergedEditTTL is how long an edit is recognized that a device sends again.
+// It does so as soon as it's online, but that may be a while.
+const mergedEditTTL = 90 * 24 * time.Hour
+
+// firstTime notes that an edit arrived, and reports whether it's new.
+func (s *Store) firstTime(ctx context.Context, tx *sql.Tx, stamp string) (bool, error) {
+	now := s.Now()
+	if _, err := tx.ExecContext(ctx, `DELETE FROM merged_edits WHERE at < ?`, now.Add(-mergedEditTTL).UnixMilli()); err != nil {
+		return false, err
+	}
+	res, err := tx.ExecContext(ctx, `INSERT INTO merged_edits (stamp, at) VALUES (?, ?) ON CONFLICT DO NOTHING`, stamp, now.UnixMilli())
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
+}
+
+// keepOverwritten saves what was lost in merging, for people to choose from.
+func (s *Store) keepOverwritten(ctx context.Context, tx *sql.Tx, typ schema.Type, e Entity, gone []Lost) error {
+	about := e.ID
+	if typ.PartOf != "" {
+		if about = Text(e, typ.PartOf); about == "" {
+			return nil
+		}
+	}
+	for _, l := range gone {
+		at := s.Now()
+		o := Entity{ID: NewID(), Type: "overwritten", Scope: e.Scope, Stamps: map[string]string{}, Fields: Encode(map[string]any{
+			"about": about, "entity": e.ID, "kind": e.Type, "field": l.Field, "value": fmt.Sprint(l.Value), "at": at.UnixMilli(),
+		})}
+		stamp := s.Clock.Next(at)
+		for name := range o.Fields {
+			o.Stamps[name] = stamp
+		}
+		if err := Save(ctx, tx, o); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (s *Store) createScope(ctx context.Context, tx *sql.Tx, userID string, op Op) error {
-	if _, err := tx.ExecContext(ctx, `INSERT INTO scopes (id, type, created_at) VALUES (?, ?, ?)`, op.ID, op.Type, s.now().UnixMilli()); err != nil {
+	if _, err := tx.ExecContext(ctx, `INSERT INTO scopes (id, type, created_at) VALUES (?, ?, ?)`, op.ID, op.Type, s.Now().UnixMilli()); err != nil {
 		return err
 	}
-	_, err := tx.ExecContext(ctx, `INSERT INTO grants (scope_id, user_id, role) VALUES (?, ?, ?)`, op.ID, userID, Owner)
+	if _, err := tx.ExecContext(ctx, `INSERT INTO grants (scope_id, user_id, role) VALUES (?, ?, ?)`, op.ID, userID, Owner); err != nil {
+		return err
+	}
+	if op.Household == "" || !s.households {
+		return nil
+	}
+	err := grantHousehold(ctx, tx, userID, op.ID, op.Household, Editor)
+	if errors.Is(err, ErrNotFound) || errors.Is(err, ErrInvalid) {
+		// They left the household while offline. Better a private list than
+		// a lost one.
+		return nil
+	}
 	return err
 }
 
-func save(ctx context.Context, tx *sql.Tx, e Entity) error {
+// Save writes an entity as it is now, so that everyone who can see it gets it.
+func Save(ctx context.Context, tx *sql.Tx, e Entity) error {
 	fields, err := json.Marshal(e.Fields)
 	if err != nil {
 		return err
@@ -193,7 +275,7 @@ func save(ctx context.Context, tx *sql.Tx, e Entity) error {
 	_, err = tx.ExecContext(ctx, `
 		INSERT INTO entities (id, type, scope_id, seq, deleted, fields, stamps) VALUES (?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (id) DO UPDATE SET seq = excluded.seq, deleted = excluded.deleted, fields = excluded.fields, stamps = excluded.stamps`,
-		e.ID, e.Type, e.Scope, seq, isTrue(e.Fields[schema.DeletedField]), string(fields), string(stamps))
+		e.ID, e.Type, e.Scope, seq, IsTrue(e.Fields[schema.DeletedField]), string(fields), string(stamps))
 	return err
 }
 
@@ -203,13 +285,23 @@ func (s *Store) pull(ctx context.Context, tx *sql.Tx, userID string, cursors map
 		return err
 	}
 	var err error
-	res.Scopes, err = collect(ctx, tx, func(r *sql.Rows, sc *ScopeState) error {
-		return r.Scan(&sc.ID, &sc.Type, &sc.Role, &sc.Members)
-	}, `
-		SELECT s.id, s.type, mine.role, (SELECT count(*) FROM access a WHERE a.scope_id = s.id)
-		FROM access mine JOIN scopes s ON s.id = mine.scope_id
-		WHERE mine.user_id = ?
-		ORDER BY s.created_at, s.id`, userID)
+	households := `'[]'`
+	if s.households {
+		households = `(SELECT json_group_array(g.household_id) FROM grants g
+			WHERE g.scope_id = s.id AND g.household_id IN (SELECT scope_id FROM mine))`
+	}
+	query := `
+		WITH mine AS (SELECT scope_id, max(role) AS role FROM access WHERE user_id = ? GROUP BY scope_id)
+		SELECT s.id, s.type, mine.role, (SELECT count(DISTINCT a.user_id) FROM access a WHERE a.scope_id = s.id), ` + households + `
+		FROM mine JOIN scopes s ON s.id = mine.scope_id
+		ORDER BY s.created_at, s.id`
+	res.Scopes, err = Collect(ctx, tx, func(r *sql.Rows, sc *ScopeState) error {
+		var households []byte
+		if err := r.Scan(&sc.ID, &sc.Type, &sc.Role, &sc.Members, &households); err != nil {
+			return err
+		}
+		return json.Unmarshal(households, &sc.Households)
+	}, query, userID)
 	if err != nil {
 		return err
 	}
@@ -236,7 +328,7 @@ func (s *Store) pull(ctx context.Context, tx *sql.Tx, userID string, cursors map
 		// branch of a restored database, all need a new snapshot.
 		sc.Reset = after == 0
 		// One more than fits tells a full page from the end.
-		found, err := collect(ctx, tx, scanEntity, `
+		found, err := Collect(ctx, tx, ScanEntity, `
 			SELECT id, type, scope_id, seq, fields, stamps FROM entities
 			WHERE scope_id = ? AND seq > ? AND NOT (deleted AND ?)
 			ORDER BY seq LIMIT ?`, sc.ID, after, sc.Reset, room+1)
@@ -249,7 +341,7 @@ func (s *Store) pull(ctx context.Context, tx *sql.Tx, userID string, cursors map
 			res.More = true
 			next = after
 			if room > 0 {
-				next = found[room-1].seq
+				next = found[room-1].Seq
 			}
 		}
 		if _, ok := handles[next]; !ok {
@@ -274,7 +366,7 @@ func (s *Store) cursorFor(ctx context.Context, tx *sql.Tx, seq int64) (int64, er
 	if !errors.Is(err, sql.ErrNoRows) {
 		return cursor, err
 	}
-	now := s.now()
+	now := s.Now()
 	if _, err := tx.ExecContext(ctx, `DELETE FROM sync_cursors WHERE issued_at < ?`, now.Add(-90*24*time.Hour).UnixMilli()); err != nil {
 		return 0, err
 	}
@@ -284,12 +376,33 @@ func (s *Store) cursorFor(ctx context.Context, tx *sql.Tx, seq int64) (int64, er
 	return cursor, err
 }
 
-func scanEntity(r *sql.Rows, e *Entity) error {
+// ScanEntity is for Collect, with the columns id, type, scope_id, seq, fields and
+// stamps.
+func ScanEntity(r *sql.Rows, e *Entity) error {
 	var fields, stamps []byte
-	if err := r.Scan(&e.ID, &e.Type, &e.Scope, &e.seq, &fields, &stamps); err != nil {
+	if err := r.Scan(&e.ID, &e.Type, &e.Scope, &e.Seq, &fields, &stamps); err != nil {
 		return err
 	}
 	return errors.Join(json.Unmarshal(fields, &e.Fields), json.Unmarshal(stamps, &e.Stamps))
 }
 
-func isTrue(raw json.RawMessage) bool { return string(raw) == "true" }
+// IsTrue reports whether a field of the kind Bool is set.
+func IsTrue(raw json.RawMessage) bool { return string(raw) == "true" }
+
+// Encode returns fields as an Op or Entity has them.
+func Encode(fields map[string]any) map[string]json.RawMessage {
+	out := make(map[string]json.RawMessage, len(fields))
+	for name, v := range fields {
+		out[name], _ = json.Marshal(v) // plain values always work
+	}
+	return out
+}
+
+// Text returns a field of the kind String or Ref.
+func Text(e Entity, field string) (s string) {
+	json.Unmarshal(e.Fields[field], &s) // missing or null is ""
+	return s
+}
+
+// ValidID reports whether a device may use this as an id.
+func ValidID(id string) bool { return idPattern.MatchString(id) }

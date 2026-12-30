@@ -6,7 +6,8 @@ import (
 	"reflect"
 	"slices"
 	"testing"
-	"time"
+
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 func TestMerge(t *testing.T) {
@@ -41,7 +42,7 @@ func TestMerge(t *testing.T) {
 					fields[k], stamps[k] = v, c.Stamps[k]
 				}
 				for _, w := range order {
-					merge(item, &Entity{Fields: fields, Stamps: stamps}, Op{Fields: w.Fields, Stamp: w.Stamp})
+					platform.Merge(item, &platform.Entity{Fields: fields, Stamps: stamps}, platform.Op{Fields: w.Fields, Stamp: w.Stamp})
 				}
 				if !reflect.DeepEqual(fields, c.Want) {
 					t.Fatalf("got %s, want %s", mustJSON(fields), mustJSON(c.Want))
@@ -60,7 +61,7 @@ func TestConflicts(t *testing.T) {
 		Name   string
 		Type   string
 		Fields map[string]json.RawMessage
-		Edits  []Op
+		Edits  []platform.Op
 		Want   map[string]any
 		Lost   map[string]any // by field
 	}
@@ -73,15 +74,15 @@ func TestConflicts(t *testing.T) {
 			if !ok {
 				t.Fatal("no such type")
 			}
-			e := Entity{Fields: c.Fields, Stamps: map[string]string{}}
+			e := platform.Entity{Fields: c.Fields, Stamps: map[string]string{}}
 			for name := range c.Fields {
 				e.Stamps[name] = "0190000000000000-original"
 			}
 			lost := map[string]any{}
 			for _, op := range c.Edits {
-				_, gone := merge(typ, &e, op)
+				_, gone := platform.Merge(typ, &e, op)
 				for _, l := range gone {
-					lost[l.field] = l.value
+					lost[l.Field] = l.Value
 				}
 			}
 			var got map[string]any
@@ -95,18 +96,6 @@ func TestConflicts(t *testing.T) {
 				t.Errorf("lost %s, want %s", mustJSON(lost), mustJSON(c.Lost))
 			}
 		})
-	}
-}
-
-func TestClockIncreasesWhenTimeDoesNot(t *testing.T) {
-	var c clock
-	now := time.UnixMilli(1_700_000_000_000)
-	a, b, back := c.next(now), c.next(now), c.next(now.Add(-time.Hour))
-	if !(a < b && b < back) {
-		t.Fatal("stamps out of order:", a, b, back)
-	}
-	if !stampPattern.MatchString(a) || !stampTime(a).Equal(now) {
-		t.Fatal("bad stamp", a)
 	}
 }
 

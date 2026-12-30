@@ -13,7 +13,7 @@ internal/mcp        tools for AI agents, and the protocol they speak
 internal/offers     store chains' discounts, one source per chain
 internal/webimport  reads recipes from websites
 internal/server     HTTP API, live updates, static files
-../../internal/platform  what all apps share: how types are declared, passkeys, the database driver, requests to other websites
+../../internal/platform  what all apps share: how types are declared, users, sharing and sync (store), passkeys, the database driver, requests to other websites
 cloudflare          runs cmd/worker in a Durable Object
 web/src/sync        on-device database, merging, talking to the server
 web/src/names.ts    what an ingredient or item is, going by its name
@@ -59,7 +59,7 @@ There is one endpoint, `POST /api/sync`. The device sends its edits and a cursor
 **Combining edits.** For what people write, the last one shouldn't just win. The schema says with `Merge` how two changes to such a field are combined. Their edits also say what the value was before (`was`), so the server can tell what each one changed.
 
 - If nobody else changed the field, the edit simply counts, even if it arrives late.
-- If someone did, text is merged word by word ([words.go](../internal/store/words.go), [words.ts](../web/src/sync/words.ts)): "3 dl grädde" and "2 dl vispgrädde" become "3 dl vispgrädde". Changes to the same words or to neighbours can't be combined, so an amount never gets someone else's unit. In notes, what both add at the end is kept.
+- If someone did, text is merged word by word ([words.go](../../../internal/platform/store/words.go), [words.ts](../web/src/sync/words.ts)): "3 dl grädde" and "2 dl vispgrädde" become "3 dl vispgrädde". Changes to the same words or to neighbours can't be combined, so an amount never gets someone else's unit. In notes, what both add at the end is kept.
 - Relative changes to list quantities carry `add` or `take`. Two devices independently adding 300 g to 500 g produce 1100 g even though both first show 800 g. Equal absolute edits agree. The editor keeps the opening row and submits only the fields the user changed.
 - If they can't be combined, the later one wins, and the server keeps the other as an `overwritten` entity in the same scope. The app shows it for 30 days with the recipe, list or plan, and people can use it instead ([overwritten.ts](../web/src/overwritten.ts)). The same goes for a change to an ingredient or step that someone else deleted, but not for items, as clearing them is how shopping ends.
 - What's worked out from a field (`From`) goes with it, and is cleared if the text is a new one.
@@ -74,7 +74,7 @@ There is one endpoint, `POST /api/sync`. The device sends its edits and a cursor
 
 **Live updates.** `GET /api/events` is a server-sent event stream that only says "sync now". It never carries data, so access is checked in one place. When several tabs are open, one visible tab syncs, and the others follow through the shared database. Offline retries back off from a base of two seconds to a minute, with 25% jitter in either direction. At the cap that’s 45–75 seconds. The browser’s online event triggers an immediate attempt and resets the base to two seconds.
 
-**Order and recovery.** Each changed entity gets a sequence number under SQLite’s write lock. Clients echo an opaque numeric cursor per scope. [sync.go](../internal/store/sync.go) looks it up in `sync_cursors` to find the sequence reached on the last page. Positions shared by several scopes reuse one cursor. A restored database can reuse a sequence number, but a newly issued cursor has a random value. Unknown cursors, including pre-migration sequence numbers, cause a fresh snapshot of that scope. The client clears confirmed rows and keeps its unsent edits. New checkpoints prune entries issued more than 90 days ago. Migration 010 applies on both SQLite and Workers.
+**Order and recovery.** Each changed entity gets a sequence number under SQLite’s write lock. Clients echo an opaque numeric cursor per scope. [sync.go](../../../internal/platform/store/sync.go) looks it up in `sync_cursors` to find the sequence reached on the last page. Positions shared by several scopes reuse one cursor. A restored database can reuse a sequence number, but a newly issued cursor has a random value. Unknown cursors, including pre-migration sequence numbers, cause a fresh snapshot of that scope. The client clears confirmed rows and keeps its unsent edits. New checkpoints prune entries issued more than 90 days ago. Migration 010 applies on both SQLite and Workers.
 
 ## Shopping lists
 
@@ -204,7 +204,7 @@ The OIDC provider is only involved in signing in. After that the device has Butt
 
 Each user has a separate on-device database. The device names its user in every sync, and the server refuses if the session is someone else's, so edits can't end up in the wrong account.
 
-**Passkeys** are the other way to sign in, for servers without a provider or next to one. [passkeys.ts](../web/src/passkeys.ts) talks to the browser, [passkey.go](../../../internal/platform/passkey/passkey.go) checks its answers with the standard library, and [store/passkeys.go](../internal/store/passkeys.go) decides who may have one.
+**Passkeys** are the other way to sign in, for servers without a provider or next to one. [passkeys.ts](../web/src/passkeys.ts) talks to the browser, [passkey.go](../../../internal/platform/passkey/passkey.go) checks its answers with the standard library, and [store/passkeys.go](../../../internal/platform/store/passkeys.go) decides who may have one.
 
 - Creating or using a passkey takes a challenge from the server, which works once and for five minutes. A challenge for a new passkey also remembers what entitles someone to it: the setup code while there are no users, an invitation, a link, or being signed in.
 - An invitation is used up in the same transaction that creates the account, so it never makes two. Joining and creating the account are one step.

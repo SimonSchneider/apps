@@ -15,6 +15,7 @@ import (
 
 	"github.com/simonschneider/apps/apps/butterbean/internal/app"
 	"github.com/simonschneider/apps/apps/butterbean/internal/store"
+	"github.com/simonschneider/apps/internal/platform/database"
 )
 
 func main() {
@@ -95,7 +96,7 @@ func tidy(ctx context.Context, st *store.Store) {
 
 // backup copies the database, also while a server is using it.
 func backup() error {
-	return store.Backup(context.Background(), app.DatabasePath(), os.Args[2])
+	return database.Backup(context.Background(), app.DatabasePath(), os.Args[2])
 }
 
 // recoverAccount prints a link that lets someone who lost their passkeys add a

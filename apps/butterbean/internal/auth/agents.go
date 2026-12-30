@@ -16,6 +16,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/simonschneider/apps/apps/butterbean/internal/store"
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 // Agents sign in with OAuth 2.1, the way MCP clients expect it: they find out
@@ -175,14 +176,14 @@ func (a *Auth) ReadAgentRequest(q url.Values) (AgentRequest, error) {
 		redirect = client.RedirectURIs[0]
 	}
 	if err != nil || !client.allows(redirect) {
-		return AgentRequest{}, fmt.Errorf("%w: it isn't clear who is asking", store.ErrInvalid)
+		return AgentRequest{}, fmt.Errorf("%w: it isn't clear who is asking", platform.ErrInvalid)
 	}
 	challenge, err := base64.RawURLEncoding.DecodeString(q.Get("code_challenge"))
 	if q.Get("response_type") != "code" || q.Get("code_challenge_method") != "S256" || err != nil || len(challenge) != 32 {
-		return AgentRequest{}, fmt.Errorf("%w: it takes a code challenge with S256", store.ErrInvalid)
+		return AgentRequest{}, fmt.Errorf("%w: it takes a code challenge with S256", platform.ErrInvalid)
 	}
 	if !a.isResource(q.Get("resource")) {
-		return AgentRequest{}, fmt.Errorf("%w: it's meant for another server", store.ErrInvalid)
+		return AgentRequest{}, fmt.Errorf("%w: it's meant for another server", platform.ErrInvalid)
 	}
 	u := parseRedirect(redirect)
 	out := AgentRequest{Name: client.Name, Host: u.Hostname(), Local: isLocal(u), redirect: u, state: q.Get("state"),
@@ -241,7 +242,7 @@ func (a *Auth) agentToken(w http.ResponseWriter, r *http.Request) {
 		oauthError(w, "unsupported_grant_type", "")
 		return
 	}
-	if errors.Is(err, store.ErrNotFound) {
+	if errors.Is(err, platform.ErrNotFound) {
 		oauthError(w, "invalid_grant", "it has expired, was used already, or belongs to another client")
 		return
 	}
@@ -259,14 +260,14 @@ func (a *Auth) agentToken(w http.ResponseWriter, r *http.Request) {
 // where to sign in, and returns false.
 func (a *Auth) AgentUser(w http.ResponseWriter, r *http.Request) (string, bool) {
 	scheme, token, _ := strings.Cut(r.Header.Get("Authorization"), " ")
-	err := store.ErrNotFound
+	err := platform.ErrNotFound
 	if token = strings.TrimSpace(token); strings.EqualFold(scheme, "Bearer") && token != "" {
 		var user string
 		if user, err = a.store.AgentUser(r.Context(), token); err == nil {
 			return user, true
 		}
 	}
-	if !errors.Is(err, store.ErrNotFound) {
+	if !errors.Is(err, platform.ErrNotFound) {
 		slog.Error("agent sign-in", "err", err)
 		reply(w, http.StatusInternalServerError, map[string]string{"error": "server_error"})
 		return "", false

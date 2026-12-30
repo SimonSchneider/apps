@@ -14,7 +14,7 @@ import (
 const passkeyIssuer = "passkey"
 
 const (
-	challengeTTL = 5 * time.Minute
+	ChallengeTTL = 5 * time.Minute
 	// DeviceLinkTTL is for people who have both devices at hand.
 	DeviceLinkTTL = 10 * time.Minute
 	// RecoveryLinkTTL is for links that have to be sent to someone.
@@ -55,7 +55,7 @@ type Passkey struct {
 // NeedsSetup reports whether there are no users yet.
 func (s *Store) NeedsSetup(ctx context.Context) (bool, error) {
 	var n int
-	err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM (SELECT 1 FROM users LIMIT 1)`).Scan(&n)
+	err := s.DB.QueryRowContext(ctx, `SELECT count(*) FROM (SELECT 1 FROM users LIMIT 1)`).Scan(&n)
 	return n == 0, err
 }
 
@@ -63,25 +63,25 @@ func (s *Store) NeedsSetup(ctx context.Context) (bool, error) {
 // will be. It returns ErrNotFound if nothing entitles them to it. For a new
 // user, c.User has only a name, and for ForMyself it's the one signed in.
 func (s *Store) CreateChallenge(ctx context.Context, c Challenge) (challenge string, user User, err error) {
-	challenge, hash := newToken()
-	now := s.now()
-	err = s.tx(ctx, func(tx *sql.Tx) error {
+	challenge, hash := NewToken()
+	now := s.Now()
+	err = s.Tx(ctx, func(tx *sql.Tx) error {
 		user = c.User
 		switch c.Purpose {
 		case Setup, ByInvite:
-			user = User{ID: newID(), Name: strings.TrimSpace(c.User.Name)}
+			user = User{ID: NewID(), Name: strings.TrimSpace(c.User.Name)}
 			if n := utf8.RuneCountInString(user.Name); n == 0 || n > 100 {
 				return ErrInvalid
 			}
 			if c.Purpose == ByInvite {
-				if _, err := s.invite(ctx, tx, hashToken(c.Token)); err != nil {
+				if _, err := s.invite(ctx, tx, HashToken(c.Token)); err != nil {
 					return err
 				}
 			} else if err := requireSetup(ctx, tx); err != nil {
 				return err
 			}
 		case ByLink:
-			if user, err = s.passkeyLink(ctx, tx, hashToken(c.Token)); err != nil {
+			if user, err = s.passkeyLink(ctx, tx, HashToken(c.Token)); err != nil {
 				return err
 			}
 		}
@@ -89,7 +89,7 @@ func (s *Store) CreateChallenge(ctx context.Context, c Challenge) (challenge str
 			return err
 		}
 		_, err := tx.ExecContext(ctx, `INSERT INTO passkey_challenges (hash, purpose, token_hash, user_id, name, expires_at) VALUES (?, ?, ?, ?, ?, ?)`,
-			hash, c.Purpose, hashToken(c.Token), user.ID, user.Name, now.Add(challengeTTL).UnixMilli())
+			hash, c.Purpose, HashToken(c.Token), user.ID, user.Name, now.Add(ChallengeTTL).UnixMilli())
 		return err
 	})
 	return challenge, user, err
@@ -98,7 +98,7 @@ func (s *Store) CreateChallenge(ctx context.Context, c Challenge) (challenge str
 // takeChallenge uses a challenge up. It has to be for one of the purposes.
 func (s *Store) takeChallenge(ctx context.Context, tx *sql.Tx, challenge string, purposes ...Purpose) (purpose Purpose, tokenHash string, user User, err error) {
 	var expires int64
-	err = tx.QueryRowContext(ctx, `DELETE FROM passkey_challenges WHERE hash = ? RETURNING purpose, token_hash, user_id, name, expires_at`, hashToken(challenge)).
+	err = tx.QueryRowContext(ctx, `DELETE FROM passkey_challenges WHERE hash = ? RETURNING purpose, token_hash, user_id, name, expires_at`, HashToken(challenge)).
 		Scan(&purpose, &tokenHash, &user.ID, &user.Name, &expires)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", "", User{}, ErrNotFound
@@ -107,7 +107,7 @@ func (s *Store) takeChallenge(ctx context.Context, tx *sql.Tx, challenge string,
 		return "", "", User{}, err
 	}
 	for _, p := range purposes {
-		if p == purpose && expires > s.now().UnixMilli() {
+		if p == purpose && expires > s.Now().UnixMilli() {
 			return purpose, tokenHash, user, nil
 		}
 	}
@@ -117,7 +117,7 @@ func (s *Store) takeChallenge(ctx context.Context, tx *sql.Tx, challenge string,
 // TakeSignIn uses up the challenge of someone signing in, and returns the
 // passkey they say they have.
 func (s *Store) TakeSignIn(ctx context.Context, challenge, passkeyID string) (Passkey, error) {
-	err := s.tx(ctx, func(tx *sql.Tx) error {
+	err := s.Tx(ctx, func(tx *sql.Tx) error {
 		_, _, _, err := s.takeChallenge(ctx, tx, challenge, SignIn)
 		return err
 	})
@@ -125,7 +125,7 @@ func (s *Store) TakeSignIn(ctx context.Context, challenge, passkeyID string) (Pa
 		return Passkey{}, err
 	}
 	p := Passkey{ID: passkeyID}
-	err = s.db.QueryRowContext(ctx, `SELECT user_id, public_key FROM passkeys WHERE id = ?`, passkeyID).Scan(&p.UserID, &p.PublicKey)
+	err = s.DB.QueryRowContext(ctx, `SELECT user_id, public_key FROM passkeys WHERE id = ?`, passkeyID).Scan(&p.UserID, &p.PublicKey)
 	if errors.Is(err, sql.ErrNoRows) {
 		return p, ErrNotFound
 	}
@@ -134,10 +134,10 @@ func (s *Store) TakeSignIn(ctx context.Context, challenge, passkeyID string) (Pa
 
 // PasskeySession signs a device in, after its passkey was checked.
 func (s *Store) PasskeySession(ctx context.Context, passkeyID string, ttl time.Duration) (token string, user User, err error) {
-	err = s.tx(ctx, func(tx *sql.Tx) error {
+	err = s.Tx(ctx, func(tx *sql.Tx) error {
 		err := tx.QueryRowContext(ctx, `
 			UPDATE passkeys SET used_at = ? WHERE id = ?
-			RETURNING user_id, (SELECT name FROM users WHERE id = user_id), (SELECT email FROM users WHERE id = user_id)`, s.now().UnixMilli(), passkeyID).
+			RETURNING user_id, (SELECT name FROM users WHERE id = user_id), (SELECT email FROM users WHERE id = user_id)`, s.Now().UnixMilli(), passkeyID).
 			Scan(&user.ID, &user.Name, &user.Email)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound // removed just now
@@ -166,12 +166,12 @@ type Added struct {
 // user that the device is signed in as, if any.
 func (s *Store) AddPasskey(ctx context.Context, challenge, signedIn string, p Passkey, ttl time.Duration) (Added, error) {
 	var out Added
-	err := s.tx(ctx, func(tx *sql.Tx) error {
+	err := s.Tx(ctx, func(tx *sql.Tx) error {
 		purpose, tokenHash, user, err := s.takeChallenge(ctx, tx, challenge, Setup, ByInvite, ByLink, ForMyself)
 		if err != nil {
 			return err
 		}
-		now := s.now().UnixMilli()
+		now := s.Now().UnixMilli()
 		switch purpose {
 		case ForMyself:
 			if user.ID != signedIn {
@@ -209,7 +209,7 @@ func (s *Store) AddPasskey(ctx context.Context, challenge, signedIn string, p Pa
 		}
 		res, err := tx.ExecContext(ctx, `INSERT INTO passkeys (id, user_id, public_key, name, created_at, used_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
 			p.ID, user.ID, p.PublicKey, string(name[:min(len(name), 50)]), now, now)
-		if err := expectRow(res, err); errors.Is(err, ErrNotFound) {
+		if err := ExpectRow(res, err); errors.Is(err, ErrNotFound) {
 			return ErrInvalid // it exists
 		} else if err != nil {
 			return err
@@ -239,8 +239,8 @@ func requireSetup(ctx context.Context, tx *sql.Tx) error {
 // Passkeys lists a user's passkeys.
 func (s *Store) Passkeys(ctx context.Context, userID string) ([]Passkey, error) {
 	var out []Passkey
-	err := s.tx(ctx, func(tx *sql.Tx) (err error) {
-		out, err = collect(ctx, tx, func(r *sql.Rows, p *Passkey) error { return r.Scan(&p.ID, &p.Name, &p.CreatedAt, &p.UsedAt) },
+	err := s.Tx(ctx, func(tx *sql.Tx) (err error) {
+		out, err = Collect(ctx, tx, func(r *sql.Rows, p *Passkey) error { return r.Scan(&p.ID, &p.Name, &p.CreatedAt, &p.UsedAt) },
 			`SELECT id, name, created_at, used_at FROM passkeys WHERE user_id = ? ORDER BY created_at, id`, userID)
 		return err
 	})
@@ -252,8 +252,8 @@ func (s *Store) Passkeys(ctx context.Context, userID string) ([]Passkey, error) 
 // another way, stops working too. canLogin says whether people can sign in through a login
 // provider too.
 func (s *Store) RemovePasskey(ctx context.Context, userID, id string, canLogin bool) error {
-	return s.tx(ctx, func(tx *sql.Tx) error {
-		if err := expectRow(tx.ExecContext(ctx, `DELETE FROM passkeys WHERE id = ? AND user_id = ?`, id, userID)); err != nil {
+	return s.Tx(ctx, func(tx *sql.Tx) error {
+		if err := ExpectRow(tx.ExecContext(ctx, `DELETE FROM passkeys WHERE id = ? AND user_id = ?`, id, userID)); err != nil {
 			return err
 		}
 		for _, q := range []string{`DELETE FROM passkey_links WHERE user_id = ?`, `DELETE FROM passkey_challenges WHERE user_id = ?`} {
@@ -277,9 +277,9 @@ func (s *Store) RemovePasskey(ctx context.Context, userID, id string, canLogin b
 // CreatePasskeyLink returns the token of a link that adds a passkey to the
 // user's account, once.
 func (s *Store) CreatePasskeyLink(ctx context.Context, userID string, ttl time.Duration) (string, error) {
-	token, hash := newToken()
-	now := s.now()
-	return token, s.tx(ctx, func(tx *sql.Tx) error {
+	token, hash := NewToken()
+	now := s.Now()
+	return token, s.Tx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM passkey_links WHERE expires_at <= ?`, now.UnixMilli()); err != nil {
 			return err
 		}
@@ -291,8 +291,8 @@ func (s *Store) CreatePasskeyLink(ctx context.Context, userID string, ttl time.D
 // PasskeyLink says whose account a link is for.
 func (s *Store) PasskeyLink(ctx context.Context, token string) (User, error) {
 	var u User
-	err := s.tx(ctx, func(tx *sql.Tx) (err error) {
-		u, err = s.passkeyLink(ctx, tx, hashToken(token))
+	err := s.Tx(ctx, func(tx *sql.Tx) (err error) {
+		u, err = s.passkeyLink(ctx, tx, HashToken(token))
 		return err
 	})
 	return u, err
@@ -302,7 +302,7 @@ func (s *Store) passkeyLink(ctx context.Context, tx *sql.Tx, tokenHash string) (
 	var u User
 	err := tx.QueryRowContext(ctx, `
 		SELECT u.id, u.name, u.email FROM passkey_links l JOIN users u ON u.id = l.user_id
-		WHERE l.token_hash = ? AND l.expires_at > ?`, tokenHash, s.now().UnixMilli()).Scan(&u.ID, &u.Name, &u.Email)
+		WHERE l.token_hash = ? AND l.expires_at > ?`, tokenHash, s.Now().UnixMilli()).Scan(&u.ID, &u.Name, &u.Email)
 	if errors.Is(err, sql.ErrNoRows) {
 		return u, ErrNotFound
 	}
@@ -312,8 +312,8 @@ func (s *Store) passkeyLink(ctx context.Context, tx *sql.Tx, tokenHash string) (
 // FindUsers returns the users with this name, email address or id.
 func (s *Store) FindUsers(ctx context.Context, who string) ([]User, error) {
 	var out []User
-	err := s.tx(ctx, func(tx *sql.Tx) (err error) {
-		out, err = collect(ctx, tx, func(r *sql.Rows, u *User) error { return r.Scan(&u.ID, &u.Name, &u.Email) },
+	err := s.Tx(ctx, func(tx *sql.Tx) (err error) {
+		out, err = Collect(ctx, tx, func(r *sql.Rows, u *User) error { return r.Scan(&u.ID, &u.Name, &u.Email) },
 			`SELECT id, name, email FROM users WHERE id = ?1 OR name = ?1 COLLATE NOCASE OR email = ?1 COLLATE NOCASE ORDER BY created_at, id`, who)
 		return err
 	})

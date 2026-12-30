@@ -24,27 +24,27 @@ var stampPattern = regexp.MustCompile(`^[0-9a-f]{16}-[0-9a-z]{8}$`)
 // stamp from further ahead would win over every edit until that time came.
 const maxClockSkew = time.Minute
 
-func stampTime(stamp string) time.Time {
+func StampTime(stamp string) time.Time {
 	ms, _ := strconv.ParseInt(stamp[:12], 16, 64)
 	return time.UnixMilli(ms)
 }
 
-// clock hands out strictly increasing stamps for the server's own use.
-type clock struct {
+// Clock hands out strictly increasing stamps for the server's own use.
+type Clock struct {
 	mu   sync.Mutex
 	last int64 // milliseconds << 16 | counter
 }
 
-func (c *clock) next(now time.Time) string {
+func (c *Clock) Next(now time.Time) string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.last = max(c.last+1, now.UnixMilli()<<16)
 	return fmt.Sprintf("%016x-server00", c.last)
 }
 
-// see makes the next stamps greater than those of an entity. A device's clock
+// See makes the next stamps greater than those of an entity. A device's clock
 // may be ahead of the server's, and its edits shouldn't win over later ones.
-func (c *clock) see(e Entity) {
+func (c *Clock) See(e Entity) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	for _, stamp := range e.Stamps {
@@ -54,21 +54,21 @@ func (c *clock) see(e Entity) {
 	}
 }
 
-// lost is a value that someone wrote and that didn't make it into an entity,
+// Lost is a value that someone wrote and that didn't make it into an entity,
 // although nobody who wrote another one had seen it.
-type lost struct {
-	field string
-	value any
+type Lost struct {
+	Field string
+	Value any
 }
 
-// merge applies an edit to an entity, field by field. It reports whether
+// Merge applies an edit to an entity, field by field. It reports whether
 // anything changed, and what was lost.
 //
 // An edit that says what the values were before is combined with what others
 // did meanwhile, if the schema says how. Otherwise the last write wins.
 // web/src/sync/merge.ts is the other implementation. testdata/merge.json and
 // testdata/conflicts.json hold cases that both must agree on.
-func merge(typ schema.Type, e *Entity, op Op) (changed bool, gone []lost) {
+func Merge(typ schema.Type, e *Entity, op Op) (changed bool, gone []Lost) {
 	set := func(name string, value json.RawMessage, stamp string) {
 		if e.Stamps[name] == stamp && same(e.Fields[name], value) {
 			return
@@ -77,7 +77,7 @@ func merge(typ schema.Type, e *Entity, op Op) (changed bool, gone []lost) {
 		e.Stamps[name] = stamp
 		changed = true
 	}
-	wasDeleted, deletedAt := isTrue(e.Fields[schema.DeletedField]), e.Stamps[schema.DeletedField]
+	wasDeleted, deletedAt := IsTrue(e.Fields[schema.DeletedField]), e.Stamps[schema.DeletedField]
 	_, deletes := op.Fields[schema.DeletedField]
 	before := maps.Clone(e.Fields)
 
@@ -113,7 +113,7 @@ func merge(typ schema.Type, e *Entity, op Op) (changed bool, gone []lost) {
 			}
 			// Someone who overwrites themselves means to.
 			if !same(other, nil) && deviceOf(stamp) != deviceOf(op.Stamp) {
-				gone = append(gone, lost{name, plain(other)})
+				gone = append(gone, Lost{name, plain(other)})
 			}
 		}
 	}
@@ -133,18 +133,18 @@ func merge(typ schema.Type, e *Entity, op Op) (changed bool, gone []lost) {
 		return changed, gone
 	}
 	switch {
-	case deletes && !wasDeleted && isTrue(e.Fields[schema.DeletedField]):
+	case deletes && !wasDeleted && IsTrue(e.Fields[schema.DeletedField]):
 		// What others changed before this, unknown to whoever deletes it.
 		for _, name := range slices.Sorted(maps.Keys(op.Was)) {
 			if now := e.Fields[name]; typ.Field(name).Merge != "" && !same(now, op.Was[name]) && !same(now, nil) {
-				gone = append(gone, lost{name, plain(now)})
+				gone = append(gone, Lost{name, plain(now)})
 			}
 		}
 	case !deletes && wasDeleted:
 		gone = nil // what's in the entity can't be seen either
 		for _, name := range slices.Sorted(maps.Keys(op.Was)) {
 			if value, ok := op.Fields[name]; ok && typ.Field(name).Merge != "" && !same(value, nil) {
-				gone = append(gone, lost{name, plain(value)})
+				gone = append(gone, Lost{name, plain(value)})
 			}
 		}
 	}
