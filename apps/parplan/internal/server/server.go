@@ -14,8 +14,8 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/simonschneider/apps/apps/parplan/internal/auth"
 	"github.com/simonschneider/apps/apps/parplan/internal/store"
+	signin "github.com/simonschneider/apps/internal/platform/auth"
 	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
@@ -31,14 +31,14 @@ const taxTables = "https://skatteverket.entryscape.net"
 // Server handles all requests.
 type Server struct {
 	store *store.Store
-	auth  *auth.Auth
+	auth  *signin.Auth
 	hub   *hub
 	done  context.Context
 }
 
 // New builds the handler. Live update connections end when done is cancelled,
 // so that they don't hold up a shutdown.
-func New(done context.Context, st *store.Store, a *auth.Auth, publicURL *url.URL, webApp fs.FS) (http.Handler, error) {
+func New(done context.Context, st *store.Store, a *signin.Auth, publicURL *url.URL, webApp fs.FS) (http.Handler, error) {
 	s := &Server{store: st, auth: a, hub: newHub(), done: done}
 	a.Notify = func(users []string) { s.hub.notify(users, "") }
 	mux := http.NewServeMux()
@@ -84,7 +84,7 @@ func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 	io.WriteString(w, "ok\n")
 }
 
-type handler func(w http.ResponseWriter, r *http.Request, session auth.Session) error
+type handler func(w http.ResponseWriter, r *http.Request, session signin.Session) error
 
 func (s *Server) signedIn(h handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -103,12 +103,12 @@ func (s *Server) signedIn(h handler) http.HandlerFunc {
 	}
 }
 
-func (s *Server) me(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) me(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	writeJSON(w, http.StatusOK, session.User)
 	return nil
 }
 
-func (s *Server) sync(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) sync(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	var req struct {
 		User   string `json:"user"`
 		Device string `json:"device"`
@@ -133,7 +133,7 @@ func (s *Server) sync(w http.ResponseWriter, r *http.Request, session auth.Sessi
 }
 
 // events is a stream of server-sent events, each meaning "sync now".
-func (s *Server) events(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) events(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	sub, unsubscribe := s.hub.subscribe(session.User.ID, r.URL.Query().Get("device"))
 	defer unsubscribe()
 	ctx, cancel := context.WithDeadline(r.Context(), session.Expires)
@@ -168,7 +168,7 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request, session auth.Ses
 	return nil
 }
 
-func (s *Server) sharing(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) sharing(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	out, err := s.store.Sharing(r.Context(), session.User.ID, r.PathValue("scope"))
 	if err != nil {
 		return err
@@ -181,7 +181,7 @@ type roleRequest struct {
 	Role platform.Role `json:"role"`
 }
 
-func (s *Server) createInvite(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) createInvite(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	var req roleRequest
 	if err := readJSON(w, r, &req); err != nil {
 		return err
@@ -194,7 +194,7 @@ func (s *Server) createInvite(w http.ResponseWriter, r *http.Request, session au
 	return nil
 }
 
-func (s *Server) deleteInvite(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) deleteInvite(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	if err := s.store.DeleteInvite(r.Context(), session.User.ID, r.PathValue("scope"), r.PathValue("invite")); err != nil {
 		return err
 	}
@@ -202,7 +202,7 @@ func (s *Server) deleteInvite(w http.ResponseWriter, r *http.Request, session au
 	return nil
 }
 
-func (s *Server) setMemberRole(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) setMemberRole(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	var req roleRequest
 	if err := readJSON(w, r, &req); err != nil {
 		return err
@@ -210,7 +210,7 @@ func (s *Server) setMemberRole(w http.ResponseWriter, r *http.Request, session a
 	return s.accessChanged(w)(s.store.SetMemberRole(r.Context(), session.User.ID, r.PathValue("scope"), r.PathValue("member"), req.Role))
 }
 
-func (s *Server) removeMember(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) removeMember(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	return s.accessChanged(w)(s.store.RemoveMember(r.Context(), session.User.ID, r.PathValue("scope"), r.PathValue("member")))
 }
 
@@ -225,7 +225,7 @@ func (s *Server) accessChanged(w http.ResponseWriter) func(affected []string, er
 	}
 }
 
-func (s *Server) previewInvite(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) previewInvite(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	p, err := s.store.PreviewInvite(r.Context(), r.PathValue("token"))
 	if err != nil {
 		return err
@@ -234,7 +234,7 @@ func (s *Server) previewInvite(w http.ResponseWriter, r *http.Request, session a
 	return nil
 }
 
-func (s *Server) acceptInvite(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) acceptInvite(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	p, affected, err := s.store.AcceptInvite(r.Context(), session.User.ID, r.PathValue("token"))
 	if err != nil {
 		return err

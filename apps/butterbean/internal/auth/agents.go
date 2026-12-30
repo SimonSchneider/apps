@@ -51,7 +51,7 @@ func (a *Auth) registerAgents(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+tokenPath, a.agentToken)
 }
 
-func (a *Auth) origin() string { return a.cfg.PublicURL.Scheme + "://" + a.cfg.PublicURL.Host }
+func (a *Auth) origin() string { return a.publicURL.Scheme + "://" + a.publicURL.Host }
 
 func (a *Auth) resourceMetadata(w http.ResponseWriter, r *http.Request) {
 	reply(w, http.StatusOK, map[string]any{

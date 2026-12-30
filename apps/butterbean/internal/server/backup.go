@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/simonschneider/apps/apps/butterbean/internal/auth"
+	signin "github.com/simonschneider/apps/internal/platform/auth"
 	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
@@ -55,10 +55,10 @@ func (s *Server) backup(w http.ResponseWriter, r *http.Request, token string) er
 }
 
 func (s *Server) backupPhoto(w http.ResponseWriter, r *http.Request, _ string) error {
-	return s.photo(w, r, auth.Session{})
+	return s.photo(w, r, signin.Session{})
 }
 
-func (s *Server) listBackupTokens(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) listBackupTokens(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	out, err := s.store.BackupTokens(r.Context(), session.User.ID)
 	if err != nil {
 		return err
@@ -67,7 +67,7 @@ func (s *Server) listBackupTokens(w http.ResponseWriter, r *http.Request, sessio
 	return nil
 }
 
-func (s *Server) createBackupToken(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) createBackupToken(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	token, err := s.store.CreateBackupToken(r.Context(), session.User.ID)
 	if err != nil {
 		return err
@@ -76,7 +76,7 @@ func (s *Server) createBackupToken(w http.ResponseWriter, r *http.Request, sessi
 	return nil
 }
 
-func (s *Server) removeBackupToken(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) removeBackupToken(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	if err := s.store.RemoveBackupToken(r.Context(), session.User.ID, r.PathValue("id")); err != nil {
 		return err
 	}

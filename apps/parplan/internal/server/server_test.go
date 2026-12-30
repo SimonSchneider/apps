@@ -18,8 +18,9 @@ import (
 	"time"
 
 	"github.com/simonschneider/apps/apps/parplan/internal/auth"
-	"github.com/simonschneider/apps/apps/parplan/internal/oidctest"
 	"github.com/simonschneider/apps/apps/parplan/internal/store"
+	signin "github.com/simonschneider/apps/internal/platform/auth"
+	"github.com/simonschneider/apps/internal/platform/oidctest"
 	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
@@ -31,9 +32,9 @@ type env struct {
 	stop     func()
 }
 
-func newEnv(t *testing.T) *env { return newEnvWith(t, func(*auth.Config) {}) }
+func newEnv(t *testing.T) *env { return newEnvWith(t, func(*signin.Config) {}) }
 
-func newEnvWith(t *testing.T, change func(*auth.Config)) *env {
+func newEnvWith(t *testing.T, change func(*signin.Config)) *env {
 	st, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -46,7 +47,7 @@ func newEnvWith(t *testing.T, change func(*auth.Config)) *env {
 	provider = p
 	public, _ := url.Parse(srv.URL)
 	ctx, stop := context.WithCancel(t.Context())
-	cfg := auth.Config{PublicURL: public, Issuer: idp.URL, ClientID: "parplan", ClientSecret: "s3cret", SessionTTL: time.Hour}
+	cfg := signin.Config{PublicURL: public, Issuer: idp.URL, ClientID: "parplan", ClientSecret: "s3cret", SessionTTL: time.Hour}
 	change(&cfg)
 	a := auth.New(cfg, st)
 	app, err = New(ctx, st, a, public, fstest.MapFS{

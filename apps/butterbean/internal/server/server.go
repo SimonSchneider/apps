@@ -21,6 +21,7 @@ import (
 	"github.com/simonschneider/apps/apps/butterbean/internal/offers"
 	"github.com/simonschneider/apps/apps/butterbean/internal/store"
 	"github.com/simonschneider/apps/apps/butterbean/internal/webimport"
+	signin "github.com/simonschneider/apps/internal/platform/auth"
 	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
@@ -109,7 +110,7 @@ func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 	io.WriteString(w, "ok\n")
 }
 
-type handler func(w http.ResponseWriter, r *http.Request, session auth.Session) error
+type handler func(w http.ResponseWriter, r *http.Request, session signin.Session) error
 
 func (s *Server) signedIn(h handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -128,12 +129,12 @@ func (s *Server) signedIn(h handler) http.HandlerFunc {
 	}
 }
 
-func (s *Server) me(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) me(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	writeJSON(w, http.StatusOK, session.User)
 	return nil
 }
 
-func (s *Server) sync(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) sync(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	var req struct {
 		User   string `json:"user"`
 		Device string `json:"device"`
@@ -158,7 +159,7 @@ func (s *Server) sync(w http.ResponseWriter, r *http.Request, session auth.Sessi
 }
 
 // events is a stream of server-sent events, each meaning "sync now".
-func (s *Server) events(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) events(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	sub, unsubscribe := s.hub.subscribe(session.User.ID, r.URL.Query().Get("device"))
 	defer unsubscribe()
 	ctx, cancel := context.WithDeadline(r.Context(), session.Expires)
@@ -193,7 +194,7 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request, session auth.Ses
 	return nil
 }
 
-func (s *Server) sharing(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) sharing(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	out, err := s.store.Sharing(r.Context(), session.User.ID, r.PathValue("scope"))
 	if err != nil {
 		return err
@@ -206,7 +207,7 @@ type roleRequest struct {
 	Role platform.Role `json:"role"`
 }
 
-func (s *Server) createInvite(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) createInvite(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	var req roleRequest
 	if err := readJSON(w, r, &req); err != nil {
 		return err
@@ -219,7 +220,7 @@ func (s *Server) createInvite(w http.ResponseWriter, r *http.Request, session au
 	return nil
 }
 
-func (s *Server) deleteInvite(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) deleteInvite(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	if err := s.store.DeleteInvite(r.Context(), session.User.ID, r.PathValue("scope"), r.PathValue("invite")); err != nil {
 		return err
 	}
@@ -227,7 +228,7 @@ func (s *Server) deleteInvite(w http.ResponseWriter, r *http.Request, session au
 	return nil
 }
 
-func (s *Server) setMemberRole(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) setMemberRole(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	var req roleRequest
 	if err := readJSON(w, r, &req); err != nil {
 		return err
@@ -235,11 +236,11 @@ func (s *Server) setMemberRole(w http.ResponseWriter, r *http.Request, session a
 	return s.accessChanged(w)(s.store.SetMemberRole(r.Context(), session.User.ID, r.PathValue("scope"), r.PathValue("member"), req.Role))
 }
 
-func (s *Server) removeMember(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) removeMember(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	return s.accessChanged(w)(s.store.RemoveMember(r.Context(), session.User.ID, r.PathValue("scope"), r.PathValue("member")))
 }
 
-func (s *Server) shareWithHousehold(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) shareWithHousehold(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	var req roleRequest
 	if err := readJSON(w, r, &req); err != nil {
 		return err
@@ -247,7 +248,7 @@ func (s *Server) shareWithHousehold(w http.ResponseWriter, r *http.Request, sess
 	return s.accessChanged(w)(s.store.ShareWithHousehold(r.Context(), session.User.ID, r.PathValue("scope"), r.PathValue("household"), req.Role))
 }
 
-func (s *Server) unshareWithHousehold(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) unshareWithHousehold(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	return s.accessChanged(w)(s.store.UnshareWithHousehold(r.Context(), session.User.ID, r.PathValue("scope"), r.PathValue("household")))
 }
 
@@ -262,7 +263,7 @@ func (s *Server) accessChanged(w http.ResponseWriter) func(affected []string, er
 	}
 }
 
-func (s *Server) previewInvite(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) previewInvite(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	p, err := s.store.PreviewInvite(r.Context(), r.PathValue("token"))
 	if err != nil {
 		return err
@@ -271,7 +272,7 @@ func (s *Server) previewInvite(w http.ResponseWriter, r *http.Request, session a
 	return nil
 }
 
-func (s *Server) acceptInvite(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) acceptInvite(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	p, affected, err := s.store.AcceptInvite(r.Context(), session.User.ID, r.PathValue("token"))
 	if err != nil {
 		return err
@@ -281,7 +282,7 @@ func (s *Server) acceptInvite(w http.ResponseWriter, r *http.Request, session au
 	return nil
 }
 
-func (s *Server) photo(w http.ResponseWriter, r *http.Request, _ auth.Session) error {
+func (s *Server) photo(w http.ResponseWriter, r *http.Request, _ signin.Session) error {
 	p, err := s.store.Photo(r.Context(), r.PathValue("id"))
 	if err != nil {
 		return err
@@ -290,7 +291,7 @@ func (s *Server) photo(w http.ResponseWriter, r *http.Request, _ auth.Session) e
 	return nil
 }
 
-func (s *Server) addPhoto(w http.ResponseWriter, r *http.Request, _ auth.Session) error {
+func (s *Server) addPhoto(w http.ResponseWriter, r *http.Request, _ signin.Session) error {
 	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxPhoto))
 	if err != nil {
 		return fmt.Errorf("%w: %v", platform.ErrInvalid, err)
@@ -320,7 +321,7 @@ type importRequest struct {
 
 // importRecipe reads a recipe from a website. It saves nothing: the web app
 // does that, like with every other recipe.
-func (s *Server) importRecipe(w http.ResponseWriter, r *http.Request, _ auth.Session) error {
+func (s *Server) importRecipe(w http.ResponseWriter, r *http.Request, _ signin.Session) error {
 	var req importRequest
 	if err := readJSON(w, r, &req); err != nil {
 		return err
@@ -335,7 +336,7 @@ func (s *Server) importRecipe(w http.ResponseWriter, r *http.Request, _ auth.Ses
 
 // importPhoto passes on a photo from a website, which the browser wouldn't let
 // the web app read. The app makes it smaller and then adds it like any other.
-func (s *Server) importPhoto(w http.ResponseWriter, r *http.Request, _ auth.Session) error {
+func (s *Server) importPhoto(w http.ResponseWriter, r *http.Request, _ signin.Session) error {
 	var req importRequest
 	if err := readJSON(w, r, &req); err != nil {
 		return err
@@ -358,7 +359,7 @@ func importFailed(w http.ResponseWriter, err error) error {
 	return err
 }
 
-func (s *Server) branches(w http.ResponseWriter, r *http.Request, _ auth.Session) error {
+func (s *Server) branches(w http.ResponseWriter, r *http.Request, _ signin.Session) error {
 	out, err := s.offers.Branches(r.Context(), r.PathValue("chain"))
 	if err != nil {
 		return err
@@ -367,7 +368,7 @@ func (s *Server) branches(w http.ResponseWriter, r *http.Request, _ auth.Session
 	return nil
 }
 
-func (s *Server) branchOffers(w http.ResponseWriter, r *http.Request, _ auth.Session) error {
+func (s *Server) branchOffers(w http.ResponseWriter, r *http.Request, _ signin.Session) error {
 	out, err := s.offers.Offers(r.Context(), r.PathValue("chain"), r.PathValue("branch"))
 	if err != nil {
 		return err
@@ -377,7 +378,7 @@ func (s *Server) branchOffers(w http.ResponseWriter, r *http.Request, _ auth.Ses
 }
 
 // prices answers for up to 100 names, given as ?name=…&name=…
-func (s *Server) prices(w http.ResponseWriter, r *http.Request, _ auth.Session) error {
+func (s *Server) prices(w http.ResponseWriter, r *http.Request, _ signin.Session) error {
 	names := r.URL.Query()["name"]
 	if len(names) > 100 {
 		return fmt.Errorf("%w: too many names", platform.ErrInvalid)
@@ -390,7 +391,7 @@ func (s *Server) prices(w http.ResponseWriter, r *http.Request, _ auth.Session) 
 	return nil
 }
 
-func (s *Server) listAgents(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) listAgents(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	out, err := s.store.Agents(r.Context(), session.User.ID)
 	if err != nil {
 		return err
@@ -399,7 +400,7 @@ func (s *Server) listAgents(w http.ResponseWriter, r *http.Request, session auth
 	return nil
 }
 
-func (s *Server) removeAgent(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) removeAgent(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	if err := s.store.RemoveAgent(r.Context(), session.User.ID, r.PathValue("id")); err != nil {
 		return err
 	}
@@ -409,7 +410,7 @@ func (s *Server) removeAgent(w http.ResponseWriter, r *http.Request, session aut
 
 // agentRequest tells the user who wants to get into their recipes. The query is
 // that of the address where the agent sent them.
-func (s *Server) agentRequest(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) agentRequest(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	req, err := s.auth.ReadAgentRequest(r.URL.Query())
 	if err != nil {
 		return err
@@ -421,7 +422,7 @@ func (s *Server) agentRequest(w http.ResponseWriter, r *http.Request, session au
 	return nil
 }
 
-func (s *Server) allowAgent(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+func (s *Server) allowAgent(w http.ResponseWriter, r *http.Request, session signin.Session) error {
 	req, err := s.auth.ReadAgentRequest(r.URL.Query())
 	if err != nil {
 		return err

@@ -16,6 +16,7 @@ import (
 	"github.com/simonschneider/apps/apps/butterbean/internal/server"
 	"github.com/simonschneider/apps/apps/butterbean/internal/store"
 	"github.com/simonschneider/apps/apps/butterbean/web"
+	signin "github.com/simonschneider/apps/internal/platform/auth"
 	"github.com/simonschneider/apps/internal/platform/passkey"
 	platform "github.com/simonschneider/apps/internal/platform/store"
 )
@@ -24,7 +25,7 @@ import (
 type Config struct {
 	Addr   string
 	DB     string // file
-	Auth   auth.Config
+	Auth   signin.Config
 	Chains []offers.Source
 	Primat string // API key
 }
@@ -43,7 +44,7 @@ func LoadConfig() (Config, error) {
 		Addr:   Address(),
 		DB:     DatabasePath(),
 		Primat: os.Getenv("BUTTERBEAN_PRIMAT_KEY"),
-		Auth: auth.Config{
+		Auth: signin.Config{
 			Issuer:       os.Getenv("BUTTERBEAN_OIDC_ISSUER"),
 			ClientID:     os.Getenv("BUTTERBEAN_OIDC_CLIENT_ID"),
 			ClientSecret: os.Getenv("BUTTERBEAN_OIDC_CLIENT_SECRET"),
@@ -83,9 +84,9 @@ func LoadConfig() (Config, error) {
 		required("BUTTERBEAN_OIDC_ISSUER")
 		required("BUTTERBEAN_OIDC_CLIENT_ID")
 	}
-	if n := len(c.Auth.SetupCode); n > 0 && n < auth.MinSetupCode {
+	if n := len(c.Auth.SetupCode); n > 0 && n < signin.MinSetupCode {
 		// Nothing else keeps strangers from trying codes.
-		errs = append(errs, fmt.Errorf("BUTTERBEAN_SETUP_CODE must have at least %d characters", auth.MinSetupCode))
+		errs = append(errs, fmt.Errorf("BUTTERBEAN_SETUP_CODE must have at least %d characters", signin.MinSetupCode))
 	}
 	switch v := envOr("BUTTERBEAN_OFFERS", "on"); v {
 	case "on":
