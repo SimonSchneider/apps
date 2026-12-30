@@ -7,16 +7,25 @@ import { useApp } from "./context.tsx";
 import { HoldButton } from "./hold.tsx";
 import { Icon, Sheet } from "./widgets.tsx";
 
-/** What people do with a chore, with a message that offers to undo it. */
-export function useActions(store: Store) {
+/**
+ * What people do with a chore, with a message that offers to undo it. Before
+ * is called right before each change, with the chore and whether it gets done.
+ */
+export function useActions(store: Store, before: (id: string, done: boolean) => void = () => {}) {
   const { user, toast } = useApp();
-  const undoable = (text: string, undo: () => void) => {
-    toast({ text, action: { label: "Undo", run: undo } });
-    return undo;
+  const change = ({ row }: Chore, done: boolean, text: string, make: () => () => void) => {
+    before(row.id, done);
+    const undo = make();
+    const run = () => {
+      before(row.id, false);
+      undo();
+    };
+    toast({ text: `${row.name}: ${text}`, action: { label: "Undo", run } });
   };
   return {
-    done: (chore: Chore, day = today()) => undoable(day === today() ? `${chore.row.name}: done` : `${chore.row.name}: done ${near(day, today()).toLowerCase()}`, complete(store, chore, user?.name ?? "", day)),
-    move: (chore: Chore, day: string) => undoable(`${chore.row.name}: ${lower(near(day, today()))}`, move(store, chore, day)),
+    done: (chore: Chore, day = today()) =>
+      change(chore, true, day === today() ? "done" : `done ${near(day, today()).toLowerCase()}`, () => complete(store, chore, user?.name ?? "", day)),
+    move: (chore: Chore, day: string) => change(chore, false, lower(near(day, today())), () => move(store, chore, day)),
   };
 }
 
@@ -36,32 +45,30 @@ export function ChoreRow(props: {
   /** Which list it's in, if that isn't clear. */
   list?: string | undefined;
   canEdit: boolean;
-  /** It was just ticked, and is still in its place. */
-  ticked: boolean;
-  onTick: () => void;
+  onDone: () => void;
   onMove: (day: string) => void;
   onChoose: (what: "done" | "move") => void;
 }) {
-  const { chore, now, ticked } = props;
+  const { chore, now } = props;
   const { row, due } = chore;
-  const late = !ticked && due !== undefined && due < now;
+  const late = due !== undefined && due < now;
   const waits = due !== undefined && due > now;
   const link = address(row.link);
   return (
-    <li class={ticked ? "chore ticked" : "chore"}>
-      <HoldButton label={ticked ? `${row.name} is done, undo` : `Done: ${row.name}`} class="tick" pressed={ticked} disabled={!props.canEdit} onTap={props.onTick} onHold={() => (ticked ? props.onTick() : props.onChoose("done"))}>
+    <li class="chore" data-chore={row.id}>
+      <HoldButton label={`Done: ${row.name}`} class="tick" disabled={!props.canEdit} onTap={props.onDone} onHold={() => props.onChoose("done")}>
         <Icon name="check" />
       </HoldButton>
       <Link href={`/chores/${row.id}`} class="chore-name">
         <span>{row.name}</span>
-        <small class={late ? "late" : ""}>{[ticked ? "Done" : due ? when(due, now) : "Finished", props.list].filter(Boolean).join(" · ")}</small>
+        <small class={late ? "late" : ""}>{[due ? when(due, now) : "Finished", props.list].filter(Boolean).join(" · ")}</small>
       </Link>
       {link && (
         <a class="icon-button quiet" href={link} target="_blank" rel="noopener noreferrer" aria-label={`Open the link of ${row.name}`}>
           <Icon name="link" />
         </a>
       )}
-      {props.canEdit && !ticked && due && (
+      {props.canEdit && due && (
         <HoldButton
           label={waits ? `Do ${row.name} today` : `Move ${row.name} to tomorrow`}
           class="icon-button move"

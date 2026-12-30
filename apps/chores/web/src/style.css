@@ -479,7 +479,12 @@ select:disabled {
   background: var(--accent);
 }
 
+.todo {
+  position: relative;
+}
+
 .group {
+  position: relative;
   margin-top: 0.75rem;
 }
 
@@ -525,9 +530,25 @@ select:disabled {
 }
 
 .chore {
+  position: relative;
   display: flex;
   align-items: center;
   min-height: 3.75rem;
+  background: var(--card);
+}
+
+.group.over ul {
+  overflow: visible;
+}
+
+/* On its way to a group that is closed, see glide.ts. */
+.gliding {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  left: 0;
+  list-style: none;
+  border-radius: var(--radius);
 }
 
 .chore + .chore {
