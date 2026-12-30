@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Downloads what you have in each app, for a server at home.
+
+    backup FOLDER                      download from every app in apps.json
+    backup pack FOLDER/APP/DAY.json    make an export file with the photos
+
+In each app, create a backup token under your account, and save it as
+FOLDER/tokens/APP. The first command makes FOLDER/APP/DAY.json if anything
+changed since the last time, and downloads photos that aren't there yet to
+FOLDER/APP/photos. It never deletes anything. If an app fails it carries on
+with the others, and ends with an error.
+
+The second is for Butterbean, whose data and photos are apart here. It makes the
+kind of file that the app imports. Workout imports its JSON as it is.
+
+It needs only Python, 3.9 or later.
+"""
+import argparse
+import datetime
+import json
+import os
+import re
+import sys
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+ID = re.compile(r"[A-Za-z0-9_-]{8,64}")
+NAME = re.compile(r"[a-z0-9-]+")
+DAY = re.compile(r"\d{4}-\d\d-\d\d")
+
+
+class Problem(Exception):
+    pass
+
+
+class NoRedirects(urllib.request.HTTPRedirectHandler):
+    """The token must not go to another address."""
+
+    def redirect_request(self, *_):
+        return None
+
+
+opener = urllib.request.build_opener(NoRedirects)
+
+
+def download(url, token):
+    address = urllib.parse.urlsplit(url)
+    if address.scheme != "https" and address.hostname != "localhost":
+        raise Problem(f"{url} must start with https, or anyone on the way could read the token")
+    request = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}", "User-Agent": "apps-backup"})
+    try:
+        with opener.open(request, timeout=120) as answer:
+            return answer.read()
+    except urllib.error.HTTPError as err:
+        if err.code == 401:
+            raise Problem("the app doesn't know this token. Create a new one.") from None
+        raise Problem(f"{url} answered {err.code}") from None
+
+
+def write(path, data):
+    """Writes a file that is either complete or not there, and only for us to read."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=".")
+    try:
+        with os.fdopen(fd, "wb") as file:
+            file.write(data)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(temporary, path)
+    except BaseException:
+        os.unlink(temporary)
+        raise
+
+
+def read_token(folder, name):
+    path = folder / "tokens" / name
+    try:
+        token = path.read_text().strip()
+    except FileNotFoundError:
+        raise Problem(f"save a backup token as {path}") from None
+    if not re.fullmatch(r"[\x21-\x7e]+", token):
+        raise Problem(f"{path} must have the token and nothing else")
+    return token
+
+
+def back_up(app, folder):
+    name, url = app["name"], app["url"].rstrip("/")
+    if not NAME.fullmatch(name):
+        raise Problem("a name has only small letters, digits and dashes")
+    token = read_token(folder, name)
+    data = download(f"{url}/api/backup", token)
+    try:
+        contents = json.loads(data)
+        # Butterbean and Parplan have entities, Workout has records.
+        count = len(contents["entities"] if "entities" in contents else contents["records"])
+    except (ValueError, KeyError, TypeError):
+        raise Problem("the answer isn't a backup") from None
+
+    # Photos come first, so that the data never mentions one that isn't here.
+    new = 0
+    for photo in contents.get("photos", []):
+        if not ID.fullmatch(photo["id"]):
+            raise Problem("a photo has a strange id")
+        path = folder / name / "photos" / photo["id"]
+        if path.exists() and path.stat().st_size == photo["size"]:
+            continue
+        image = download(f"{url}/api/backup/photos/{photo['id']}", token)
+        if len(image) != photo["size"]:
+            raise Problem(f"the photo {photo['id']} isn't complete")
+        write(path, image)
+        new += 1
+
+    days = sorted(p for p in (folder / name).glob("*.json") if DAY.fullmatch(p.stem))
+    if days and days[-1].read_bytes() == data:
+        said = f"nothing new since {days[-1].stem}"
+    else:
+        path = folder / name / f"{datetime.date.today()}.json"
+        write(path, data)
+        said = f"saved {path}"
+    return f"{said}, {count} entries" + (f", {new} new photos" if new else "")
+
+
+def pack(path):
+    data = path.read_bytes()
+    contents = json.loads(data)
+    if "photos" not in contents:
+        raise Problem("only Butterbean's backups have photos to add")
+    photos = [(path.parent / "photos" / p["id"], p["size"]) for p in contents["photos"] if ID.fullmatch(p["id"])]
+    missing = [str(p) for p, size in photos if not p.exists() or p.stat().st_size != size]
+    if missing or len(photos) != len(contents["photos"]):
+        raise Problem("some photos are missing: " + ", ".join(missing))
+    # docs/architecture.md in Butterbean describes the format.
+    out = path.with_suffix(".butterbean")
+    write(out, b"".join([b"Butterbean export 1 %d\n" % len(data), data, *(p.read_bytes() for p, _ in photos)]))
+    return f"made {out}. Import it in the app under Account, Export and import."
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--apps", type=Path, default=Path(__file__).resolve().parent / "apps.json", help="another list of apps")
+    parser.add_argument("what", nargs="+", metavar="FOLDER | pack FILE")
+    args = parser.parse_args()
+    if len(args.what) == 2 and args.what[0] == "pack":
+        print(pack(Path(args.what[1])))
+        return 0
+    if len(args.what) != 1:
+        parser.error("give a folder, or pack and a file")
+    failed = 0
+    for app in json.loads(args.apps.read_text()):
+        try:
+            print(f"{app['name']}: {back_up(app, Path(args.what[0]))}")
+        except (Problem, OSError, KeyError, TypeError) as err:
+            failed += 1
+            print(f"{app['name']}: {err}", file=sys.stderr)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (Problem, OSError, ValueError) as err:
+        sys.exit(f"backup: {err}")
