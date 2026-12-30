@@ -48,8 +48,9 @@ export interface InvitePreview {
   invitedBy: string;
 }
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const init: RequestInit = { method, signal: AbortSignal.timeout(30_000) };
+async function call<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const timeout = AbortSignal.timeout(30_000);
+  const init: RequestInit = { method, signal: signal ? AbortSignal.any([signal, timeout]) : timeout };
   if (body !== undefined) {
     init.body = JSON.stringify(body);
     init.headers = { "Content-Type": "application/json" };
@@ -83,7 +84,7 @@ export const api = {
   /** Like previewInvite, for someone who isn't signed in. Only on servers with passkeys. */
   previewInviteToNewcomer: (token: string) => call<InvitePreview>("GET", `/auth/invites/${id(token)}`),
 
-  sharing: (scope: string) => call<Sharing>("GET", `/api/scopes/${id(scope)}/sharing`),
+  sharing: (scope: string, signal?: AbortSignal) => call<Sharing>("GET", `/api/scopes/${id(scope)}/sharing`, undefined, signal),
   createInvite: (scope: string, role: Role) => call<{ token: string }>("POST", `/api/scopes/${id(scope)}/invites`, { role }),
   deleteInvite: (scope: string, invite: string) => call<void>("DELETE", `/api/scopes/${id(scope)}/invites/${id(invite)}`),
   setMemberRole: (scope: string, member: string, role: Role) =>

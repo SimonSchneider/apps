@@ -626,6 +626,31 @@ test("nothing is logged as an error in normal use", async ({ browser }) => {
   expect(problems).toEqual([]);
 });
 
+test("deleting a list while its members load doesn't ask for them afterwards", async ({ browser }) => {
+  const page = await signIn(browser, unique("Anna"));
+  await newList(page, "Groceries");
+  await synced(page);
+  const failed: string[] = [];
+  page.on("response", (r) => r.status() >= 400 && failed.push(`${r.status()} ${r.url()}`));
+  // The request for the members arrives at the server after the list is gone.
+  let release = () => {};
+  const deleted = new Promise<void>((done) => (release = done));
+  const asked: Promise<void>[] = [];
+  await page.context().route("**/api/scopes/*/sharing", (route) => {
+    asked.push(deleted.then(() => route.continue()).catch(() => {}));
+  });
+  await page.getByRole("link", { name: "Sharing and settings" }).click();
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Delete this list" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByText("No lists yet")).toBeVisible();
+  await synced(page);
+  release();
+  await Promise.all(asked);
+  await page.evaluate(() => fetch("/api/me")); // by now, the server has answered those too
+  expect(failed).toEqual([]);
+});
+
 test("a popup closes with its button or by dragging it down, and the page behind stays", async ({ browser }) => {
   const page = await signIn(browser, unique("Anna"));
   await newList(page, "Groceries");
