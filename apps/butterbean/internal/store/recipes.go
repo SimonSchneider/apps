@@ -12,7 +12,7 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	"github.com/simonschneider/butterbean/internal/schema"
+	"github.com/simonschneider/apps/apps/butterbean/internal/schema"
 )
 
 // The app reads and writes recipes on the device. What's here does the same on

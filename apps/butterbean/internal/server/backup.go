@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/simonschneider/butterbean/internal/auth"
-	"github.com/simonschneider/butterbean/internal/store"
+	"github.com/simonschneider/apps/apps/butterbean/internal/auth"
+	"github.com/simonschneider/apps/apps/butterbean/internal/store"
 )
 
 // Automatic backups. A program with a token gets the user's export as JSON, and

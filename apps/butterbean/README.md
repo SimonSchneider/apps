@@ -27,7 +27,7 @@ You need https for both Butterbean and the login provider, because browsers only
 2. Build the image and start it:
 
    ```sh
-   docker build -t butterbean .
+   docker build -t butterbean -f Dockerfile ../..
    docker run -d --name butterbean -p 127.0.0.1:8080:8080 -v butterbean:/data \
      -e BUTTERBEAN_URL=https://food.example.com \
      -e BUTTERBEAN_OIDC_ISSUER=https://id.example.com \
@@ -174,7 +174,7 @@ npx wrangler secret put BUTTERBEAN_SETUP_CODE
 
 ## Work on it
 
-You need the Go version in `go.mod`, a current Node 22 release and make. For the browser tests, run `npm ci` and `npx playwright install chromium` first.
+You need the Go version in the `go.mod` at the top of the repository, a current Node 22 release and make. For the browser tests, run `npm ci` and `npx playwright install chromium` first.
 
 ```sh
 make dev-login   # a login provider that lets you in under any name

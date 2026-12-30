@@ -17,11 +17,11 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/simonschneider/butterbean/internal/auth"
-	"github.com/simonschneider/butterbean/internal/offers"
-	"github.com/simonschneider/butterbean/internal/oidctest"
-	"github.com/simonschneider/butterbean/internal/store"
-	"github.com/simonschneider/butterbean/internal/webimport"
+	"github.com/simonschneider/apps/apps/butterbean/internal/auth"
+	"github.com/simonschneider/apps/apps/butterbean/internal/offers"
+	"github.com/simonschneider/apps/apps/butterbean/internal/oidctest"
+	"github.com/simonschneider/apps/apps/butterbean/internal/store"
+	"github.com/simonschneider/apps/apps/butterbean/internal/webimport"
 )
 
 type env struct {

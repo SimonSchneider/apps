@@ -1,0 +1,10 @@
+*
+!go.mod
+!go.sum
+!apps/butterbean/package.json
+!apps/butterbean/package-lock.json
+!apps/butterbean/cmd
+!apps/butterbean/internal
+!apps/butterbean/web
+apps/butterbean/web/dist/*
+!apps/butterbean/web/dist/.gitkeep

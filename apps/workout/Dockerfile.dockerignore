@@ -1,0 +1,10 @@
+*
+!go.mod
+!go.sum
+!apps/workout
+apps/workout/cloudflare
+apps/workout/workout
+**/node_modules
+**/*.db
+**/*.db-shm
+**/*.db-wal

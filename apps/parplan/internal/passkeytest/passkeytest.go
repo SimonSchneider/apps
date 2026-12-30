@@ -11,7 +11,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 
-	"github.com/simonschneider/parplan/internal/passkey"
+	"github.com/simonschneider/apps/apps/parplan/internal/passkey"
 )
 
 // Device has one passkey. Tests change its fields to have it cheat.

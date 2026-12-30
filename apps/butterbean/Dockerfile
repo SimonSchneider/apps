@@ -1,8 +1,12 @@
+# Needs the top of the repository as its context, as that's where go.mod is:
+#
+#   docker build -t butterbean -f apps/butterbean/Dockerfile .
+
 FROM --platform=$BUILDPLATFORM node:22-alpine AS web
-WORKDIR /src
-COPY package.json package-lock.json ./
+WORKDIR /src/apps/butterbean
+COPY apps/butterbean/package.json apps/butterbean/package-lock.json ./
 RUN npm ci --ignore-scripts
-COPY web web
+COPY apps/butterbean/web web
 RUN node web/build.mjs
 
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
@@ -11,8 +15,8 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-COPY --from=web /src/web/dist web/dist
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/butterbean ./cmd/butterbean \
+COPY --from=web /src/apps/butterbean/web/dist apps/butterbean/web/dist
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/butterbean ./apps/butterbean/cmd/butterbean \
     && mkdir /out/data
 
 FROM scratch

@@ -17,9 +17,9 @@ import (
 	"testing"
 	"time"
 
-	workout "github.com/SimonSchneider/workout"
-	"github.com/SimonSchneider/workout/internal/passkey"
-	"github.com/SimonSchneider/workout/internal/passkeytest"
+	workout "github.com/simonschneider/apps/apps/workout"
+	"github.com/simonschneider/apps/apps/workout/internal/passkey"
+	"github.com/simonschneider/apps/apps/workout/internal/passkeytest"
 )
 
 type passkeyServer struct {

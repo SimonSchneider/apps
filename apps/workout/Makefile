@@ -30,4 +30,4 @@ e2e-worker: worker
 	cd cloudflare && npm run --silent check
 
 image:
-	docker build -t workout .
+	docker build -t workout -f Dockerfile ../..

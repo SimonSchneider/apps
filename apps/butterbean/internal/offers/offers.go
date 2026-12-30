@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/simonschneider/butterbean/internal/store"
+	"github.com/simonschneider/apps/apps/butterbean/internal/store"
 )
 
 // Source reads the website of one chain. Sources only fetch through the

@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/simonschneider/butterbean/internal/schema"
+	"github.com/simonschneider/apps/apps/butterbean/internal/schema"
 )
 
 // BackupToken lets a program download what a user can see, and nothing else.

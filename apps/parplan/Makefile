@@ -56,4 +56,4 @@ dev-login:
 	go run ./cmd/devoidc
 
 image:
-	docker build -t parplan .
+	docker build -t parplan -f Dockerfile ../..

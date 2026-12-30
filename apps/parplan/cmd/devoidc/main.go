@@ -7,7 +7,7 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/simonschneider/parplan/internal/oidctest"
+	"github.com/simonschneider/apps/apps/parplan/internal/oidctest"
 )
 
 func main() {

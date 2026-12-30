@@ -15,7 +15,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/simonschneider/butterbean/internal/store"
+	"github.com/simonschneider/apps/apps/butterbean/internal/store"
 )
 
 // Agents sign in with OAuth 2.1, the way MCP clients expect it: they find out

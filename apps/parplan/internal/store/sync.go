@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/simonschneider/parplan/internal/schema"
+	"github.com/simonschneider/apps/apps/parplan/internal/schema"
 )
 
 // Op is one edit made on a device: some fields of one entity.

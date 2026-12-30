@@ -2,19 +2,21 @@
 # There is no operating system inside to keep patched. Rebuild to pick up a
 # new Go release or newer root certificates.
 #
-#   docker build -t workout .
+# It needs the top of the repository as its context, as that's where go.mod is:
+#
+#   docker build -t workout -f apps/workout/Dockerfile .
 #
 # The build stage runs on the machine's own architecture and cross-compiles,
 # so building for another platform (--platform linux/amd64) stays fast.
 
-FROM --platform=$BUILDPLATFORM golang:1.26 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 ARG TARGETOS TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -trimpath -ldflags="-s -w" -o /out/workout ./cmd/workout \
+    go build -trimpath -ldflags="-s -w" -o /out/workout ./apps/workout/cmd/workout \
  && mkdir /out/data
 
 FROM scratch

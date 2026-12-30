@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/simonschneider/butterbean/internal/schema"
+	"github.com/simonschneider/apps/apps/butterbean/internal/schema"
 )
 
 var (

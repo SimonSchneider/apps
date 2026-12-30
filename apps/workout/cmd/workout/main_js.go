@@ -12,7 +12,7 @@ import (
 	"runtime/debug"
 	"syscall/js"
 
-	workout "github.com/SimonSchneider/workout"
+	workout "github.com/simonschneider/apps/apps/workout"
 )
 
 func main() {

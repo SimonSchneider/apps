@@ -35,7 +35,7 @@ import (
 	"syscall"
 	"time"
 
-	workout "github.com/SimonSchneider/workout"
+	workout "github.com/simonschneider/apps/apps/workout"
 )
 
 const usage = `usage: workout                 run the server

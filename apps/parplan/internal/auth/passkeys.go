@@ -8,8 +8,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/simonschneider/parplan/internal/passkey"
-	"github.com/simonschneider/parplan/internal/store"
+	"github.com/simonschneider/apps/apps/parplan/internal/passkey"
+	"github.com/simonschneider/apps/apps/parplan/internal/store"
 )
 
 // MinSetupCode is how long a setup code has to be, as it's all that protects a

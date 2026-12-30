@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simonschneider/butterbean/internal/schema"
+	"github.com/simonschneider/apps/apps/butterbean/internal/schema"
 )
 
 func TestMerge(t *testing.T) {
