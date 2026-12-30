@@ -26,8 +26,8 @@ import (
 	"github.com/coreos/go-oidc/v3/oidc"
 	"golang.org/x/oauth2"
 
-	"github.com/simonschneider/apps/apps/butterbean/internal/outbound"
 	"github.com/simonschneider/apps/apps/butterbean/internal/store"
+	"github.com/simonschneider/apps/internal/platform/outbound"
 	"github.com/simonschneider/apps/internal/platform/passkey"
 )
 

@@ -29,12 +29,12 @@ generate:
 check: node_modules
 	@test -z "$$(gofmt -l cmd internal ../../internal web/*.go)" || { echo "run gofmt on:"; gofmt -l cmd internal ../../internal web/*.go; exit 1; }
 	go vet ./... ../../internal/...
-	GOOS=js GOARCH=wasm go vet ./cmd/worker ./internal/outbound
+	GOOS=js GOARCH=wasm go vet ./cmd/worker ../../internal/...
 	npm run --silent check
 
 test: node_modules
 	go test -race ./... ../../internal/...
-	GOOS=js GOARCH=wasm go test -exec="env -i 'PATH=$$PATH' '$$(go env GOROOT)/lib/wasm/go_js_wasm_exec'" ./internal/outbound
+	GOOS=js GOARCH=wasm go test -exec="env -i 'PATH=$$PATH' '$$(go env GOROOT)/lib/wasm/go_js_wasm_exec'" ../../internal/platform/outbound
 	npm test --silent
 
 # Browser tests against the real binary. The first time, get a browser with

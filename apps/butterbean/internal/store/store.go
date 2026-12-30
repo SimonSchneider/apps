@@ -13,6 +13,8 @@ import (
 	"fmt"
 	"io/fs"
 	"time"
+
+	"github.com/simonschneider/apps/internal/platform/database"
 )
 
 //go:embed migrations/*.sql
@@ -70,7 +72,7 @@ func (s *Store) migrate() error {
 		return err
 	}
 	return s.tx(context.Background(), func(tx *sql.Tx) error {
-		version, err := schemaVersion(tx)
+		version, err := database.SchemaVersion(tx)
 		if err != nil {
 			return err
 		}
@@ -90,7 +92,7 @@ func (s *Store) migrate() error {
 					return fmt.Errorf("%s: %w", files[version+i], err)
 				}
 			}
-			if err := setSchemaVersion(tx, version+i+1); err != nil {
+			if err := database.SetSchemaVersion(tx, version+i+1); err != nil {
 				return err
 			}
 		}

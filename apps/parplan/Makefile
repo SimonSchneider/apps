@@ -29,7 +29,7 @@ generate:
 check: node_modules
 	@test -z "$$(gofmt -l cmd internal ../../internal web/*.go)" || { echo "run gofmt on:"; gofmt -l cmd internal ../../internal web/*.go; exit 1; }
 	go vet ./... ../../internal/...
-	GOOS=js GOARCH=wasm go vet ./cmd/worker ./internal/outbound
+	GOOS=js GOARCH=wasm go vet ./cmd/worker ../../internal/...
 	npm run --silent check
 
 test: node_modules

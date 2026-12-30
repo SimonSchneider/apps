@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/simonschneider/apps/apps/butterbean/internal/outbound"
+	"github.com/simonschneider/apps/internal/platform/outbound"
 )
 
 // Errors that the user can do something about. Their texts are shown as they
