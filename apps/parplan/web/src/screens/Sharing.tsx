@@ -27,22 +27,27 @@ function SharingOf({ plan }: { plan: Row<"plan"> }) {
   const isOwner = store.can("owner", plan.id);
   const scope = store.scope(plan.id)!;
 
-  const load = () =>
-    api.sharing(plan.id).then(
+  const load = (signal?: AbortSignal) =>
+    api.sharing(plan.id, signal).then(
       (i) => {
         setInfo(i);
         setError(undefined);
       },
-      (err) => setError(errorMessage(err)),
+      (err) => signal?.aborted || setError(errorMessage(err)),
     );
   // The cursor moves with every sync, so this follows changes made elsewhere.
   // A cursor of 0 means the server hasn't heard of this plan yet.
   useEffect(() => {
-    if (scope.cursor > 0) void load();
-    else if (status === "offline" || status === "signedOut") setError(errorMessage(undefined));
+    if (scope.cursor > 0) {
+      // Without this, the server would be asked for something just deleted here.
+      const closed = new AbortController();
+      void load(closed.signal);
+      return () => closed.abort();
+    }
+    if (status === "offline" || status === "signedOut") setError(errorMessage(undefined));
   }, [scope.cursor, scope.members, scope.role, status]);
 
-  const change = (action: Promise<unknown>) => action.then(load, (err) => toast({ text: errorMessage(err) }));
+  const change = (action: Promise<unknown>) => action.then(() => load(), (err) => toast({ text: errorMessage(err) }));
 
   const invite = async () => {
     try {
