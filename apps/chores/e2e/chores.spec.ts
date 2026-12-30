@@ -1,0 +1,156 @@
+import { expect, test } from "@playwright/test";
+import { add, goOffline, group, newList, signIn, synced, tick, unique } from "./helpers.ts";
+
+test("one tap does a chore, one moves it, and both can be undone", async ({ page }) => {
+  await newList(page, "Home");
+  await add(page, "Bins");
+  await add(page, "Vacuum", "2w4d");
+  await expect(group(page, "Today").getByRole("listitem")).toHaveCount(2);
+
+  // It stays in its place for a moment, so that the next tap hits what's there.
+  const place = await tick(page, "Vacuum").boundingBox();
+  await tick(page, "Bins").click();
+  await expect(page.getByRole("button", { name: "Bins is done, undo" })).toBeVisible();
+  expect(await tick(page, "Vacuum").boundingBox()).toEqual(place);
+  await expect(group(page, "Today").getByText("Bins")).toBeHidden();
+  await expect(group(page, "This week").getByText("Bins")).toBeVisible();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(group(page, "Today").getByText("Bins")).toBeVisible();
+
+  await page.getByRole("button", { name: "Move Bins to tomorrow" }).click();
+  await expect(group(page, "Tomorrow").getByText("Bins")).toBeVisible();
+  await page.getByRole("button", { name: "Do Bins today" }).click();
+  await expect(group(page, "Today").getByText("Bins")).toBeVisible();
+
+  // Tapping it again undoes it too, also later on.
+  await tick(page, "Vacuum").click();
+  await page.getByRole("button", { name: "Vacuum is done, undo" }).click();
+  await expect(tick(page, "Vacuum")).toBeVisible();
+  await tick(page, "Vacuum").click();
+  await expect(group(page, "This month").locator("summary")).toBeVisible();
+  await group(page, "Done today").locator("summary").click();
+  await group(page, "Done today").getByRole("button", { name: "Vacuum is done, undo" }).click();
+  await expect(group(page, "Today").getByText("Vacuum")).toBeVisible();
+});
+
+test("holding a button offers other days", async ({ page }) => {
+  await newList(page, "Home");
+  await add(page, "Bins", "10d");
+  await tick(page, "Bins").click({ delay: 700 });
+  await page.getByRole("dialog").getByRole("button", { name: /^Yesterday/ }).click();
+  await expect(page.getByText("Bins: done yesterday")).toBeVisible();
+  await page.getByRole("button", { name: "Do Bins today" }).click({ delay: 700 });
+  await page.getByRole("dialog").getByRole("button", { name: /^In a week/ }).click();
+  await expect(group(page, "This week").getByText("Bins")).toBeVisible();
+});
+
+test("certain days, once, and changing a chore", async ({ page }) => {
+  const list = await newList(page, "Home");
+  await page.getByRole("link", { name: "New chore" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Plants");
+  await page.getByLabel("Time between").fill("2x");
+  await expect(page.getByRole("button", { name: "Add chore" })).toBeDisabled();
+  await page.getByText("On certain days").click();
+  for (const day of ["Monday", "Thursday"]) await page.getByRole("checkbox", { name: day }).check();
+  await page.getByRole("button", { name: "Add chore" }).click();
+  await page.getByRole("link", { name: /^Plants/ }).click();
+  await expect(page.getByText("Every Monday and Thursday.")).toBeVisible();
+  await page.getByText("Once", { exact: true }).click();
+  await page.getByLabel("Link to a page").fill("example.com/plants");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page).toHaveURL(new RegExp(`${list}$`));
+  await expect(page.getByRole("link", { name: "Open the link of Plants" })).toHaveAttribute("href", "https://example.com/plants");
+  await tick(page, "Plants").click();
+  await expect(page.getByText("Nothing left to do")).toBeVisible();
+  await page.getByRole("link", { name: "History" }).click();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+  await page.getByRole("link", { name: "Plants" }).click();
+  await expect(page.getByText("Once. Finished.")).toBeVisible();
+  await page.getByRole("button", { name: "Delete the chore" }).click();
+  await expect(page.getByText("Nothing was done")).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("link", { name: "Plants" })).toBeVisible();
+});
+
+test("two people share a list, also when one is offline", async ({ browser }) => {
+  // The list starts out without an account, and comes along when signing in.
+  const context = await browser.newContext();
+  const first = await context.newPage();
+  const list = await newList(first, "Home");
+  await add(first, "Bins");
+  await synced(first, 2);
+  await first.close();
+  const anna = await signIn(context, unique("Anna"));
+  await synced(anna);
+  await anna.goto(`${list}/settings`);
+  await anna.getByRole("button", { name: "Invite someone" }).click();
+  const link = await anna.getByLabel("Invitation link").inputValue();
+
+  const name = unique("Bert");
+  const bert = await signIn(browser, name, new URL(link).pathname);
+  await bert.getByRole("button", { name: "Join Home" }).click();
+  await expect(bert).toHaveURL(new RegExp(`${list}$`));
+  await expect(tick(bert, "Bins")).toBeVisible();
+
+  await anna.goto(list);
+  await goOffline(bert);
+  await add(bert, "Vacuum");
+  await tick(bert, "Bins").click();
+  await tick(anna, "Bins").click();
+  await synced(anna);
+  await bert.context().setOffline(false);
+  await expect(tick(anna, "Vacuum")).toBeVisible();
+  // Both did it on the same day, which is once.
+  await anna.getByRole("link", { name: /^Bins/ }).click();
+  await expect(anna.getByRole("button", { name: /^Remove / })).toHaveCount(1);
+
+  // Someone who is removed no longer sees the list.
+  await anna.goto(`${list}/settings`);
+  await anna.getByLabel(`Access for ${name}`).selectOption("remove");
+  await expect(bert.getByText("The list was deleted, or isn’t shared with you.")).toBeVisible();
+});
+
+test("a calendar can read a list until its link is turned off", async ({ browser, request }) => {
+  const anna = await signIn(browser, unique("Anna"));
+  const list = await newList(anna, "Home");
+  await add(anna, "Bins");
+  await synced(anna);
+  await anna.goto(`${list}/settings`);
+  await anna.getByRole("button", { name: "Create a calendar link" }).click();
+  const link = await anna.getByLabel("Calendar link", { exact: true }).inputValue();
+  const calendar = await request.get(link);
+  expect(calendar.headers()["content-type"]).toBe("text/calendar; charset=utf-8");
+  expect(await calendar.text()).toContain("SUMMARY:Bins");
+  await anna.getByRole("button", { name: /^Turn off the calendar link/ }).click();
+  await anna.getByRole("dialog").getByRole("button", { name: "Turn off" }).click();
+  await expect(anna.getByRole("button", { name: "Create a calendar link" })).toBeVisible();
+  await expect(anna.getByRole("button", { name: /^Turn off the calendar link/ })).toBeHidden();
+  expect((await request.get(link)).status()).toBe(404);
+});
+
+test("importing from the old app", async ({ page }) => {
+  const today = Math.floor(Date.now() / 86_400_000);
+  const chore = { interval: 7, last_completion: today - 7, snoozed_for: 0, created_at: today - 30, chore_list_id: "old-list", created_by: "u", repeats_left: -1, chore_type: "interval", link: null };
+  const file = {
+    format: "chore-tracker",
+    version: 1,
+    user: [{ id: "u", display_name: "anna" }],
+    chore_list: [{ id: "old-list", name: "Old home" }],
+    chore_list_members: [],
+    chore: [{ ...chore, id: "a", name: "Bins" }, { ...chore, id: "b", name: "Vacuum", snoozed_for: 1 }],
+    chore_event: ["a", "b"].map((id) => ({ id: `e-${id}`, chore_id: id, occurred_at: today - 7, event_type: "complete", created_by: "u" })),
+  };
+  const choose = (contents: unknown) => page.getByLabel("Exported file").setInputFiles({ name: "chores-export.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(contents)) });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Import from the old app" }).click();
+  await choose({ app: "workout" });
+  await expect(page.getByText("This file isn’t an export")).toBeVisible();
+  await choose(file);
+  await expect(page.getByText("Adds 1 list, 2 chores and 2 times that something was done.")).toBeVisible();
+  await page.getByRole("button", { name: "Import" }).click();
+  await expect(group(page, "Tomorrow").getByText("Vacuum")).toBeVisible();
+  await expect(tick(page, "Bins")).toBeVisible();
+  await page.goto("/import");
+  await choose(file);
+  await expect(page.getByText("Everything in it is here already.")).toBeVisible();
+});
