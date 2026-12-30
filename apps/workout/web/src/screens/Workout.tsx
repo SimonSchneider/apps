@@ -1,0 +1,201 @@
+import { useEffect, useReducer, useState } from "preact/hooks";
+import { goBack, navigate, scroller } from "platform/ui/router.tsx";
+import { fmtClock, fmtDuration, fmtSet, inferWarmup, prSetIds, sessionSets, summarize } from "../log/logic.ts";
+import type { Session, WorkoutSet } from "../log/types.ts";
+import type { Draft } from "../training.ts";
+import { workoutPath } from "../ui/address.ts";
+import { adjustRest, primeAudio, REST_STEP, restTarget } from "../ui/alerts.ts";
+import { useApp, useTraining } from "../ui/context.tsx";
+import { Header, SetChip, Stepper, WarmupToggle, WEIGHT_STEP } from "../ui/widgets.tsx";
+
+const REST_HIDE_AFTER = 15 * 60 * 1000;
+
+/** Logging a workout. */
+export function Workout({ session }: { session: Session }) {
+  const training = useTraining();
+  const { nameOf } = training;
+  const current = training.current(session);
+  useEffect(() => {
+    if (current) return;
+    training.pickerPushed = false;
+    training.swap = undefined;
+    navigate("/pick", { replace: true });
+  }, [current]);
+  if (!current) return null;
+
+  const allSets = training.sets();
+  const inSession = sessionSets(allSets, session.id);
+  const done = inSession.filter((s) => s.exerciseId === current);
+  const prs = prSetIds(allSets);
+  const draft = training.draftFor(session, current);
+  const { previous, template } = draft.suggested;
+  const others = summarize(allSets, session.id).filter((g) => g.exerciseId !== current);
+  const { previousId, nextId } = training.neighbours(session, current);
+  const routine = training.routineName(session);
+
+  const openPicker = (swap?: string) => {
+    training.pickerPushed = true;
+    training.swap = swap;
+    navigate("/pick");
+  };
+  const switchTo = (id: string) => {
+    training.switchTo(id);
+    scroller().scrollTop = 0;
+  };
+  const switchButton = (id: string, label: string, side: string) => (
+    <button type="button" class={`btn ${side}`} onClick={() => switchTo(id)}>
+      <small>{label}</small>
+      <span class="switch-name">{nameOf(id)}</span>
+    </button>
+  );
+  const elapsed = <Elapsed since={session.startedAt} />;
+  return (
+    <main class="view workout">
+      <Header
+        onBack={() => goBack("/")}
+        title={
+          routine ? (
+            <span class="workout-title">
+              <span class="cut">{routine}</span>
+              {elapsed}
+            </span>
+          ) : (
+            elapsed
+          )
+        }
+        action={
+          <button type="button" class="bar-action" onClick={() => navigate(training.finish(session) ? workoutPath(session.id) : "/", { replace: true })}>
+            Finish
+          </button>
+        }
+      />
+      <Rest last={inSession.at(-1)} />
+      {/* Changing an exercise of the plan before doing it means doing another one instead. */}
+      <button type="button" class="exercise" aria-label={`Exercise: ${nameOf(current)}. Change`} onClick={() => openPicker(!done.length && session.plan?.includes(current) ? current : undefined)}>
+        <span class="exercise-name">{nameOf(current)}</span>
+        <span class="exercise-change">Change</span>
+      </button>
+      <div class="chips" role="group" aria-label="Sets done">
+        {done.length ? done.map((s, i) => <SetChip key={s.id} set={s} prs={prs} edit={i + 1} />) : <span class="hint">No sets yet</span>}
+      </div>
+      {previous.length > 0 && (
+        <div class="last">
+          <span class="last-label">Last time</span>
+          {previous.map((s) => (
+            <span key={s.id} class={`last-set${s.warmup ? " warm" : ""}${s === template ? " now" : ""}`}>
+              {fmtSet(s)}
+            </span>
+          ))}
+        </div>
+      )}
+      <NextSet key={draft.key} draft={draft} number={done.filter((s) => !s.warmup).length + 1} onLog={() => training.logSet(session, current, draft)} />
+      {(previousId || nextId) && (
+        <div class="switch">
+          {previousId && switchButton(previousId, "‹ Previous", "to-previous")}
+          {nextId && switchButton(nextId, "Next ›", "to-next")}
+        </div>
+      )}
+      <button type="button" class="btn ghost" onClick={() => openPicker()}>
+        {nextId ? "Other exercise" : "Next exercise"}
+      </button>
+      {others.length > 0 && (
+        <>
+          <h2>Done today</h2>
+          {others.map((g) => (
+            <button key={g.exerciseId} type="button" class="card" onClick={() => switchTo(g.exerciseId)}>
+              <div class="card-head">
+                <strong>{nameOf(g.exerciseId)}</strong>
+              </div>
+              <div class="chips">
+                {g.sets.map((s) => (
+                  <SetChip key={s.id} set={s} prs={prs} />
+                ))}
+              </div>
+            </button>
+          ))}
+        </>
+      )}
+    </main>
+  );
+}
+
+/** The set about to be logged. The draft keeps what's dialled in when this goes away. */
+function NextSet({ draft, number, onLog }: { draft: Draft; number: number; onLog: () => void }) {
+  const [, changed] = useReducer((n: number, _: void) => n + 1, 0);
+  const change = (fields: Partial<Draft>) => {
+    Object.assign(draft, fields);
+    changed();
+  };
+  return (
+    <>
+      <Stepper
+        label="kg"
+        value={draft.weight}
+        step={WEIGHT_STEP}
+        decimals={2}
+        onChange={(weight) => change({ weight, ...(!draft.manual && { warmup: inferWarmup({ ...draft.suggested, weight }) }) })}
+      />
+      <Stepper label="reps" value={draft.reps} step={1} min={1} onChange={(reps) => change({ reps })} />
+      <WarmupToggle on={draft.warmup} onChange={(warmup) => change({ warmup, manual: true })} />
+      <button
+        type="button"
+        class="btn primary huge log"
+        onClick={() => {
+          primeAudio();
+          navigator.vibrate?.(30);
+          onLog();
+        }}
+      >
+        <span>{draft.warmup ? "Log warm-up" : `Log set ${number}`}</span>
+      </button>
+    </>
+  );
+}
+
+/** The time, for something that counts it. */
+function useNow(): number {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const timer = setInterval(tick, 500);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
+  return now;
+}
+
+function Elapsed({ since }: { since: number }) {
+  return <span class="num">{fmtDuration(Math.max(0, useNow() - since))}</span>;
+}
+
+/** How long ago the last set was, and how long to rest after it. */
+function Rest({ last }: { last: WorkoutSet | undefined }) {
+  const { training } = useApp();
+  const [target, setTarget] = useState(restTarget);
+  const since = Math.max(0, useNow() - (last?.at ?? -Infinity));
+  if (since > REST_HIDE_AFTER) return null;
+  const adjust = (by: number) => {
+    adjustRest(training, by);
+    setTarget(restTarget());
+  };
+  const part = since / (target * 1000);
+  return (
+    <section class={part >= 1 ? "rest ready" : "rest"}>
+      <div class="rest-fill" style={{ width: `${Math.min(100, part * 100)}%` }} />
+      <span class="rest-label">Rest</span>
+      <span class="rest-time num">{fmtClock(since)}</span>
+      <div class="rest-goal">
+        <button type="button" aria-label="Shorter rest" onClick={() => adjust(-REST_STEP)}>
+          −
+        </button>
+        <span class="num">{fmtClock(target * 1000)}</span>
+        <button type="button" aria-label="Longer rest" onClick={() => adjust(REST_STEP)}>
+          +
+        </button>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,101 @@
+import { expect, test } from "@playwright/test";
+import { backup, importFile, WIDE } from "./helpers.ts";
+
+test.describe("on a computer", () => {
+  test.use(WIDE);
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/");
+    await importFile(page, { app: "workout", version: 1, records: backup(5) });
+    await expect(page.getByText("Imported 21 records")).toBeVisible();
+  });
+
+  test("sets are edited in a table", async ({ page }) => {
+    await page.getByRole("link", { name: "Workouts" }).click();
+    const weight = (n: number) => page.getByLabel(`Weight, set ${n}`);
+    await expect(weight(1)).toHaveValue("70");
+    await weight(1).fill("72.5");
+    await weight(1).press("Enter");
+    await expect(weight(2)).toBeFocused();
+    await weight(2).fill("nonsense");
+    await weight(2).press("ArrowUp");
+    await expect(weight(2)).toHaveValue("70");
+    await expect(weight(1)).toHaveValue("72.5");
+
+    await page.getByRole("button", { name: "Add set" }).click();
+    await expect(weight(4)).toBeFocused();
+    await page.getByRole("button", { name: "Delete set 1" }).click();
+    await expect(weight(4)).toBeHidden();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(weight(1)).toHaveValue("72.5");
+
+    await page.getByLabel("Exercise to add").fill("Row");
+    await page.getByRole("button", { name: "Add exercise" }).click();
+    await expect(page.getByRole("link", { name: "Row", exact: true })).toBeVisible();
+    await page.getByLabel("Length").fill("90");
+    await page.getByLabel("Length").press("Enter");
+    await expect(page.getByText("Workout time changed")).toBeVisible();
+    await expect(page.getByText(/kg · 1 h 30/)).toBeVisible();
+  });
+
+  test("a past workout is added, with the sets of another", async ({ page }) => {
+    await page.getByRole("link", { name: "Workouts" }).click();
+    await page.getByRole("button", { name: "Add past workout" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Copy sets from").selectOption({ index: 1 });
+    await dialog.getByRole("button", { name: "Add workout" }).click();
+    await expect(page.getByLabel("Weight, set 3")).toHaveValue("70");
+    await expect(page.getByRole("region", { name: "Workouts" }).getByRole("link")).toHaveCount(6);
+  });
+
+  test("exercises have their history, and can be renamed", async ({ page }) => {
+    await page.getByRole("link", { name: "Exercises" }).click();
+    await expect(page.getByText(/5 workouts since .* Best set 70\s×\s5/)).toBeVisible();
+    const chart = page.getByRole("img", { name: /^Top set per workout, from 50 kg to 70 kg/ });
+    await expect(chart.locator("path")).toBeVisible();
+    await chart.focus();
+    await chart.press("ArrowLeft");
+    await expect(page.locator(".tip")).toContainText("70 × 5");
+    await page.getByRole("button", { name: "Volume" }).click();
+    await expect(page.getByRole("img", { name: /^Volume per workout/ })).toBeVisible();
+
+    await page.getByRole("button", { name: "Rename or merge" }).click();
+    await page.getByRole("dialog").getByLabel("Name", { exact: true }).fill("Back squat");
+    await page.getByRole("dialog").getByRole("button", { name: "Rename" }).click();
+    await expect(page.getByRole("heading", { name: "Back squat" })).toBeVisible();
+    await expect(page).toHaveURL(/ex-back-squat$/);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("heading", { name: "Squat", exact: true })).toBeVisible();
+  });
+});
+
+test("a phone goes from the overview to an exercise and back to where it was", async ({ page }) => {
+  await page.goto("/");
+  await importFile(page, { app: "workout", version: 1, records: backup(30) });
+  await expect(page.getByText("Imported 121 records")).toBeVisible();
+  await page.getByRole("link", { name: "Workouts" }).click();
+  const list = page.getByRole("region", { name: "Workouts" });
+  const row = list.getByRole("link").nth(20);
+  await row.scrollIntoViewIfNeeded();
+  const scrolled = () => page.evaluate(() => document.querySelector("main")!.scrollTop);
+  const before = await scrolled();
+  expect(before).toBeGreaterThan(100);
+  await row.click();
+  await expect(page.getByRole("button", { name: "Delete workout" })).toBeVisible();
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect.poll(scrolled).toBe(before);
+
+  await page.getByRole("link", { name: "Overview" }).click();
+  await page.getByRole("link", { name: "Squat", exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: "Squat" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete exercise" }).click();
+  await expect(page.getByRole("heading", { name: "Nothing logged yet" })).toBeVisible();
+});
+
+test("addresses of the app before this one still work", async ({ page }) => {
+  await page.goto("/#/exercises");
+  await expect(page.getByRole("heading", { name: "Exercises" })).toBeVisible();
+  await expect(page).toHaveURL(/\/exercises$/);
+  await page.goto("/session/gone");
+  await expect(page.getByRole("button", { name: "Start workout" })).toBeVisible();
+});

@@ -1,0 +1,149 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { importFile, logSet, signIn, start, synced, unique } from "./helpers.ts";
+import { passkeysUrl, setupCode } from "./playwright.config.ts";
+
+test("workouts from before signing in go along, and to other devices", async ({ browser }) => {
+  const name = unique("Kim");
+  const phone = await (await browser.newContext()).newPage();
+  await start(phone, "Squat");
+  await logSet(phone, 80, 5);
+  await phone.getByRole("button", { name: "Finish" }).click();
+  await phone.getByRole("button", { name: "Back" }).click();
+  await signIn(phone.context(), name);
+  await synced(phone);
+  const laptop = await signIn(browser, name);
+  await expect(laptop.getByRole("button", { name: /^Today.*Squat.*80 × 5/ })).toBeVisible();
+
+  // What's logged without a connection arrives later.
+  await laptop.context().setOffline(true);
+  await start(laptop);
+  await logSet(laptop, 85, 5);
+  await laptop.getByRole("button", { name: "Finish" }).click();
+  await laptop.getByRole("button", { name: "Back" }).click();
+  await expect(laptop.getByText(/changes waiting to sync/)).toBeVisible();
+  await laptop.context().setOffline(false);
+  const [, open] = phone.context().pages();
+  await expect(open!.getByRole("button", { name: /^Today.*Squat.*85 × 5/ })).toBeVisible();
+  await expect(laptop.getByText("Synced", { exact: true })).toBeVisible();
+});
+
+test("signing out takes everything off the device, but asks if some isn't on the server", async ({ browser }) => {
+  const name = unique("Robin");
+  const page = await signIn(browser, name);
+  await start(page, "Squat");
+  await logSet(page, 80, 5);
+  await page.getByRole("button", { name: "Finish" }).click();
+  await synced(page);
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("link", { name: "Account", exact: true }).click();
+  await expect(page.getByText("Everything is synced")).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("link", { name: "Sign in to sync" })).toBeVisible();
+  await expect(page.getByText("Your workouts will show up here.")).toBeVisible();
+  expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).toEqual(["workout2-local"]);
+
+  const again = await signIn(page.context(), name);
+  await expect(again.getByRole("button", { name: /^Today.*Squat.*80 × 5/ })).toBeVisible();
+  await again.context().setOffline(true);
+  await start(again);
+  await again.goto("/account");
+  await again.getByRole("button", { name: "Sign out" }).click();
+  await expect(again.getByRole("dialog")).toContainText("haven’t reached the server");
+  await again.getByRole("button", { name: "Cancel" }).click();
+});
+
+test("a backup token downloads the log in the format of the files", async ({ browser, request }) => {
+  const page = await signIn(browser, unique("Alex"));
+  await start(page, "Squat");
+  await logSet(page, 80, 5);
+  await synced(page);
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Create a backup token" }).click();
+  const token = await page.getByRole("textbox", { name: "Backup token" }).inputValue();
+  const res = await request.get(await page.getByRole("textbox", { name: "Address for backups" }).inputValue(), { headers: { Authorization: `Bearer ${token}` } });
+  const backup = await res.json();
+  expect(backup).toMatchObject({ app: "workout", version: 1 });
+  expect(backup.records).toContainEqual(expect.objectContaining({ type: "set", exerciseId: "ex-squat", weight: 80, reps: 5 }));
+
+  // Someone else gets it as a file.
+  const other = await (await browser.newContext()).newPage();
+  await other.goto("/");
+  await importFile(other, backup);
+  await expect(other.getByRole("button", { name: "Resume workout" })).toBeVisible();
+
+  await page.getByRole("button", { name: /^Remove the backup token/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove token" }).click();
+  await expect(page.getByRole("list", { name: "Backup tokens" })).toBeHidden();
+});
+
+test.describe("with passkeys only", () => {
+  // The first account can only be made once, so these run in order.
+  test.describe.configure({ mode: "serial" });
+  test.use({ baseURL: passkeysUrl });
+
+  /** A device that has a screen lock, and whose owner always unlocks it. */
+  async function device(browser: Browser): Promise<Page> {
+    const page = await (await browser.newContext()).newPage();
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("WebAuthn.enable");
+    await cdp.send("WebAuthn.addVirtualAuthenticator", {
+      options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+    });
+    return page;
+  }
+
+  let anna: Page;
+
+  test("the first account takes the setup code", async ({ browser }) => {
+    anna = await device(browser);
+    await anna.goto("/signin");
+    await anna.getByLabel("Setup code").fill("not the setup code");
+    await anna.getByLabel("Your name").fill("Anna");
+    await anna.getByRole("button", { name: "Create account" }).click();
+    await expect(anna.getByRole("alert")).toBeVisible();
+    await anna.getByLabel("Setup code").fill(setupCode);
+    await anna.getByRole("button", { name: "Create account" }).click();
+    await expect(anna.getByRole("link", { name: "Account", exact: true })).toBeVisible();
+  });
+
+  test("everyone after that needs an invitation", async ({ browser }) => {
+    const bert = await device(browser);
+    await bert.goto("/signin");
+    await expect(bert.getByText("Ask someone who uses this server for an invitation")).toBeVisible();
+    await expect(bert.getByLabel("Your name")).toBeHidden();
+
+    await anna.getByRole("link", { name: "Account", exact: true }).click();
+    await anna.getByRole("button", { name: "Create an invitation" }).click();
+    const link = await anna.getByRole("textbox", { name: "Invitation link" }).inputValue();
+    await anna.goto(link);
+    await expect(anna.getByText("You’re signed in as Anna")).toBeVisible();
+
+    await bert.goto(link);
+    await expect(bert.getByText("Anna invited you")).toBeVisible();
+    await bert.getByLabel("Your name").fill("Bert");
+    await bert.getByRole("button", { name: "Create account" }).click();
+    await bert.getByRole("link", { name: "Account", exact: true }).click();
+    await expect(bert.getByText("Bert", { exact: true })).toBeVisible();
+
+    const late = await device(browser);
+    await late.goto(link);
+    await expect(late.getByText("already used")).toBeVisible();
+  });
+
+  test("a link signs in another device, and a passkey can be removed", async ({ browser }) => {
+    await anna.goto("/account/passkeys");
+    const passkeys = anna.getByRole("list", { name: "Passkeys" }).getByRole("listitem");
+    await expect(passkeys).toHaveCount(1);
+    await anna.getByRole("button", { name: "Sign in on another device" }).click();
+    const laptop = await device(browser);
+    await laptop.goto(await anna.getByRole("textbox", { name: "Passkey link" }).inputValue());
+    await laptop.getByRole("button", { name: "Add passkey" }).click();
+    await expect(laptop.getByRole("link", { name: "Account", exact: true })).toBeVisible();
+
+    await anna.reload();
+    await expect(passkeys).toHaveCount(2);
+    await passkeys.last().getByRole("button").click();
+    await anna.getByRole("dialog").getByRole("button", { name: "Remove passkey" }).click();
+    await expect(passkeys).toHaveCount(1);
+  });
+});

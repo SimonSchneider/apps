@@ -17,14 +17,24 @@ const place = (): Place => history.state ?? {};
 // The browser would do it before the screen is there.
 history.scrollRestoration = "manual";
 
+let findScroller = (): Element | null | undefined => undefined;
+
+/** What scrolls: the document, unless the app has a frame that something scrolls in. */
+export const scroller = (): Element => findScroller() ?? document.scrollingElement!;
+
+/** Tells what scrolls instead of the document, on the screens where something does. */
+export function scrollIn(find: () => Element | null): void {
+  findScroller = find;
+}
+
 export function navigate(path: string, opts: { replace?: boolean } = {}): void {
   const { depth = 0 } = place();
   if (opts.replace) history.replaceState({ depth }, "", path);
   else {
-    history.replaceState({ ...place(), scroll: scrollY }, "");
+    history.replaceState({ ...place(), scroll: scroller().scrollTop }, "");
     history.pushState({ depth: depth + 1 }, "", path);
   }
-  scrollTo(0, 0);
+  scroller().scrollTop = 0;
   dispatchEvent(new Event(CHANGED));
 }
 
@@ -47,7 +57,7 @@ export function onNavigate(f: () => void): void {
 /** Goes to where the user was on this screen, after the page was loaded again. */
 export function restoreScroll(): void {
   const { scroll = 0 } = place();
-  requestAnimationFrame(() => scrollTo(0, scroll));
+  requestAnimationFrame(() => (scroller().scrollTop = scroll));
 }
 
 /** Remembers something about this screen for when the user comes back to it. */
@@ -70,7 +80,7 @@ function useAddress(read: () => string): string {
     const returned = () => {
       const { scroll = 0 } = place();
       update();
-      requestAnimationFrame(() => scrollTo(0, scroll)); // once the screen has rendered
+      requestAnimationFrame(() => (scroller().scrollTop = scroll)); // once the screen has rendered
     };
     addEventListener("popstate", returned);
     addEventListener(CHANGED, update);
@@ -101,9 +111,9 @@ export function Link({
   ...props
 }: {
   href: string;
-  class?: string;
+  class?: string | undefined;
   children: ComponentChildren;
-  "aria-current"?: "page" | undefined;
+  "aria-current"?: "page" | "true" | undefined;
   "aria-label"?: string;
   /** What to do instead of opening the address. */
   onFollow?: (href: string) => void;

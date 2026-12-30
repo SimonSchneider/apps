@@ -1,0 +1,131 @@
+/* The account and signing in, and what the app says about itself. */
+
+.btn.small {
+  min-height: 52px;
+  font-size: 17px;
+}
+
+a.btn {
+  color: inherit;
+  text-decoration: none;
+}
+
+.dash a.btn.primary,
+a.btn.primary {
+  color: var(--accent-ink);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+}
+
+.account-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.who {
+  font-size: 22px;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rows small {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+:is(.copy, .welcome) .field > span {
+  font-size: 15px;
+}
+
+:is(.copy, .welcome) input {
+  width: 100%;
+  height: 52px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 17px;
+  outline: none;
+}
+
+:is(.copy, .welcome) input:focus {
+  border-color: var(--accent);
+}
+
+.welcome {
+  justify-content: center;
+  text-align: center;
+}
+
+.welcome > img {
+  align-self: center;
+}
+
+.welcome form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  text-align: left;
+}
+
+.problem {
+  color: var(--danger);
+}
+
+/* At the top of a phone, and in the sidebar of wide windows. */
+.notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 4px) calc(env(safe-area-inset-right) + 16px) 4px calc(env(safe-area-inset-left) + 16px);
+  background: var(--raised);
+  font-size: 15px;
+}
+
+.notice .link {
+  flex: none;
+  color: var(--text);
+  font-weight: 600;
+}
+
+@media (min-width: 1000px) {
+  .notice {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    margin-bottom: 12px;
+    padding: 10px 12px 4px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+
+  .notice .link {
+    padding: 6px 0;
+    font-size: 14px;
+  }
+}
