@@ -42,7 +42,8 @@ type agentClient struct {
 	RedirectURIs []string `json:"redirect_uris"`
 }
 
-func (a *Auth) registerAgents(mux *http.ServeMux) {
+// RegisterAgents adds the routes for agents to sign in.
+func (a *Auth) RegisterAgents(mux *http.ServeMux) {
 	for _, suffix := range []string{"", AgentPath} { // clients look in either place
 		mux.HandleFunc("GET /.well-known/oauth-protected-resource"+suffix, a.resourceMetadata)
 	}

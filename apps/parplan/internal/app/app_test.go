@@ -8,6 +8,7 @@ import (
 
 	"github.com/simonschneider/apps/apps/parplan/internal/store"
 	signin "github.com/simonschneider/apps/internal/platform/auth"
+	"github.com/simonschneider/apps/internal/platform/config"
 	"github.com/simonschneider/apps/internal/platform/passkey"
 )
 
@@ -22,16 +23,16 @@ func TestRecover(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	cfg := Config{Auth: signin.Config{PublicURL: &url.URL{Scheme: "https", Host: "plan.example.com"}}}
-	if _, err := Recover(t.Context(), cfg, st, "Bert"); err == nil {
+	cfg := config.Config{Auth: signin.Config{PublicURL: &url.URL{Scheme: "https", Host: "plan.example.com"}}}
+	if _, err := Env.Recover(t.Context(), cfg, st.Store, "Bert"); err == nil {
 		t.Error("made a link without passkeys")
 	}
 	cfg.Auth.Passkeys = &passkey.Site{}
-	if text, err := Recover(t.Context(), cfg, st, "bert"); err != nil || !strings.Contains(text, "https://plan.example.com/passkey/") {
+	if text, err := Env.Recover(t.Context(), cfg, st.Store, "bert"); err != nil || !strings.Contains(text, "https://plan.example.com/passkey/") {
 		t.Error(text, err)
 	}
 	for who, want := range map[string]string{"Anna": "several people", "Carl": "nobody"} {
-		if _, err := Recover(t.Context(), cfg, st, who); err == nil || !strings.Contains(err.Error(), want) {
+		if _, err := Env.Recover(t.Context(), cfg, st.Store, who); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v", who, err)
 		}
 	}

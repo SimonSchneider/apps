@@ -4,17 +4,14 @@ package server
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
-	"log/slog"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/simonschneider/apps/apps/butterbean/internal/auth"
 	"github.com/simonschneider/apps/apps/butterbean/internal/mcp"
@@ -22,264 +19,58 @@ import (
 	"github.com/simonschneider/apps/apps/butterbean/internal/store"
 	"github.com/simonschneider/apps/apps/butterbean/internal/webimport"
 	signin "github.com/simonschneider/apps/internal/platform/auth"
+	"github.com/simonschneider/apps/internal/platform/server"
 	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 const (
-	maxBody   = 8 << 20
-	maxPhoto  = 3 << 20 // devices make photos much smaller than this
-	heartbeat = 25 * time.Second
+	maxPhoto = 3 << 20 // devices make photos much smaller than this
 )
 
 // Server handles all requests.
 type Server struct {
+	*server.Server
 	store  *store.Store
 	auth   *auth.Auth
 	offers *offers.Service
-	hub    *hub
 	web    *webimport.Importer
-	done   context.Context
 }
 
 // New builds the handler. Live update connections end when done is cancelled,
 // so that they don't hold up a shutdown.
 func New(done context.Context, st *store.Store, a *auth.Auth, of *offers.Service, publicURL *url.URL, webApp fs.FS) (http.Handler, error) {
-	s := &Server{store: st, auth: a, offers: of, hub: newHub(), web: webimport.New(), done: done}
-	a.Notify = func(users []string) { s.hub.notify(users, "") }
-	mux := http.NewServeMux()
-	a.Register(mux)
-	mux.HandleFunc("GET /healthz", s.health)
-	mux.HandleFunc("GET /api/me", s.signedIn(s.me))
-	mux.HandleFunc("GET /api/events", s.signedIn(s.events))
-	mux.HandleFunc("POST /api/sync", s.signedIn(s.sync))
-	mux.HandleFunc("GET /api/scopes/{scope}/sharing", s.signedIn(s.sharing))
-	mux.HandleFunc("POST /api/scopes/{scope}/invites", s.signedIn(s.createInvite))
-	mux.HandleFunc("DELETE /api/scopes/{scope}/invites/{invite}", s.signedIn(s.deleteInvite))
-	mux.HandleFunc("PUT /api/scopes/{scope}/members/{member}", s.signedIn(s.setMemberRole))
-	mux.HandleFunc("DELETE /api/scopes/{scope}/members/{member}", s.signedIn(s.removeMember))
-	mux.HandleFunc("PUT /api/scopes/{scope}/households/{household}", s.signedIn(s.shareWithHousehold))
-	mux.HandleFunc("DELETE /api/scopes/{scope}/households/{household}", s.signedIn(s.unshareWithHousehold))
-	mux.HandleFunc("GET /api/invites/{token}", s.signedIn(s.previewInvite))
-	mux.HandleFunc("POST /api/invites/{token}/accept", s.signedIn(s.acceptInvite))
-	mux.HandleFunc("GET /api/photos/{id}", s.signedIn(s.photo))
-	mux.HandleFunc("PUT /api/photos/{id}", s.signedIn(s.addPhoto))
-	mux.HandleFunc("POST /api/import", s.signedIn(s.importRecipe))
-	mux.HandleFunc("GET /api/chains/{chain}/branches", s.signedIn(s.branches))
-	mux.HandleFunc("GET /api/chains/{chain}/branches/{branch}/offers", s.signedIn(s.branchOffers))
-	mux.HandleFunc("GET /api/prices", s.signedIn(s.prices))
-	mux.HandleFunc("POST /api/import/photo", s.signedIn(s.importPhoto))
-	mux.HandleFunc("GET /api/agents", s.signedIn(s.listAgents))
-	mux.HandleFunc("DELETE /api/agents/{id}", s.signedIn(s.removeAgent))
-	mux.HandleFunc("GET /api/agents/request", s.signedIn(s.agentRequest))
-	mux.HandleFunc("POST /api/agents/request", s.signedIn(s.allowAgent))
-	s.registerBackups(mux)
-	recipes := mcp.ForRecipes(st, func(users []string) { s.hub.notify(users, "") })
-	mux.HandleFunc(auth.AgentPath, func(w http.ResponseWriter, r *http.Request) {
+	s := &Server{Server: server.New(done, st.Store, a.Auth), store: st, auth: a, offers: of, web: webimport.New()}
+	a.RegisterAgents(s.Mux)
+	for route, h := range map[string]server.Handler{
+		"GET /api/photos/{id}":                             s.photo,
+		"PUT /api/photos/{id}":                             s.addPhoto,
+		"POST /api/import":                                 s.importRecipe,
+		"POST /api/import/photo":                           s.importPhoto,
+		"GET /api/chains/{chain}/branches":                 s.branches,
+		"GET /api/chains/{chain}/branches/{branch}/offers": s.branchOffers,
+		"GET /api/prices":                                  s.prices,
+		"GET /api/agents":                                  s.listAgents,
+		"DELETE /api/agents/{id}":                          s.removeAgent,
+		"GET /api/agents/request":                          s.agentRequest,
+		"POST /api/agents/request":                         s.allowAgent,
+	} {
+		s.Mux.HandleFunc(route, s.SignedIn(h))
+	}
+	// A program that backs up gets the export first, and then each photo that it
+	// doesn't have yet. Photos never change, and asking for them one by one keeps
+	// every answer small. docs/architecture.md says how to make an export file.
+	s.Backups(func(ctx context.Context, token string) (any, error) { return st.Export(ctx, token) })
+	s.Mux.HandleFunc("GET /api/backup/photos/{id}", s.WithBackupToken(func(w http.ResponseWriter, r *http.Request, _ string) error {
+		return s.photo(w, r, signin.Session{})
+	}))
+	recipes := mcp.ForRecipes(st, s.Notify)
+	s.Mux.HandleFunc(auth.AgentPath, func(w http.ResponseWriter, r *http.Request) {
 		if user, ok := a.AgentUser(w, r); ok {
 			w.Header().Set("Cache-Control", "no-store")
 			recipes.Serve(w, r, user)
 		}
 	})
-	for _, unknown := range []string{"/api/", "/auth/"} {
-		mux.HandleFunc(unknown, func(w http.ResponseWriter, r *http.Request) { writeError(w, platform.ErrNotFound) })
-	}
-	mux.Handle("/", staticFiles(webApp))
-
-	csrf := http.NewCrossOriginProtection()
-	if err := csrf.AddTrustedOrigin(publicURL.Scheme + "://" + publicURL.Host); err != nil {
-		return nil, err
-	}
-	return securityHeaders(csrf.Handler(mux)), nil
-}
-
-func securityHeaders(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob: "+strings.Join(offers.ImageSources, " ")+"; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
-		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("Referrer-Policy", "same-origin")
-		next.ServeHTTP(w, r)
-	})
-}
-
-func (s *Server) health(w http.ResponseWriter, r *http.Request) {
-	if err := s.store.Ping(r.Context()); err != nil {
-		writeError(w, err)
-		return
-	}
-	io.WriteString(w, "ok\n")
-}
-
-type handler func(w http.ResponseWriter, r *http.Request, session signin.Session) error
-
-func (s *Server) signedIn(h handler) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-store")
-		session, err := s.auth.Session(r)
-		if errors.Is(err, platform.ErrNotFound) {
-			writeJSON(w, http.StatusUnauthorized, apiError{"not signed in"})
-			return
-		}
-		if err == nil {
-			err = h(w, r, session)
-		}
-		if err != nil {
-			writeError(w, err)
-		}
-	}
-}
-
-func (s *Server) me(w http.ResponseWriter, r *http.Request, session signin.Session) error {
-	writeJSON(w, http.StatusOK, session.User)
-	return nil
-}
-
-func (s *Server) sync(w http.ResponseWriter, r *http.Request, session signin.Session) error {
-	var req struct {
-		User   string `json:"user"`
-		Device string `json:"device"`
-		platform.SyncRequest
-	}
-	if err := readJSON(w, r, &req); err != nil {
-		return err
-	}
-	if req.User != session.User.ID {
-		// Someone else signed in on this device. Their session must not upload
-		// the previous person's edits.
-		writeJSON(w, http.StatusConflict, apiError{"signed in as someone else"})
-		return nil
-	}
-	res, affected, err := s.store.Sync(r.Context(), session.User.ID, req.SyncRequest)
-	if err != nil {
-		return err
-	}
-	s.hub.notify(affected, req.Device)
-	writeJSON(w, http.StatusOK, res)
-	return nil
-}
-
-// events is a stream of server-sent events, each meaning "sync now".
-func (s *Server) events(w http.ResponseWriter, r *http.Request, session signin.Session) error {
-	sub, unsubscribe := s.hub.subscribe(session.User.ID, r.URL.Query().Get("device"))
-	defer unsubscribe()
-	ctx, cancel := context.WithDeadline(r.Context(), session.Expires)
-	defer cancel()
-
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("X-Accel-Buffering", "no") // nginx would hold events back
-	rc := http.NewResponseController(w)
-	rc.SetReadDeadline(time.Time{}) // the server's ReadTimeout would end the stream
-	send := func(text string) bool {
-		rc.SetWriteDeadline(time.Now().Add(10 * time.Second))
-		_, err := io.WriteString(w, text)
-		return err == nil && rc.Flush() == nil
-	}
-	ping := time.NewTicker(heartbeat)
-	defer ping.Stop()
-	ok := send(": connected\n\n")
-	for ok {
-		select {
-		case <-sub.wake:
-			ok = send("data: sync\n\n")
-		case <-ping.C:
-			// A named event rather than a comment, so that the web app can
-			// notice when a connection has silently died.
-			ok = send("event: ping\ndata:\n\n")
-		case <-ctx.Done():
-			return nil
-		case <-s.done.Done():
-			return nil
-		}
-	}
-	return nil
-}
-
-func (s *Server) sharing(w http.ResponseWriter, r *http.Request, session signin.Session) error {
-	out, err := s.store.Sharing(r.Context(), session.User.ID, r.PathValue("scope"))
-	if err != nil {
-		return err
-	}
-	writeJSON(w, http.StatusOK, out)
-	return nil
-}
-
-type roleRequest struct {
-	Role platform.Role `json:"role"`
-}
-
-func (s *Server) createInvite(w http.ResponseWriter, r *http.Request, session signin.Session) error {
-	var req roleRequest
-	if err := readJSON(w, r, &req); err != nil {
-		return err
-	}
-	token, err := s.store.CreateInvite(r.Context(), session.User.ID, r.PathValue("scope"), req.Role)
-	if err != nil {
-		return err
-	}
-	writeJSON(w, http.StatusCreated, map[string]string{"token": token})
-	return nil
-}
-
-func (s *Server) deleteInvite(w http.ResponseWriter, r *http.Request, session signin.Session) error {
-	if err := s.store.DeleteInvite(r.Context(), session.User.ID, r.PathValue("scope"), r.PathValue("invite")); err != nil {
-		return err
-	}
-	w.WriteHeader(http.StatusNoContent)
-	return nil
-}
-
-func (s *Server) setMemberRole(w http.ResponseWriter, r *http.Request, session signin.Session) error {
-	var req roleRequest
-	if err := readJSON(w, r, &req); err != nil {
-		return err
-	}
-	return s.accessChanged(w)(s.store.SetMemberRole(r.Context(), session.User.ID, r.PathValue("scope"), r.PathValue("member"), req.Role))
-}
-
-func (s *Server) removeMember(w http.ResponseWriter, r *http.Request, session signin.Session) error {
-	return s.accessChanged(w)(s.store.RemoveMember(r.Context(), session.User.ID, r.PathValue("scope"), r.PathValue("member")))
-}
-
-func (s *Server) shareWithHousehold(w http.ResponseWriter, r *http.Request, session signin.Session) error {
-	var req roleRequest
-	if err := readJSON(w, r, &req); err != nil {
-		return err
-	}
-	return s.accessChanged(w)(s.store.ShareWithHousehold(r.Context(), session.User.ID, r.PathValue("scope"), r.PathValue("household"), req.Role))
-}
-
-func (s *Server) unshareWithHousehold(w http.ResponseWriter, r *http.Request, session signin.Session) error {
-	return s.accessChanged(w)(s.store.UnshareWithHousehold(r.Context(), session.User.ID, r.PathValue("scope"), r.PathValue("household")))
-}
-
-func (s *Server) accessChanged(w http.ResponseWriter) func(affected []string, err error) error {
-	return func(affected []string, err error) error {
-		if err != nil {
-			return err
-		}
-		s.hub.notify(affected, "")
-		w.WriteHeader(http.StatusNoContent)
-		return nil
-	}
-}
-
-func (s *Server) previewInvite(w http.ResponseWriter, r *http.Request, session signin.Session) error {
-	p, err := s.store.PreviewInvite(r.Context(), r.PathValue("token"))
-	if err != nil {
-		return err
-	}
-	writeJSON(w, http.StatusOK, p)
-	return nil
-}
-
-func (s *Server) acceptInvite(w http.ResponseWriter, r *http.Request, session signin.Session) error {
-	p, affected, err := s.store.AcceptInvite(r.Context(), session.User.ID, r.PathValue("token"))
-	if err != nil {
-		return err
-	}
-	s.hub.notify(affected, "")
-	writeJSON(w, http.StatusOK, p)
-	return nil
+	return s.Handler(publicURL, webApp, "img-src 'self' data: blob: "+strings.Join(offers.ImageSources, " "))
 }
 
 func (s *Server) photo(w http.ResponseWriter, r *http.Request, _ signin.Session) error {
@@ -304,7 +95,7 @@ func (s *Server) addPhoto(w http.ResponseWriter, r *http.Request, _ signin.Sessi
 	if err != nil {
 		return err
 	}
-	s.hub.notify(affected, "")
+	s.Notify(affected)
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }
@@ -323,14 +114,14 @@ type importRequest struct {
 // does that, like with every other recipe.
 func (s *Server) importRecipe(w http.ResponseWriter, r *http.Request, _ signin.Session) error {
 	var req importRequest
-	if err := readJSON(w, r, &req); err != nil {
+	if err := server.ReadJSON(w, r, &req); err != nil {
 		return err
 	}
 	recipe, err := s.web.Import(r.Context(), req.URL)
 	if err != nil {
 		return importFailed(w, err)
 	}
-	writeJSON(w, http.StatusOK, recipe)
+	server.WriteJSON(w, http.StatusOK, recipe)
 	return nil
 }
 
@@ -338,7 +129,7 @@ func (s *Server) importRecipe(w http.ResponseWriter, r *http.Request, _ signin.S
 // the web app read. The app makes it smaller and then adds it like any other.
 func (s *Server) importPhoto(w http.ResponseWriter, r *http.Request, _ signin.Session) error {
 	var req importRequest
-	if err := readJSON(w, r, &req); err != nil {
+	if err := server.ReadJSON(w, r, &req); err != nil {
 		return err
 	}
 	data, contentType, err := s.web.Photo(r.Context(), req.URL)
@@ -352,7 +143,7 @@ func (s *Server) importPhoto(w http.ResponseWriter, r *http.Request, _ signin.Se
 func importFailed(w http.ResponseWriter, err error) error {
 	for _, expected := range []error{webimport.ErrAddress, webimport.ErrUnreachable, webimport.ErrRefused, webimport.ErrNoRecipe, webimport.ErrNoPhoto} {
 		if errors.Is(err, expected) {
-			writeJSON(w, http.StatusUnprocessableEntity, apiError{err.Error()})
+			server.WriteJSON(w, http.StatusUnprocessableEntity, server.Error{Message: err.Error()})
 			return nil
 		}
 	}
@@ -364,7 +155,7 @@ func (s *Server) branches(w http.ResponseWriter, r *http.Request, _ signin.Sessi
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, out)
+	server.WriteJSON(w, http.StatusOK, out)
 	return nil
 }
 
@@ -373,7 +164,7 @@ func (s *Server) branchOffers(w http.ResponseWriter, r *http.Request, _ signin.S
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, out)
+	server.WriteJSON(w, http.StatusOK, out)
 	return nil
 }
 
@@ -387,7 +178,7 @@ func (s *Server) prices(w http.ResponseWriter, r *http.Request, _ signin.Session
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, out)
+	server.WriteJSON(w, http.StatusOK, out)
 	return nil
 }
 
@@ -396,7 +187,7 @@ func (s *Server) listAgents(w http.ResponseWriter, r *http.Request, session sign
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, out)
+	server.WriteJSON(w, http.StatusOK, out)
 	return nil
 }
 
@@ -415,7 +206,7 @@ func (s *Server) agentRequest(w http.ResponseWriter, r *http.Request, session si
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, struct {
+	server.WriteJSON(w, http.StatusOK, struct {
 		auth.AgentRequest
 		User string `json:"user"`
 	}{req, session.User.Name})
@@ -431,45 +222,6 @@ func (s *Server) allowAgent(w http.ResponseWriter, r *http.Request, session sign
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"redirect": to})
+	server.WriteJSON(w, http.StatusOK, map[string]string{"redirect": to})
 	return nil
-}
-
-type apiError struct {
-	Error string `json:"error"`
-}
-
-func readJSON(w http.ResponseWriter, r *http.Request, v any) error {
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(v); err != nil {
-		return fmt.Errorf("%w: %v", platform.ErrInvalid, err)
-	}
-	return nil
-}
-
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	if err := json.NewEncoder(w).Encode(v); err != nil {
-		slog.Debug("write response", "err", err)
-	}
-}
-
-func writeError(w http.ResponseWriter, err error) {
-	status := http.StatusInternalServerError
-	switch {
-	case errors.Is(err, platform.ErrNotFound):
-		status = http.StatusNotFound
-	case errors.Is(err, platform.ErrForbidden):
-		status = http.StatusForbidden
-	case errors.Is(err, platform.ErrLastOwner):
-		status = http.StatusConflict
-	case errors.Is(err, platform.ErrInvalid):
-		status = http.StatusBadRequest
-	case errors.Is(err, context.Canceled):
-		return // the client is gone
-	default:
-		slog.Error("request failed", "err", err)
-		err = errors.New("internal error")
-	}
-	writeJSON(w, status, apiError{err.Error()})
 }
