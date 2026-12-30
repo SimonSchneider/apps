@@ -181,9 +181,10 @@ docker run -d --name workout -p 8080:8080 -v workout-data:/data \
 ```
 
 Every push to `main` also runs the tests and, if they pass, builds this image
-for amd64 and arm64 and publishes it as `ghcr.io/simonschneider/workout`,
+for amd64 and arm64 and publishes it as `ghcr.io/simonschneider/apps/workout`,
 tagged `latest` and with the commit id (`.github/workflows/app.yml`). Pull
-requests run the tests without publishing.
+requests run the tests without publishing. `ghcr.io/simonschneider/workout` is
+from the repository that Workout had before, and gets no new versions.
 
 The image is empty apart from the server binary and a list of root
 certificates (about 11 MB), so there is no operating system in it to keep
