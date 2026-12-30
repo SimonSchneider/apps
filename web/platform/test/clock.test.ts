@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Clock, newDeviceId } from "../src/sync/clock.ts";
+import { Clock, newDeviceId } from "../sync/clock.ts";
 
 test("stamps have the format the server expects", () => {
   assert.equal(new Clock("abcd1234", () => 1_700_000_000_000).next(), "018bcfe568000000-abcd1234");

@@ -1,7 +1,7 @@
 // From a recipe to a shopping list.
 import { addItem } from "../lists.ts";
 import { nameKey } from "../names.ts";
-import type { Row, Store } from "../sync/store.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 import { toItem } from "./ingredient.ts";
 
 // Things nobody shops for just because a recipe says so.

@@ -4,10 +4,11 @@ export {};
 declare const self: ServiceWorkerGlobalScope;
 
 // Filled in by build.mjs.
+declare const NAME: string;
 declare const ASSETS: string[];
 declare const VERSION: string;
 
-const CACHE = `parplan-${VERSION}`;
+const CACHE = `${NAME}-${VERSION}`;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

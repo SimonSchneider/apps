@@ -4,7 +4,7 @@ import { addYears, parseDate, toYMD } from "../plan/dates.ts";
 import { saveState } from "../plan/model.ts";
 import { daysFor, DOUBLE_DAYS, reservedFor, SAVE_UNTIL_AGE, saveable } from "../plan/rules.ts";
 import { useApp } from "../ui/context.tsx";
-import { Link } from "../ui/router.tsx";
+import { Link } from "platform/ui/router.tsx";
 import { Icon, parseNumber, Sheet } from "../ui/widgets.tsx";
 import type { PlanView } from "./usePlan.ts";
 

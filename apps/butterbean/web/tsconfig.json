@@ -16,6 +16,5 @@
     "jsx": "react-jsx",
     "jsxImportSource": "preact"
   },
-  "include": ["src", "test"],
-  "exclude": ["src/sw.ts"]
+  "include": ["src", "test"]
 }

@@ -15,12 +15,12 @@ internal/webimport  reads recipes from websites
 internal/server     what the HTTP API has for recipes, photos, offers and agents
 ../../internal/platform  what all apps share: how types are declared, users, sharing and sync (store), sign-in by OIDC or passkey (auth), the HTTP API for those, live updates and backups (server), the database driver, requests to other websites
 cloudflare          runs cmd/worker in a Durable Object
-web/src/sync        on-device database, merging, talking to the server
+../../web/platform  what the web apps share: the on-device database, merging, talking to the server (sync), the service worker and moving on to new versions, passkeys, addresses (ui/router.tsx), the build script
+web/src/data.ts     tells the shared code about this app's data
 web/src/names.ts    what an ingredient or item is, going by its name
 web/src/lists.ts    what shopping lists can do, for every screen that uses them
 web/src/plan.ts     what meal plans can do
 web/src/suggest.ts  which recipes to suggest, and why
-web/src/updates.ts  moves on to a new version of the app
 web/src/transfer.ts takes data to another server, in a file
 web/src/screens     one file per screen
 web/src/ui          what screens are built from
@@ -59,7 +59,7 @@ There is one endpoint, `POST /api/sync`. The device sends its edits and a cursor
 **Combining edits.** For what people write, the last one shouldn't just win. The schema says with `Merge` how two changes to such a field are combined. Their edits also say what the value was before (`was`), so the server can tell what each one changed.
 
 - If nobody else changed the field, the edit simply counts, even if it arrives late.
-- If someone did, text is merged word by word ([words.go](../../../internal/platform/store/words.go), [words.ts](../web/src/sync/words.ts)): "3 dl grädde" and "2 dl vispgrädde" become "3 dl vispgrädde". Changes to the same words or to neighbours can't be combined, so an amount never gets someone else's unit. In notes, what both add at the end is kept.
+- If someone did, text is merged word by word ([words.go](../../../internal/platform/store/words.go), [words.ts](../../../web/platform/sync/words.ts)): "3 dl grädde" and "2 dl vispgrädde" become "3 dl vispgrädde". Changes to the same words or to neighbours can't be combined, so an amount never gets someone else's unit. In notes, what both add at the end is kept.
 - Relative changes to list quantities carry `add` or `take`. Two devices independently adding 300 g to 500 g produce 1100 g even though both first show 800 g. Equal absolute edits agree. The editor keeps the opening row and submits only the fields the user changed.
 - If they can't be combined, the later one wins, and the server keeps the other as an `overwritten` entity in the same scope. The app shows it for 30 days with the recipe, list or plan, and people can use it instead ([overwritten.ts](../web/src/overwritten.ts)). The same goes for a change to an ingredient or step that someone else deleted, but not for items, as clearing them is how shopping ends.
 - What's worked out from a field (`From`) goes with it, and is cleared if the text is a new one.
@@ -68,9 +68,9 @@ There is one endpoint, `POST /api/sync`. The device sends its edits and a cursor
 
 **Revoking access.** A device deletes everything in scopes that the answer doesn't mention. Getting access (again) starts with an empty cursor, which fetches the whole scope.
 
-**On the device.** [store.ts](../web/src/sync/store.ts) keeps what the server confirmed apart from the outbox of edits it hasn't. Screens see the outbox merged onto the confirmed state. Edits therefore show immediately, and undo themselves if the server rejects them. A failed IndexedDB write leaves the batch in memory, out of the next sync. `saved()` reports failure until Retry or a subsequent edit persists that batch and any later edits together. The banner stays visible across navigation and automatic reload waits. Manually closing or reloading the tab can still lose those changes.
+**On the device.** [store.ts](../../../web/platform/sync/store.ts) keeps what the server confirmed apart from the outbox of edits it hasn't. Screens see the outbox merged onto the confirmed state. Edits therefore show immediately, and undo themselves if the server rejects them. A failed IndexedDB write leaves the batch in memory, out of the next sync. `saved()` reports failure until Retry or a subsequent edit persists that batch and any later edits together. The banner stays visible across navigation and automatic reload waits. Manually closing or reloading the tab can still lose those changes.
 
-[storage.ts](../web/src/sync/storage.ts) keeps entities as JSON in bundles, about 16 for each scope, because browsers read thousands of small records slowly. When changing what's on the device, raise its `VERSION` and convert what's there: it may include edits that were never sent.
+[storage.ts](../../../web/platform/sync/storage.ts) keeps entities as JSON in bundles, about 16 for each scope, because browsers read thousands of small records slowly. When changing what's on the device, raise its `VERSION` and convert what's there: it may include edits that were never sent.
 
 **Live updates.** `GET /api/events` is a server-sent event stream that only says "sync now". It never carries data, so access is checked in one place. When several tabs are open, one visible tab syncs, and the others follow through the shared database. Offline retries back off from a base of two seconds to a minute, with 25% jitter in either direction. At the cap that’s 45–75 seconds. The browser’s online event triggers an immediate attempt and resets the base to two seconds.
 
@@ -204,7 +204,7 @@ The OIDC provider is only involved in signing in. After that the device has Butt
 
 Each user has a separate on-device database. The device names its user in every sync, and the server refuses if the session is someone else's, so edits can't end up in the wrong account.
 
-**Passkeys** are the other way to sign in, for servers without a provider or next to one. [passkeys.ts](../web/src/passkeys.ts) talks to the browser, [passkey.go](../../../internal/platform/passkey/passkey.go) checks its answers with the standard library, and [store/passkeys.go](../../../internal/platform/store/passkeys.go) decides who may have one.
+**Passkeys** are the other way to sign in, for servers without a provider or next to one. [passkeys.ts](../../../web/platform/passkeys.ts) talks to the browser, [passkey.go](../../../internal/platform/passkey/passkey.go) checks its answers with the standard library, and [store/passkeys.go](../../../internal/platform/store/passkeys.go) decides who may have one.
 
 - Creating or using a passkey takes a challenge from the server, which works once and for five minutes. A challenge for a new passkey also remembers what entitles someone to it: the setup code while there are no users, an invitation, a link, or being signed in.
 - An invitation is used up in the same transaction that creates the account, so it never makes two. Joining and creating the account are one step.
@@ -250,7 +250,7 @@ Meals and queued recipes can be dragged with a mouse, but everything that draggi
 
 ## The app shell
 
-[sw.ts](../web/src/sw.ts) caches the app's own files, never data. A new version is fetched in the background. [updates.ts](../web/src/updates.ts) then loads the page again as soon as that disturbs nobody: on a screen where nothing has been done yet, such as right after opening the app or going to another screen, and only after pending edits are saved locally, timers stop and messages close. So a screen has to keep whatever should survive that in the store, the address or the history.
+[sw.ts](../../../web/platform/sw.ts) caches the app's own files, never data. A new version is fetched in the background. [updates.ts](../../../web/platform/updates.ts) then loads the page again as soon as that disturbs nobody: on a screen where nothing has been done yet, such as right after opening the app or going to another screen, and only after pending edits are saved locally, timers stop and messages close. So a screen has to keep whatever should survive that in the store, the address or the history.
 
 ## On Cloudflare Workers
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { api, errorMessage, loginUrl, type Agent, type AgentRequest } from "../api.ts";
-import { HttpError } from "../sync/syncer.ts";
+import { HttpError } from "platform/sync/syncer.ts";
 import { useApp } from "../ui/context.tsx";
 import { Confirm, CopyLink, Screen } from "../ui/widgets.tsx";
 

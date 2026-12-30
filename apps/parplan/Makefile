@@ -13,7 +13,7 @@ build: web
 	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o parplan ./cmd/parplan
 
 web: $(MODULES)
-	node web/build.mjs
+	node ../../web/platform/build.mjs .
 
 # The same as WebAssembly, for Cloudflare Workers.
 worker: web

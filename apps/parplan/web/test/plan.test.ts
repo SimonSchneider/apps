@@ -2,14 +2,15 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import lz from "lz-string";
+import { data } from "../src/data.ts";
 import { calculate, Schedule } from "../src/plan/calc.ts";
 import { childrenOf, clearOwnLeave, createPlan, daysOf, hasOwnLeave, paint, planData, removeChild } from "../src/plan/model.ts";
 import { importOldPlan, readOldLink } from "../src/plan/oldlink.ts";
 import { adoptLocal, LOCAL } from "../src/sync/local.ts";
-import { Storage } from "../src/sync/storage.ts";
-import { Store } from "../src/sync/store.ts";
+import { Storage } from "platform/sync/storage.ts";
+import { Store } from "platform/sync/store.ts";
 
-const open = async (user: string = crypto.randomUUID()) => Store.open(user, await Storage.open(user));
+const open = async (user: string = crypto.randomUUID()) => Store.open(user, await Storage.open(data, user));
 
 function newPlan(store: Store) {
   const id = createPlan(store, { name: "Vår plan", child: { name: "Ada", birthDate: "2027-01-04", births: 1 }, parents: [{ name: "Kim", salary: 40_000 }, { name: "Robin", salary: null }] });
@@ -99,7 +100,7 @@ test("a plan made without an account moves to the one that signs in", async () =
   const local = await open(LOCAL);
   const { id } = newPlan(local);
   await local.saved();
-  const user = await Storage.open("someone");
+  const user = await Storage.open(data, "someone");
   await adoptLocal(user);
   const store = await Store.open("someone", user);
   assert.equal(store.get("plan", id)?.name, "Vår plan");

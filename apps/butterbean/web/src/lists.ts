@@ -3,10 +3,10 @@
 import { builtIn, guessCategory, type BuiltIn } from "./guess.ts";
 import { nameKey, readName } from "./names.ts";
 import type { Offer } from "./offers/offers.ts";
-import { addQuantities, subtractQuantities } from "./quantities.ts";
+import { addQuantities as add, subtractQuantities } from "platform/sync/quantities.ts";
 import { parseIngredient } from "./recipes/ingredient.ts";
 import { maxLength, type Types } from "./schema.gen.ts";
-import type { Row, Store } from "./sync/store.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 
 export interface Category {
   id: string;
@@ -775,7 +775,10 @@ export function suggestions(store: Store, list: string, text: string, max = 5): 
   return out.slice(0, max);
 }
 
-export { addQuantities, subtractQuantities };
+/** Adds up what has the same unit and lists the rest, as long as that fits. */
+export const addQuantities = (a: string, b: string): string => add(a, b, maxLength.listItem.quantity);
+
+export { subtractQuantities };
 
 const units = "x|st|pcs|g|hg|kg|mg|ml|cl|dl|l|msk|tsk|krm|tbsp|tsp|cups?|oz|lbs?|pack|paket|pkt|burk|burkar|can|cans|flaska|flaskor|påse|påsar";
 const leading = new RegExp(`^(\\d+(?:[.,/]\\d+)?)\\s*(?:(${units})\\.?\\s+|\\s)(\\p{L}.*)$`, "iu");

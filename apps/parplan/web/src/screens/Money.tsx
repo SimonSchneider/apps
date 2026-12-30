@@ -3,7 +3,7 @@ import { both, monthCounts, PARENTS, swedishDate, usualIncome, type Month, type 
 import { monthName } from "../plan/dates.ts";
 import { dailyRate, LAST_KNOWN_YEAR } from "../plan/rules.ts";
 import { taxData } from "../plan/tax.ts";
-import { Link } from "../ui/router.tsx";
+import { Link } from "platform/ui/router.tsx";
 import { count, formatNumber } from "../ui/widgets.tsx";
 import type { PlanView } from "./usePlan.ts";
 

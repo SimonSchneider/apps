@@ -1,9 +1,9 @@
 import type { ComponentChildren } from "preact";
 import { items } from "../lists.ts";
 import { currentPlan } from "../plan.ts";
-import type { Store } from "../sync/store.ts";
+import type { Store } from "platform/sync/store.ts";
 import { useStore } from "../ui/context.tsx";
-import { Link, match } from "../ui/router.tsx";
+import { Link, match } from "platform/ui/router.tsx";
 import { Icon } from "../ui/widgets.tsx";
 
 const byName = <T extends { id: string; name: string }>(rows: T[]) => rows.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));

@@ -69,6 +69,29 @@ test("a new version shows by itself, but not while someone is busy", async ({ br
   }
 });
 
+test("someone who is busy can choose when to update", async ({ browser }) => {
+  const { url, server, release } = await releases();
+  try {
+    const page = await signIn(browser, unique("Anna"));
+    await page.goto(url);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload();
+    await page.getByRole("heading", { name: "Lists" }).click(); // so the page doesn't load again by itself
+    const offer = page.getByRole("status").filter({ hasText: "new version" });
+    await expect(offer).toBeHidden();
+    release(2);
+    await page.evaluate(async () => void (await (await navigator.serviceWorker.ready).update()));
+    await expect(offer).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-version", "1");
+    await offer.getByRole("button", { name: "Update" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-version", "2");
+    await expect(offer).toBeHidden();
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});
+
 test("a failed device write holds a new version until the user can retry", async ({ browser }) => {
   const { url, server, release } = await releases();
   try {

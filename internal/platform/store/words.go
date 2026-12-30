@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// Merging two changes to one text, word by word. web/src/sync/words.ts is the
+// Merging two changes to one text, word by word. web/platform/sync/words.ts is the
 // other implementation, and testdata/conflicts.json holds cases for both.
 
 // The two languages disagree on what else is a space.

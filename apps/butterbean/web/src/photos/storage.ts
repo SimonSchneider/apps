@@ -1,4 +1,4 @@
-import { finished, result } from "../sync/storage.ts";
+import { finished, result } from "platform/sync/storage.ts";
 
 export interface StoredPhoto {
   id: string;

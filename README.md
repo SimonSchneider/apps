@@ -23,6 +23,8 @@ make check test                  # the same for every app
 
 A pull request runs the tests of the apps it changes, and those of every app if it changes something outside `apps`. The check called `passed` covers them all.
 
+What the apps share is in `internal/platform` (Go), `web/platform` (the web apps, which import it as `platform/…`) and `cloudflare`.
+
 The Go code of all apps is one module, with its `go.mod` here at the top. That's why building an app's image needs this folder as its context, as `make -C apps/<app> image` does.
 
 ## Deploying

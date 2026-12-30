@@ -1,10 +1,9 @@
 // Quantities on shopping lists are text, as people write them: "2 + 500 g".
 // internal/platform/store/quantities.go is the other implementation, for merging, and
-// testdata/conflicts.json holds cases for both.
-import { maxLength } from "./schema.gen.ts";
+// testdata/conflicts.json in Butterbean holds cases for both.
 
-/** Adds up what has the same unit and lists the rest: "2 + 500 g". */
-export function addQuantities(a: string, b: string): string {
+/** Adds up what has the same unit and lists the rest: "2 + 500 g". If that gets too long, it leaves the first as it is. */
+export function addQuantities(a: string, b: string, longest: number): string {
   const parts = split(a);
   for (const added of split(b)) {
     const y = amount(added);
@@ -13,7 +12,7 @@ export function addQuantities(a: string, b: string): string {
     else parts[i] = write(amount(parts[i]!)!.n + y.n, y.unit, parts[i]! + added);
   }
   const sum = parts.join(" + ");
-  return sum.length > maxLength.listItem.quantity ? a : sum;
+  return sum.length > longest ? a : sum;
 }
 
 /**

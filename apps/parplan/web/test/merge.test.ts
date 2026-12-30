@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { merge } from "../src/sync/merge.ts";
-import type { Fields } from "../src/sync/protocol.ts";
+import * as schema from "../src/schema.gen.ts";
+import { merge } from "platform/sync/merge.ts";
+import type { Fields } from "platform/sync/protocol.ts";
 
 interface Case {
   name: string;
@@ -18,8 +19,8 @@ for (const c of cases) {
   test(`merge: ${c.name}`, () => {
     // Arrival order must not matter, nor must a retry.
     for (const writes of [c.writes, c.writes.toReversed(), [...c.writes.toReversed(), ...c.writes]]) {
-      const entity = { fields: { ...c.fields }, stamps: { ...c.stamps } };
-      for (const w of writes) merge(entity, w);
+      const entity = { type: "child", fields: { ...c.fields }, stamps: { ...c.stamps } };
+      for (const w of writes) merge(schema, entity, w);
       assert.deepEqual(entity.fields, c.want);
     }
   });

@@ -2,8 +2,8 @@
 // server notes it when two edits can't be combined, and people choose.
 import { partOf, type TypeName } from "./schema.gen.ts";
 import { ingredientFields } from "./recipes/recipes.ts";
-import type { Fields, Json } from "./sync/protocol.ts";
-import type { Row, Store } from "./sync/store.ts";
+import type { Fields, Json } from "platform/sync/protocol.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 
 /** After this long, people have settled for what's there. */
 const SHOWN_FOR = 30 * 24 * 60 * 60 * 1000;

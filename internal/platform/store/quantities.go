@@ -10,7 +10,7 @@ import (
 	"github.com/simonschneider/apps/internal/platform/schema"
 )
 
-// What web/src/quantities.ts does, for merging. Quantities are text, as people
+// What web/platform/sync/quantities.ts does, for merging. Quantities are text, as people
 // write them: "2 + 500 g".
 
 var amountPattern = regexp.MustCompile(`^([0-9]+(?:[.,][0-9]+)?)[\s\p{Z}]*([^0-9\s\p{Z}/.,-]*)$`)

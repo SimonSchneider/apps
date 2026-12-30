@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { api, errorMessage, loginUrl } from "../api.ts";
 import { useApp, useStore } from "../ui/context.tsx";
-import { Link } from "../ui/router.tsx";
+import { Link } from "platform/ui/router.tsx";
 import { Confirm, count, Icon, Screen } from "../ui/widgets.tsx";
 
 export function Account() {

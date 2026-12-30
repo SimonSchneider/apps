@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { NotAPhoto, Photos, type PhotoTransport } from "../src/photos/photos.ts";
 import { PhotoStorage } from "../src/photos/storage.ts";
-import { Storage } from "../src/sync/storage.ts";
-import { Store } from "../src/sync/store.ts";
-import { HttpError } from "../src/sync/syncer.ts";
+import { data } from "../src/data.ts";
+import { Storage } from "platform/sync/storage.ts";
+import { Store } from "platform/sync/store.ts";
+import { HttpError } from "platform/sync/syncer.ts";
 
 /** The server's photos, and the web's. */
 class FakeServer implements PhotoTransport {
@@ -41,7 +42,7 @@ let users = 0;
 
 async function device(server: FakeServer) {
   const user = `photo-user-${++users}`;
-  const store = await Store.open(user, await Storage.open(user));
+  const store = await Store.open(user, await Storage.open(data, user));
   const storage = await PhotoStorage.open(user);
   const shrink = async (p: Blob) => {
     if ((await p.text()) === "not a photo") throw new NotAPhoto();

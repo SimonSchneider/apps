@@ -1,8 +1,8 @@
 import { useState } from "preact/hooks";
 import { addDays, addMeal, currentPlan, enqueue, formatDay, isDay, isQueued, mealsByDay, nameDay, openPlan, plans, titleOf, today } from "../plan.ts";
-import type { Row } from "../sync/store.ts";
+import type { Row } from "platform/sync/store.ts";
 import { useApp, useStore } from "../ui/context.tsx";
-import { navigate } from "../ui/router.tsx";
+import { navigate } from "platform/ui/router.tsx";
 import { Icon, Sheet } from "../ui/widgets.tsx";
 import { NewShared } from "./NewShared.tsx";
 

@@ -1,10 +1,10 @@
 import { useEffect, useState } from "preact/hooks";
 import { api, errorMessage, loginUrl, type Sharing as SharingInfo } from "../api.ts";
 import { maxLength } from "../schema.gen.ts";
-import type { Role } from "../sync/protocol.ts";
-import type { Row } from "../sync/store.ts";
+import type { Role } from "platform/sync/protocol.ts";
+import type { Row } from "platform/sync/store.ts";
 import { useApp, useStore } from "../ui/context.tsx";
-import { navigate } from "../ui/router.tsx";
+import { navigate } from "platform/ui/router.tsx";
 import { Confirm, CopyLink, NameField, Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
 

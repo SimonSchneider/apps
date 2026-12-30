@@ -1,5 +1,5 @@
 import { rate, ratings } from "../recipes/recipes.ts";
-import type { Row } from "../sync/store.ts";
+import type { Row } from "platform/sync/store.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { count, Icon, Stars } from "../ui/widgets.tsx";
 

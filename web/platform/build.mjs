@@ -1,10 +1,13 @@
-// Builds the web app into web/dist, which the Go binary embeds.
+// Builds an app's web folder into its web/dist, which the Go binary embeds:
+//
+//   node web/platform/build.mjs apps/<app>
 import { createHash } from "node:crypto";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { build } from "esbuild";
 
-const root = import.meta.dirname;
+const app = resolve(process.argv[2] ?? ".");
+const root = join(app, "web");
 const dist = join(root, "dist");
 const common = { bundle: true, minify: true, target: ["es2022", "safari16.4"], legalComments: "none", logLevel: "warning" };
 
@@ -37,8 +40,8 @@ const hash = createHash("sha256");
 for (const f of files) hash.update(f).update(await readFile(join(dist, f)));
 await build({
   ...common,
-  entryPoints: [join(root, "src/sw.ts")],
+  entryPoints: [join(import.meta.dirname, "sw.ts")],
   outfile: join(dist, "sw.js"),
   // index.html goes by "/", as the server redirects its real name there.
-  define: { ASSETS: JSON.stringify(files.map((f) => (f === "/index.html" ? "/" : f))), VERSION: JSON.stringify(hash.digest("hex").slice(0, 16)) },
+  define: { NAME: JSON.stringify(basename(app)), ASSETS: JSON.stringify(files.map((f) => (f === "/index.html" ? "/" : f))), VERSION: JSON.stringify(hash.digest("hex").slice(0, 16)) },
 });

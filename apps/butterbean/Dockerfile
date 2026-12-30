@@ -6,9 +6,10 @@ FROM --platform=$BUILDPLATFORM node:22-alpine AS web
 WORKDIR /src
 COPY package.json package-lock.json ./
 COPY apps/butterbean/package.json apps/butterbean/
+COPY web/platform web/platform
 RUN npm ci --ignore-scripts -w apps/butterbean
 COPY apps/butterbean/web apps/butterbean/web
-RUN node apps/butterbean/web/build.mjs
+RUN node web/platform/build.mjs apps/butterbean
 
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
 ARG TARGETOS TARGETARCH

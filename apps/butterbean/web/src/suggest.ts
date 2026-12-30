@@ -7,7 +7,7 @@ import { ratings, tagKey } from "./recipes/recipes.ts";
 import { applyRules } from "./recipes/rules.ts";
 import { needsByRecipe, stockOf, type Needs } from "./recipes/home.ts";
 import { ingredientsByUse } from "./recipes/subrecipes.ts";
-import type { Row, Store } from "./sync/store.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 
 const DAY = 86_400_000;
 

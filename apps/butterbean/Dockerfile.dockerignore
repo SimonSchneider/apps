@@ -4,6 +4,7 @@
 !package.json
 !package-lock.json
 !internal
+!web
 !apps/butterbean/package.json
 !apps/butterbean/cmd
 !apps/butterbean/internal

@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
-import type { Store } from "../sync/store.ts";
+import type { Store } from "platform/sync/store.ts";
 import { useStore } from "../ui/context.tsx";
-import { Link, navigate } from "../ui/router.tsx";
+import { Link, navigate } from "platform/ui/router.tsx";
 import { count, Icon, Screen } from "../ui/widgets.tsx";
 import { NewShared } from "./NewShared.tsx";
 

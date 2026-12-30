@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { data } from "../src/data.ts";
 import { addItem, addShop, categories, chooseCategory, chooseShops, chosenCategory, moveCategory, recipesByItem, shops, shopsOf } from "../src/lists.ts";
 import { Photos } from "../src/photos/photos.ts";
 import { PhotoStorage } from "../src/photos/storage.ts";
@@ -11,16 +12,16 @@ import { createRecipe, rate, ratings, readRecipe, removeRecipe } from "../src/re
 import { linkSubrecipe, subrecipesOf } from "../src/recipes/subrecipes.ts";
 import { rules, saveRule } from "../src/recipes/rules.ts";
 import { answer, isLeftOut, leaveOut } from "../src/suggest.ts";
-import { Storage } from "../src/sync/storage.ts";
-import { Store } from "../src/sync/store.ts";
-import { HttpError } from "../src/sync/syncer.ts";
+import { Storage } from "platform/sync/storage.ts";
+import { Store } from "platform/sync/store.ts";
+import { HttpError } from "platform/sync/syncer.ts";
 import { exportFile, importFile, NotAnExport, previewReplacement, readExport, ReplacementChanged, transferable } from "../src/transfer.ts";
 
 let users = 0;
 
 async function device() {
   const user = `transfer-user-${++users}`;
-  const store = await Store.open(user, await Storage.open(user));
+  const store = await Store.open(user, await Storage.open(data, user));
   const sent = new Map<string, string>();
   const transport = {
     getPhoto: async () => Promise.reject(new HttpError(404, "not found")),

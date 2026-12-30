@@ -10,8 +10,8 @@ import type { Photos } from "./photos/photos.ts";
 import { queuedId, swipeId } from "./plan.ts";
 import { defaults, type RootTypeName, type TypeName, type Types } from "./schema.gen.ts";
 import { leftOutId } from "./suggest.ts";
-import type { Fields } from "./sync/protocol.ts";
-import type { Row, Store } from "./sync/store.ts";
+import type { Fields } from "platform/sync/protocol.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 
 /** An entity in a file. Fields with their default value are left out. */
 export interface Saved {

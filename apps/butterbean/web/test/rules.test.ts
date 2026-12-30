@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { data } from "../src/data.ts";
 import { addItem, chooseSameAs, items } from "../src/lists.ts";
 import { estimateCost } from "../src/recipes/cost.ts";
 import { estimateEnergy } from "../src/recipes/energy.ts";
@@ -8,11 +9,11 @@ import { applyRules, isPersonal, replace, rules, saveRule, suggestIngredients } 
 import { parseIngredientLines } from "../src/recipes/lines.ts";
 import { createRecipe } from "../src/recipes/recipes.ts";
 import { toItem } from "../src/recipes/ingredient.ts";
-import { Storage } from "../src/sync/storage.ts";
-import { Store } from "../src/sync/store.ts";
+import { Storage } from "platform/sync/storage.ts";
+import { Store } from "platform/sync/store.ts";
 
 let users = 0;
-const newStore = async () => Store.open(`user-${++users}`, await Storage.open(`rules-${users}`));
+const newStore = async () => Store.open(`user-${++users}`, await Storage.open(data, `rules-${users}`));
 const lines = (...texts: string[]) => texts.map((text) => ({ text, heading: false }));
 const used = (store: Store, ...texts: string[]) => applyRules(store, lines(...texts)).map((i) => (i.skip ? "-" : i.text));
 

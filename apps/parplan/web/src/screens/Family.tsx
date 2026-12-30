@@ -5,9 +5,9 @@ import { addChild, childrenOf, parentOf, removeChild, saveParent, topupsOf } fro
 import { daysFor, reservedFor } from "../plan/rules.ts";
 import { taxData } from "../plan/tax.ts";
 import { maxLength, type Types } from "../schema.gen.ts";
-import type { Row } from "../sync/store.ts";
+import type { Row } from "platform/sync/store.ts";
 import { useApp } from "../ui/context.tsx";
-import { Link } from "../ui/router.tsx";
+import { Link } from "platform/ui/router.tsx";
 import { Confirm, formatNumber, Icon, NumberField, TextField } from "../ui/widgets.tsx";
 import { Births } from "./NewPlan.tsx";
 import type { PlanView } from "./usePlan.ts";

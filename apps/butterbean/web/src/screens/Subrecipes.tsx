@@ -2,9 +2,9 @@
 import { useState } from "preact/hooks";
 import { formatServings } from "../recipes/recipes.ts";
 import { batchesOf, linkSubrecipe, unusable, type Subrecipe } from "../recipes/subrecipes.ts";
-import type { Row, Store } from "../sync/store.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 import { useApp, useStore } from "../ui/context.tsx";
-import { navigate } from "../ui/router.tsx";
+import { navigate } from "platform/ui/router.tsx";
 import { Icon, Sheet } from "../ui/widgets.tsx";
 import { RecipeChoices } from "./Plan.tsx";
 

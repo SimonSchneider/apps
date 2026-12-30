@@ -2,9 +2,9 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { loginUrl } from "../api.ts";
 import { useApp, useStore, type Toast } from "./context.tsx";
-import { useOutdated } from "../updates.ts";
-import { useDragToClose } from "./dismiss.ts";
-import { Link } from "./router.tsx";
+import { useOutdated } from "platform/updates.ts";
+import { useDragToClose } from "platform/ui/dismiss.ts";
+import { Link } from "platform/ui/router.tsx";
 
 export function Screen(props: {
   title: string;

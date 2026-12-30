@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import { maxLength } from "../schema.gen.ts";
 import { useStore } from "../ui/context.tsx";
-import { Link, navigate } from "../ui/router.tsx";
+import { Link, navigate } from "platform/ui/router.tsx";
 import { Icon, Screen, Sheet } from "../ui/widgets.tsx";
 
 export function Households() {

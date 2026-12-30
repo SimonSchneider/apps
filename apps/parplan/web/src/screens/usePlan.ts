@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import { calculate, Schedule, type PlanData, type Result } from "../plan/calc.ts";
 import { parentOf, planData, type ParentRow } from "../plan/model.ts";
 import { taxData } from "../plan/tax.ts";
-import type { Row, Store } from "../sync/store.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 import { useStore } from "../ui/context.tsx";
 
 /** A plan and everything that follows from it. */

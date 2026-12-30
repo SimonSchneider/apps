@@ -1,11 +1,11 @@
 import { useState } from "preact/hooks";
 import { openPlan, today } from "../plan.ts";
 import type { RootTypeName, TypeName } from "../schema.gen.ts";
-import type { Row, Store } from "../sync/store.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 import { exportFile, importFile, isHere, isRoot, NotAnExport, previewReplacement, readExport, ReplacementChanged, transferable, type ExportFile, type Replacement } from "../transfer.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { Backups } from "./Backups.tsx";
-import { navigate } from "../ui/router.tsx";
+import { navigate } from "platform/ui/router.tsx";
 import { count, Screen, Sheet } from "../ui/widgets.tsx";
 
 /** Takes everything to another Butterbean, by way of a file. */

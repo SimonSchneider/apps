@@ -2,7 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { api, errorMessage } from "../api.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { useWaitingPhotos } from "../ui/photo.tsx";
-import { Link } from "../ui/router.tsx";
+import { Link } from "platform/ui/router.tsx";
 import { Confirm, count, Icon, Screen } from "../ui/widgets.tsx";
 import { AtHome } from "./AtHome.tsx";
 

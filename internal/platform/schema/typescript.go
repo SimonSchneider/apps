@@ -8,7 +8,7 @@ import (
 // TypeScript renders the types for the web app.
 func (s Set) TypeScript() string {
 	var b strings.Builder
-	b.WriteString("// Code generated from internal/schema by `make generate`. DO NOT EDIT.\n\n")
+	b.WriteString("// Code generated from internal/schema by `make generate`. DO NOT EDIT.\nimport type { Merge } from \"platform/schema.ts\";\n\n")
 	b.WriteString("export interface Types {\n")
 	for _, t := range s {
 		fmt.Fprintf(&b, "  %s: {\n", t.Name)
@@ -25,7 +25,9 @@ func (s Set) TypeScript() string {
 			fmt.Fprintf(&b, " | %q", t.Name)
 		}
 	}
-	b.WriteString(";\n\n/** Values of fields that were never written, or were set to null. */\n")
+	b.WriteString(";\n\n// This is how the shared code knows them.\ntype AppTypes = Types;\ntype AppRoots = Record<RootTypeName, true>;\n")
+	b.WriteString("declare module \"platform/schema.ts\" {\n  interface Types extends AppTypes {}\n  interface RootTypes extends AppRoots {}\n}\n")
+	b.WriteString("\n/** Values of fields that were never written, or were set to null. */\n")
 	b.WriteString("export const defaults: { [T in TypeName]: Types[T] } = {\n")
 	for _, t := range s {
 		fmt.Fprintf(&b, "  %s: {", t.Name)
@@ -51,7 +53,6 @@ func (s Set) TypeScript() string {
 		b.WriteString(" },\n")
 	}
 	b.WriteString("} as const;\n\n/** How two changes to a field are combined. For all others the last one wins. */\n")
-	b.WriteString("export type Merge = \"words\" | \"prose\" | \"amounts\" | \"keep\";\n")
 	s.writeFields(&b, "merging", "Merge", func(f Field) string { return string(f.Merge) })
 	b.WriteString("\n/** Fields that are worked out from another one, and written together with it. */\n")
 	s.writeFields(&b, "workedOutFrom", "string", func(f Field) string { return f.From })

@@ -1,8 +1,8 @@
 import { createContext } from "preact";
 import { useContext, useEffect, useState } from "preact/hooks";
 import type { User } from "../api.ts";
-import type { Store } from "../sync/store.ts";
-import type { SyncStatus } from "../sync/syncer.ts";
+import type { Store } from "platform/sync/store.ts";
+import type { SyncStatus } from "platform/sync/syncer.ts";
 
 export interface Toast {
   text: string;

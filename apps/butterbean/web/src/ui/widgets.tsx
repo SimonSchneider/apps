@@ -2,8 +2,9 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { loginUrl } from "../api.ts";
 import { useApp, useStore, type Toast } from "./context.tsx";
-import { useDragToClose } from "./dismiss.ts";
-import { goBack, Link, navigate } from "./router.tsx";
+import { useDragToClose } from "platform/ui/dismiss.ts";
+import { useOutdated } from "platform/updates.ts";
+import { goBack, Link, navigate } from "platform/ui/router.tsx";
 import { useWide } from "./wide.ts";
 
 export function Screen(props: {
@@ -86,11 +87,20 @@ function SyncBanner() {
   const { status } = useApp();
   const store = useStore();
   const waiting = store.unsyncedCount;
+  const outdated = useOutdated();
   if (store.saveFailed) {
     return (
       <p class="banner" role="alert">
         <span>Unsaved changes. Keep this tab open until they’re saved.</span>
         <button type="button" onClick={() => void store.retrySave()}>Retry</button>
+      </p>
+    );
+  }
+  if (outdated) {
+    return (
+      <p class="banner" role="status">
+        <span>There’s a new version of Butterbean.</span>
+        <button type="button" onClick={() => void store.saved().then(() => location.reload(), () => {})}>Update</button>
       </p>
     );
   }

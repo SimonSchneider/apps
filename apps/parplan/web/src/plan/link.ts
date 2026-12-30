@@ -1,4 +1,4 @@
-import type { Store } from "../sync/store.ts";
+import type { Store } from "platform/sync/store.ts";
 import { importOldPlan, readOldLink } from "./oldlink.ts";
 
 // Which plan an old link became on this device. People may have bookmarked it.

@@ -9,7 +9,7 @@ Parplan plans parental leave in Sweden for two parents. It's local-first: the ap
 | `internal/schema` | The synced types and their fields. Run `make generate` after changing them. |
 | `../../internal/platform` | What all apps share. A change there needs the tests of every app. |
 | `internal/store`, `internal/app`, `internal/server` | Database, sync and sharing rules, HTTP. The same code runs as a binary (`cmd/parplan`) and as WebAssembly in a Cloudflare Durable Object (`cmd/worker`, `cloudflare/`). |
-| `web/src/sync` | The database in the browser, merging, and syncing |
+| `../../web/platform` | What the web apps share: the database in the browser, merging and syncing, the service worker, updates, passkeys and the build script. `web/src/data.ts` tells it about this app's data. |
 | `web/src/plan` | The rules and the calculations. No UI, so they're easy to test. |
 | `web/src/screens` | One file per screen. The planner's tabs share `usePlan.ts`. |
 | `e2e` | Browser tests against the real server |
@@ -59,7 +59,7 @@ Decisions that aren't law:
 - Each parent has a color (`--p0`, `--p1`), checked for color blindness. Always name them next to it.
 - Where days are divided between children, each child has a color too (`--c0` to `--c2`), and the pattern says why the days are there.
 - Deleting something small offers "Ångra". Ask first only when it can't be undone.
-- The app is served from its own copy, so a new version comes in the background (`updates.ts`). An untouched screen loads it by itself, and otherwise a banner offers it.
+- The app is served from its own copy, so a new version comes in the background (`web/platform/updates.ts`). An untouched screen loads it by itself, and otherwise a banner offers it.
 - Dates are local days, `YYYY-MM-DD`. Don't use `toISOString` for them.
 
 ## Before a pull request

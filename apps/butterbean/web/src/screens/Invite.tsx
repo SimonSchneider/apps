@@ -1,8 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
 import { api, errorMessage, loginUrl, type InvitePreview } from "../api.ts";
 import { openPlan } from "../plan.ts";
-import { HttpError } from "../sync/syncer.ts";
-import { navigate } from "../ui/router.tsx";
+import { HttpError } from "platform/sync/syncer.ts";
+import { navigate } from "platform/ui/router.tsx";
 import { Screen } from "../ui/widgets.tsx";
 
 export const usedUp = "This invitation was already used, or has expired. Ask for a new one.";

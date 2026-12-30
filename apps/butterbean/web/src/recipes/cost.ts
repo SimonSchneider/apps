@@ -5,7 +5,7 @@ import { hash, meaning, sameName } from "../lists.ts";
 import { covers, readName } from "../names.ts";
 import type { Found } from "../offers/offers.ts";
 import { fresh, type Product } from "../offers/regular.ts";
-import type { Row, Store } from "../sync/store.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 import { containers, decilitres, findFood, firstChoice, grams, herbs, inGrams, middle, nothing, packSize, small, weigh, weight, withTin, type Food } from "./energy.ts";
 import { lookupName, parseIngredient } from "./ingredient.ts";
 import type { Line } from "./lines.ts";

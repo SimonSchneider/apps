@@ -1,6 +1,6 @@
 import { loginUrl } from "../api.ts";
 import { useApp, useStore } from "../ui/context.tsx";
-import { Link, navigate } from "../ui/router.tsx";
+import { Link, navigate } from "platform/ui/router.tsx";
 import { count, Icon, Screen } from "../ui/widgets.tsx";
 
 /** All plans that the user takes part in. Also where people start. */
