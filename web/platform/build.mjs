@@ -2,7 +2,7 @@
 //
 //   node web/platform/build.mjs apps/<app>
 import { createHash } from "node:crypto";
-import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { access, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { build } from "esbuild";
 
@@ -30,6 +30,11 @@ const result = await build({
 });
 const outputs = Object.keys(result.metafile.outputs).map((f) => `/assets/${basename(f)}`);
 const only = (ext) => outputs.find((f) => f.endsWith(ext));
+
+// Without these, an installed app has no icon, and nothing else notices.
+const { icons } = JSON.parse(await readFile(join(dist, "manifest.webmanifest"), "utf8"));
+if (!icons?.length) throw new Error("manifest.webmanifest has no icons");
+for (const { src } of icons) await access(join(dist, src));
 
 const html = await readFile(join(dist, "index.html"), "utf8");
 await writeFile(join(dist, "index.html"), html.replace("%CSS%", only(".css")).replace("%JS%", only(".js")));
