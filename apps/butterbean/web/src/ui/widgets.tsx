@@ -82,6 +82,19 @@ export function Screen(props: {
   );
 }
 
+/** For people who aren't signed in. */
+export function Welcome(props: { text?: ComponentChildren; children: ComponentChildren }) {
+  const text = props.text ?? "Recipes, meal plans and shopping lists for your household.";
+  return (
+    <main class="welcome">
+      <img src="/icon.svg" alt="" width="96" height="96" />
+      <h1>Butterbean</h1>
+      {typeof text === "string" ? <p>{text}</p> : text}
+      {props.children}
+    </main>
+  );
+}
+
 function SyncBanner() {
   return <Banner class="banner" store={useStore()} status={useApp().status} texts={banner} />;
 }
@@ -129,17 +142,17 @@ export function Confirm(props: { title: string; text: string; action: string; on
 }
 
 /** A link to pass on. */
-export function CopyLink(props: { label: string; text: string; url: string; what?: string }) {
+export function CopyLink(props: { label: string; text: string; value: string; what?: string }) {
   const { toast } = useApp();
   const what = props.what ?? "link";
   return (
     <label class="field">
       <span>{props.text}</span>
-      <input readOnly value={props.url} aria-label={props.label} onFocus={(e) => e.currentTarget.select()} />
+      <input readOnly value={props.value} aria-label={props.label} onFocus={(e) => e.currentTarget.select()} />
       <button
         type="button"
         onClick={() =>
-          navigator.clipboard.writeText(props.url).then(
+          navigator.clipboard.writeText(props.value).then(
             () => toast({ text: `${what[0]!.toUpperCase()}${what.slice(1)} copied` }),
             () => toast({ text: `Couldn’t copy. Select the ${what} instead.` }),
           )

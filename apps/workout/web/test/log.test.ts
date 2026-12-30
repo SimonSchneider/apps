@@ -4,8 +4,9 @@ import test from "node:test";
 import { Storage } from "platform/sync/storage.ts";
 import { Store } from "platform/sync/store.ts";
 import { data } from "../src/data.ts";
+import { adopt } from "../src/log/records.ts";
 import { Log } from "../src/log/log.ts";
-import { adoptLocal, LOCAL } from "../src/sync/local.ts";
+import { adoptLocal, LOCAL } from "platform/sync/local.ts";
 import { device, FakeServer, newUser } from "./server.ts";
 
 test("what's logged offline reaches the other devices", async () => {
@@ -142,7 +143,7 @@ test("what's logged without an account moves to that of whoever signs in", async
   await other.sync();
 
   const storage = await Storage.open(data, user);
-  await adoptLocal(storage, user);
+  await adoptLocal(data, storage, adopt(user));
   storage.close();
   const phone = await device(server, user, data.name);
   await phone.sync();

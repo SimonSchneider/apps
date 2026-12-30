@@ -1,7 +1,7 @@
 import { useEffect } from "preact/hooks";
 import { loginUrl } from "../api.ts";
 import { useApp } from "../ui/context.tsx";
-import { Screen } from "./Account.tsx";
+import { Screen } from "../ui/account.tsx";
 
 /** An invitation to an account. Whoever has one can't use it. */
 export function Invite() {

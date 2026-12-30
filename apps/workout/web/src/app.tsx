@@ -1,15 +1,13 @@
 import { render, type ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
-import { LiveSync } from "platform/sync/live.ts";
-import { databaseName, Storage } from "platform/sync/storage.ts";
-import { Store } from "platform/sync/store.ts";
-import type { SyncStatus } from "platform/sync/syncer.ts";
+import { openSession as openShared, useStatus, type Session as SharedSession } from "platform/session.ts";
+import { Passkeys } from "platform/ui/account.tsx";
 import { navigate, onNavigate, usePath } from "platform/ui/router.tsx";
 import { showToast, Toasts } from "platform/ui/toast.tsx";
-import { api, type User } from "./api.ts";
-import { data } from "./data.ts";
+import type { User } from "./api.ts";
 import { Log } from "./log/log.ts";
-import { Account, Passkeys } from "./screens/Account.tsx";
+import { adopt } from "./log/records.ts";
+import { Account } from "./screens/Account.tsx";
 import { Brought } from "./screens/Brought.tsx";
 import { Exercises } from "./screens/Exercises.tsx";
 import { Home } from "./screens/Home.tsx";
@@ -20,10 +18,8 @@ import { Pick } from "./screens/Pick.tsx";
 import { AddToRoutine, EditRoutine, Routines } from "./screens/Routines.tsx";
 import { Workout } from "./screens/Workout.tsx";
 import { Workouts } from "./screens/Workouts.tsx";
-import { forgetUser, saveUser } from "./session.ts";
 import { forgetHome, saveHome } from "./start.ts";
-import { bringOver, fillFrom, readBefore, type Brought as BroughtOver } from "./sync/before.ts";
-import { adoptLocal, LOCAL } from "./sync/local.ts";
+import { bringOver, fillFrom, readBefore, type Before, type Brought as BroughtOver } from "./sync/before.ts";
 import { Training } from "./training.ts";
 import { idIn } from "./ui/address.ts";
 import { keepAwake, scheduleRestAlert } from "./ui/alerts.ts";
@@ -31,99 +27,46 @@ import { hideTip } from "./ui/charts.tsx";
 import { AppContext, StatusContext, useApp, useTraining, type App as AppValue } from "./ui/context.tsx";
 import { Frame, Tabs, type Part } from "./ui/frame.tsx";
 import { isWide, useWide } from "./ui/wide.ts";
-import { plural } from "./ui/widgets.tsx";
 
-/** Everything that lives as long as the app is open for one user, or for nobody in particular. */
-export interface Session {
-  user: User | undefined;
-  storage: Storage;
-  store: Store;
+/** Besides what every app has: the training that's in the store. */
+export interface Session extends SharedSession {
   training: Training;
-  live: LiveSync | undefined;
-  channel: BroadcastChannel;
   /** What came over from the app before this one, if anything did. */
   brought: BroughtOver | undefined;
-  /** Set by the app once it's on screen. */
-  onStatus: (status: SyncStatus) => void;
   /** Whether a dialog is showing. */
   busy: boolean;
 }
 
 /** Opens the on-device data, and syncs it if someone is signed in. Works offline. */
 export async function openSession(user: User | undefined): Promise<Session> {
-  const owner = user?.id ?? LOCAL;
-  const storage = await Storage.open(data, owner);
-  if (user) await adoptLocal(storage, user.id);
-  const before = await readBefore(owner);
-  await fillFrom(before, owner);
-  const channel = new BroadcastChannel(databaseName(data, owner));
-  const store = await Store.open(owner, storage, channel);
-  const live =
-    user &&
-    new LiveSync(
-      {
-        store,
-        transport: api,
-        eventsUrl: "/api/events",
-        onStatus: (status) => session.onStatus(status),
-        onRejected: (r) => showToast({ text: `The server didn’t take ${plural(r.length, "change")}` }),
-        onWrongUser: () => void switchUser(),
-      },
-      channel,
-    );
-  const training = new Training(new Log(store));
-  const brought = await bringOver(before, training.log, () => store.saved()).catch((err) => void console.error("couldn't bring over the old data", err));
-  const session: Session = { user, storage, store, training, live, channel, brought, onStatus: () => {}, busy: false };
-  store.onSaveError = () => showToast({ text: "Could not save. Is storage full or blocked?" });
-  channel.addEventListener("message", (e) => {
-    if (e.data === "signed out" || e.data === "adopted") location.reload();
-    // LiveSync does this when there is one.
-    else if (e.data === "changed" && !live) void store.reload();
+  let before: Before;
+  const session = await openShared(user, {
+    adopt,
+    async prepare(owner) {
+      before = await readBefore(owner);
+      await fillFrom(before, owner);
+    },
+    forget: forgetHome,
   });
-  return session;
-}
-
-/** Someone else signed in. Starts over with their data. */
-async function switchUser(): Promise<void> {
-  saveUser(await api.me());
-  location.reload();
-}
-
-async function signOut(session: Session): Promise<void> {
-  if (!session.user) return;
-  // A sync meanwhile may find that the session has ended. They know, and it isn't done yet.
-  const { onStatus } = session;
-  session.onStatus = () => {};
-  try {
-    await api.logout();
-  } catch (err) {
-    session.onStatus = onStatus;
-    throw err;
-  }
-  forgetUser();
-  forgetHome();
-  session.channel.postMessage("signed out");
-  session.storage.close();
-  await Storage.delete(data, session.user.id);
-  location.href = "/";
+  const training = new Training(new Log(session.store));
+  const brought = await bringOver(before!, training.log, () => session.store.saved()).catch((err) => void console.error("couldn't bring over the old data", err));
+  return Object.assign(session, { training, brought, busy: false });
 }
 
 const HOME_CARDS = 10; // more than fit on a phone
 
 export function App({ session }: { session: Session }) {
-  const [status, setStatus] = useState<SyncStatus | "local">(session.user ? "syncing" : "local");
+  const status = useStatus(session);
   const [dialog, setDialog] = useState<{ content: ComponentChildren } | undefined>(session.brought && { content: <Brought brought={session.brought} /> });
   session.busy = dialog !== undefined;
 
   const value = useMemo<AppValue>(() => {
     const toast = (text: string, undo?: () => void) => showToast({ text, action: undo && { label: "Undo", run: undo } });
     const { user, store, training } = session;
-    return { user, store, training, log: training.log, toast, show: (content) => setDialog(content ? { content } : undefined), signOut: () => signOut(session) };
+    return { user, store, training, log: training.log, toast, show: (content) => setDialog(content ? { content } : undefined), signOut: session.signOut };
   }, [session]);
 
   useEffect(() => {
-    session.onStatus = setStatus;
-    session.live?.start();
     onNavigate(() => {
       setDialog(undefined);
       hideTip();
@@ -159,7 +102,7 @@ function saveHomeScreen(session: Session, value: AppValue): void {
     </AppContext.Provider>,
     page,
   );
-  saveHome(session.user?.id ?? LOCAL, page.innerHTML);
+  saveHome(session.owner, page.innerHTML);
   render(null, page);
 }
 

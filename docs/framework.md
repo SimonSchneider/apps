@@ -5,7 +5,7 @@ What every app here is built on. An app adds its data, its rules, its screens an
 | Shared | |
 | --- | --- |
 | `internal/platform` | Go: how types are declared (`schema`), users, sharing and sync (`store`), sign-in (`auth`, `passkey`), the HTTP API (`server`), settings (`config`), the main program with its command line (`run`), the database on a server and on Cloudflare (`database`), requests to other websites (`outbound`) |
-| `web/platform` | TypeScript: the on-device database, merging and syncing (`sync`), addresses and unstyled parts of screens, such as dialogs, messages with a way to undo, and the banner for being offline (`ui`), new versions (`updates.ts`, `sw.ts`), passkeys, the build (`build.mjs`), what browser tests need (`e2e`) |
+| `web/platform` | TypeScript: the on-device database, merging and syncing (`sync`), addresses and unstyled parts of screens, such as dialogs, messages with a way to undo, and the banner for being offline (`ui`), starting the app (`start.tsx`) with someone's data (`session.ts`), signing in, passkeys, invitations and backup tokens (`ui/signin.tsx`, `ui/account.tsx`), new versions (`updates.ts`, `sw.ts`), the build (`build.mjs`), what browser tests need (`e2e`) |
 | `cloudflare/app.js` | Runs an app in a Durable Object |
 | `tools`, `.github`, `Dockerfile` | Building, testing and deploying. An app's Makefile only includes `tools/app.mk`. |
 
@@ -16,7 +16,7 @@ What every app here is built on. An app adds its data, its rules, its screens an
 | `internal/auth` | Its name, and what it says when signing in fails |
 | `internal/server`, `internal/app` | Its own endpoints and settings, if any, and how it starts |
 | `cmd` | The program, for a server and for Cloudflare, and the schema generator |
-| `web/src` | The app. `data.ts` tells the shared code about its types. |
+| `web/src` | The app. `data.ts` tells the shared code about its types, and `shared.tsx` what to say and how to look. |
 | `web/src/screens`, `web/src/ui` | One file per screen, and what they're built from |
 | `e2e` | Browser tests, which run against the binary and against Cloudflare's runtime |
 
@@ -24,7 +24,7 @@ What every app here is built on. An app adds its data, its rules, its screens an
 
 - **Everything works offline** except what can't, such as signing in and sharing. Write through the store, not through new endpoints.
 - **Stored data stays readable.** Add types and fields, but never rename or remove them, or change what one means. Devices may hold offline edits from months ago. A migration that has run is never edited.
-- **Shared code knows no app.** It has no texts for users, no colors and no names of types. The app passes those in. If two apps need the same thing, it belongs here. If one does, it stays there.
+- **Shared code knows no app.** It has no texts for users, no colors and no names of types. The app passes those in, as `web/platform/app.ts` lists. If two apps need the same thing, it belongs here. If one does, it stays there.
 - **Each app keeps its own** types, screens, look and language.
 - **Test shared code next to it**, and in an app only what's the app's own. `internal/platform/platformtest` has a small app for that, with a database, a server, devices and browsers. The apps' tests use its helpers too, and check that their migrations make the same tables.
 - **Few dependencies.** Use the standard library, the browser and what's already here.

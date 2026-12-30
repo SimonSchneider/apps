@@ -1,16 +1,15 @@
-import { useEffect, useState } from "preact/hooks";
-import { api, errorMessage, loginUrl } from "../api.ts";
+import { useState } from "preact/hooks";
+import { errorMessage, loginUrl } from "../api.ts";
 import { useApp, useStore } from "../ui/context.tsx";
+import { Backups, usePasskeysOffered } from "platform/ui/account.tsx";
 import { Link } from "platform/ui/router.tsx";
-import { Backups } from "./Backups.tsx";
 import { Confirm, count, Icon, Screen } from "../ui/widgets.tsx";
 
 export function Account() {
   const { user, status, signOut, toast } = useApp();
   const waiting = useStore().unsyncedCount;
   const [confirming, setConfirming] = useState(false);
-  const [passkeys, setPasskeys] = useState(false);
-  useEffect(() => void api.signInOptions().then((o) => setPasskeys(o.passkeys), () => {}), []);
+  const passkeys = usePasskeysOffered();
   if (!user || status === "local") {
     return (
       <Screen title="Konto" back="/">

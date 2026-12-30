@@ -25,7 +25,7 @@ export function Agents() {
   return (
     <Screen title="AI assistants" back="/account">
       <p class="hint lead">Let an assistant such as Claude tidy up your recipes: correct them, tag them, and write down how to prepare each ingredient.</p>
-      <CopyLink label="Address for assistants" text="Add this address in the assistant, as a custom connector or MCP server. It then sends you back here to allow it." url={`${location.origin}/mcp`} />
+      <CopyLink label="Address for assistants" text="Add this address in the assistant, as a custom connector or MCP server. It then sends you back here to allow it." value={`${location.origin}/mcp`} />
       <p class="hint">What it changes can’t be undone here. Make an export first if it’s going through many recipes.</p>
       {error && <p class="hint">{error}</p>}
       {agents && agents.length > 0 && (

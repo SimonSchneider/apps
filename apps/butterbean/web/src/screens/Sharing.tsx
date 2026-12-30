@@ -6,6 +6,7 @@ import type { Role } from "platform/sync/protocol.ts";
 import type { Row, Store } from "platform/sync/store.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { NameField } from "platform/ui/fields.tsx";
+import { useSharing } from "platform/ui/sharing.ts";
 import { Link, navigate } from "platform/ui/router.tsx";
 import { Confirm, CopyLink, count, Icon, Screen, Sheet } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
@@ -22,10 +23,8 @@ export function Sharing(props: { id: string }) {
 
 function SharingOf({ root }: { root: Row<"list"> | Row<"book"> | Row<"plan"> | Row<"household"> }) {
   const store = useStore();
-  const { user, toast, status } = useApp();
-  const [info, setInfo] = useState<SharingInfo>();
-  const [error, setError] = useState<string>();
-  const [link, setLink] = useState<string>();
+  const { user, status } = useApp();
+  const { info, error, link, load, attempt, ...sharing } = useSharing<SharingInfo>(root.id, store, status);
   const [confirming, setConfirming] = useState<"delete" | "leave">();
 
   const isHousehold = root.type === "household";
@@ -38,50 +37,14 @@ function SharingOf({ root }: { root: Row<"list"> | Row<"book"> | Row<"plan"> | R
   const isOwner = store.can("owner", root.id);
   const scope = store.scope(root.id)!;
 
-  const load = (signal?: AbortSignal) =>
-    api.sharing(root.id, signal).then(
-      (i) => {
-        setInfo(i);
-        setError(undefined);
-      },
-      (err) => signal?.aborted || setError(errorMessage(err)),
-    );
-  // The cursor moves with every sync, so this follows changes made elsewhere.
-  // A cursor of 0 means the server hasn't heard of this scope yet.
-  useEffect(() => {
-    if (scope.cursor > 0) {
-      // Without this, the server would be asked for something just deleted here.
-      const closed = new AbortController();
-      void load(closed.signal);
-      return () => closed.abort();
-    }
-    if (status === "offline" || status === "signedOut") setError(errorMessage(undefined));
-  }, [scope.cursor, scope.members, scope.households.join(), scope.role, status]);
-
-  const change = (action: Promise<unknown>) => action.then(() => load(), (err) => toast({ text: errorMessage(err) }));
-
-  const invite = async () => {
-    try {
-      const { token } = await api.createInvite(root.id, "editor");
-      const url = `${location.origin}/invite/${token}`;
-      setLink(url);
-      void load();
-      if ("share" in navigator) await navigator.share({ title: `Join ${root.name} on Butterbean`, url }).catch(() => {});
-    } catch (err) {
-      toast({ text: errorMessage(err) });
-    }
-  };
-
   /** Leaves, and first takes these away from the household. If that fails, the user is still in it. */
   const leave = async (unshare: { id: string }[] = []) => {
     setConfirming(undefined);
-    try {
+    const left = await attempt(async () => {
       for (const { id } of unshare) await api.unshareWithHousehold(id, root.id);
       await api.removeMember(root.id, user.id);
-      navigate(home);
-    } catch (err) {
-      toast({ text: errorMessage(err) });
-    }
+    });
+    if (left) navigate(home);
   };
 
   /** What the household would keep using, or lose, if the user left it. */
@@ -142,7 +105,7 @@ function SharingOf({ root }: { root: Row<"list"> | Row<"book"> | Row<"plan"> | R
                 value={m.role}
                 onChange={(e) => {
                   const value = e.currentTarget.value as Role | "remove";
-                  void change(value === "remove" ? api.removeMember(root.id, m.id) : api.setMemberRole(root.id, m.id, value));
+                  void (value === "remove" ? sharing.remove(m.id) : sharing.setRole(m.id, value));
                 }}
               >
                 {(Object.keys(roleNames) as Role[]).map((r) => (
@@ -163,18 +126,18 @@ function SharingOf({ root }: { root: Row<"list"> | Row<"book"> | Row<"plan"> | R
               Unused invitation
               <small>Works until {new Date(i.expiresAt).toLocaleDateString()}</small>
             </span>
-            <button type="button" onClick={() => void change(api.deleteInvite(root.id, i.id))}>
+            <button type="button" onClick={() => void sharing.cancelInvite(i.id)}>
               Cancel
             </button>
           </li>
         ))}
       </ul>
       {isOwner && (
-        <button type="button" class="primary wide" disabled={!info} onClick={() => void invite()}>
+        <button type="button" class="primary wide" disabled={!info} onClick={() => void sharing.invite("editor", `Join ${root.name} on Butterbean`)}>
           Invite someone
         </button>
       )}
-      {link && <CopyLink label="Invitation link" text="Send this link to one person. It works once, for a week." url={link} />}
+      {link && <CopyLink label="Invitation link" text="Send this link to one person. It works once, for a week." value={link} />}
 
       {isHousehold && <SharedWith household={root.id} disabled={!info} />}
 

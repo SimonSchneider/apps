@@ -14,7 +14,7 @@ import type { User } from "../api.ts";
 import { data } from "../data.ts";
 import type { Log } from "../log/log.ts";
 import { fromRecord, logId } from "../log/records.ts";
-import { LOCAL } from "./local.ts";
+import { LOCAL } from "platform/sync/local.ts";
 
 const FIRST = "workout";
 /** What this file remembers. The other keys are the old app's. */
