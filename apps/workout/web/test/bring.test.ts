@@ -88,7 +88,13 @@ test("a synced log is there without a connection, and what was unsent gets sent"
   assert.deepEqual([set["at"], set.updatedAt], [at, updatedAt]);
   app.close();
 
-  // Once is enough, but an old page may still be open and go on.
+  // It's told until they've read it, as the app may be closed before.
+  const unread = await start("kim", server);
+  assert.deepEqual([unread.brought?.workouts, unread.brought?.others], [1, 0]);
+  unread.brought!.told();
+  unread.close();
+
+  // Once is enough then, but an old page may still be open and go on.
   assert.equal((await start("kim", server)).brought, undefined);
   await new Promise((ok) => setTimeout(ok, 2));
   workout(old.store, 70);
@@ -160,7 +166,7 @@ test("what can't be read is offered as a file until they've heard of it", async 
   app.close();
   const again = await start(LOCAL);
   assert.equal(again.brought?.unreadable.length, 3);
-  assert.equal(again.brought?.workouts, 0);
+  assert.equal(again.brought?.workouts, 1, "not heard of yet either");
   again.brought!.told();
   again.close();
   assert.equal((await start(LOCAL)).brought, undefined);

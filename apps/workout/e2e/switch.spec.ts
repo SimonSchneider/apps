@@ -144,6 +144,7 @@ test("a workout that's going on goes on", async ({ browser }) => {
   await logSet(phone, 60, 5);
   await update(phone);
   await phone.goto("/");
+  await expect(phone.getByRole("dialog")).toBeVisible(); // not read yet
   await phone.reload();
   await phone.getByRole("dialog").getByRole("button", { name: "OK" }).click();
   await phone.getByRole("button", { name: "Resume workout" }).click();

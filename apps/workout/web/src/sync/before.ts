@@ -27,10 +27,17 @@ interface Memory {
   taken?: string;
   /** By database, the time of the latest change that was brought over. */
   done?: Record<string, number>;
+  /** By account, the ids of what was brought over and that they haven't been told of yet. */
+  untold?: Record<string, Came | undefined>;
   /** Databases with changes that couldn't be, and that nobody was told of yet. */
   left?: string[];
   /** How many changes wait for someone else to sign in, as was last said. */
   waiting?: number;
+}
+
+interface Came {
+  workouts: string[];
+  others: string[];
 }
 
 /** A record of the old app. What's in there is unknown until fromRecord has read it. */
@@ -196,29 +203,32 @@ export async function bringOver(before: Before, log: Log, saved: () => Promise<v
   const memory = read<Memory>(KEY) ?? {};
   const done = { ...memory.done };
   const left = new Set([...(memory.left ?? []), ...before.unclear.map(({ db }) => db)]);
-  const workouts = new Set<unknown>();
-  let others = 0;
+  const workouts = new Set(memory.untold?.[log.id]?.workouts);
+  const others = new Set(memory.untold?.[log.id]?.others);
   for (const { db, unsent } of before.own) {
     if (unsent.length === 0) continue;
     const readable = unsent.filter((r) => fromRecord(log.id, r));
     if (log.import(readable).changed > 0) {
       for (const r of readable) {
-        if (r.type === "session") workouts.add(r.id);
-        else if (r.type === "set") workouts.add(r.sessionId);
-        else others++;
+        if (r.type === "session") workouts.add(String(r.id));
+        else if (r.type === "set") workouts.add(String(r.sessionId));
+        else others.add(String(r.id));
       }
     }
     if (readable.length < unsent.length) left.add(db);
     done[db] = Math.max(...unsent.map(timeOf));
   }
+  // Before saving, as nothing counts as new once it's saved.
+  const untold = (came?: Came) => ({ ...read<Memory>(KEY)?.untold, [log.id]: came });
+  remember({ untold: untold({ workouts: [...workouts], others: [...others] }) });
   await saved(); // if this fails, it's all tried again the next time
   remember({ done, left: [...left] });
   const { waiting, broken } = before;
   const unreadable = [...before.own, ...before.unclear].filter(({ db }) => left.has(db)).flatMap(({ records }) => records.map(({ dirty: _, ...r }) => r));
-  if (!workouts.size && !others && !unreadable.length && !broken && waiting <= (memory.waiting ?? 0)) return undefined;
+  if (!workouts.size && !others.size && !unreadable.length && !broken && waiting <= (memory.waiting ?? 0)) return undefined;
   const told = () => {
     for (const { db, records } of before.unclear) done[db] = Math.max(...records.map(timeOf));
-    remember({ done, left: [], waiting });
+    remember({ done, left: [], waiting, untold: untold() });
   };
-  return { workouts: workouts.size, others, unreadable, broken, waiting, told };
+  return { workouts: workouts.size, others: others.size, unreadable, broken, waiting, told };
 }
