@@ -211,6 +211,14 @@ test("people have several passkeys, but always one", async () => {
   assert.equal((await ids()).length, 2);
 });
 
+test("a passkey has a name, also if the device doesn't say one", async () => {
+  const { browser: bert } = await join("Bert");
+  const { challenge: text } = await challenge(bert, {});
+  await bert.call("POST", "/auth/passkeys", 200, { ...new Passkey(server.url).create(text), name: " " });
+  const names = (await bert.call<{ name: string }[]>("GET", "/auth/passkeys", 200)).map((p) => p.name);
+  assert.deepEqual(names.sort(), ["Passkey", "Phone"]);
+});
+
 test("other people's passkeys are out of reach", async () => {
   const { browser: bert } = await join("Bert");
   const path = `/auth/passkeys/${phone.id.toString("base64url")}`;
