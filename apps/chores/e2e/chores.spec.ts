@@ -7,23 +7,29 @@ test("one tap does a chore, one moves it, and both can be undone", async ({ page
   await add(page, "Vacuum", "2w4d");
   await expect(group(page, "Today").getByRole("listitem")).toHaveCount(2);
 
-  // It moves within the frame after the tap, not later.
-  const groups = await tick(page, "Bins").evaluate(async (button: HTMLElement) => {
-    const id = button.closest<HTMLElement>("[data-chore]")!.dataset["chore"];
-    button.click();
-    await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
-    return [...document.querySelectorAll(`[data-chore="${id}"]`)].map((row) => row.closest<HTMLElement>("[data-group]")?.dataset["group"]);
-  });
-  expect(groups).toEqual(["This week"]);
+  // It stays in its place for a moment, so that the next tap hits what's there, and says so.
+  const place = await tick(page, "Vacuum").boundingBox();
+  await tick(page, "Bins").click();
+  await expect(group(page, "Today").getByText(/^Done, next /)).toBeVisible();
+  await expect(page.locator(".countdown")).toBeVisible();
+  expect(await tick(page, "Vacuum").boundingBox()).toEqual(place);
+  await expect(group(page, "Today").getByText("Bins")).toBeHidden();
+  await expect(group(page, "This week").getByText("Bins")).toBeVisible();
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(group(page, "Today").getByText("Bins")).toBeVisible();
 
+  await page.getByRole("button", { name: "Move Bins to tomorrow" }).click();
+  await expect(group(page, "Today").getByText("Moves to tomorrow")).toBeVisible();
+  await page.getByRole("button", { name: "Bins moves to tomorrow, undo" }).click();
   await page.getByRole("button", { name: "Move Bins to tomorrow" }).click();
   await expect(group(page, "Tomorrow").getByText("Bins")).toBeVisible();
   await page.getByRole("button", { name: "Do Bins today" }).click();
   await expect(group(page, "Today").getByText("Bins")).toBeVisible();
 
-  // It can be undone later on too.
+  // Tapping it again undoes it too, also later on.
+  await tick(page, "Vacuum").click();
+  await page.getByRole("button", { name: "Vacuum is done, undo" }).click();
+  await expect(tick(page, "Vacuum")).toBeVisible();
   await tick(page, "Vacuum").click();
   await expect(group(page, "This month").locator("summary")).toBeVisible();
   await group(page, "Done today").locator("summary").click();

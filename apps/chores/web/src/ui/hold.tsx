@@ -9,7 +9,7 @@ const SLOP = 10; // pixels that a finger may move meanwhile
  * clicked with the right mouse button. What holding does has to be possible
  * somewhere else too, as not everyone can or knows.
  */
-export function HoldButton(props: { label: string; class: string; disabled?: boolean; onTap: () => void; onHold: () => void; children: ComponentChildren }) {
+export function HoldButton(props: { label: string; class: string; disabled?: boolean; pressed?: boolean | undefined; onTap: () => void; onHold: () => void; children: ComponentChildren }) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const from = useRef({ x: 0, y: 0 });
   /** The click that comes when a held button is let go isn't a tap. */
@@ -27,6 +27,7 @@ export function HoldButton(props: { label: string; class: string; disabled?: boo
       type="button"
       class={props.class}
       aria-label={props.label}
+      aria-pressed={props.pressed}
       disabled={props.disabled}
       onPointerDown={(e) => {
         held.current = false;

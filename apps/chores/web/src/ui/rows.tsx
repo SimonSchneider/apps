@@ -8,16 +8,16 @@ import { HoldButton } from "./hold.tsx";
 import { Icon, Sheet } from "./widgets.tsx";
 
 /**
- * What people do with a chore, with a message that offers to undo it. Before
- * is called right before each change, with the chore and whether it gets done.
+ * What people do with a chore, with a message that offers to undo it.
+ * A list can follow along, to show it.
  */
-export function useActions(store: Store, before: (id: string, done: boolean) => void = () => {}) {
+export function useActions(store: Store, follow?: { changed: (id: string, done: boolean, undo: () => void) => void; undoing: (id: string) => void }) {
   const { user, toast } = useApp();
   const change = ({ row }: Chore, done: boolean, text: string, make: () => () => void) => {
-    before(row.id, done);
     const undo = make();
+    follow?.changed(row.id, done, undo);
     const run = () => {
-      before(row.id, false);
+      follow?.undoing(row.id);
       undo();
     };
     toast({ text: `${row.name}: ${text}`, action: { label: "Undo", run } });
@@ -39,45 +39,66 @@ function when(due: string, now: string): string {
   return days < 7 ? near(due, now) : show(due, { day: "numeric", month: "short", ...(due.slice(0, 4) !== now.slice(0, 4) && { year: "numeric" }) });
 }
 
+/** What just happened to a chore that is about to go to its new place. */
+export interface Leaving {
+  done: boolean;
+  undo: () => void;
+}
+
 export function ChoreRow(props: {
   chore: Chore;
   now: string;
   /** Which list it's in, if that isn't clear. */
   list?: string | undefined;
   canEdit: boolean;
+  /** It stays in its place for a moment, and says where it goes. */
+  leaving: (Leaving & { wait: number; turn: number }) | undefined;
+  onUndo: () => void;
   onDone: () => void;
   onMove: (day: string) => void;
   onChoose: (what: "done" | "move") => void;
 }) {
-  const { chore, now } = props;
+  const { chore, now, leaving } = props;
   const { row, due } = chore;
-  const late = due !== undefined && due < now;
+  const late = !leaving && due !== undefined && due < now;
   const waits = due !== undefined && due > now;
   const link = address(row.link);
+  const done = leaving?.done;
+  const next = due && lower(when(due, now));
+  const text = !leaving ? (due ? when(due, now) : "Finished") : !done ? `Moves to ${next}` : next ? `Done, next ${next}` : "Done";
   return (
-    <li class="chore" data-chore={row.id}>
-      <HoldButton label={`Done: ${row.name}`} class="tick" disabled={!props.canEdit} onTap={props.onDone} onHold={() => props.onChoose("done")}>
+    <li class={leaving ? `chore leaving${done ? " ticked" : ""}` : "chore"} data-chore={row.id}>
+      <HoldButton
+        label={done ? `${row.name} is done, undo` : `Done: ${row.name}`}
+        class="tick"
+        pressed={done}
+        disabled={!props.canEdit}
+        onTap={done ? props.onUndo : props.onDone}
+        onHold={() => (done ? props.onUndo() : props.onChoose("done"))}
+      >
         <Icon name="check" />
       </HoldButton>
       <Link href={`/chores/${row.id}`} class="chore-name">
         <span>{row.name}</span>
-        <small class={late ? "late" : ""}>{[due ? when(due, now) : "Finished", props.list].filter(Boolean).join(" · ")}</small>
+        <small class={late ? "late" : ""}>{[text, props.list].filter(Boolean).join(" · ")}</small>
       </Link>
       {link && (
         <a class="icon-button quiet" href={link} target="_blank" rel="noopener noreferrer" aria-label={`Open the link of ${row.name}`}>
           <Icon name="link" />
         </a>
       )}
-      {props.canEdit && due && (
+      {props.canEdit && !done && due && (
         <HoldButton
-          label={waits ? `Do ${row.name} today` : `Move ${row.name} to tomorrow`}
+          label={leaving ? `${row.name} moves to ${next}, undo` : waits ? `Do ${row.name} today` : `Move ${row.name} to tomorrow`}
           class="icon-button move"
-          onTap={() => props.onMove(waits ? now : add(now, 1))}
+          pressed={leaving && true}
+          onTap={() => (leaving ? props.onUndo() : props.onMove(waits ? now : add(now, 1)))}
           onHold={() => props.onChoose("move")}
         >
-          <Icon name={waits ? "early" : "snooze"} />
+          <Icon name={leaving ? "undo" : waits ? "early" : "snooze"} />
         </HoldButton>
       )}
+      {leaving && <span key={leaving.turn} class="countdown" style={{ animationDuration: `${leaving.wait}ms` }} />}
     </li>
   );
 }
