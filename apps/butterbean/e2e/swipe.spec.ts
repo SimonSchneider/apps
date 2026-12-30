@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signIn, synced, unique } from "./helpers.ts";
+import { goOffline, signIn, synced, unique } from "./helpers.ts";
 
 async function newRecipe(page: Page, title: string): Promise<void> {
   await page.goto("/recipes/new");
@@ -42,7 +42,7 @@ test("recipes are swiped into the queue offline", async ({ browser }) => {
   await page.getByRole("button", { name: "Start a meal plan" }).click();
   await page.getByRole("button", { name: "Create plan" }).click();
   await synced(page);
-  await page.context().setOffline(true);
+  await goOffline(page);
   await page.getByRole("link", { name: "Swipe" }).click();
   const queue = page.getByRole("banner").getByRole("link", { name: /^Queue/ });
 
@@ -163,7 +163,7 @@ test("recipes are tagged while swiping, and tags left out", async ({ browser }) 
   await page.getByRole("button", { name: "Start a meal plan" }).click();
   await page.getByRole("button", { name: "Create plan" }).click();
   await synced(page);
-  await page.context().setOffline(true);
+  await goOffline(page);
   await page.getByRole("link", { name: "Swipe" }).click();
 
   // A new tag changes nothing about what's suggested.
@@ -228,7 +228,7 @@ test("what's at home moves recipes up, also offline", async ({ browser }) => {
   await page.getByRole("button", { name: "Start a meal plan" }).click();
   await page.getByRole("button", { name: "Create plan" }).click();
   await synced(page);
-  await page.context().setOffline(true);
+  await goOffline(page);
   await page.getByRole("link", { name: "Queue" }).click();
   await page.getByRole("button", { name: "Add recipes" }).click();
   await page.getByRole("dialog").getByRole("button", { name: /^Salad/ }).click();
@@ -287,7 +287,7 @@ test("unrated recipes are easy to find, and can be swiped through alone", async 
   await page.getByRole("button", { name: "Start a meal plan" }).click();
   await page.getByRole("button", { name: "Create plan" }).click();
   await synced(page);
-  await page.context().setOffline(true);
+  await goOffline(page);
 
   await page.goto("/recipes");
   await page.getByLabel("Sort by").selectOption("Not rated yet");

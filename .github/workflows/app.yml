@@ -58,7 +58,7 @@ jobs:
           job: ${{ matrix.target }}
       - name: Get a browser
         if: hashFiles(format('apps/{0}/e2e/playwright.config.ts', inputs.app)) != ''
-        run: npm ci && npx playwright install --with-deps --only-shell chromium
+        run: npm ci && npx playwright install --only-shell chromium
       - run: make ${{ matrix.target }}
       - name: Show the pages of failed tests
         if: failure()

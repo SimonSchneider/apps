@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signIn, synced, unique } from "./helpers.ts";
+import { goOffline, signIn, synced, unique } from "./helpers.ts";
 
 /** Runs both without a connection, then connects one after the other. */
 async function apart(first: Page, second: Page, edit: () => Promise<void>): Promise<void> {
-  for (const page of [first, second]) await page.context().setOffline(true);
+  for (const page of [first, second]) await goOffline(page);
   await edit();
   for (const page of [second, first]) {
     await page.context().setOffline(false);

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn, synced, unique } from "./helpers.ts";
+import { goOffline, signIn, synced, unique } from "./helpers.ts";
 
 // What the server would have read from a store. Made up, in the style of one.
 const branches = [
@@ -69,7 +69,7 @@ test("a store's offers show on the list, also offline", async ({ browser }) => {
   await page.getByRole("button", { name: "Add Rödlök" }).click();
   await page.getByRole("link", { name: "Back" }).click();
 
-  await page.context().setOffline(true);
+  await goOffline(page);
   await page.reload();
   await expect(page.getByRole("listitem").filter({ hasText: "Mjölk" }).first()).toContainText("Hemköp2 för 25 kr");
   await page.getByRole("button", { name: "Hemköp, 1 to get" }).click();

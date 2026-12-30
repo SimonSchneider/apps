@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { signIn, synced, unique } from "./helpers.ts";
+import { goOffline, signIn, synced, unique } from "./helpers.ts";
 
 async function add(page: Page, line: string) {
   await page.getByLabel("Add an item").fill(line);
@@ -95,7 +95,7 @@ test("Saving only a note leaves a live quantity change intact", async ({ browser
 
 test("Two different devices adding 300 g each contribute 600 g", async ({ browser }) => {
   const { a, b } = await pair(browser);
-  for (const page of [a, b]) await page.context().setOffline(true);
+  for (const page of [a, b]) await goOffline(page);
   for (const page of [a, b]) {
     await add(page, "300 g potatis");
     await expect(page.getByText("800 g")).toBeVisible();

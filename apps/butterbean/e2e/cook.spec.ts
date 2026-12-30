@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn, synced, unique } from "./helpers.ts";
+import { goOffline, signIn, synced, unique } from "./helpers.ts";
 
 test("a recipe is cooked offline, with its steps in any order", async ({ browser }) => {
   const page = await signIn(browser, unique("Anna"));
@@ -19,7 +19,7 @@ test("a recipe is cooked offline, with its steps in any order", async ({ browser
   await page.getByLabel(/^Steps/).fill("# Mash\nBoil the potatoes for 20 minutes.\nMash them with the milk.\n# Fish\nBake the salmon for 15 minutes.");
   await page.getByRole("button", { name: "Save recipe" }).click();
   await synced(page);
-  await page.context().setOffline(true);
+  await goOffline(page);
 
   // Twice as much, as it was on the recipe.
   for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "More" }).click();

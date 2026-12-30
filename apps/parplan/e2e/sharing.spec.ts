@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addPeriod, newPlan, signIn, synced, unique } from "./helpers.ts";
+import { addPeriod, goOffline, newPlan, signIn, synced, unique } from "./helpers.ts";
 
 test("two people plan together, also when one is offline", async ({ browser }) => {
   // The plan starts out without an account, and comes along when signing in.
@@ -26,7 +26,7 @@ test("two people plan together, also when one is offline", async ({ browser }) =
   await expect(robin.getByRole("button", { name: /^Kim med Ada/ })).toBeVisible();
 
   // Both change the same period, one of them without a connection.
-  await robin.context().setOffline(true);
+  await goOffline(robin);
   await robin.getByRole("button", { name: /^Kim med Ada/ }).click();
   await robin.getByRole("dialog").getByLabel("Sista dagen").fill("2027-07-31");
   await robin.getByRole("dialog").getByRole("button", { name: /^Spara/ }).click();

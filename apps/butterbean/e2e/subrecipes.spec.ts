@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signIn, synced, unique } from "./helpers.ts";
+import { goOffline, signIn, synced, unique } from "./helpers.ts";
 
 async function write(page: Page, title: string, ingredients: string, steps: string, makes: string): Promise<void> {
   await page.goto("/recipes/new");
@@ -21,7 +21,7 @@ test("a pie uses the pastry from another recipe", async ({ browser }) => {
   await write(page, "Pajdeg", "3 dl vetemjöl\n125 g smör", "Nyp ihop mjöl och smör.", "1 sats");
   await write(page, "Spenatpaj", "Pajskal:\n2 dl grahamsmjöl\nFyllning:\n250 g spenat", "Gör skalet.\nFräs spenaten.", "4 portioner");
 
-  await page.context().setOffline(true);
+  await goOffline(page);
   await page.getByRole("button", { name: "Use another recipe in this one" }).click();
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByRole("listitem")).toHaveText([/Pajdeg/]); // not the pie itself

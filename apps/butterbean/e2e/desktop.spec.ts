@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signIn, synced, unique } from "./helpers.ts";
+import { goOffline, signIn, synced, unique } from "./helpers.ts";
 
 test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
 
@@ -84,7 +84,7 @@ test("meals are dragged between the queue and the days", async ({ browser }) => 
   await page.getByRole("button", { name: "Done" }).click();
   const queue = page.getByRole("list", { name: "Queue" }).getByRole("listitem");
   await expect(queue).toHaveCount(1);
-  await page.context().setOffline(true);
+  await goOffline(page);
 
   const thursday = page.getByRole("region", { name: "Thursday 24 December" });
   const friday = page.getByRole("region", { name: "Friday 25 December" });

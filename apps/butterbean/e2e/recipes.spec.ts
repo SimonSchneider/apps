@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signIn, synced, unique } from "./helpers.ts";
+import { goOffline, signIn, synced, unique } from "./helpers.ts";
 
 async function newBook(page: Page, name: string): Promise<void> {
   await page.goto("/recipes");
@@ -14,7 +14,7 @@ test("a recipe can be written offline, scaled, rated, found and deleted", async 
   const page = await signIn(browser, unique("Anna"));
   await newBook(page, "Weekdays");
   await synced(page);
-  await page.context().setOffline(true);
+  await goOffline(page);
   await page.getByRole("link", { name: "Write a recipe" }).click();
   await page.getByLabel("Name").fill("Linsgryta");
   await page.getByLabel(/^Ingredients/).fill("2 dl röda linser\n1 gul lök, hackad\nTopping:\n1/2 dl yoghurt");
@@ -205,7 +205,7 @@ test("recipes are sorted the way someone chose last", async ({ browser }) => {
   await page.goto("/recipes");
   const titles = page.getByRole("list", { name: "Recipes", exact: true }).locator("strong");
   await expect(titles).toHaveText(["Apple pie", "Bread", "Curry"]);
-  await page.context().setOffline(true);
+  await goOffline(page);
   await page.getByLabel("Sort by").selectOption("Quickest");
   await expect(titles).toHaveText(["Curry", "Apple pie", "Bread"]);
   await page.reload();
@@ -368,7 +368,7 @@ test("a photo is added offline, and seen offline by others", async ({ browser })
   await newBook(phone, "Weekdays");
   await synced(phone);
   const laptop = await signIn(browser, user);
-  await phone.context().setOffline(true);
+  await goOffline(phone);
   await phone.getByRole("link", { name: "Write a recipe" }).click();
   await phone.getByLabel("Name").fill("Tomato soup");
   await phone.getByLabel("Choose a photo").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
@@ -384,7 +384,7 @@ test("a photo is added offline, and seen offline by others", async ({ browser })
   await phone.context().setOffline(false);
   await laptop.goto("/recipes");
   await expect(laptop.getByRole("link", { name: /Tomato soup/ }).locator("img")).toBeVisible();
-  await laptop.context().setOffline(true);
+  await goOffline(laptop);
   await laptop.reload();
   await laptop.getByRole("link", { name: /Tomato soup/ }).click();
   await expectPhoto(laptop, "Tomato soup");
@@ -523,7 +523,7 @@ test("a recipe's cost follows from prices people add, also offline", async ({ br
   await page.getByLabel("Makes").fill("2 portioner");
   await page.getByRole("button", { name: "Save recipe" }).click();
   await synced(page);
-  await page.context().setOffline(true);
+  await goOffline(page);
 
   await page.getByText("Cost: 0 of 2 prices known").click();
   await page.getByRole("button", { name: "Add price of ägg" }).click();
@@ -570,7 +570,7 @@ test("ordinary prices fill in a recipe's cost, also offline", async ({ browser }
   await expect(page.getByText("Smör 500g")).toBeVisible();
   await expect(page.getByRole("link", { name: "primat.nu" })).toBeVisible();
   await synced(page);
-  await page.context().setOffline(true);
+  await goOffline(page);
   await page.reload();
   await expect(page.getByText("About 30 kr per serving")).toBeVisible();
 });

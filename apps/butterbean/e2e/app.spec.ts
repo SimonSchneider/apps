@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { signIn, synced, unique } from "./helpers.ts";
+import { goOffline, signIn, synced, unique } from "./helpers.ts";
 
 async function newList(page: Page, name: string, sharing?: string): Promise<void> {
   await page.goto("/");
@@ -56,7 +56,7 @@ test("the app opens and works offline, and catches up afterwards", async ({ brow
   await laptop.getByRole("link", { name: /Groceries/ }).click();
   await expect(laptop.getByText("Milk")).toBeVisible();
 
-  await phone.context().setOffline(true);
+  await goOffline(phone);
   await phone.reload();
   await expect(phone.getByRole("banner").getByText("Groceries")).toBeVisible();
   await expect(phone.getByText("Offline.")).toBeVisible();
@@ -119,7 +119,7 @@ test("an edit made offline after losing access is dropped with a notice", async 
   await add(bert, "Balloons");
   await synced(bert);
 
-  await bert.context().setOffline(true);
+  await goOffline(bert);
   await add(bert, "Fireworks");
   await anna.getByLabel(`Access for ${bertName}`).selectOption("Remove");
   await expect(anna.getByLabel(`Access for ${bertName}`)).toBeHidden();
@@ -220,7 +220,7 @@ test("leaving a household can take back what it uses", async ({ browser }) => {
 
   // Without a connection nothing changes, not even half of it.
   await leave.click();
-  await bert.context().setOffline(true);
+  await bert.context().setOffline(true); // unnoticed by the app
   await bert.getByRole("button", { name: "Leave and stop sharing them" }).click();
   await expect(bert.getByText("This needs a connection")).toBeVisible();
   await bert.context().setOffline(false);
@@ -282,7 +282,7 @@ test("a list remembers what was bought, and works offline", async ({ browser }) 
   const page = await signIn(browser, unique("Anna"));
   await newList(page, "Groceries");
   await synced(page);
-  await page.context().setOffline(true);
+  await goOffline(page);
   await add(page, "2 l Oat drink");
   await page.getByLabel("Add an item").fill("oat drink");
   await page.keyboard.press("Enter");
@@ -416,7 +416,7 @@ test("all items can be removed at once, offline too, and come back with undo", a
   await laptop.getByRole("link", { name: /Groceries/ }).click();
   await expect(laptop.getByRole("checkbox")).toHaveCount(3);
 
-  await page.context().setOffline(true);
+  await goOffline(page);
   await page.getByText("Milk", { exact: true }).click();
   await page.getByRole("button", { name: "Hide what’s crossed off" }).click();
   await page.getByRole("button", { name: "Remove all items" }).click();
@@ -456,7 +456,7 @@ test("an ingredient that gets another category has it on every list, offline too
   await add(bert, "Tomatoes", "Milk", "Oat milk");
 
   // Tap, and choose.
-  await anna.context().setOffline(true);
+  await goOffline(anna);
   await anna.getByText("Milk", { exact: true }).tap();
   await anna.getByRole("group", { name: "Category" }).getByRole("button", { name: "Drinks" }).tap();
   await expect(anna.getByRole("list", { name: "Drinks" })).toContainText("Milk");
@@ -499,7 +499,7 @@ test("other names for the same thing are combined, offline too", async ({ browse
   const page = await signIn(browser, unique("Anna"));
   await newList(page, "Groceries");
   await synced(page);
-  await page.context().setOffline(true);
+  await goOffline(page);
   await add(page, "1 kg mjölig potatis", "2 kg fast potatis", "500 g King Edward");
   await page.getByLabel("Add an item").fill("1 kg potatisar");
   await page.keyboard.press("Enter");
@@ -548,7 +548,7 @@ test("tabs of one browser stay in step", async ({ browser }) => {
   await two.goto(one.url());
   await add(two, "Milk");
   await expect(one.getByText("Milk")).toBeVisible();
-  await one.context().setOffline(true);
+  await goOffline(one);
   await add(one, "Eggs");
   await expect(two.getByText("Eggs")).toBeVisible();
   await one.context().setOffline(false);

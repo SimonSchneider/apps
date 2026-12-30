@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn, synced, unique } from "./helpers.ts";
+import { goOffline, signIn, synced, unique } from "./helpers.ts";
 
 test("ingredients are always skipped or replaced, also offline", async ({ browser }) => {
   const page = await signIn(browser, unique("Anna"));
@@ -21,7 +21,7 @@ test("ingredients are always skipped or replaced, also offline", async ({ browse
   await page.getByRole("button", { name: "Save recipe" }).click();
   await synced(page);
   await expect(page.getByRole("heading", { name: "Tacos" })).toBeVisible();
-  await page.context().setOffline(true);
+  await goOffline(page);
 
   const line = page.getByRole("region", { name: "Ingredients" }).getByRole("listitem");
   await page.getByRole("button", { name: "1 dl koriander" }).click();
@@ -104,7 +104,7 @@ test("staples aren't bought for a recipe, unless ticked, also offline", async ({
   await page.getByRole("button", { name: "Save recipe" }).click();
   await expect(page.getByRole("heading", { name: "Pancakes" })).toBeVisible();
   await synced(page);
-  await page.context().setOffline(true);
+  await goOffline(page);
 
   await page.getByRole("button", { name: "1 msk rapsolja" }).click();
   await page.getByRole("button", { name: "Always at home" }).click();

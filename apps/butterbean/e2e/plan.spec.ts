@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signIn, synced, unique } from "./helpers.ts";
+import { goOffline, signIn, synced, unique } from "./helpers.ts";
 
 async function newRecipe(page: Page, title: string): Promise<void> {
   await page.goto("/recipes/new");
@@ -28,7 +28,7 @@ test("meals are planned offline, from recipes and the queue", async ({ browser }
   await newBook(page);
   await newRecipe(page, "Stew");
   await newRecipe(page, "Soup");
-  await page.context().setOffline(true);
+  await goOffline(page);
 
   // The first recipe planned starts a plan.
   await page.getByRole("button", { name: "More" }).click();
@@ -150,7 +150,7 @@ test("a week's meals go on a shopping list once, and come off again", async ({ b
   await expect(today.getByRole("checkbox", { name: /onion/ })).not.toBeChecked();
 
   // Tomorrow's come off, also offline, and today's stay.
-  await page.context().setOffline(true);
+  await goOffline(page);
   await page.getByRole("button", { name: "Remove all for Stew, Tomorrow" }).click();
   await page.getByRole("button", { name: "Remove 2 ingredients" }).click();
   await expect(page.getByRole("region", { name: "Thursday 24 December" }).getByRole("listitem")).not.toContainText("on a list");

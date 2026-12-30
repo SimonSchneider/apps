@@ -50,6 +50,17 @@ export async function addPeriod(page: Page, who: string, start: string, end: str
 }
 
 /**
+ * Takes the device offline, and has the app notice. Otherwise it does when it
+ * next syncs, perhaps for someone else's edit, and the banner then moves the
+ * page down while the test taps something.
+ */
+export async function goOffline(page: Page): Promise<void> {
+  await page.context().setOffline(true);
+  await page.evaluate(() => void dispatchEvent(new Event("online"))); // makes it sync
+  await expect(page.getByText(/^Offline\. /)).toBeVisible();
+}
+
+/**
  * Waits until the server has all edits, or until this many are stored on the
  * device. Reloading sooner, as no person could, loses the last edit.
  */
