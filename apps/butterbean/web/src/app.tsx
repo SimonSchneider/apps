@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { data } from "./data.ts";
 import { api, type User } from "./api.ts";
 import { Photos } from "./photos/photos.ts";
@@ -34,9 +34,10 @@ import { LiveSync } from "platform/sync/live.ts";
 import { databaseName, Storage } from "platform/sync/storage.ts";
 import { Store } from "platform/sync/store.ts";
 import type { SyncStatus } from "platform/sync/syncer.ts";
-import { AppContext, type App as AppValue, type Toast } from "./ui/context.tsx";
+import { AppContext, type App as AppValue } from "./ui/context.tsx";
 import { Link, match, usePath } from "platform/ui/router.tsx";
-import { count, Icon, ToastView } from "./ui/widgets.tsx";
+import { showToast, Toasts } from "platform/ui/toast.tsx";
+import { count, Icon } from "./ui/widgets.tsx";
 import { useWide } from "./ui/wide.ts";
 
 /** Everything that lives as long as somebody is signed in. */
@@ -52,9 +53,6 @@ export interface Session {
   channel: BroadcastChannel;
   /** Set by the app once it's on screen. */
   onStatus: (status: SyncStatus) => void;
-  onToast: (toast: Toast) => void;
-  /** Whether a message is showing. */
-  toasting: boolean;
 }
 
 /** Opens the on-device data and starts syncing. Works offline. */
@@ -83,13 +81,13 @@ export async function openSession(user: User): Promise<Session> {
         if (status === "synced" && document.visibilityState === "visible") void photos.sync();
         if (status === "synced") priceRecipes(session);
       },
-      onRejected: (r) => session.onToast({ text: `${count(r.length, "change")} couldn’t be saved, probably because your access changed.` }),
+      onRejected: (r) => showToast({ text: `${count(r.length, "change")} couldn’t be saved, probably because your access changed.` }),
       onWrongUser: () => void switchUser(),
     },
     channel,
   );
-  const session: Session = { user, storage, store, offers, regularPrices, photoStorage, photos, live, channel, onStatus: () => {}, onToast: () => {}, toasting: false };
-  store.onSaveError = () => session.onToast({ text: "Couldn’t save changes. Check the free space on this device." });
+  const session: Session = { user, storage, store, offers, regularPrices, photoStorage, photos, live, channel, onStatus: () => {} };
+  store.onSaveError = () => showToast({ text: "Couldn’t save changes. Check the free space on this device." });
   channel.addEventListener("message", (e) => e.data === "signed out" && location.reload());
   return session;
 }
@@ -131,17 +129,8 @@ async function signOut(session: Session): Promise<void> {
 
 export function App({ session }: { session: Session }) {
   const [status, setStatus] = useState<SyncStatus>("syncing");
-  const [toast, setToast] = useState<Toast>();
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const showToast = (t: Toast) => {
-    clearTimeout(timer.current);
-    setToast(t);
-    timer.current = setTimeout(() => setToast(undefined), 6000);
-  };
-  session.toasting = toast !== undefined;
   useEffect(() => {
     session.onStatus = setStatus;
-    session.onToast = showToast;
     session.live.start();
   }, [session]);
   const value = useMemo<AppValue>(
@@ -151,7 +140,7 @@ export function App({ session }: { session: Session }) {
   return (
     <AppContext.Provider value={value}>
       <Screens onJoined={() => session.live.request()} />
-      {toast && <ToastView toast={toast} onClose={() => setToast(undefined)} />}
+      <Toasts />
     </AppContext.Provider>
   );
 }

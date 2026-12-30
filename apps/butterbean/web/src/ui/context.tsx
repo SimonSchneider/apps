@@ -1,16 +1,12 @@
-import { createContext } from "preact";
-import { useContext, useEffect, useState } from "preact/hooks";
+import { useEffect } from "preact/hooks";
 import type { User } from "../api.ts";
 import { myBranches, type Offers } from "../offers/offers.ts";
 import type { RegularPrices } from "../offers/regular.ts";
 import type { Photos } from "../photos/photos.ts";
 import type { Store } from "platform/sync/store.ts";
 import type { SyncStatus } from "platform/sync/syncer.ts";
-
-export interface Toast {
-  text: string;
-  action?: { label: string; run: () => void };
-}
+import { appContext, useChanges } from "platform/ui/hooks.ts";
+import type { Toast } from "platform/ui/toast.tsx";
 
 export interface App {
   user: User;
@@ -23,44 +19,19 @@ export interface App {
   signOut: () => Promise<void>;
 }
 
-export const AppContext = createContext<App | undefined>(undefined);
-
-export function useApp(): App {
-  const app = useContext(AppContext);
-  if (!app) throw new Error("useApp outside the app");
-  return app;
-}
-
-/** The store, rendering again whenever anything in it changes. */
-export function useStore(): Store {
-  const { store } = useApp();
-  const [, render] = useState(0);
-  const { version } = store;
-  useEffect(() => {
-    // It may have changed since the first render, as effects run a bit later.
-    if (store.version !== version) render((n) => n + 1);
-    return store.subscribe(() => render((n) => n + 1));
-  }, [store]);
-  return store;
-}
+export const { AppContext, useApp, useStore } = appContext<App>();
 
 /** The stores' offers, rendering again when there are new ones. */
 export function useOffers(): Offers {
   const { offers, store } = useApp();
-  const [, render] = useState(0);
-  useEffect(() => {
-    const stop = offers.subscribe(() => render((n) => n + 1));
-    void offers.refresh(myBranches(store));
-    return stop;
-  }, [offers, store]);
-  return offers;
+  useEffect(() => void offers.refresh(myBranches(store)), [offers, store]);
+  return useChanges(offers);
 }
 
 /** Ordinary prices, rendering again once those of the names are here. */
 export function useRegularPrices(names: string[]): RegularPrices {
   const { regularPrices } = useApp();
-  const [, render] = useState(0);
-  useEffect(() => regularPrices.subscribe(() => render((n) => n + 1)), [regularPrices]);
+  useChanges(regularPrices);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     let left = 7;

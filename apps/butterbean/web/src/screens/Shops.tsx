@@ -6,9 +6,10 @@ import { maxLength } from "../schema.gen.ts";
 import type { Branch } from "../offers/offers.ts";
 import type { Row } from "platform/sync/store.ts";
 import { useApp, useStore } from "../ui/context.tsx";
+import { NameField } from "platform/ui/fields.tsx";
 import { Link, navigate } from "platform/ui/router.tsx";
 import { Sortable } from "../ui/sortable.tsx";
-import { AddBar, Icon, NameField, Screen, Sheet } from "../ui/widgets.tsx";
+import { AddBar, Icon, Screen, Sheet } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
 import { useWaiting } from "./Offers.tsx";
 

@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useContext } from "preact/hooks";
+import { Banner, type BannerTexts } from "platform/ui/banner.tsx";
 import { Link, scrollIn } from "platform/ui/router.tsx";
-import { useOutdated } from "platform/updates.ts";
 import { loginUrl } from "../api.ts";
 import { useWorkoutActions } from "./actions.ts";
 import { StatusContext, useApp, useStore, useTraining } from "./context.tsx";
@@ -143,27 +143,13 @@ export function SyncLine() {
 
 /** What someone should know or do about the app itself. */
 function Notice() {
-  const store = useStore();
-  const outdated = useOutdated();
-  if (store.saveFailed) {
-    return (
-      <p class="notice" role="alert">
-        <span>Some changes aren’t saved. Keep the app open until they are.</span>
-        <button type="button" class="link" onClick={() => void store.retrySave()}>
-          Try again
-        </button>
-      </p>
-    );
-  }
-  if (outdated) {
-    return (
-      <p class="notice" role="status">
-        <span>There’s a new version.</span>
-        <button type="button" class="link" onClick={() => void store.saved().then(() => location.reload(), () => {})}>
-          Update
-        </button>
-      </p>
-    );
-  }
-  return null;
+  return <Banner class="notice" actionClass="link" store={useStore()} status={useContext(StatusContext)} texts={notice} />;
 }
+
+// The home screen and the sidebar say the rest, see SyncLine.
+const notice: BannerTexts = {
+  unsaved: "Some changes aren’t saved. Keep the app open until they are.",
+  retry: "Try again",
+  outdated: "There’s a new version.",
+  update: "Update",
+};

@@ -16,7 +16,6 @@ export async function signIn(on: Browser | BrowserContext, name: string): Promis
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in to sync" }).click();
   await logIn(page, name);
-  // The first time, the app opens again once it knows who has signed in.
   await expect(page.getByRole("link", { name: "Account", exact: true })).toBeVisible();
   return page;
 }

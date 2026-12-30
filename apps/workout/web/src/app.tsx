@@ -1,10 +1,11 @@
 import { render, type ComponentChildren } from "preact";
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { LiveSync } from "platform/sync/live.ts";
 import { databaseName, Storage } from "platform/sync/storage.ts";
 import { Store } from "platform/sync/store.ts";
 import type { SyncStatus } from "platform/sync/syncer.ts";
 import { navigate, onNavigate, usePath } from "platform/ui/router.tsx";
+import { showToast, Toasts } from "platform/ui/toast.tsx";
 import { api, type User } from "./api.ts";
 import { data } from "./data.ts";
 import { Log } from "./log/log.ts";
@@ -27,10 +28,10 @@ import { Training } from "./training.ts";
 import { idIn } from "./ui/address.ts";
 import { keepAwake, scheduleRestAlert } from "./ui/alerts.ts";
 import { hideTip } from "./ui/charts.tsx";
-import { AppContext, StatusContext, useApp, useTraining, type App as AppValue, type Toast } from "./ui/context.tsx";
+import { AppContext, StatusContext, useApp, useTraining, type App as AppValue } from "./ui/context.tsx";
 import { Frame, Tabs, type Part } from "./ui/frame.tsx";
 import { isWide, useWide } from "./ui/wide.ts";
-import { plural, ToastView } from "./ui/widgets.tsx";
+import { plural } from "./ui/widgets.tsx";
 
 /** Everything that lives as long as the app is open for one user, or for nobody in particular. */
 export interface Session {
@@ -44,8 +45,7 @@ export interface Session {
   brought: BroughtOver | undefined;
   /** Set by the app once it's on screen. */
   onStatus: (status: SyncStatus) => void;
-  toast: (text: string) => void;
-  /** Whether a message or a dialog is showing. */
+  /** Whether a dialog is showing. */
   busy: boolean;
 }
 
@@ -66,15 +66,15 @@ export async function openSession(user: User | undefined): Promise<Session> {
         transport: api,
         eventsUrl: "/api/events",
         onStatus: (status) => session.onStatus(status),
-        onRejected: (r) => session.toast(`The server didn’t take ${plural(r.length, "change")}`),
+        onRejected: (r) => showToast({ text: `The server didn’t take ${plural(r.length, "change")}` }),
         onWrongUser: () => void switchUser(),
       },
       channel,
     );
   const training = new Training(new Log(store));
   const brought = await bringOver(before, training.log, () => store.saved()).catch((err) => void console.error("couldn't bring over the old data", err));
-  const session: Session = { user, storage, store, training, live, channel, brought, onStatus: () => {}, toast: () => {}, busy: false };
-  store.onSaveError = () => session.toast("Could not save. Is storage full or blocked?");
+  const session: Session = { user, storage, store, training, live, channel, brought, onStatus: () => {}, busy: false };
+  store.onSaveError = () => showToast({ text: "Could not save. Is storage full or blocked?" });
   channel.addEventListener("message", (e) => {
     if (e.data === "signed out" || e.data === "adopted") location.reload();
     // LiveSync does this when there is one.
@@ -108,26 +108,17 @@ async function signOut(session: Session): Promise<void> {
   location.href = "/";
 }
 
-const TOAST = 2600;
-const TOAST_WITH_UNDO = 10_000;
 const HOME_CARDS = 10; // more than fit on a phone
 
 export function App({ session }: { session: Session }) {
   const [status, setStatus] = useState<SyncStatus | "local">(session.user ? "syncing" : "local");
-  const [toast, setToast] = useState<Toast>();
   const [dialog, setDialog] = useState<{ content: ComponentChildren } | undefined>(session.brought && { content: <Brought brought={session.brought} /> });
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  session.busy = toast !== undefined || dialog !== undefined;
+  session.busy = dialog !== undefined;
 
   const value = useMemo<AppValue>(() => {
-    const show = (text: string, undo?: () => void) => {
-      clearTimeout(timer.current);
-      setToast({ text, undo });
-      timer.current = setTimeout(() => setToast(undefined), undo ? TOAST_WITH_UNDO : TOAST);
-    };
-    session.toast = show;
+    const toast = (text: string, undo?: () => void) => showToast({ text, action: undo && { label: "Undo", run: undo } });
     const { user, store, training } = session;
-    return { user, store, training, log: training.log, toast: show, show: (content) => setDialog(content ? { content } : undefined), signOut: () => signOut(session) };
+    return { user, store, training, log: training.log, toast, show: (content) => setDialog(content ? { content } : undefined), signOut: () => signOut(session) };
   }, [session]);
 
   useEffect(() => {
@@ -149,7 +140,7 @@ export function App({ session }: { session: Session }) {
       <StatusContext.Provider value={status}>
         {screen}
         {dialog?.content}
-        {toast && <ToastView toast={toast} onClose={() => setToast(undefined)} />}
+        <Toasts time={(t) => (t.action ? 10_000 : 2600)} actionClass="toast-action" />
       </StatusContext.Provider>
     </AppContext.Provider>
   );

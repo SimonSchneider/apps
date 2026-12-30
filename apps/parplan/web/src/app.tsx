@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { data } from "./data.ts";
 import { api, type User } from "./api.ts";
 import { Account } from "./screens/Account.tsx";
@@ -16,9 +16,10 @@ import { adoptLocal, LOCAL } from "./sync/local.ts";
 import { databaseName, Storage } from "platform/sync/storage.ts";
 import { Store } from "platform/sync/store.ts";
 import type { SyncStatus } from "platform/sync/syncer.ts";
-import { AppContext, useStore, type App as AppValue, type Toast } from "./ui/context.tsx";
+import { AppContext, useStore, type App as AppValue } from "./ui/context.tsx";
 import { match, usePath } from "platform/ui/router.tsx";
-import { count, ToastView } from "./ui/widgets.tsx";
+import { showToast, Toasts } from "platform/ui/toast.tsx";
+import { count } from "./ui/widgets.tsx";
 
 /** Everything that lives as long as the app is open for one user, or for nobody in particular. */
 export interface Session {
@@ -29,9 +30,6 @@ export interface Session {
   channel: BroadcastChannel;
   /** Set by the app once it's on screen. */
   onStatus: (status: SyncStatus) => void;
-  onToast: (toast: Toast) => void;
-  /** Whether a message is showing. */
-  toasting: boolean;
 }
 
 /** Opens the on-device data, and syncs it if someone is signed in. Works offline. */
@@ -49,13 +47,13 @@ export async function openSession(user: User | undefined): Promise<Session> {
         transport: api,
         eventsUrl: "/api/events",
         onStatus: (status) => session.onStatus(status),
-        onRejected: (r) => session.onToast({ text: `${count(r.length, "ändring", "ändringar")} kunde inte sparas, troligen för att din behörighet har ändrats.` }),
+        onRejected: (r) => showToast({ text: `${count(r.length, "ändring", "ändringar")} kunde inte sparas, troligen för att din behörighet har ändrats.` }),
         onWrongUser: () => void switchUser(),
       },
       channel,
     );
-  const session: Session = { user, storage, store, live, channel, onStatus: () => {}, onToast: () => {}, toasting: false };
-  store.onSaveError = () => session.onToast({ text: "Ändringar kunde inte sparas. Kontrollera att det finns ledigt utrymme på enheten." });
+  const session: Session = { user, storage, store, live, channel, onStatus: () => {} };
+  store.onSaveError = () => showToast({ text: "Ändringar kunde inte sparas. Kontrollera att det finns ledigt utrymme på enheten." });
   channel.addEventListener("message", (e) => {
     if (e.data === "signed out" || e.data === "adopted") location.reload();
     // LiveSync does this when there is one.
@@ -90,15 +88,6 @@ async function signOut(session: Session): Promise<void> {
 
 export function App({ session }: { session: Session }) {
   const [status, setStatus] = useState<SyncStatus | "local">(session.user ? "syncing" : "local");
-  const [toast, setToast] = useState<Toast>();
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const showToast = (t: Toast) => {
-    clearTimeout(timer.current);
-    setToast(t);
-    timer.current = setTimeout(() => setToast(undefined), 6000);
-  };
-  session.toasting = toast !== undefined;
-  session.onToast = showToast;
   useEffect(() => {
     session.onStatus = setStatus;
     session.live?.start();
@@ -107,7 +96,7 @@ export function App({ session }: { session: Session }) {
   return (
     <AppContext.Provider value={value}>
       <CurrentScreen onJoined={() => session.live?.request()} />
-      {toast && <ToastView toast={toast} onClose={() => setToast(undefined)} />}
+      <Toasts />
     </AppContext.Provider>
   );
 }
