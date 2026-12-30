@@ -17,8 +17,9 @@ if [ -n "${CI:-}" ] && [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
 	exit 1
 fi
 
+# An app that has a setup code has a text for when it's wrong.
 name=$(echo "$app" | tr 'a-z-' 'A-Z_')_SETUP_CODE
-if [ -n "${SETUP_CODE:-}" ] && grep -rqw --include='*.go' "$name" "apps/$app"; then
+if [ -n "${SETUP_CODE:-}" ] && grep -rqw --include='*.go' "SetupCode:" "apps/$app"; then
 	if [ "${#SETUP_CODE}" -lt 16 ]; then
 		echo "SETUP_CODE must have at least 16 characters" >&2
 		exit 1
