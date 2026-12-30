@@ -7,6 +7,7 @@ What every app here is built on. An app adds its data, its rules, its screens an
 | `internal/platform` | Go: how types are declared (`schema`), users, sharing and sync (`store`), sign-in (`auth`, `passkey`), the HTTP API (`server`), settings (`config`), the main program with its command line (`run`), the database on a server and on Cloudflare (`database`), requests to other websites (`outbound`) |
 | `web/platform` | TypeScript: the on-device database, merging and syncing (`sync`), addresses and unstyled parts of screens, such as dialogs, messages with a way to undo, and the banner for being offline (`ui`), starting the app (`start.tsx`) with someone's data (`session.ts`), signing in, passkeys, invitations and backup tokens (`ui/signin.tsx`, `ui/account.tsx`), new versions (`updates.ts`, `sw.ts`), the build (`build.mjs`), what browser tests need (`e2e`) |
 | `cloudflare/app.js` | Runs an app in a Durable Object |
+| `tests/server` | Tests of the shared server over HTTP, written in TypeScript, with a small app, a login provider and passkeys of their own |
 | `tools`, `.github`, `Dockerfile` | Building, testing and deploying. An app's Makefile only includes `tools/app.mk`. `tools/new-app` makes a new app from `tools/_template`, which CI tests whenever something shared changes. |
 
 | In an app | |
@@ -26,7 +27,7 @@ What every app here is built on. An app adds its data, its rules, its screens an
 - **Stored data stays readable.** Add types and fields, but never rename or remove them, or change what one means. Devices may hold offline edits from months ago. A migration that has run is never edited.
 - **Shared code knows no app.** It has no texts for users, no colors and no names of types. The app passes those in, as `web/platform/app.ts` lists. If two apps need the same thing, it belongs here. If one does, it stays there.
 - **Each app keeps its own** types, screens, look and language.
-- **Test shared code next to it**, and in an app only what's the app's own. `internal/platform/platformtest` has a small app for that, with a database, a server, devices and browsers. The apps' tests use its helpers too, and check that their migrations make the same tables.
+- **Test shared code next to it**, and in an app only what's the app's own. `internal/platform/platformtest` has a small app for that, with a database, a server, devices and browsers. The apps' tests use its helpers too, and check that their migrations make the same tables. `tests/server` tests the shared server only by its HTTP interface, both the binary and the version for Cloudflare, so its tests hold for any implementation. Say there what the server answers and refuses.
 - **Few dependencies.** Use the standard library, the browser and what's already here.
 - **Phones first**, held in one hand, and wide windows too. Light and dark, unless the app has only one look.
 - **Ask only when it can't be undone.** Otherwise do it, and offer to undo it.

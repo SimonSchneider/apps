@@ -13,3 +13,4 @@ __pycache__/
 /apps/*/playwright-report/
 /apps/*/web/dist/*
 !/apps/*/web/dist/.gitkeep
+/tests/server/app/build/

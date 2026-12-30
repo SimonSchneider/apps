@@ -1,0 +1,6 @@
+{
+  "extends": "../../web/platform/tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2024", "DOM", "DOM.Iterable"] },
+  "include": ["."],
+  "exclude": ["app"]
+}
