@@ -10,6 +10,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/simonschneider/apps/internal/platform/database"
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 type fixture struct {
@@ -49,8 +52,8 @@ type device struct {
 	f        *fixture
 	user     string
 	cursors  map[string]int64
-	entities map[string]Entity
-	scopes   map[string]ScopeState
+	entities map[string]platform.Entity
+	scopes   map[string]platform.ScopeState
 }
 
 func (f *fixture) user(name string) *device {
@@ -61,36 +64,36 @@ func (f *fixture) user(name string) *device {
 }
 
 func (f *fixture) device(user string) *device {
-	return &device{f: f, user: user, cursors: map[string]int64{}, entities: map[string]Entity{}}
+	return &device{f: f, user: user, cursors: map[string]int64{}, entities: map[string]platform.Entity{}}
 }
 
-func (f *fixture) op(typ, scope, id, fields string) Op {
+func (f *fixture) op(typ, scope, id, fields string) platform.Op {
 	f.Helper()
 	f.clock++
-	op := Op{Type: typ, Scope: scope, ID: id, Stamp: fmt.Sprintf("%012x0000-testtest", f.clock)}
+	op := platform.Op{Type: typ, Scope: scope, ID: id, Stamp: fmt.Sprintf("%012x0000-testtest", f.clock)}
 	f.must(json.Unmarshal([]byte(fields), &op.Fields))
 	op.Create = scope == id && !strings.Contains(fields, "deleted")
 	return op
 }
 
-func (d *device) sync(ops ...Op) []Rejection {
+func (d *device) sync(ops ...platform.Op) []platform.Rejection {
 	d.f.Helper()
-	var results []Rejection
+	var results []platform.Rejection
 	for {
-		res, _, err := d.f.Sync(d.f.Context(), d.user, SyncRequest{Ops: ops, Cursors: d.cursors})
+		res, _, err := d.f.Sync(d.f.Context(), d.user, platform.SyncRequest{Ops: ops, Cursors: d.cursors})
 		d.f.must(err)
 		results = append(results, res.Results...)
-		d.cursors, d.scopes = map[string]int64{}, map[string]ScopeState{}
+		d.cursors, d.scopes = map[string]int64{}, map[string]platform.ScopeState{}
 		for _, s := range res.Scopes {
 			d.cursors[s.ID], d.scopes[s.ID] = s.Cursor, s
 			if s.Reset {
-				maps.DeleteFunc(d.entities, func(_ string, e Entity) bool { return e.Scope == s.ID })
+				maps.DeleteFunc(d.entities, func(_ string, e platform.Entity) bool { return e.Scope == s.ID })
 			}
 		}
 		for _, e := range res.Changes {
 			d.entities[e.ID] = e
 		}
-		maps.DeleteFunc(d.entities, func(_ string, e Entity) bool { _, ok := d.scopes[e.Scope]; return !ok })
+		maps.DeleteFunc(d.entities, func(_ string, e platform.Entity) bool { _, ok := d.scopes[e.Scope]; return !ok })
 		if !res.More {
 			return results
 		}
@@ -98,16 +101,16 @@ func (d *device) sync(ops ...Op) []Rejection {
 	}
 }
 
-func (d *device) push(ops ...Op) {
+func (d *device) push(ops ...platform.Op) {
 	d.f.Helper()
 	for i, r := range d.sync(ops...) {
-		if r != Accepted {
+		if r != platform.Accepted {
 			d.f.Fatalf("op %d (%s %s) was rejected: %s", i, ops[i].Type, ops[i].ID, r)
 		}
 	}
 }
 
-func (d *device) wantRejected(want Rejection, op Op) {
+func (d *device) wantRejected(want platform.Rejection, op platform.Op) {
 	d.f.Helper()
 	if got := d.sync(op); got[0] != want {
 		d.f.Fatalf("got %q, want %q for %s", got[0], want, mustJSON(op))
@@ -118,7 +121,7 @@ func (d *device) want(ids ...string) {
 	d.f.Helper()
 	got := []string{}
 	for id, e := range d.entities {
-		if !isTrue(e.Fields["deleted"]) {
+		if !platform.IsTrue(e.Fields["deleted"]) {
 			got = append(got, id)
 		}
 	}
@@ -130,7 +133,7 @@ func (d *device) want(ids ...string) {
 }
 
 // join adds a user to a scope by way of an invitation.
-func (f *fixture) join(owner, guest *device, scope string, role Role) {
+func (f *fixture) join(owner, guest *device, scope string, role platform.Role) {
 	f.Helper()
 	token, err := f.CreateInvite(f.Context(), owner.user, scope, role)
 	f.must(err)
@@ -175,7 +178,7 @@ func TestSyncMergesFields(t *testing.T) {
 func TestSyncIsIdempotent(t *testing.T) {
 	f := newFixture(t)
 	a := f.user("anna")
-	ops := []Op{f.op("plan", "plan-aaa", "plan-aaa", `{"name":"Family"}`), f.op("child", "plan-aaa", "child-ada", `{"name":"Ada"}`)}
+	ops := []platform.Op{f.op("plan", "plan-aaa", "plan-aaa", `{"name":"Family"}`), f.op("child", "plan-aaa", "child-ada", `{"name":"Ada"}`)}
 	a.push(ops...)
 	before := a.cursors["plan-aaa"]
 	a.push(ops...)
@@ -190,7 +193,7 @@ func TestSyncPages(t *testing.T) {
 	want := []string{}
 	for l := range 3 {
 		plan := fmt.Sprintf("plan-%04d", l)
-		ops := []Op{f.op("plan", plan, plan, `{"name":"Family"}`)}
+		ops := []platform.Op{f.op("plan", plan, plan, `{"name":"Family"}`)}
 		want = append(want, plan)
 		for i := range 450 {
 			id := fmt.Sprintf("child-%d-%04d", l, i)
@@ -230,24 +233,24 @@ func TestRejections(t *testing.T) {
 	a.push(f.op("plan", "plan-aaa", "plan-aaa", `{"name":"Family"}`), f.op("child", "plan-aaa", "child-ada", `{"name":"Ada"}`))
 	b.push(f.op("plan", "plan-bbb", "plan-bbb", `{"name":"Other"}`))
 
-	b.wantRejected(RejectedForbidden, f.op("child", "plan-aaa", "child-ada", `{"name":"Eve"}`))
-	b.wantRejected(RejectedForbidden, f.op("plan", "plan-aaa", "plan-aaa", `{"name":"Mine now"}`))
-	b.wantRejected(RejectedForbidden, f.op("child", "plan-zzz", "child-new0", `{"name":"x"}`))
-	b.wantRejected(RejectedConflict, f.op("child", "plan-bbb", "child-ada", `{"name":"Stolen"}`))
-	a.wantRejected(RejectedInvalid, f.op("nope", "plan-aaa", "child-new0", `{"name":"x"}`))
-	a.wantRejected(RejectedInvalid, f.op("child", "plan-aaa", "child-new0", `{"nope":"x"}`))
-	a.wantRejected(RejectedInvalid, f.op("child", "plan-aaa", "plan-aaa", `{"name":"x"}`))
-	a.wantRejected(RejectedInvalid, f.op("plan", "plan-aaa", "child-new0", `{"name":"x"}`))
+	b.wantRejected(platform.RejectedForbidden, f.op("child", "plan-aaa", "child-ada", `{"name":"Eve"}`))
+	b.wantRejected(platform.RejectedForbidden, f.op("plan", "plan-aaa", "plan-aaa", `{"name":"Mine now"}`))
+	b.wantRejected(platform.RejectedForbidden, f.op("child", "plan-zzz", "child-new0", `{"name":"x"}`))
+	b.wantRejected(platform.RejectedConflict, f.op("child", "plan-bbb", "child-ada", `{"name":"Stolen"}`))
+	a.wantRejected(platform.RejectedInvalid, f.op("nope", "plan-aaa", "child-new0", `{"name":"x"}`))
+	a.wantRejected(platform.RejectedInvalid, f.op("child", "plan-aaa", "child-new0", `{"nope":"x"}`))
+	a.wantRejected(platform.RejectedInvalid, f.op("child", "plan-aaa", "plan-aaa", `{"name":"x"}`))
+	a.wantRejected(platform.RejectedInvalid, f.op("plan", "plan-aaa", "child-new0", `{"name":"x"}`))
 	unknown := f.op("plan", "plan-zzz", "plan-zzz", `{"name":"x"}`)
 	unknown.Create = false
-	a.wantRejected(RejectedForbidden, unknown)
+	a.wantRejected(platform.RejectedForbidden, unknown)
 	bad := f.op("child", "plan-aaa", "child-new0", `{"name":"x"}`)
 	bad.Stamp = "zzz"
-	a.wantRejected(RejectedInvalid, bad)
+	a.wantRejected(platform.RejectedInvalid, bad)
 
 	// One bad op doesn't hold up the others.
 	got := a.sync(bad, f.op("child", "plan-aaa", "child-good", `{"name":"x"}`))
-	if !slices.Equal(got, []Rejection{RejectedInvalid, Accepted}) {
+	if !slices.Equal(got, []platform.Rejection{platform.RejectedInvalid, platform.Accepted}) {
 		t.Fatal(got)
 	}
 	a.want("plan-aaa", "child-ada", "child-good")
@@ -260,7 +263,7 @@ func TestFutureStampsAreBroughtBack(t *testing.T) {
 	f := newFixture(t)
 	a := f.user("anna")
 	a.push(f.op("plan", "plan-aaa", "plan-aaa", `{"name":"Family"}`))
-	far := func(name string) Op {
+	far := func(name string) platform.Op {
 		op := f.op("plan", "plan-aaa", "plan-aaa", `{"name":"`+name+`"}`)
 		op.Stamp = "0fffffffffff0000-testtest"
 		return op
@@ -284,17 +287,17 @@ func TestSharingAndRevoking(t *testing.T) {
 	b.sync()
 	b.want()
 
-	f.join(a, b, "plan-aaa", Editor)
+	f.join(a, b, "plan-aaa", platform.Editor)
 	b.push(f.op("child", "plan-aaa", "child-bo", `{"name":"Bo"}`))
 	b.want("plan-aaa", "child-ada", "child-bo")
 	if n := b.scopes["plan-aaa"].Members; n != 2 {
 		t.Error("members:", n)
 	}
-	b.wantRejected(RejectedForbidden, f.op("plan", "plan-aaa", "plan-aaa", `{"deleted":true}`))
+	b.wantRejected(platform.RejectedForbidden, f.op("plan", "plan-aaa", "plan-aaa", `{"deleted":true}`))
 
-	_, err := f.SetMemberRole(f.Context(), a.user, "plan-aaa", b.user, Viewer)
+	_, err := f.SetMemberRole(f.Context(), a.user, "plan-aaa", b.user, platform.Viewer)
 	f.must(err)
-	b.wantRejected(RejectedForbidden, f.op("child", "plan-aaa", "child-bo", `{"birthDate":"2026-04-01"}`))
+	b.wantRejected(platform.RejectedForbidden, f.op("child", "plan-aaa", "child-bo", `{"birthDate":"2026-04-01"}`))
 	b.want("plan-aaa", "child-ada", "child-bo")
 
 	affected, err := f.RemoveMember(f.Context(), a.user, "plan-aaa", b.user)
@@ -305,10 +308,10 @@ func TestSharingAndRevoking(t *testing.T) {
 	a.push(f.op("child", "plan-aaa", "child-cy", `{"name":"Cy"}`))
 	b.sync()
 	b.want()
-	b.wantRejected(RejectedForbidden, f.op("child", "plan-aaa", "child-bo", `{"birthDate":"2026-04-01"}`))
+	b.wantRejected(platform.RejectedForbidden, f.op("child", "plan-aaa", "child-bo", `{"birthDate":"2026-04-01"}`))
 
 	// Getting access back brings everything, not just what is new.
-	f.join(a, b, "plan-aaa", Viewer)
+	f.join(a, b, "plan-aaa", platform.Viewer)
 	b.sync()
 	b.want("plan-aaa", "child-ada", "child-bo", "child-cy")
 }
@@ -317,18 +320,18 @@ func TestDeletingAScope(t *testing.T) {
 	f := newFixture(t)
 	a, b := f.user("anna"), f.user("bert")
 	a.push(f.op("plan", "plan-aaa", "plan-aaa", `{"name":"Family"}`), f.op("child", "plan-aaa", "child-ada", `{"name":"Ada"}`))
-	f.join(a, b, "plan-aaa", Editor)
+	f.join(a, b, "plan-aaa", platform.Editor)
 	b.sync()
 	b.want("plan-aaa", "child-ada")
 
-	_, affected, err := f.Sync(f.Context(), a.user, SyncRequest{Ops: []Op{f.op("plan", "plan-aaa", "plan-aaa", `{"deleted":true}`)}})
+	_, affected, err := f.Sync(f.Context(), a.user, platform.SyncRequest{Ops: []platform.Op{f.op("plan", "plan-aaa", "plan-aaa", `{"deleted":true}`)}})
 	f.must(err)
 	if !slices.Contains(affected, b.user) {
 		t.Error("bert isn't told")
 	}
 	b.sync()
 	b.want()
-	a.wantRejected(RejectedForbidden, f.op("plan", "plan-aaa", "plan-aaa", `{"name":"Back"}`))
+	a.wantRejected(platform.RejectedForbidden, f.op("plan", "plan-aaa", "plan-aaa", `{"name":"Back"}`))
 }
 
 func TestInvites(t *testing.T) {
@@ -337,13 +340,13 @@ func TestInvites(t *testing.T) {
 	a, b, c := f.user("anna"), f.user("bert"), f.user("cleo")
 	a.push(f.op("plan", "plan-aaa", "plan-aaa", `{"name":"Family"}`))
 
-	_, err := f.CreateInvite(ctx, b.user, "plan-aaa", Editor)
-	f.wantErr(err, ErrNotFound)
-	token, err := f.CreateInvite(ctx, a.user, "plan-aaa", Editor)
+	_, err := f.CreateInvite(ctx, b.user, "plan-aaa", platform.Editor)
+	f.wantErr(err, platform.ErrNotFound)
+	token, err := f.CreateInvite(ctx, a.user, "plan-aaa", platform.Editor)
 	f.must(err)
 	p, err := f.PreviewInvite(ctx, token)
 	f.must(err)
-	if want := (InvitePreview{Scope: "plan-aaa", Type: "plan", Name: "Family", Role: Editor, InvitedBy: "anna"}); p != want {
+	if want := (platform.InvitePreview{Scope: "plan-aaa", Type: "plan", Name: "Family", Role: platform.Editor, InvitedBy: "anna"}); p != want {
 		t.Errorf("got %+v", p)
 	}
 	// Opening your own link doesn't use it up or change your role.
@@ -352,11 +355,11 @@ func TestInvites(t *testing.T) {
 	_, _, err = f.AcceptInvite(ctx, b.user, token)
 	f.must(err)
 	_, _, err = f.AcceptInvite(ctx, c.user, token)
-	f.wantErr(err, ErrNotFound)
-	_, err = f.CreateInvite(ctx, b.user, "plan-aaa", Owner)
-	f.wantErr(err, ErrForbidden)
+	f.wantErr(err, platform.ErrNotFound)
+	_, err = f.CreateInvite(ctx, b.user, "plan-aaa", platform.Owner)
+	f.wantErr(err, platform.ErrForbidden)
 
-	token, err = f.CreateInvite(ctx, a.user, "plan-aaa", Editor)
+	token, err = f.CreateInvite(ctx, a.user, "plan-aaa", platform.Editor)
 	f.must(err)
 	sharing, err := f.Sharing(ctx, a.user, "plan-aaa")
 	f.must(err)
@@ -368,38 +371,38 @@ func TestInvites(t *testing.T) {
 	}
 	f.must(f.DeleteInvite(ctx, a.user, "plan-aaa", sharing.Invites[0].ID))
 	_, err = f.PreviewInvite(ctx, token)
-	f.wantErr(err, ErrNotFound)
+	f.wantErr(err, platform.ErrNotFound)
 
-	token, err = f.CreateInvite(ctx, a.user, "plan-aaa", Editor)
+	token, err = f.CreateInvite(ctx, a.user, "plan-aaa", platform.Editor)
 	f.must(err)
-	f.now = func() time.Time { return time.Now().Add(inviteTTL + time.Second) }
+	f.Now = func() time.Time { return time.Now().Add(platform.InviteTTL + time.Second) }
 	_, _, err = f.AcceptInvite(ctx, c.user, token)
-	f.wantErr(err, ErrNotFound)
+	f.wantErr(err, platform.ErrNotFound)
 }
 
 func TestInviteStopsWorkingWithItsMaker(t *testing.T) {
 	f := newFixture(t)
 	a, b, c := f.user("anna"), f.user("bert"), f.user("cleo")
 	a.push(f.op("plan", "plan-aaa", "plan-aaa", `{"name":"Family"}`))
-	f.join(a, b, "plan-aaa", Owner)
-	token, err := f.CreateInvite(f.Context(), b.user, "plan-aaa", Editor)
+	f.join(a, b, "plan-aaa", platform.Owner)
+	token, err := f.CreateInvite(f.Context(), b.user, "plan-aaa", platform.Editor)
 	f.must(err)
 	_, err = f.RemoveMember(f.Context(), a.user, "plan-aaa", b.user)
 	f.must(err)
 	_, _, err = f.AcceptInvite(f.Context(), c.user, token)
-	f.wantErr(err, ErrNotFound)
+	f.wantErr(err, platform.ErrNotFound)
 }
 
 func TestLastOwnerStays(t *testing.T) {
 	f := newFixture(t)
 	a, b := f.user("anna"), f.user("bert")
 	a.push(f.op("plan", "plan-aaa", "plan-aaa", `{"name":"Family"}`))
-	f.join(a, b, "plan-aaa", Editor)
+	f.join(a, b, "plan-aaa", platform.Editor)
 	_, err := f.RemoveMember(f.Context(), a.user, "plan-aaa", a.user)
-	f.wantErr(err, ErrLastOwner)
-	_, err = f.SetMemberRole(f.Context(), a.user, "plan-aaa", a.user, Editor)
-	f.wantErr(err, ErrLastOwner)
-	_, err = f.SetMemberRole(f.Context(), a.user, "plan-aaa", b.user, Owner)
+	f.wantErr(err, platform.ErrLastOwner)
+	_, err = f.SetMemberRole(f.Context(), a.user, "plan-aaa", a.user, platform.Editor)
+	f.wantErr(err, platform.ErrLastOwner)
+	_, err = f.SetMemberRole(f.Context(), a.user, "plan-aaa", b.user, platform.Owner)
 	f.must(err)
 	_, err = f.RemoveMember(f.Context(), a.user, "plan-aaa", a.user)
 	f.must(err)
@@ -410,7 +413,7 @@ func TestRestoredBackupResetsDevices(t *testing.T) {
 	a := f.user("anna")
 	a.push(f.op("plan", "plan-aaa", "plan-aaa", `{"name":"Family"}`))
 	a.cursors["plan-aaa"] = 1000
-	a.entities["child-gone"] = Entity{ID: "child-gone", Scope: "plan-aaa"}
+	a.entities["child-gone"] = platform.Entity{ID: "child-gone", Scope: "plan-aaa"}
 	a.sync()
 	a.want("plan-aaa")
 }
@@ -426,14 +429,14 @@ func TestSessions(t *testing.T) {
 		t.Fatalf("got %+v", u)
 	}
 	_, _, err = f.Session(f.Context(), strings.ToLower(token))
-	f.wantErr(err, ErrNotFound)
-	f.now = func() time.Time { return time.Now().Add(2 * time.Hour) }
+	f.wantErr(err, platform.ErrNotFound)
+	f.Now = func() time.Time { return time.Now().Add(2 * time.Hour) }
 	_, _, err = f.Session(f.Context(), token)
-	f.wantErr(err, ErrNotFound)
-	f.now = time.Now
+	f.wantErr(err, platform.ErrNotFound)
+	f.Now = time.Now
 	f.must(f.DeleteSession(f.Context(), token))
 	_, _, err = f.Session(f.Context(), token)
-	f.wantErr(err, ErrNotFound)
+	f.wantErr(err, platform.ErrNotFound)
 }
 
 func TestRestoreWithReusedSequence(t *testing.T) {
@@ -442,7 +445,7 @@ func TestRestoreWithReusedSequence(t *testing.T) {
 	const plan = "plan-abc-1"
 	d.push(f.op("plan", plan, plan, `{"name":"Family"}`))
 	backup := t.TempDir() + "/snapshot.db"
-	f.must(Backup(f.Context(), f.path, backup))
+	f.must(database.Backup(f.Context(), f.path, backup))
 	d.push(f.op("child", plan, "child-eva", `{"name":"Eva"}`))
 	other := f.device(d.user)
 	other.sync()
@@ -475,21 +478,21 @@ func TestSyncCursorsAreOpaqueAndReusable(t *testing.T) {
 	if cursor < 1<<52 || cursor >= 1<<53 {
 		t.Fatalf("cursor %d is outside the safe range", cursor)
 	}
-	again, _, err := f.Sync(f.Context(), d.user, SyncRequest{Cursors: d.cursors})
+	again, _, err := f.Sync(f.Context(), d.user, platform.SyncRequest{Cursors: d.cursors})
 	f.must(err)
 	if len(again.Changes) != 0 || again.Scopes[0].Reset || again.Scopes[0].Cursor != cursor {
 		t.Fatalf("an unchanged plan sent a new snapshot: %+v", again)
 	}
 	// Before the upgrade this device would have the raw sequence number 1.
 	d.cursors[plan] = 1
-	d.entities["child-gone"] = Entity{ID: "child-gone", Scope: plan}
+	d.entities["child-gone"] = platform.Entity{ID: "child-gone", Scope: plan}
 	d.sync()
 	d.want(plan)
 	if !d.scopes[plan].Reset {
 		t.Error("an unrecognized old cursor needs a full snapshot")
 	}
 	// An old cursor can be discarded safely once new changes arrive.
-	f.now = func() time.Time { return time.Now().Add(91 * 24 * time.Hour) }
+	f.Now = func() time.Time { return time.Now().Add(91 * 24 * time.Hour) }
 	other := f.device(d.user)
 	other.push(f.op("child", plan, "child-gus", `{"name":"Gus"}`))
 	d.sync()

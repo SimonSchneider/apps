@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/simonschneider/apps/apps/butterbean/internal/store"
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 // Source reads the website of one chain. Sources only fetch through the
@@ -217,7 +218,7 @@ func (s *Service) source(chain string) (Source, error) {
 			return src, nil
 		}
 	}
-	return nil, store.ErrNotFound
+	return nil, platform.ErrNotFound
 }
 
 // Branches returns a chain's branches. If they haven't been read yet it
@@ -272,7 +273,7 @@ func (s *Service) Offers(ctx context.Context, chain, branch string) (Current, er
 		}
 	}
 	if !slices.ContainsFunc(known, func(b Branch) bool { return b.ID == branch }) {
-		return out, store.ErrNotFound
+		return out, platform.ErrNotFound
 	}
 	feed, err := s.store.Feed(ctx, chain, branch)
 	if err != nil {

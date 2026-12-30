@@ -222,7 +222,7 @@ test("leaving a household can take back what it uses", async ({ browser }) => {
   await leave.click();
   await bert.context().setOffline(true); // unnoticed by the app
   await bert.getByRole("button", { name: "Leave and stop sharing them" }).click();
-  await expect(bert.getByText("This needs a connection")).toBeVisible();
+  await expect(bert.getByRole("status").getByText("This needs a connection")).toBeVisible();
   await bert.context().setOffline(false);
 
   await leave.click();

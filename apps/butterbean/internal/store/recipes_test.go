@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 const (
@@ -57,7 +59,7 @@ func texts(lines []Line) (out []string) {
 func TestUpdateRecipe(t *testing.T) {
 	f := newFixture(t)
 	anna, bert := f.cook(), f.user("bert")
-	f.join(anna, bert, bookID, Viewer)
+	f.join(anna, bert, bookID, platform.Viewer)
 	before := f.recipe(anna)
 	change := RecipeChange{
 		ID: stewID, Version: before.Version, Title: ptr("Onion stew"), Servings: ptr(0.0), Tags: ptr([]string{"weekday", "Swedish", "swedish"}),
@@ -96,9 +98,9 @@ func TestUpdateRecipe(t *testing.T) {
 	}
 
 	_, _, err = f.UpdateRecipe(f.Context(), bert.user, RecipeChange{ID: stewID, Version: after.Version, Title: ptr("Mine")})
-	f.wantErr(err, ErrForbidden)
+	f.wantErr(err, platform.ErrForbidden)
 	_, _, err = f.UpdateRecipe(f.Context(), f.user("eve").user, RecipeChange{ID: stewID, Version: after.Version, Title: ptr("Mine")})
-	f.wantErr(err, ErrNotFound)
+	f.wantErr(err, platform.ErrNotFound)
 }
 
 func TestSubrecipes(t *testing.T) {
@@ -150,14 +152,14 @@ func TestSubrecipes(t *testing.T) {
 		"Eve's":      {{secret, nil}},
 		"no recipe":  {{onionID, nil}},
 	} {
-		if _, err := link(stewID, all...); !errors.Is(err, ErrInvalid) {
+		if _, err := link(stewID, all...); !errors.Is(err, platform.ErrInvalid) {
 			t.Errorf("%s: got %v", name, err)
 		}
 	}
 	_, err = link(pastry, SubrecipeChange{butter, nil})
 	f.must(err)
 	_, err = link(butter, SubrecipeChange{stewID, nil}) // which is made with pastry, and that with butter
-	f.wantErr(err, ErrInvalid)
+	f.wantErr(err, platform.ErrInvalid)
 
 	after, err = link(stewID)
 	f.must(err)
@@ -176,7 +178,7 @@ func TestUpdateRecipeIsAllOrNothing(t *testing.T) {
 		"no text":    {{Text: " "}},
 		"none":       {},
 	} {
-		if _, _, err := f.UpdateRecipe(f.Context(), anna.user, RecipeChange{ID: stewID, Version: before.Version, Title: ptr("New"), Ingredients: &lines}); !errors.Is(err, ErrInvalid) {
+		if _, _, err := f.UpdateRecipe(f.Context(), anna.user, RecipeChange{ID: stewID, Version: before.Version, Title: ptr("New"), Ingredients: &lines}); !errors.Is(err, platform.ErrInvalid) {
 			t.Errorf("%s: got %v", name, err)
 		}
 	}
@@ -196,7 +198,7 @@ func TestServerWinsOverEarlierEditsOfAFastClock(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 	_, err = f.SetPreparations(f.Context(), anna.user, stewID, []Preparation{{stepID, "chopped"}})
-	f.wantErr(err, ErrInvalid)
+	f.wantErr(err, platform.ErrInvalid)
 }
 
 func TestNobodyCanAddToARecipeFromOutside(t *testing.T) {
@@ -229,7 +231,7 @@ func TestChooseCategories(t *testing.T) {
 	}
 	// Without a household, it's for Anna alone.
 	f.must(choose("", "frozen"))
-	f.wantErr(choose("", "nonsense"), ErrInvalid)
+	f.wantErr(choose("", "nonsense"), platform.ErrInvalid)
 	home := "home-home-1"
 	anna.push(f.op("household", home, home, `{"name":"Home"}`), f.op("list", "list-list-1", "list-list-1", `{"name":"Food"}`),
 		f.op("category", "list-list-1", "own-category", `{"name":"Garden"}`))
@@ -239,7 +241,7 @@ func TestChooseCategories(t *testing.T) {
 	id := home + "-g-tyczwezcd0" // what web/src/lists.ts makes of the name
 	anna.wantField(id, "category", `""`)
 	anna.wantField(id, "categoryName", `"Garden"`)
-	f.wantErr(choose("other-household", "produce"), ErrInvalid)
+	f.wantErr(choose("other-household", "produce"), platform.ErrInvalid)
 
 	anna.push(f.op("ingredient", bookID, "onion-two-2", `{"recipe":"`+stewID+`","text":"1 gul lök","name":"gul lök"}`))
 	list, err := f.Ingredients(f.Context(), anna.user)
@@ -253,7 +255,7 @@ func TestChooseCategories(t *testing.T) {
 func TestAgentTokens(t *testing.T) {
 	f := newFixture(t)
 	now := time.Now()
-	f.now = func() time.Time { return now }
+	f.Now = func() time.Time { return now }
 	anna := f.user("anna")
 	const verifier, challenge = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk", "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM" // from RFC 7636
 	connect := func(client, verifier string) (AgentTokens, error) {
@@ -261,13 +263,13 @@ func TestAgentTokens(t *testing.T) {
 		f.must(err)
 		tokens, err := f.ConnectAgent(f.Context(), code, client, "https://a.example/", verifier)
 		_, again := f.ConnectAgent(f.Context(), code, "client", "https://a.example/", verifier)
-		f.wantErr(again, ErrNotFound) // whether or not the first try was right
+		f.wantErr(again, platform.ErrNotFound) // whether or not the first try was right
 		return tokens, err
 	}
 	_, err := connect("other", verifier)
-	f.wantErr(err, ErrNotFound)
+	f.wantErr(err, platform.ErrNotFound)
 	_, err = connect("client", "wrong")
-	f.wantErr(err, ErrNotFound)
+	f.wantErr(err, platform.ErrNotFound)
 	first, err := connect("client", verifier)
 	f.must(err)
 	valid := func(access string) bool {
@@ -282,19 +284,19 @@ func TestAgentTokens(t *testing.T) {
 		t.Fatal("the access token should have expired")
 	}
 	_, err = f.RefreshAgent(f.Context(), first.Refresh, "other")
-	f.wantErr(err, ErrNotFound)
+	f.wantErr(err, platform.ErrNotFound)
 	second, err := f.RefreshAgent(f.Context(), first.Refresh, "client")
 	f.must(err)
 	// Two requests at once are no reason to disconnect it.
 	_, err = f.RefreshAgent(f.Context(), first.Refresh, "client")
-	f.wantErr(err, ErrNotFound)
+	f.wantErr(err, platform.ErrNotFound)
 	if !valid(second.Access) {
 		t.Fatal("the new access token should work")
 	}
 	// Later on, someone else must have the token.
 	now = now.Add(5 * time.Minute)
 	_, err = f.RefreshAgent(f.Context(), first.Refresh, "client")
-	f.wantErr(err, ErrNotFound)
+	f.wantErr(err, platform.ErrNotFound)
 	if agents, _ := f.Agents(f.Context(), anna.user); valid(second.Access) || len(agents) != 0 {
 		t.Fatal("it should be disconnected")
 	}

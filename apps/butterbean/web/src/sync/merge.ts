@@ -8,7 +8,7 @@ import { mergeTexts } from "./words.ts";
  * values were before is combined with what others did meanwhile, if the schema
  * says how. Otherwise the last write wins.
  *
- * internal/store/merge.go is the other implementation, which also keeps what
+ * internal/platform/store/merge.go is the other implementation, which also keeps what
  * was lost. testdata/merge.json and testdata/conflicts.json hold cases that
  * both must agree on.
  */

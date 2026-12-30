@@ -6,7 +6,8 @@ import (
 	"reflect"
 	"slices"
 	"testing"
-	"time"
+
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 func TestMerge(t *testing.T) {
@@ -35,30 +36,19 @@ func TestMerge(t *testing.T) {
 			slices.Reverse(backward)
 			// Arrival order must not matter, nor must a retry.
 			for _, order := range [][]write{forward, backward, append(slices.Clone(backward), forward...)} {
+				child, _ := types.Lookup("child")
 				fields, stamps := map[string]json.RawMessage{}, map[string]string{}
 				for k, v := range c.Fields {
 					fields[k], stamps[k] = v, c.Stamps[k]
 				}
 				for _, w := range order {
-					merge(&Entity{Fields: fields, Stamps: stamps}, w.Fields, w.Stamp)
+					platform.Merge(child, &platform.Entity{Fields: fields, Stamps: stamps}, platform.Op{Fields: w.Fields, Stamp: w.Stamp})
 				}
 				if !reflect.DeepEqual(fields, c.Want) {
 					t.Fatalf("got %s, want %s", mustJSON(fields), mustJSON(c.Want))
 				}
 			}
 		})
-	}
-}
-
-func TestClockIncreasesWhenTimeDoesNot(t *testing.T) {
-	var c clock
-	now := time.UnixMilli(1_700_000_000_000)
-	a, b, back := c.next(now), c.next(now), c.next(now.Add(-time.Hour))
-	if !(a < b && b < back) {
-		t.Fatal("stamps out of order:", a, b, back)
-	}
-	if !stampPattern.MatchString(a) || !stampTime(a).Equal(now) {
-		t.Fatal("bad stamp", a)
 	}
 }
 

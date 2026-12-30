@@ -15,7 +15,7 @@ func TestQueriesAboutEverybodyUseAnIndex(t *testing.T) {
 		chosenBranches:     "shops",
 		recipeParts + "?)": "recipe_parts",
 	} {
-		rows, err := f.db.Query("EXPLAIN QUERY PLAN "+query, "x")
+		rows, err := f.DB.Query("EXPLAIN QUERY PLAN "+query, "x")
 		f.must(err)
 		var plan strings.Builder
 		for rows.Next() {

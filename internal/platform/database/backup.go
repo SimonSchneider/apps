@@ -1,6 +1,6 @@
 //go:build !js
 
-package store
+package database
 
 import (
 	"context"
@@ -31,7 +31,7 @@ func Backup(ctx context.Context, path, to string) error {
 	defer db.Close()
 
 	// The old backup stays until the new one is complete.
-	dir, err := os.MkdirTemp(filepath.Dir(to), ".butterbean-backup-")
+	dir, err := os.MkdirTemp(filepath.Dir(to), ".backup-")
 	if err != nil {
 		return err
 	}

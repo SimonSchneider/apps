@@ -29,6 +29,7 @@ import (
 	"github.com/simonschneider/apps/apps/butterbean/internal/store"
 	"github.com/simonschneider/apps/internal/platform/outbound"
 	"github.com/simonschneider/apps/internal/platform/passkey"
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 const (
@@ -70,15 +71,15 @@ func New(cfg Config, st *store.Store) *Auth {
 
 // Session is an authenticated request's identity.
 type Session struct {
-	User    store.User
+	User    platform.User
 	Expires time.Time
 }
 
-// Session returns store.ErrNotFound if the request isn't signed in.
+// Session returns platform.ErrNotFound if the request isn't signed in.
 func (a *Auth) Session(r *http.Request) (Session, error) {
 	c, err := r.Cookie(sessionCookie)
 	if err != nil {
-		return Session{}, store.ErrNotFound
+		return Session{}, platform.ErrNotFound
 	}
 	user, expires, err := a.store.Session(r.Context(), c.Value)
 	return Session{User: user, Expires: expires}, err
@@ -149,43 +150,43 @@ func (a *Auth) callback(w http.ResponseWriter, r *http.Request) {
 }
 
 // exchange trades the authorization code for a verified identity.
-func (a *Auth) exchange(ctx context.Context, code string, p pendingLogin) (store.User, error) {
+func (a *Auth) exchange(ctx context.Context, code string, p pendingLogin) (platform.User, error) {
 	provider, conf, err := a.client(ctx)
 	if err != nil {
-		return store.User{}, err
+		return platform.User{}, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	tokens, err := conf.Exchange(ctx, code, oauth2.VerifierOption(p.Verifier))
 	if err != nil {
-		return store.User{}, err
+		return platform.User{}, err
 	}
 	raw, ok := tokens.Extra("id_token").(string)
 	if !ok {
-		return store.User{}, errors.New("the provider sent no id_token")
+		return platform.User{}, errors.New("the provider sent no id_token")
 	}
 	idToken, err := provider.Verifier(&oidc.Config{ClientID: a.cfg.ClientID}).Verify(ctx, raw)
 	if err != nil {
-		return store.User{}, err
+		return platform.User{}, err
 	}
 	if subtle.ConstantTimeCompare([]byte(idToken.Nonce), []byte(p.Nonce)) != 1 {
-		return store.User{}, errors.New("nonce mismatch")
+		return platform.User{}, errors.New("nonce mismatch")
 	}
 	var c profile
 	if err := idToken.Claims(&c); err != nil {
-		return store.User{}, err
+		return platform.User{}, err
 	}
 	if c.displayName() == "" {
 		// Many providers only put profile claims in the userinfo response.
 		info, err := provider.UserInfo(ctx, conf.TokenSource(ctx, tokens))
 		if err != nil {
-			return store.User{}, err
+			return platform.User{}, err
 		}
 		if info.Subject != idToken.Subject {
-			return store.User{}, errors.New("userinfo is about someone else")
+			return platform.User{}, errors.New("userinfo is about someone else")
 		}
 		if err := info.Claims(&c); err != nil {
-			return store.User{}, err
+			return platform.User{}, err
 		}
 	}
 	name := c.displayName()

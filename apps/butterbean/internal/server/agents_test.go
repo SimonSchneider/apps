@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/simonschneider/apps/apps/butterbean/internal/store"
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 const verifier, challenge = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk", "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM" // from RFC 7636
@@ -195,7 +196,7 @@ func TestAgentChangesRecipes(t *testing.T) {
 		add("recipe", recipe, map[string]any{"title": "Stew & more"}),
 		add("recipe", stock, map[string]any{"title": "Stock"}),
 		add("ingredient", onion, map[string]any{"recipe": recipe, "position": 0, "text": "1 gul lök", "name": "gul lök"}))
-	if slices.ContainsFunc(res.Results, func(r store.Rejection) bool { return r != store.Accepted }) {
+	if slices.ContainsFunc(res.Results, func(r platform.Rejection) bool { return r != platform.Accepted }) {
 		t.Fatal(res.Results)
 	}
 	agent := anna.connect()
@@ -341,7 +342,7 @@ func TestAgentOnlyClearsExplicitValues(t *testing.T) {
 	dish := write("recipe", book, recipe, "")
 	dish["fields"] = map[string]any{"title": "Test"}
 	for _, r := range a.sync(write("book", book, book, "Kitchen"), dish, line).Results {
-		if r != store.Accepted {
+		if r != platform.Accepted {
 			t.Fatal(r)
 		}
 	}

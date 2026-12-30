@@ -8,8 +8,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/simonschneider/apps/apps/parplan/internal/store"
 	"github.com/simonschneider/apps/internal/platform/passkey"
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 // MinSetupCode is how long a setup code has to be, as it's all that protects a
@@ -55,12 +55,12 @@ type challenge struct {
 	Challenge string `json:"challenge"` // to sign, as text
 	Site      string `json:"site"`
 	// For a new passkey: whose it will be, and the ones they have.
-	User  *store.User `json:"user,omitempty"`
-	Known []string    `json:"known,omitempty"`
+	User  *platform.User `json:"user,omitempty"`
+	Known []string       `json:"known,omitempty"`
 }
 
 func (a *Auth) signInChallenge(w http.ResponseWriter, r *http.Request) (any, error) {
-	c, _, err := a.store.CreateChallenge(r.Context(), store.Challenge{Purpose: store.SignIn})
+	c, _, err := a.store.CreateChallenge(r.Context(), platform.Challenge{Purpose: platform.SignIn})
 	return challenge{Challenge: c, Site: a.cfg.Passkeys.ID}, err
 }
 
@@ -71,7 +71,7 @@ func (a *Auth) signIn(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	c := challengeIn(used.ClientData)
 	p, err := a.store.TakeSignIn(r.Context(), c, used.ID.String())
-	if errors.Is(err, store.ErrNotFound) {
+	if errors.Is(err, platform.ErrNotFound) {
 		return nil, refusal("Nyckeln är okänd här, eller så tog det för lång tid. Om du har tagit bort den från ditt konto kan du radera den från enheten också.")
 	}
 	if err != nil {
@@ -103,23 +103,23 @@ func (a *Auth) newChallenge(w http.ResponseWriter, r *http.Request) (any, error)
 	if err := readJSON(w, r, &req); err != nil {
 		return nil, err
 	}
-	c := store.Challenge{User: store.User{Name: req.Name}}
+	c := platform.Challenge{User: platform.User{Name: req.Name}}
 	switch {
 	case req.Setup != "":
 		if a.cfg.SetupCode == "" || subtle.ConstantTimeCompare([]byte(req.Setup), []byte(a.cfg.SetupCode)) != 1 {
 			return nil, refusal("Fel startkod.")
 		}
-		c.Purpose = store.Setup
+		c.Purpose = platform.Setup
 	case req.Invite != "":
-		c.Purpose, c.Token = store.ByInvite, req.Invite
+		c.Purpose, c.Token = platform.ByInvite, req.Invite
 	case req.Link != "":
-		c.Purpose, c.Token = store.ByLink, req.Link
+		c.Purpose, c.Token = platform.ByLink, req.Link
 	default:
 		session, err := a.Session(r)
 		if err != nil {
 			return nil, signedOut(err)
 		}
-		c.Purpose, c.User = store.ForMyself, session.User
+		c.Purpose, c.User = platform.ForMyself, session.User
 	}
 	text, user, err := a.store.CreateChallenge(r.Context(), c)
 	if err != nil {
@@ -134,7 +134,7 @@ func (a *Auth) newChallenge(w http.ResponseWriter, r *http.Request) (any, error)
 }
 
 type added struct {
-	User store.User `json:"user"`
+	User platform.User `json:"user"`
 	// What a new user was invited to.
 	Scope string `json:"scope,omitempty"`
 	Type  string `json:"type,omitempty"`
@@ -149,15 +149,15 @@ func (a *Auth) addPasskey(w http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, err
 	}
 	session, err := a.Session(r)
-	if err != nil && !errors.Is(err, store.ErrNotFound) {
+	if err != nil && !errors.Is(err, platform.ErrNotFound) {
 		return nil, err
 	}
 	c := challengeIn(req.ClientData)
 	if err := a.cfg.Passkeys.Create(encoded(c), req.Created); err != nil {
 		return nil, err
 	}
-	res, err := a.store.AddPasskey(r.Context(), c, session.User.ID, store.Passkey{ID: req.ID.String(), PublicKey: req.PublicKey, Name: req.Name}, a.cfg.SessionTTL)
-	if errors.Is(err, store.ErrNotFound) {
+	res, err := a.store.AddPasskey(r.Context(), c, session.User.ID, platform.Passkey{ID: req.ID.String(), PublicKey: req.PublicKey, Name: req.Name}, a.cfg.SessionTTL)
+	if errors.Is(err, platform.ErrNotFound) {
 		return nil, refusal("Det tog för lång tid, eller så är länken redan använd. Försök igen.")
 	}
 	if err != nil {
@@ -200,7 +200,7 @@ func (a *Auth) createLink(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err != nil {
 		return nil, signedOut(err)
 	}
-	token, err := a.store.CreatePasskeyLink(r.Context(), session.User.ID, store.DeviceLinkTTL)
+	token, err := a.store.CreatePasskeyLink(r.Context(), session.User.ID, platform.DeviceLinkTTL)
 	return map[string]string{"token": token}, err
 }
 
@@ -225,7 +225,7 @@ func (r refusal) Error() string { return string(r) }
 var errSignedOut = errors.New("not signed in")
 
 func signedOut(err error) error {
-	if errors.Is(err, store.ErrNotFound) {
+	if errors.Is(err, platform.ErrNotFound) {
 		return errSignedOut
 	}
 	return err
@@ -233,7 +233,7 @@ func signedOut(err error) error {
 
 func readJSON(w http.ResponseWriter, r *http.Request, v any) error {
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxAnswer)).Decode(v); err != nil {
-		return errors.Join(store.ErrInvalid, err)
+		return errors.Join(platform.ErrInvalid, err)
 	}
 	return nil
 }
@@ -252,13 +252,13 @@ func answer(h func(http.ResponseWriter, *http.Request) (any, error)) http.Handle
 			switch {
 			case errors.As(err, &told):
 				status = http.StatusUnprocessableEntity
-			case errors.Is(err, store.ErrLastPasskey):
+			case errors.Is(err, platform.ErrLastPasskey):
 				status, err = http.StatusUnprocessableEntity, errors.New("Det här är ditt enda sätt att logga in. Lägg till en annan nyckel först.")
 			case errors.Is(err, errSignedOut):
 				status = http.StatusUnauthorized
-			case errors.Is(err, store.ErrNotFound):
+			case errors.Is(err, platform.ErrNotFound):
 				status = http.StatusNotFound
-			case errors.Is(err, store.ErrInvalid):
+			case errors.Is(err, platform.ErrInvalid):
 				status = http.StatusBadRequest
 			case errors.Is(err, passkey.ErrInvalid):
 				slog.Warn("passkey refused", "err", err)

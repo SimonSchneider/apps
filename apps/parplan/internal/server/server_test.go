@@ -20,6 +20,7 @@ import (
 	"github.com/simonschneider/apps/apps/parplan/internal/auth"
 	"github.com/simonschneider/apps/apps/parplan/internal/oidctest"
 	"github.com/simonschneider/apps/apps/parplan/internal/store"
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 type env struct {
@@ -63,7 +64,7 @@ func newEnvWith(t *testing.T, change func(*auth.Config)) *env {
 type client struct {
 	env *env
 	http.Client
-	user store.User
+	user platform.User
 }
 
 func (e *env) anonymous() *client {
@@ -124,9 +125,9 @@ func (c *client) call(method, path string, body any, wantStatus int, out any) {
 	}
 }
 
-func (c *client) sync(ops ...map[string]any) store.SyncResponse {
+func (c *client) sync(ops ...map[string]any) platform.SyncResponse {
 	c.env.Helper()
-	var res store.SyncResponse
+	var res platform.SyncResponse
 	c.call("POST", "/api/sync", map[string]any{"user": c.user.ID, "device": c.user.Name, "ops": ops}, 200, &res)
 	return res
 }
@@ -297,14 +298,14 @@ func TestSharingEndToEnd(t *testing.T) {
 
 	var invite struct{ Token string }
 	a.call("POST", "/api/scopes/plan-aaa/invites", map[string]string{"role": "editor"}, 201, &invite)
-	var preview store.InvitePreview
+	var preview platform.InvitePreview
 	b.call("GET", "/api/invites/"+invite.Token, nil, 200, &preview)
 	if preview.Name != "Family" || preview.InvitedBy != "Anna" {
 		t.Errorf("got %+v", preview)
 	}
 	b.call("POST", "/api/invites/"+invite.Token+"/accept", nil, 200, nil)
 	wantEvent(t, bert, "getting access")
-	if res := b.sync(); len(res.Changes) != 1 || res.Scopes[0].Role != store.Editor {
+	if res := b.sync(); len(res.Changes) != 1 || res.Scopes[0].Role != platform.Editor {
 		t.Fatalf("got %+v", res)
 	}
 	a.sync(write("child", "plan-aaa", "child-ada", "Ada"))

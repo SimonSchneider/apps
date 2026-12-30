@@ -21,6 +21,7 @@ import (
 	"github.com/simonschneider/apps/apps/butterbean/internal/offers"
 	"github.com/simonschneider/apps/apps/butterbean/internal/store"
 	"github.com/simonschneider/apps/apps/butterbean/internal/webimport"
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 const (
@@ -79,7 +80,7 @@ func New(done context.Context, st *store.Store, a *auth.Auth, of *offers.Service
 		}
 	})
 	for _, unknown := range []string{"/api/", "/auth/"} {
-		mux.HandleFunc(unknown, func(w http.ResponseWriter, r *http.Request) { writeError(w, store.ErrNotFound) })
+		mux.HandleFunc(unknown, func(w http.ResponseWriter, r *http.Request) { writeError(w, platform.ErrNotFound) })
 	}
 	mux.Handle("/", staticFiles(webApp))
 
@@ -114,7 +115,7 @@ func (s *Server) signedIn(h handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		session, err := s.auth.Session(r)
-		if errors.Is(err, store.ErrNotFound) {
+		if errors.Is(err, platform.ErrNotFound) {
 			writeJSON(w, http.StatusUnauthorized, apiError{"not signed in"})
 			return
 		}
@@ -136,7 +137,7 @@ func (s *Server) sync(w http.ResponseWriter, r *http.Request, session auth.Sessi
 	var req struct {
 		User   string `json:"user"`
 		Device string `json:"device"`
-		store.SyncRequest
+		platform.SyncRequest
 	}
 	if err := readJSON(w, r, &req); err != nil {
 		return err
@@ -202,7 +203,7 @@ func (s *Server) sharing(w http.ResponseWriter, r *http.Request, session auth.Se
 }
 
 type roleRequest struct {
-	Role store.Role `json:"role"`
+	Role platform.Role `json:"role"`
 }
 
 func (s *Server) createInvite(w http.ResponseWriter, r *http.Request, session auth.Session) error {
@@ -292,11 +293,11 @@ func (s *Server) photo(w http.ResponseWriter, r *http.Request, _ auth.Session) e
 func (s *Server) addPhoto(w http.ResponseWriter, r *http.Request, _ auth.Session) error {
 	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxPhoto))
 	if err != nil {
-		return fmt.Errorf("%w: %v", store.ErrInvalid, err)
+		return fmt.Errorf("%w: %v", platform.ErrInvalid, err)
 	}
 	p := store.Photo{Type: webimport.PhotoType(data), Data: data}
 	if p.Type == "" {
-		return fmt.Errorf("%w: not a photo", store.ErrInvalid)
+		return fmt.Errorf("%w: not a photo", platform.ErrInvalid)
 	}
 	affected, err := s.store.AddPhoto(r.Context(), r.PathValue("id"), p)
 	if err != nil {
@@ -379,7 +380,7 @@ func (s *Server) branchOffers(w http.ResponseWriter, r *http.Request, _ auth.Ses
 func (s *Server) prices(w http.ResponseWriter, r *http.Request, _ auth.Session) error {
 	names := r.URL.Query()["name"]
 	if len(names) > 100 {
-		return fmt.Errorf("%w: too many names", store.ErrInvalid)
+		return fmt.Errorf("%w: too many names", platform.ErrInvalid)
 	}
 	out, err := s.offers.Prices(r.Context(), names)
 	if err != nil {
@@ -439,7 +440,7 @@ type apiError struct {
 
 func readJSON(w http.ResponseWriter, r *http.Request, v any) error {
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(v); err != nil {
-		return fmt.Errorf("%w: %v", store.ErrInvalid, err)
+		return fmt.Errorf("%w: %v", platform.ErrInvalid, err)
 	}
 	return nil
 }
@@ -455,13 +456,13 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 func writeError(w http.ResponseWriter, err error) {
 	status := http.StatusInternalServerError
 	switch {
-	case errors.Is(err, store.ErrNotFound):
+	case errors.Is(err, platform.ErrNotFound):
 		status = http.StatusNotFound
-	case errors.Is(err, store.ErrForbidden):
+	case errors.Is(err, platform.ErrForbidden):
 		status = http.StatusForbidden
-	case errors.Is(err, store.ErrLastOwner):
+	case errors.Is(err, platform.ErrLastOwner):
 		status = http.StatusConflict
-	case errors.Is(err, store.ErrInvalid):
+	case errors.Is(err, platform.ErrInvalid):
 		status = http.StatusBadRequest
 	case errors.Is(err, context.Canceled):
 		return // the client is gone

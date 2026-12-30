@@ -7,6 +7,7 @@ Parplan plans parental leave in Sweden for two parents. It's local-first: the ap
 | | |
 | --- | --- |
 | `internal/schema` | The synced types and their fields. Run `make generate` after changing them. |
+| `../../internal/platform` | What all apps share. A change there needs the tests of every app. |
 | `internal/store`, `internal/app`, `internal/server` | Database, sync and sharing rules, HTTP. The same code runs as a binary (`cmd/parplan`) and as WebAssembly in a Cloudflare Durable Object (`cmd/worker`, `cloudflare/`). |
 | `web/src/sync` | The database in the browser, merging, and syncing |
 | `web/src/plan` | The rules and the calculations. No UI, so they're easy to test. |

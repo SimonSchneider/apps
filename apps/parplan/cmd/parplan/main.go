@@ -15,6 +15,7 @@ import (
 
 	"github.com/simonschneider/apps/apps/parplan/internal/app"
 	"github.com/simonschneider/apps/apps/parplan/internal/store"
+	"github.com/simonschneider/apps/internal/platform/database"
 )
 
 func main() {
@@ -75,7 +76,7 @@ func serve() error {
 
 // backup copies the database, also while a server is using it.
 func backup() error {
-	return store.Backup(context.Background(), app.DatabasePath(), os.Args[2])
+	return database.Backup(context.Background(), app.DatabasePath(), os.Args[2])
 }
 
 // recoverAccount prints a link that lets someone who lost their passkeys add a

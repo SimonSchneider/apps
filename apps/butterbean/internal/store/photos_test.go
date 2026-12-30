@@ -8,6 +8,9 @@ import (
 	"reflect"
 	"testing"
 	"time"
+
+	"github.com/simonschneider/apps/internal/platform/database"
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 func TestPhotos(t *testing.T) {
@@ -19,7 +22,7 @@ func TestPhotos(t *testing.T) {
 	}
 	defer s.Close()
 	now := time.Now()
-	s.now = func() time.Time { return now }
+	s.Now = func() time.Time { return now }
 	for _, q := range []string{
 		`INSERT INTO users (id, issuer, subject, name, email, created_at) VALUES ('anna', 'i', 'a', 'Anna', '', 0)`,
 		`INSERT INTO scopes (id, type, created_at) VALUES ('book-0001', 'book', 0)`,
@@ -28,7 +31,7 @@ func TestPhotos(t *testing.T) {
 			('recipe-01', 'recipe', 'book-0001', 1, '{"photo":"photo-used"}', '{}'),
 			('recipe-02', 'recipe', 'book-0001', 2, '{}', '{}')`,
 	} {
-		if _, err := s.db.Exec(q); err != nil {
+		if _, err := s.DB.Exec(q); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -42,7 +45,7 @@ func TestPhotos(t *testing.T) {
 	}
 	has := func(id string, want bool) {
 		t.Helper()
-		if _, err := s.Photo(ctx, id); (err == nil) != want || err != nil && !errors.Is(err, ErrNotFound) {
+		if _, err := s.Photo(ctx, id); (err == nil) != want || err != nil && !errors.Is(err, platform.ErrNotFound) {
 			t.Fatalf("%s: %v", id, err)
 		}
 	}
@@ -64,7 +67,7 @@ func TestPhotos(t *testing.T) {
 	if p, _ := s.Photo(ctx, "photo-used"); string(p.Data) != "one" || p.Type != "image/jpeg" {
 		t.Fatalf("a photo changed: %+v", p)
 	}
-	if _, err := s.AddPhoto(ctx, "../x", Photo{}); !errors.Is(err, ErrInvalid) {
+	if _, err := s.AddPhoto(ctx, "../x", Photo{}); !errors.Is(err, platform.ErrInvalid) {
 		t.Fatal(err)
 	}
 
@@ -73,7 +76,7 @@ func TestPhotos(t *testing.T) {
 	has("photo-spare", true)
 	// Used again just in time, so the clock starts over.
 	setPhoto := func(id string) {
-		if _, err := s.db.Exec(`UPDATE entities SET fields = json_object('photo', ?) WHERE id = 'recipe-02'`, id); err != nil {
+		if _, err := s.DB.Exec(`UPDATE entities SET fields = json_object('photo', ?) WHERE id = 'recipe-02'`, id); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -92,7 +95,7 @@ func TestPhotos(t *testing.T) {
 	if err := os.WriteFile(to, []byte("old"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := Backup(ctx, filepath.Join(dir, "a.db"), to); err != nil {
+	if err := database.Backup(ctx, filepath.Join(dir, "a.db"), to); err != nil {
 		t.Fatal(err)
 	}
 	restored, err := Open(to)
@@ -106,10 +109,10 @@ func TestPhotos(t *testing.T) {
 	if info, _ := os.Stat(to); info.Mode().Perm() != 0o600 {
 		t.Error(info.Mode())
 	}
-	if err := Backup(ctx, filepath.Join(dir, "a.db"), filepath.Join(dir, "a.db")); err == nil {
+	if err := database.Backup(ctx, filepath.Join(dir, "a.db"), filepath.Join(dir, "a.db")); err == nil {
 		t.Error("replaced the database")
 	}
-	if err := Backup(ctx, filepath.Join(dir, "missing.db"), to); err == nil {
+	if err := database.Backup(ctx, filepath.Join(dir, "missing.db"), to); err == nil {
 		t.Error("backed up nothing")
 	}
 }

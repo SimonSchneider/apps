@@ -8,6 +8,8 @@ import (
 	"encoding/base64"
 	"errors"
 	"time"
+
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 const (
@@ -39,14 +41,14 @@ type AgentTokens struct{ Access, Refresh string }
 
 // CreateAgentCode returns a code that gets an agent its first tokens, once.
 func (s *Store) CreateAgentCode(ctx context.Context, c AgentCode) (string, error) {
-	code, hash := newToken()
-	now := s.now()
-	return code, s.tx(ctx, func(tx *sql.Tx) error {
+	code, hash := platform.NewToken()
+	now := s.Now()
+	return code, s.Tx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM agent_codes WHERE expires_at <= ?`, now.UnixMilli()); err != nil {
 			return err
 		}
 		_, err := tx.ExecContext(ctx, `INSERT INTO agent_codes (hash, user_id, client_hash, name, redirect_uri, challenge, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			hash, c.UserID, hashToken(c.Client), c.Name, c.RedirectURI, c.Challenge, now.Add(agentCodeTTL).UnixMilli())
+			hash, c.UserID, platform.HashToken(c.Client), c.Name, c.RedirectURI, c.Challenge, now.Add(agentCodeTTL).UnixMilli())
 		return err
 	})
 }
@@ -56,10 +58,10 @@ func (s *Store) CreateAgentCode(ctx context.Context, c AgentCode) (string, error
 func (s *Store) ConnectAgent(ctx context.Context, code, client, redirectURI, verifier string) (AgentTokens, error) {
 	var tokens AgentTokens
 	ok := false
-	err := s.tx(ctx, func(tx *sql.Tx) error {
+	err := s.Tx(ctx, func(tx *sql.Tx) error {
 		var c AgentCode
 		var expires int64
-		err := tx.QueryRowContext(ctx, `DELETE FROM agent_codes WHERE hash = ? RETURNING user_id, client_hash, name, redirect_uri, challenge, expires_at`, hashToken(code)).
+		err := tx.QueryRowContext(ctx, `DELETE FROM agent_codes WHERE hash = ? RETURNING user_id, client_hash, name, redirect_uri, challenge, expires_at`, platform.HashToken(code)).
 			Scan(&c.UserID, &c.Client, &c.Name, &c.RedirectURI, &c.Challenge, &expires)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
@@ -67,9 +69,9 @@ func (s *Store) ConnectAgent(ctx context.Context, code, client, redirectURI, ver
 		if err != nil {
 			return err
 		}
-		now := s.now()
+		now := s.Now()
 		sum := sha256.Sum256([]byte(verifier))
-		if now.UnixMilli() >= expires || c.Client != hashToken(client) || c.RedirectURI != redirectURI ||
+		if now.UnixMilli() >= expires || c.Client != platform.HashToken(client) || c.RedirectURI != redirectURI ||
 			subtle.ConstantTimeCompare([]byte(base64.RawURLEncoding.EncodeToString(sum[:])), []byte(c.Challenge)) != 1 {
 			return nil // and commit, so that the code is gone
 		}
@@ -77,20 +79,20 @@ func (s *Store) ConnectAgent(ctx context.Context, code, client, redirectURI, ver
 			return err
 		}
 		var access, refresh string
-		tokens.Access, access = newToken()
-		tokens.Refresh, refresh = newToken()
+		tokens.Access, access = platform.NewToken()
+		tokens.Refresh, refresh = platform.NewToken()
 		ok = true
 		_, err = tx.ExecContext(ctx, `
 			INSERT INTO agents (id, user_id, client_hash, name, created_at, used_at, access_hash, access_expires_at, refresh_hash, expires_at)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			newID(), c.UserID, c.Client, c.Name, now.UnixMilli(), now.UnixMilli(), access, now.Add(AgentAccessTTL).UnixMilli(), refresh, now.Add(agentTTL).UnixMilli())
+			platform.NewID(), c.UserID, c.Client, c.Name, now.UnixMilli(), now.UnixMilli(), access, now.Add(AgentAccessTTL).UnixMilli(), refresh, now.Add(agentTTL).UnixMilli())
 		return err
 	})
 	if err != nil {
 		return AgentTokens{}, err
 	}
 	if !ok {
-		return AgentTokens{}, ErrNotFound
+		return AgentTokens{}, platform.ErrNotFound
 	}
 	return tokens, nil
 }
@@ -100,13 +102,13 @@ func (s *Store) ConnectAgent(ctx context.Context, code, client, redirectURI, ver
 func (s *Store) RefreshAgent(ctx context.Context, refresh, client string) (AgentTokens, error) {
 	var tokens AgentTokens
 	ok := false
-	err := s.tx(ctx, func(tx *sql.Tx) error {
-		now := s.now()
-		hash := hashToken(refresh)
+	err := s.Tx(ctx, func(tx *sql.Tx) error {
+		now := s.Now()
+		hash := platform.HashToken(refresh)
 		var id, current string
 		var usedAt int64
 		err := tx.QueryRowContext(ctx, `SELECT id, refresh_hash, used_at FROM agents WHERE (refresh_hash = ? OR previous_hash = ?) AND client_hash = ? AND expires_at > ?`,
-			hash, hash, hashToken(client), now.UnixMilli()).Scan(&id, &current, &usedAt)
+			hash, hash, platform.HashToken(client), now.UnixMilli()).Scan(&id, &current, &usedAt)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
@@ -120,8 +122,8 @@ func (s *Store) RefreshAgent(ctx context.Context, refresh, client string) (Agent
 			return err
 		}
 		var access, next string
-		tokens.Access, access = newToken()
-		tokens.Refresh, next = newToken()
+		tokens.Access, access = platform.NewToken()
+		tokens.Refresh, next = platform.NewToken()
 		ok = true
 		_, err = tx.ExecContext(ctx, `
 			UPDATE agents SET previous_hash = refresh_hash, refresh_hash = ?, access_hash = ?, access_expires_at = ?, used_at = ?, expires_at = ? WHERE id = ?`,
@@ -132,27 +134,27 @@ func (s *Store) RefreshAgent(ctx context.Context, refresh, client string) (Agent
 		return AgentTokens{}, err
 	}
 	if !ok {
-		return AgentTokens{}, ErrNotFound
+		return AgentTokens{}, platform.ErrNotFound
 	}
 	return tokens, nil
 }
 
 // AgentUser returns whose agent has this access token, or ErrNotFound.
 func (s *Store) AgentUser(ctx context.Context, access string) (userID string, err error) {
-	err = s.db.QueryRowContext(ctx, `SELECT user_id FROM agents WHERE access_hash = ? AND access_expires_at > ?`,
-		hashToken(access), s.now().UnixMilli()).Scan(&userID)
+	err = s.DB.QueryRowContext(ctx, `SELECT user_id FROM agents WHERE access_hash = ? AND access_expires_at > ?`,
+		platform.HashToken(access), s.Now().UnixMilli()).Scan(&userID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", ErrNotFound
+		return "", platform.ErrNotFound
 	}
 	return userID, err
 }
 
 // Agents lists the user's agents, the latest first.
 func (s *Store) Agents(ctx context.Context, userID string) (out []Agent, err error) {
-	err = s.tx(ctx, func(tx *sql.Tx) (err error) {
-		out, err = collect(ctx, tx, func(r *sql.Rows, a *Agent) error {
+	err = s.Tx(ctx, func(tx *sql.Tx) (err error) {
+		out, err = platform.Collect(ctx, tx, func(r *sql.Rows, a *Agent) error {
 			return r.Scan(&a.ID, &a.Name, &a.CreatedAt, &a.UsedAt)
-		}, `SELECT id, name, created_at, used_at FROM agents WHERE user_id = ? AND expires_at > ? ORDER BY created_at DESC, id`, userID, s.now().UnixMilli())
+		}, `SELECT id, name, created_at, used_at FROM agents WHERE user_id = ? AND expires_at > ? ORDER BY created_at DESC, id`, userID, s.Now().UnixMilli())
 		return err
 	})
 	return out, err
@@ -160,6 +162,6 @@ func (s *Store) Agents(ctx context.Context, userID string) (out []Agent, err err
 
 // RemoveAgent ends an agent's access at once.
 func (s *Store) RemoveAgent(ctx context.Context, userID, id string) error {
-	_, err := s.db.ExecContext(ctx, `DELETE FROM agents WHERE id = ? AND user_id = ?`, id, userID)
+	_, err := s.DB.ExecContext(ctx, `DELETE FROM agents WHERE id = ? AND user_id = ?`, id, userID)
 	return err
 }

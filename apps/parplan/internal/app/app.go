@@ -16,6 +16,7 @@ import (
 	"github.com/simonschneider/apps/apps/parplan/internal/store"
 	"github.com/simonschneider/apps/apps/parplan/web"
 	"github.com/simonschneider/apps/internal/platform/passkey"
+	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 // Config is everything that can be set.
@@ -129,7 +130,7 @@ func Recover(ctx context.Context, cfg Config, st *store.Store, who string) (stri
 		}
 		return "", fmt.Errorf("several people are called %q. Use one of these ids instead:%s", who, ids.String())
 	}
-	token, err := st.CreatePasskeyLink(ctx, users[0].ID, store.RecoveryLinkTTL)
+	token, err := st.CreatePasskeyLink(ctx, users[0].ID, platform.RecoveryLinkTTL)
 	if err != nil {
 		return "", err
 	}

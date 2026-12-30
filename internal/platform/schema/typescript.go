@@ -6,11 +6,11 @@ import (
 )
 
 // TypeScript renders the types for the web app.
-func TypeScript() string {
+func (s Set) TypeScript() string {
 	var b strings.Builder
 	b.WriteString("// Code generated from internal/schema by `make generate`. DO NOT EDIT.\n\n")
 	b.WriteString("export interface Types {\n")
-	for _, t := range Types {
+	for _, t := range s {
 		fmt.Fprintf(&b, "  %s: {\n", t.Name)
 		for _, f := range t.Fields {
 			fmt.Fprintf(&b, "    %s: %s;\n", f.Name, tsType(f.Kind))
@@ -20,14 +20,14 @@ func TypeScript() string {
 	b.WriteString("}\n\nexport type TypeName = keyof Types;\n\n")
 
 	b.WriteString("export type RootTypeName =")
-	for _, t := range Types {
+	for _, t := range s {
 		if t.Root {
 			fmt.Fprintf(&b, " | %q", t.Name)
 		}
 	}
 	b.WriteString(";\n\n/** Values of fields that were never written, or were set to null. */\n")
 	b.WriteString("export const defaults: { [T in TypeName]: Types[T] } = {\n")
-	for _, t := range Types {
+	for _, t := range s {
 		fmt.Fprintf(&b, "  %s: {", t.Name)
 		for i, f := range t.Fields {
 			if i > 0 {
@@ -39,7 +39,7 @@ func TypeScript() string {
 	}
 	b.WriteString("};\n\n/** Longest value the server accepts, for use as an input's maxLength. */\n")
 	b.WriteString("export const maxLength = {\n")
-	for _, t := range Types {
+	for _, t := range s {
 		fmt.Fprintf(&b, "  %s: {", t.Name)
 		sep := ""
 		for _, f := range t.Fields {
@@ -52,13 +52,13 @@ func TypeScript() string {
 	}
 	b.WriteString("} as const;\n\n/** How two changes to a field are combined. For all others the last one wins. */\n")
 	b.WriteString("export type Merge = \"words\" | \"prose\" | \"amounts\" | \"keep\";\n")
-	writeFields(&b, "merging", "Merge", func(f Field) string { return string(f.Merge) })
+	s.writeFields(&b, "merging", "Merge", func(f Field) string { return string(f.Merge) })
 	b.WriteString("\n/** Fields that are worked out from another one, and written together with it. */\n")
-	writeFields(&b, "workedOutFrom", "string", func(f Field) string { return f.From })
+	s.writeFields(&b, "workedOutFrom", "string", func(f Field) string { return f.From })
 	b.WriteString("\n/** Types that are lines of something, and the field that says of what. */\n")
 	b.WriteString("export const partOf: Partial<Record<string, string>> = {")
 	sep := ""
-	for _, t := range Types {
+	for _, t := range s {
 		if t.PartOf != "" {
 			fmt.Fprintf(&b, "%s %s: %q", sep, t.Name, t.PartOf)
 			sep = ","
@@ -69,9 +69,9 @@ func TypeScript() string {
 }
 
 // writeFields writes a constant with something about the fields that have it.
-func writeFields(b *strings.Builder, name, typ string, of func(Field) string) {
+func (s Set) writeFields(b *strings.Builder, name, typ string, of func(Field) string) {
 	fmt.Fprintf(b, "export const %s: Partial<Record<string, Partial<Record<string, %s>>>> = {\n", name, typ)
-	for _, t := range Types {
+	for _, t := range s {
 		var some []string
 		for _, f := range t.Fields {
 			if v := of(f); v != "" {

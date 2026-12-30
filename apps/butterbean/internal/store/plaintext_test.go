@@ -25,7 +25,7 @@ func TestPlainText(t *testing.T) {
 // upgrade opens the database again as if it came from before migration 004.
 func (f *fixture) upgrade() {
 	f.Helper()
-	_, err := f.db.Exec(`
+	_, err := f.DB.Exec(`
 		DROP INDEX recipes_by_photo; DROP INDEX shops; DROP INDEX recipe_parts; DROP TABLE backup_tokens; DROP TABLE sync_cursors; DROP TABLE merged_edits; DROP TABLE agents; DROP TABLE agent_codes;
 		DROP TABLE sessions; DROP TABLE passkeys; DROP TABLE passkey_challenges; DROP TABLE passkey_links;
 		CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL) STRICT;
@@ -67,7 +67,7 @@ func TestCorrectsImportedRecipes(t *testing.T) {
 	// Made offline before the upgrade, and sent after it.
 	late := f.op("step", "book0001", "step0003", `{"text":"Vänta länge."}`)
 	stamps := anna.entities["step0001"].Stamps["text"]
-	untouched := anna.entities["step0005"].seq
+	untouched := anna.entities["step0005"].Seq
 
 	f.upgrade()
 	anna.sync()
@@ -86,14 +86,14 @@ func TestCorrectsImportedRecipes(t *testing.T) {
 		t.Error("the empty step is still on the device")
 	}
 	var deleted bool
-	f.must(f.db.QueryRow(`SELECT deleted FROM entities WHERE id = 'step0004'`).Scan(&deleted))
+	f.must(f.DB.QueryRow(`SELECT deleted FROM entities WHERE id = 'step0004'`).Scan(&deleted))
 	if !deleted {
 		t.Error("the empty step was not marked as deleted")
 	}
 	if got := anna.entities["step0001"].Stamps["text"]; got != stamps {
 		t.Errorf("the stamp became %s, want %s", got, stamps)
 	}
-	if got := anna.entities["step0005"].seq; got != untouched {
+	if got := anna.entities["step0005"].Seq; got != untouched {
 		t.Errorf("a step without codes was changed")
 	}
 	if _, ok := anna.scopes["book0002"]; ok {
@@ -106,9 +106,9 @@ func TestCorrectsImportedRecipes(t *testing.T) {
 
 	// Nothing is left to correct.
 	var before, after int
-	f.must(f.db.QueryRow(`SELECT seq FROM sync_state`).Scan(&before))
+	f.must(f.DB.QueryRow(`SELECT seq FROM sync_state`).Scan(&before))
 	f.upgrade()
-	f.must(f.db.QueryRow(`SELECT seq FROM sync_state`).Scan(&after))
+	f.must(f.DB.QueryRow(`SELECT seq FROM sync_state`).Scan(&after))
 	if before != after {
 		t.Errorf("a second run changed %d entities", after-before)
 	}

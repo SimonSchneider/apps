@@ -8,5 +8,5 @@ import (
 )
 
 func main() {
-	fmt.Print(schema.TypeScript())
+	fmt.Print(schema.Types.TypeScript())
 }
