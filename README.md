@@ -44,6 +44,23 @@ With a terminal, `tools/deploy <app>` does the same after `npx wrangler login`.
 
 An app with a file called `.nodeploy` is only tested.
 
+## Back up
+
+Every app lets a program download what you see in it, with a token from your account page. `backup/backup` does that for all apps in `backup/apps.json`, for a server at home. It needs only Python.
+
+1. Create a backup token in each app, and save it as `tokens/<app>` in the folder for the backups: `/srv/backups/tokens/parplan`. Tokens give access to your data, so keep them out of the repository.
+2. Run it every day, such as with cron: `0 4 * * * /path/to/apps/backup/backup /srv/backups`
+
+It saves a file for each day on which something changed, and Butterbean's photos next to them. It never deletes anything. If an app fails it goes on with the others, and ends with an error.
+
+To put data back:
+
+| | |
+| --- | --- |
+| Butterbean | `backup/backup pack /srv/backups/butterbean/<day>.json` makes a file with the photos, which the app imports |
+| Workout | The app imports the JSON file |
+| Parplan | The app can't import anything yet, but the JSON has it all |
+
 ## Add an app
 
 1. Make a folder in `apps`, starting from a copy of the parts of Parplan that aren't about parental leave. The folder's name is also the name of the Worker, the binary and the image, and the start of its settings: `my-app` has `MY_APP_URL`.
@@ -54,7 +71,8 @@ An app with a file called `.nodeploy` is only tested.
    "routes": [{ "pattern": "my-app.example.com", "custom_domain": true }],
    ```
 
-4. Merge it to `main`. That creates the Worker and its database. The log of the deploy says the address.
-5. Open it and create the first account with the setup code.
+4. Add it to `backup/apps.json`.
+5. Merge it to `main`. That creates the Worker and its database. The log of the deploy says the address.
+6. Open it and create the first account with the setup code.
 
 Settings that aren't secret go under `vars` in `wrangler.jsonc`.

@@ -66,7 +66,7 @@ type SavedEntity struct {
 }
 
 // Export returns everything that the token's user can see, and notes that the
-// token was used. keep picks what to export of a scope.
+// token was used. keep picks what to export of a scope, or is nil for all of it.
 func (s *Store) Export(ctx context.Context, token string, keep func(user, scopeType string, all []SavedEntity) []SavedEntity) (Export, error) {
 	out := Export{Entities: []SavedEntity{}, Households: map[string]string{}}
 	err := s.Tx(ctx, func(tx *sql.Tx) error {
@@ -113,7 +113,10 @@ func (s *Store) Export(ctx context.Context, token string, keep func(user, scopeT
 				e.Fields = withoutDefaults(typ, e.Fields)
 				kept = append(kept, e)
 			}
-			if kept = keep(out.User, sc.typ, kept); len(kept) == 0 {
+			if keep != nil {
+				kept = keep(out.User, sc.typ, kept)
+			}
+			if len(kept) == 0 {
 				continue
 			}
 			out.Entities = append(out.Entities, kept...)

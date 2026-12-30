@@ -19,5 +19,7 @@ const taxTables = "https://skatteverket.entryscape.net"
 // New builds the handler. Live update connections end when done is cancelled,
 // so that they don't hold up a shutdown.
 func New(done context.Context, st *store.Store, a *auth.Auth, publicURL *url.URL, webApp fs.FS) (http.Handler, error) {
-	return server.New(done, st.Store, a).Handler(publicURL, webApp, "connect-src 'self' "+taxTables+"; img-src 'self' data:")
+	s := server.New(done, st.Store, a)
+	s.Backups(func(ctx context.Context, token string) (any, error) { return st.Export(ctx, token, nil) })
+	return s.Handler(publicURL, webApp, "connect-src 'self' "+taxTables+"; img-src 'self' data:")
 }

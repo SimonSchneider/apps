@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { api, errorMessage, loginUrl } from "../api.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { Link } from "platform/ui/router.tsx";
+import { Backups } from "./Backups.tsx";
 import { Confirm, count, Icon, Screen } from "../ui/widgets.tsx";
 
 export function Account() {
@@ -50,6 +51,7 @@ export function Account() {
           </li>
         )}
       </ul>
+      <Backups />
       <button type="button" class="wide" onClick={() => (waiting > 0 ? setConfirming(true) : void leave())}>
         Logga ut
       </button>

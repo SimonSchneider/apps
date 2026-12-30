@@ -122,8 +122,15 @@ export function Confirm(props: { title: string; text: string; action: string; on
 }
 
 /** A link to pass on. */
-export function CopyLink(props: { label: string; text: string; url: string }) {
+const copied = {
+  link: { button: "Kopiera länk", done: "Länken är kopierad", failed: "Markera länken i stället." },
+  code: { button: "Kopiera kod", done: "Koden är kopierad", failed: "Markera koden i stället." },
+  address: { button: "Kopiera adress", done: "Adressen är kopierad", failed: "Markera adressen i stället." },
+};
+
+export function CopyLink(props: { label: string; text: string; url: string; what?: keyof typeof copied }) {
   const { toast } = useApp();
+  const texts = copied[props.what ?? "link"];
   return (
     <label class="field">
       <span>{props.text}</span>
@@ -132,12 +139,12 @@ export function CopyLink(props: { label: string; text: string; url: string }) {
         type="button"
         onClick={() =>
           navigator.clipboard.writeText(props.url).then(
-            () => toast({ text: "Länken är kopierad" }),
-            () => toast({ text: "Det gick inte att kopiera. Markera länken i stället." }),
+            () => toast({ text: texts.done }),
+            () => toast({ text: `Det gick inte att kopiera. ${texts.failed}` }),
           )
         }
       >
-        Kopiera länk
+        {texts.button}
       </button>
     </label>
   );
