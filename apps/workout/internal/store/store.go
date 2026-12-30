@@ -4,7 +4,6 @@ package store
 
 import (
 	"embed"
-	"fmt"
 
 	"github.com/simonschneider/apps/apps/workout/internal/schema"
 	platform "github.com/simonschneider/apps/internal/platform/store"
@@ -20,17 +19,13 @@ type Store struct{ *platform.Store }
 
 // Open opens the database file, creating or migrating it as needed.
 func Open(path string) (*Store, error) {
-	db, err := openDB(path)
-	if err != nil {
-		return nil, err
-	}
-	s, err := platform.New(db, types, migrations, map[string]platform.Migration{
+	s, err := platform.Open(path, types, migrations, map[string]platform.Migration{
 		"migrations/001_before.sql":      putAside,
 		"migrations/002_initial.sql":     copyFromBefore,
 		"migrations/003_drop_before.sql": dropBefore,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("open %s: %w", path, err)
+		return nil, err
 	}
 	return &Store{s}, nil
 }

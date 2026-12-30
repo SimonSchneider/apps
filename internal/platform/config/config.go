@@ -17,7 +17,7 @@ import (
 
 // Env is where an app's settings are.
 type Env struct {
-	App     string // the settings of "parplan" start with PARPLAN_
+	App     string // the settings of "my-app" start with MY_APP_
 	Example string // of an address, for whoever got it wrong
 }
 
@@ -29,7 +29,9 @@ type Config struct {
 }
 
 // Name returns the whole name of a setting.
-func (e Env) Name(setting string) string { return strings.ToUpper(e.App) + "_" + setting }
+func (e Env) Name(setting string) string {
+	return strings.ToUpper(strings.ReplaceAll(e.App, "-", "_")) + "_" + setting
+}
 
 // Get returns a setting, or what to use if it isn't set.
 func (e Env) Get(setting, fallback string) string {

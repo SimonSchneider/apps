@@ -1,7 +1,7 @@
 import { createServer, request, type IncomingHttpHeaders, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, test } from "@playwright/test";
-import { providerUrl } from "./playwright.config.ts";
+import { providerUrl } from "platform/e2e/config.ts";
 import { signIn, synced, unique } from "./helpers.ts";
 
 /** Passes everything on to the real server, but makes a version of the app out of it that says its number. */

@@ -6,7 +6,6 @@ import (
 	"context"
 	"database/sql"
 	"embed"
-	"fmt"
 
 	"github.com/simonschneider/apps/apps/butterbean/internal/schema"
 	platform "github.com/simonschneider/apps/internal/platform/store"
@@ -22,18 +21,14 @@ type Store struct{ *platform.Store }
 
 // Open opens the database file, creating or migrating it as needed.
 func Open(path string) (*Store, error) {
-	db, err := openDB(path)
-	if err != nil {
-		return nil, err
-	}
-	s, err := platform.New(db, types, migrations, map[string]platform.Migration{
+	s, err := platform.Open(path, types, migrations, map[string]platform.Migration{
 		// What SQL can't do for one is in a function that runs after its file.
 		"migrations/004_plain_text.sql": func(ctx context.Context, s *platform.Store, tx *sql.Tx) error {
 			return (&Store{s}).correctRecipeTexts(ctx, tx)
 		},
 	})
 	if err != nil {
-		return nil, fmt.Errorf("open %s: %w", path, err)
+		return nil, err
 	}
 	return &Store{s}, nil
 }

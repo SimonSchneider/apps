@@ -1,26 +1,15 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
-import { signIn, synced, unique } from "./helpers.ts";
-import { passkeysUrl, providerUrl, setupCode } from "./playwright.config.ts";
+import { expect, test, type Page } from "@playwright/test";
+import { deviceWithPasskeys, signIn, synced, unique } from "./helpers.ts";
+import { passkeysUrl, providerUrl, setupCode } from "platform/e2e/config.ts";
 
 // The first account can only be made once, so these run in order.
 test.describe.configure({ mode: "serial" });
 test.use({ baseURL: passkeysUrl });
 
-/** A device that has a screen lock, and whose owner always unlocks it. */
-async function device(browser: Browser): Promise<Page> {
-  const page = await (await browser.newContext()).newPage();
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("WebAuthn.enable");
-  await cdp.send("WebAuthn.addVirtualAuthenticator", {
-    options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
-  });
-  return page;
-}
-
 let anna: Page;
 
 test("the first account takes the setup code", async ({ browser }) => {
-  anna = await device(browser);
+  anna = await deviceWithPasskeys(browser);
   await anna.goto("/");
   await anna.getByLabel("Setup code").fill("not the setup code");
   await anna.getByLabel("Your name").fill("Anna");
@@ -30,7 +19,7 @@ test("the first account takes the setup code", async ({ browser }) => {
   await anna.getByRole("button", { name: "Create account" }).click();
   await expect(anna.getByText("No lists yet")).toBeVisible();
 
-  const stranger = await device(browser);
+  const stranger = await deviceWithPasskeys(browser);
   await stranger.goto("/");
   await expect(stranger.getByText("Ask someone who uses this Butterbean for an invitation")).toBeVisible();
   await expect(stranger.getByLabel("Setup code")).toBeHidden();
@@ -47,7 +36,7 @@ test("an invitation to a household creates an account in it", async ({ browser }
   await anna.getByRole("button", { name: "Invite someone" }).click();
   const link = await anna.getByLabel("Invitation link").inputValue();
 
-  const bert = await device(browser);
+  const bert = await deviceWithPasskeys(browser);
   await bert.goto(link);
   await expect(bert.getByText("Anna invited you to the household Home")).toBeVisible();
   await bert.getByLabel("Your name").fill("Bert");
@@ -55,7 +44,7 @@ test("an invitation to a household creates an account in it", async ({ browser }
   await expect(bert.getByRole("link", { name: /Home/ })).toBeVisible();
   await expect(anna.getByLabel("Access for Bert")).toHaveValue("editor");
 
-  const late = await device(browser);
+  const late = await deviceWithPasskeys(browser);
   await late.goto(link);
   await expect(late.getByText("already used")).toBeVisible();
   await expect(late.getByLabel("Your name")).toBeHidden();
@@ -90,7 +79,7 @@ test("another device gets in by a link, until its passkey is removed", async ({ 
 
   await anna.getByRole("button", { name: "Sign in on another device" }).click();
   const link = await anna.getByLabel("Passkey link").inputValue();
-  const laptop = await device(browser);
+  const laptop = await deviceWithPasskeys(browser);
   await laptop.goto(link);
   await expect(laptop.getByText("Sign in to Anna’s account")).toBeVisible();
   await laptop.getByRole("button", { name: "Add passkey" }).click();

@@ -14,20 +14,17 @@ import (
 	"syscall/js"
 )
 
-// Durable is the object's only database. The app's cloudflare/worker.js offers
-// host, with two functions for it: exec runs SQL, and begin starts a
-// transaction. An app should read host once, at the start, which keeps programs
-// apart that share a JavaScript environment.
-func Durable(host js.Value) *sql.DB {
-	db := sql.OpenDB(durable{host})
+// Host is what cloudflare/app.js offers. It has two functions for the database:
+// exec runs SQL, and begin starts a transaction. It's read once, at the start,
+// which keeps programs apart that share a JavaScript environment.
+var Host = js.Global().Get("durableObject")
+
+// Open opens the object's only database, whatever the path, and gets it ready
+// for SchemaVersion.
+func Open(string) (*sql.DB, error) {
+	db := sql.OpenDB(durable{Host})
 	// A transaction applies to everything that the object does meanwhile.
 	db.SetMaxOpenConns(1)
-	return db
-}
-
-// Open is like Durable, and gets the database ready for SchemaVersion.
-func Open(host js.Value) (*sql.DB, error) {
-	db := Durable(host)
 	// PRAGMA user_version isn't available.
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL) STRICT`); err != nil {
 		db.Close()

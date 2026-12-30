@@ -47,6 +47,19 @@ func (s *Store) HasHouseholds() bool { return s.households }
 // Migration is a step that SQL can't do.
 type Migration func(context.Context, *Store, *sql.Tx) error
 
+// Open opens an app's database, see database.Open and New.
+func Open(path string, types schema.Set, migrations fs.FS, inGo map[string]Migration) (*Store, error) {
+	db, err := database.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	s, err := New(db, types, migrations, inGo)
+	if err != nil {
+		return nil, fmt.Errorf("open %s: %w", path, err)
+	}
+	return s, nil
+}
+
 // New takes over a database, creating or migrating its tables as needed. The
 // migrations are SQL files, which run in the order of their names. Those named
 // in inGo are each followed by that function.

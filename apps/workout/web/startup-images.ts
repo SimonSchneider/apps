@@ -3,7 +3,7 @@
 // shows white unless index.html links an image of exactly the screen's size.
 // They are plain background, so the first screen appears without a jump.
 //
-//   node tools/startup-images.js     after changing SCREENS or the colour
+//   node web/startup-images.ts     after changing SCREENS or the colour
 //
 // A new screen size also needs its <link> in index.html (a test checks that).
 import { writeFile } from 'node:fs/promises';
@@ -13,7 +13,7 @@ import { crc32, deflateSync } from 'node:zlib';
 const COLOR = [0x0d, 0x0e, 0x10]; // --bg in web/src/style.css
 
 /** Portrait screens: width and height in CSS pixels, and pixel ratio. */
-export const SCREENS = [
+export const SCREENS: [width: number, height: number, ratio: number][] = [
   [440, 956, 3], // 16 and 17 Pro Max
   [430, 932, 3], // 14 and 15 Pro Max, 15 and 16 Plus
   [428, 926, 3], // 12 and 13 Pro Max, 14 Plus
@@ -29,7 +29,7 @@ export const SCREENS = [
   [320, 568, 2], // first SE
 ];
 
-function chunk(type, data) {
+function chunk(type: string, data: Buffer): Buffer {
   const body = Buffer.concat([Buffer.from(type), data]);
   const out = Buffer.alloc(body.length + 8);
   out.writeUInt32BE(data.length, 0);
@@ -38,7 +38,7 @@ function chunk(type, data) {
   return out;
 }
 
-function png(width, height) {
+function png(width: number, height: number): Buffer {
   const head = Buffer.alloc(13);
   head.writeUInt32BE(width, 0);
   head.writeUInt32BE(height, 4);
@@ -53,8 +53,8 @@ function png(width, height) {
   ]);
 }
 
-if (import.meta.main ?? process.argv[1] === import.meta.filename) {
-  const dir = resolve(import.meta.dirname, '../web/static');
+if (process.argv[1] === import.meta.filename) {
+  const dir = resolve(import.meta.dirname, 'static');
   for (const [w, h, ratio] of SCREENS) {
     await writeFile(join(dir, `startup-${w * ratio}x${h * ratio}.png`), png(w * ratio, h * ratio));
   }

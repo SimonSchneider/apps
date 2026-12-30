@@ -1,7 +1,6 @@
 //go:build !js
 
-// Package command is the command line that all apps have.
-package command
+package run
 
 import (
 	"context"
@@ -15,23 +14,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/simonschneider/apps/internal/platform/config"
 	"github.com/simonschneider/apps/internal/platform/database"
 )
-
-// App is what differs between the apps.
-type App struct {
-	Env config.Env
-	// Start opens the database and begins the work in the background, which ends
-	// with ctx. close waits for that, and then closes the database.
-	Start func(ctx context.Context) (cfg config.Config, handler http.Handler, close func(), err error)
-	// Recover makes a link for someone who lost their passkeys, and returns what
-	// to say about it.
-	Recover func(ctx context.Context, who string) (string, error)
-	// Backup copies the database, also while a server is using it. Without it,
-	// that's all there is to it.
-	Backup func(ctx context.Context, path, to string) error
-}
 
 // Main does what the command line says.
 func Main(a App) {
@@ -42,11 +26,7 @@ func Main(a App) {
 	case len(args) == 1 && args[0] == "healthcheck":
 		err = a.healthcheck()
 	case len(args) == 2 && args[0] == "backup":
-		backup := a.Backup
-		if backup == nil {
-			backup = func(ctx context.Context, path, to string) error { return database.Backup(ctx, path, to) }
-		}
-		err = backup(context.Background(), a.Env.DatabasePath(), args[1])
+		err = database.Backup(context.Background(), a.Env.DatabasePath(), args[1])
 	case len(args) == 2 && args[0] == "recover":
 		err = a.recover(args[1])
 	default:
@@ -62,14 +42,20 @@ func Main(a App) {
 func (a App) serve() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	cfg, handler, closeApp, err := a.Start(ctx)
+	app, err := a.Start(ctx, func() {})
 	if err != nil {
 		return err
 	}
-	defer func() { stop(); closeApp() }()
+	defer app.Store.Close()
+	if app.Work != nil {
+		done := make(chan struct{})
+		go func() { app.Work.Run(ctx); close(done) }()
+		defer func() { stop(); <-done }()
+	}
+	cfg := app.Config
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           handler,
+		Handler:           app.Handler,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       time.Minute,
 		IdleTimeout:       2 * time.Minute,
@@ -93,7 +79,14 @@ func (a App) recover(who string) error {
 	if _, err := os.Stat(a.Env.DatabasePath()); err != nil {
 		return err // or this would make a new, empty database
 	}
-	text, err := a.Recover(context.Background(), who)
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	app, err := a.Start(ctx, func() {})
+	if err != nil {
+		return err
+	}
+	defer app.Store.Close()
+	text, err := a.Env.Recover(ctx, app.Config, app.Store, who)
 	if err == nil {
 		fmt.Println(text)
 	}

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SCREENS } from '../tools/startup-images.js';
+import { SCREENS } from '../startup-images.ts';
 
-const read = (name) => readFileSync(new URL(`../web/static/${name}`, import.meta.url));
+const read = (name: string) => readFileSync(new URL(`../static/${name}`, import.meta.url));
 
 test('every iPhone screen has a startup image of exactly its size', () => {
   const html = read('index.html').toString();
