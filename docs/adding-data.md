@@ -50,4 +50,4 @@ A new root type also needs a place in the app's screens for sharing and invitati
 
 - `make test` checks that the generated file is current.
 - Sync itself is covered, so a new type doesn't need sync tests. Add a browser test in the app's `e2e` for the feature.
-- If you change merging, add a case to `merge.json` or `conflicts.json` in `internal/platform/testdata`. The Go and TypeScript code both run it, and so do the tests in `tests/server`.
+- If you change merging, add a case to `merge.json` or `conflicts.json` in `internal/platform/testdata`. The tests of the web app and those in `tests/server` both run it, as merging is written in TypeScript and in Go.

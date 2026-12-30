@@ -112,14 +112,6 @@ func (d *Device) Push(ops ...store.Op) {
 	}
 }
 
-// WantRejected sends an edit that has to be rejected.
-func (d *Device) WantRejected(want store.Rejection, op store.Op) {
-	d.f.Helper()
-	if got := d.Sync(op); got[0] != want {
-		d.f.Fatalf("got %q, want %q for %s", got[0], want, JSON(op))
-	}
-}
-
 // Want checks which entities the device has.
 func (d *Device) Want(ids ...string) {
 	d.f.Helper()

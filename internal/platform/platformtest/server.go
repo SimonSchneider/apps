@@ -1,7 +1,6 @@
 package platformtest
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -34,8 +33,6 @@ type Env struct {
 	Provider *oidctest.Provider
 	// Site is where passkeys belong, if there are any.
 	Site passkey.Site
-	// Stop ends the server's live updates, as when it shuts down.
-	Stop func()
 }
 
 // Option changes how people can sign in.
@@ -64,7 +61,7 @@ func Start(t *testing.T, newApp func(done context.Context, cfg auth.Config, webA
 	public, _ := url.Parse(srv.URL)
 	ctx, stop := context.WithCancel(t.Context())
 	t.Cleanup(func() { stop(); srv.Close(); idp.Close() })
-	e := &Env{T: t, URL: srv.URL, Provider: p, Stop: stop}
+	e := &Env{T: t, URL: srv.URL, Provider: p}
 	cfg := auth.Config{PublicURL: public, Issuer: idp.URL, ClientID: "test", ClientSecret: "s3cret", SessionTTL: time.Hour}
 	for _, change := range options {
 		change(e, &cfg)
@@ -179,57 +176,6 @@ func Write(typ, scope, id, name string) map[string]any {
 		"stamp": fmt.Sprintf("%012x0000-testtest", time.Now().UnixMilli())}
 }
 
-// Listen returns the live updates that come in.
-func (c *Client) Listen(device string) <-chan string {
-	c.Env.Helper()
-	res, err := c.Get(c.Env.URL + "/api/events?device=" + device)
-	if err != nil {
-		c.Env.Fatal(err)
-	}
-	c.Env.Cleanup(func() { res.Body.Close() })
-	lines := make(chan string, 10)
-	r := bufio.NewReader(res.Body)
-	if first, err := r.ReadString('\n'); err != nil || !strings.HasPrefix(first, ":") {
-		c.Env.Fatalf("got %q, %v", first, err)
-	}
-	go func() {
-		defer close(lines)
-		for {
-			line, err := r.ReadString('\n')
-			if err != nil {
-				return
-			}
-			if line == "data: sync\n" {
-				lines <- line
-			}
-		}
-	}()
-	return lines
-}
-
-// WantEvent waits for a live update.
-func WantEvent(t *testing.T, ch <-chan string, what string) {
-	t.Helper()
-	select {
-	case _, ok := <-ch:
-		if !ok {
-			t.Fatal("stream ended while waiting for", what)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("no event for", what)
-	}
-}
-
-// WantQuiet checks that there's no live update.
-func WantQuiet(t *testing.T, ch <-chan string, what string) {
-	t.Helper()
-	select {
-	case <-ch:
-		t.Fatal("unexpected event for", what)
-	case <-time.After(50 * time.Millisecond):
-	}
-}
-
 // Create makes a passkey, with an entitlement as the web app sends it.
 func (c *Client) Create(d *passkeytest.Device, by Body) (joined struct{ Scope, Type string }) {
 	c.Env.Helper()
@@ -239,22 +185,6 @@ func (c *Client) Create(d *passkeytest.Device, by Body) (joined struct{ Scope, T
 	c.Call("POST", "/auth/passkeys", Created{d.Create(ch.Challenge), "Phone"}, 200, &joined)
 	c.Call("GET", "/api/me", nil, 200, &c.User)
 	return joined
-}
-
-// SignIn uses a passkey.
-func (c *Client) SignIn(d *passkeytest.Device, want int) {
-	c.Env.Helper()
-	var ch Challenged
-	c.Call("POST", "/auth/passkeys/signin/challenge", nil, 200, &ch)
-	c.Call("POST", "/auth/passkeys/signin", d.Use(ch.Challenge), want, nil)
-}
-
-// Invite makes an invitation to a scope, and returns its token.
-func (c *Client) Invite(scope string) string {
-	c.Env.Helper()
-	var out struct{ Token string }
-	c.Call("POST", "/api/scopes/"+scope+"/invites", Body{"role": "editor"}, 201, &out)
-	return out.Token
 }
 
 // Backup makes a request as a program would, without cookies.
