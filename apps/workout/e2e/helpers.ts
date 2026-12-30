@@ -16,7 +16,7 @@ export async function signIn(on: Browser | BrowserContext, name: string): Promis
   await page.getByLabel("Name").fill(name);
   await page.getByRole("button", { name: "Sign in" }).click();
   // The first time, the app opens again once it knows who has signed in.
-  await expect(page.getByRole("link", { name: "Account" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Account", exact: true })).toBeVisible();
   await page.waitForFunction(async () => !!(await navigator.serviceWorker.ready));
   return page;
 }

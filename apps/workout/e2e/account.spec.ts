@@ -35,7 +35,7 @@ test("signing out takes everything off the device, but asks if some isn't on the
   await page.getByRole("button", { name: "Finish" }).click();
   await synced(page);
   await page.getByRole("button", { name: "Back" }).click();
-  await page.getByRole("link", { name: "Account" }).click();
+  await page.getByRole("link", { name: "Account", exact: true }).click();
   await expect(page.getByText("Everything is synced")).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("link", { name: "Sign in to sync" })).toBeVisible();
@@ -103,7 +103,7 @@ test.describe("with passkeys only", () => {
     await expect(anna.getByRole("alert")).toBeVisible();
     await anna.getByLabel("Setup code").fill(setupCode);
     await anna.getByRole("button", { name: "Create account" }).click();
-    await expect(anna.getByRole("link", { name: "Account" })).toBeVisible();
+    await expect(anna.getByRole("link", { name: "Account", exact: true })).toBeVisible();
   });
 
   test("everyone after that needs an invitation", async ({ browser }) => {
@@ -112,7 +112,7 @@ test.describe("with passkeys only", () => {
     await expect(bert.getByText("Ask someone who uses this server for an invitation")).toBeVisible();
     await expect(bert.getByLabel("Your name")).toBeHidden();
 
-    await anna.getByRole("link", { name: "Account" }).click();
+    await anna.getByRole("link", { name: "Account", exact: true }).click();
     await anna.getByRole("button", { name: "Create an invitation" }).click();
     const link = await anna.getByRole("textbox", { name: "Invitation link" }).inputValue();
     await anna.goto(link);
@@ -122,7 +122,7 @@ test.describe("with passkeys only", () => {
     await expect(bert.getByText("Anna invited you")).toBeVisible();
     await bert.getByLabel("Your name").fill("Bert");
     await bert.getByRole("button", { name: "Create account" }).click();
-    await bert.getByRole("link", { name: "Account" }).click();
+    await bert.getByRole("link", { name: "Account", exact: true }).click();
     await expect(bert.getByText("Bert", { exact: true })).toBeVisible();
 
     const late = await device(browser);
@@ -138,7 +138,7 @@ test.describe("with passkeys only", () => {
     const laptop = await device(browser);
     await laptop.goto(await anna.getByRole("textbox", { name: "Passkey link" }).inputValue());
     await laptop.getByRole("button", { name: "Add passkey" }).click();
-    await expect(laptop.getByRole("link", { name: "Account" })).toBeVisible();
+    await expect(laptop.getByRole("link", { name: "Account", exact: true })).toBeVisible();
 
     await anna.reload();
     await expect(passkeys).toHaveCount(2);
