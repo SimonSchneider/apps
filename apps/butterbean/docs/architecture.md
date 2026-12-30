@@ -9,12 +9,11 @@ internal/schema     every synced entity type, declared once
 internal/app        settings, and how the parts fit together
 internal/store      SQLite: users, sessions, sharing, sync
 internal/auth       sign-in by OIDC or passkey, and session cookies
-
 internal/mcp        tools for AI agents, and the protocol they speak
 internal/offers     store chains' discounts, one source per chain
 internal/webimport  reads recipes from websites
-internal/outbound   how the server connects to other websites
 internal/server     HTTP API, live updates, static files
+../../internal/platform  what all apps share: passkeys, the database driver, requests to other websites
 cloudflare          runs cmd/worker in a Durable Object
 web/src/sync        on-device database, merging, talking to the server
 web/src/names.ts    what an ingredient or item is, going by its name
@@ -217,7 +216,7 @@ Each user has a separate on-device database. The device names its user in every 
 
 Website imports, scraping, sharing and account and assistant management use the server. The web app calls JSON endpoints through [api.ts](../web/src/api.ts). Local file parsing and export run on the device. Replacement requires an up-to-date connection. If the result should be available offline, write it as entities. When the server itself changes entities, it has to go through the store's merging with a stamp from its own clock, and then notify the users concerned, as `Sync` does. `edit` in [recipes.go](../internal/store/recipes.go) does the first for agents.
 
-**Importing from websites.** `POST /api/import` fetches a page and answers with the recipe in it, from the schema.org data that sites publish for search engines. It saves nothing: the app shows the result in its recipe form and saves it like any other. The address comes from a user, and the server is often inside a home network, so [fetch.go](../internal/webimport/fetch.go) only connects to public addresses on ports 80 and 443. [outbound.go](../internal/outbound/outbound.go) checks the address of each connection as it's made, which covers redirects and names that resolve to something private. Keep it that way for anything else that fetches what users ask for.
+**Importing from websites.** `POST /api/import` fetches a page and answers with the recipe in it, from the schema.org data that sites publish for search engines. It saves nothing: the app shows the result in its recipe form and saves it like any other. The address comes from a user, and the server is often inside a home network, so [fetch.go](../internal/webimport/fetch.go) only connects to public addresses on ports 80 and 443. [outbound.go](../../../internal/platform/outbound/outbound.go) checks the address of each connection as it's made, which covers redirects and names that resolve to something private. Keep it that way for anything else that fetches what users ask for.
 
 Some websites refuse the server. Don't work around that. People can copy the whole page in their own browser and paste it, and [pasted.ts](../web/src/recipes/pasted.ts) finds the recipe among the menus and comments on the device, without the server. The copied HTML also says which image is the photo. The server fetches it as usual, unless the browser copied the image along. If that's refused too, a copied image can be pasted into the form.
 
@@ -259,8 +258,8 @@ The same Go code also runs on Cloudflare, compiled to WebAssembly. Every request
 
 What differs is in files that end in `_js.go`:
 
-- [open_js.go](../internal/store/open_js.go) is a `database/sql` driver for the object's SQLite. It has no `PRAGMA`s for migrations to use, always enforces foreign keys and takes at most 100 parameters in a query. Transactions can't be nested and run one at a time, so don't make requests to other websites in one.
-- [outbound_js.go](../internal/outbound/outbound_js.go) makes requests with `fetch`. It can't check what a name leads to, but nothing private can be reached from there.
+- [durable_js.go](../../../internal/platform/database/durable_js.go) is a `database/sql` driver for the object's SQLite. It has no `PRAGMA`s for migrations to use, always enforces foreign keys and takes at most 100 parameters in a query. Transactions can't be nested and run one at a time, so don't make requests to other websites in one.
+- [outbound_js.go](../../../internal/platform/outbound/outbound_js.go) makes requests with `fetch`. It can't check what a name leads to, but nothing private can be reached from there.
 
 While nobody has the app open, the object sleeps and the program is gone. So nothing may rely on being remembered between requests, and work in the background goes by the object's alarm: each one reads one list of offers or a few prices, as a Worker may only make so many requests at a time, and then sets the next.
 

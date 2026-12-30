@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/simonschneider/apps/internal/platform/outbound"
 	"github.com/simonschneider/apps/internal/platform/passkey"
 )
 
@@ -100,7 +101,7 @@ func newApp(cfg config, db *sql.DB, instance string) *app {
 			clientID:     cfg.clientID,
 			clientSecret: cfg.clientSecret,
 			redirectURL:  a.baseURL + "/auth/callback",
-			http:         &http.Client{Timeout: 10 * time.Second, Transport: outbound},
+			http:         &http.Client{Timeout: 10 * time.Second, Transport: outbound.Default()},
 		}
 	}
 	return a
