@@ -6,11 +6,11 @@ import { Storage } from "platform/sync/storage.ts";
 import { Store } from "platform/sync/store.ts";
 import { Syncer } from "platform/sync/syncer.ts";
 // @ts-expect-error the old app is JavaScript
-import { createAccounts } from "../../src/accounts.js";
+import { createAccounts } from "./old/accounts.js";
 // @ts-expect-error the old app is JavaScript
-import { idbAdapter } from "../../src/idb.js";
+import { idbAdapter } from "./old/idb.js";
 // @ts-expect-error the old app is JavaScript
-import { createStore } from "../../src/store.js";
+import { createStore } from "./old/store.js";
 import { data } from "../src/data.ts";
 import { Log } from "../src/log/log.ts";
 import { bringOver, fillFrom, readBefore, userBefore } from "../src/sync/before.ts";

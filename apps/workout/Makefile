@@ -1,4 +1,4 @@
-.PHONY: all build web worker generate check test e2e e2e-worker before image
+.PHONY: all build web worker generate check test e2e e2e-worker image
 
 all: check test build
 
@@ -25,15 +25,10 @@ worker: web
 	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" cloudflare/build/
 	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o cloudflare/build/workout.wasm ./cmd/worker
 
-# The app before this one, for the tests that move its data.
-before: worker
-	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o before ./cmd/before
-	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o cloudflare/build/before.wasm ./cmd/before
-
 check: $(MODULES)
-	@test -z "$$(gofmt -l cmd internal ../../internal web/*.go *.go)" || { echo "run gofmt on:"; gofmt -l cmd internal ../../internal *.go; exit 1; }
+	@test -z "$$(gofmt -l cmd internal ../../internal web/*.go)" || { echo "run gofmt on:"; gofmt -l cmd internal ../../internal web/*.go; exit 1; }
 	go vet ./... ../../internal/...
-	GOOS=js GOARCH=wasm go vet ./cmd/worker ./cmd/before ../../internal/...
+	GOOS=js GOARCH=wasm go vet ./cmd/worker ../../internal/...
 	npm run --silent check
 
 test: $(MODULES)
@@ -42,13 +37,11 @@ test: $(MODULES)
 
 # Browser tests, against the real binary. The first time, get
 # a browser with `npx playwright install chromium`.
-e2e: build before
+e2e: build
 	npm run --silent e2e
 
-# The same tests in Cloudflare's own runtime. Before that, it signs up, syncs and
-# restarts there with the version before this one, and moves to this one.
-e2e-worker: build worker before
-	node cloudflare/check.js
+# The same tests in Cloudflare's own runtime.
+e2e-worker: worker
 	E2E_WORKER=1 npm run --silent e2e
 
 image:

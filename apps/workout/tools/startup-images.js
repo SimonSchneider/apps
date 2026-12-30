@@ -1,4 +1,4 @@
-// Writes startup/<width>x<height>.png: what an iPhone shows while the app
+// Writes web/static/startup-<width>x<height>.png: what an iPhone shows while the app
 // starts from the home screen. iOS ignores the manifest's background_color and
 // shows white unless index.html links an image of exactly the screen's size.
 // They are plain background, so the first screen appears without a jump.
@@ -6,11 +6,11 @@
 //   node tools/startup-images.js     after changing SCREENS or the colour
 //
 // A new screen size also needs its <link> in index.html (a test checks that).
-import { mkdir, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
 
-const COLOR = [0x0d, 0x0e, 0x10]; // --bg in styles.css
+const COLOR = [0x0d, 0x0e, 0x10]; // --bg in web/src/style.css
 
 /** Portrait screens: width and height in CSS pixels, and pixel ratio. */
 export const SCREENS = [
@@ -54,9 +54,8 @@ function png(width, height) {
 }
 
 if (import.meta.main ?? process.argv[1] === import.meta.filename) {
-  const dir = resolve(import.meta.dirname, '../startup');
-  await mkdir(dir, { recursive: true });
+  const dir = resolve(import.meta.dirname, '../web/static');
   for (const [w, h, ratio] of SCREENS) {
-    await writeFile(join(dir, `${w * ratio}x${h * ratio}.png`), png(w * ratio, h * ratio));
+    await writeFile(join(dir, `startup-${w * ratio}x${h * ratio}.png`), png(w * ratio, h * ratio));
   }
 }

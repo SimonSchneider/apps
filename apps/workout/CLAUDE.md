@@ -12,15 +12,16 @@ See README.md for what the app does, how it is laid out and how to run it.
 ## How it's put together
 
 `web/` is the app, in Preact and TypeScript on `web/platform`. `internal` is its
-server, on `internal/platform`. The app before it is in `src/`, `index.html` and
-`cmd/before`, only for the tests that move its data (`make before`).
+server, on `internal/platform`. Both replaced an older app, whose data they still
+take over:
 
-- At its first start, the server moves the data of the app before it to new tables
+- At its first start, the server moves the older app's data to new tables
   (`internal/store/before.go`), all or nothing, and keeps the old ones as
   `old_*`. `testdata/before.sql` is a database from before.
-- On a phone, `web/src/sync/before.ts` reads the old app's databases and adds
+- On a phone, `web/src/sync/before.ts` reads the older app's databases and adds
   what never reached the server. It never changes them. `screens/Brought.tsx`
-  says what came along.
+  says what came along. `web/test/old` is that app's own code for storing, for the
+  tests.
 - Exports and backups have records, as the old app stores them. Entities have
   other ids and field-by-field times. `web/src/log/records.ts` and
   `internal/store/records.go` turn one into the other: keep them in step, with
@@ -34,6 +35,3 @@ server, on `internal/platform`. The app before it is in `src/`, `index.html` and
   shows the home screen as it was until the app has started, so what `Home`
   renders can't have a `style`.
 - The page never loads a new version by itself during a workout: `main.tsx`.
-- `make e2e` has browser tests. `make e2e-worker` runs them in Cloudflare's own
-  runtime too, and moves an old database there. `switch.spec.ts`
-  starts in the old app, as `make e2e` builds both.
