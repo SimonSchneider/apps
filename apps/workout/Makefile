@@ -44,7 +44,7 @@ test: $(MODULES)
 
 # Browser tests of the new frontend, against the real binary. The first time, get
 # a browser with `npx playwright install chromium`.
-e2e: next
+e2e: build next
 	npm run --silent e2e
 
 # The same tests in Cloudflare's own runtime. Before that, it signs up, syncs and

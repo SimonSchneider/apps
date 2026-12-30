@@ -6,6 +6,7 @@ import { App, openSession } from "./app.tsx";
 import { AddByLink, SignIn } from "./screens/SignIn.tsx";
 import { saveUser, savedUser } from "./session.ts";
 import { replaceHome } from "./start.ts";
+import { userBefore } from "./sync/before.ts";
 
 const root = document.getElementById("app")!;
 
@@ -17,7 +18,8 @@ async function start(): Promise<void> {
   const link = match("/passkey/:token", location.pathname);
   if (link) return render(<AddByLink token={link["token"]!} />, root);
 
-  const user = savedUser();
+  let user = savedUser();
+  if (!user && (user = userBefore())) saveUser(user);
   // Start right away, and find out meanwhile whether someone has just signed in or changed their name.
   api.me().then(
     (me) => {

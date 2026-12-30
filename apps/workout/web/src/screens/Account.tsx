@@ -42,7 +42,7 @@ export function Account() {
   return (
     <Screen title="Account">
       <div>
-        <strong class="who">{user.name}</strong>
+        <strong class="who">{user.name || "Your account"}</strong>
         <p class="hint">
           {waiting > 0
             ? `${plural(waiting, "change")} waiting to sync`

@@ -21,6 +21,9 @@ before the switch.
 - At its first start, the new server moves the data to new tables
   (`internal/store/before.go`), all or nothing, and keeps the old ones as
   `old_*`. `testdata/before.sql` is a database from before.
+- On a phone, `web/src/sync/before.ts` reads the old app's databases and adds
+  what never reached the server. It never changes them. `screens/Brought.tsx`
+  says what came along.
 - Exports and backups have records, as the old app stores them. Entities have
   other ids and field-by-field times. `web/src/log/records.ts` and
   `internal/store/records.go` turn one into the other: keep them in step, with
@@ -35,4 +38,5 @@ before the switch.
   renders can't have a `style`.
 - The page never loads a new version by itself during a workout: `main.tsx`.
 - `make e2e` has browser tests. `make e2e-worker` runs them in Cloudflare's own
-  runtime too, and moves a database to the new version there.
+  runtime too, and moves a database to the new version there. `switch.spec.ts`
+  starts in the old app, as `make e2e` builds both.
