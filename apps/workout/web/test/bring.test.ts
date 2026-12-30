@@ -12,9 +12,10 @@ import { idbAdapter } from "./old/idb.js";
 // @ts-expect-error the old app is JavaScript
 import { createStore } from "./old/store.js";
 import { data } from "../src/data.ts";
+import { adopt } from "../src/log/records.ts";
 import { Log } from "../src/log/log.ts";
 import { bringOver, fillFrom, readBefore, userBefore } from "../src/sync/before.ts";
-import { adoptLocal, LOCAL } from "../src/sync/local.ts";
+import { adoptLocal, LOCAL } from "platform/sync/local.ts";
 import { FakeServer } from "./server.ts";
 
 beforeEach(() => {
@@ -45,7 +46,7 @@ function workout(store: { put: (type: string, fields: object) => { id: string } 
 /** Starts the new app, as openSession does. */
 async function start(owner: string, server = new FakeServer()) {
   const storage = await Storage.open(data, owner);
-  if (owner !== LOCAL) await adoptLocal(storage, owner);
+  if (owner !== LOCAL) await adoptLocal(data, storage, adopt(owner));
   const before = await readBefore(owner);
   await fillFrom(before, owner);
   const store = await Store.open(owner, storage);

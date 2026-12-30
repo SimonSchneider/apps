@@ -1,7 +1,8 @@
-import { useEffect, useState } from "preact/hooks";
-import { api, errorMessage } from "../api.ts";
+import { useState } from "preact/hooks";
+import { errorMessage } from "../api.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { useWaitingPhotos } from "../ui/photo.tsx";
+import { usePasskeysOffered } from "platform/ui/account.tsx";
 import { Link } from "platform/ui/router.tsx";
 import { Confirm, count, Icon, Screen } from "../ui/widgets.tsx";
 import { AtHome } from "./AtHome.tsx";
@@ -12,8 +13,7 @@ export function Account() {
   const photos = useWaitingPhotos();
   const [confirming, setConfirming] = useState(false);
   const [atHome, setAtHome] = useState(false);
-  const [passkeys, setPasskeys] = useState(false);
-  useEffect(() => void api.signInOptions().then((o) => setPasskeys(o.passkeys), () => {}), []);
+  const passkeys = usePasskeysOffered();
   const leave = () => signOut().catch((err) => toast({ text: errorMessage(err) }));
   return (
     <Screen title="Account">

@@ -1,25 +1,8 @@
-import type { User } from "./api.ts";
 import { addDays, isDay, today, weekOf } from "./plan.ts";
 
-// Who last signed in on this device. It says which on-device database to open,
-// so the app can start without asking the server.
-const KEY = "butterbean.user";
-
-export function savedUser(): User | undefined {
-  try {
-    const user = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    return typeof user?.id === "string" ? user : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-export function saveUser(user: User): void {
-  localStorage.setItem(KEY, JSON.stringify(user));
-}
-
-export function forgetUser(): void {
-  for (const key of Object.keys(localStorage)) if (key === KEY || key === HIDE || key === ORDER || key === WEEK || key.startsWith(SHOP) || key.startsWith(UNFOLDED) || key.startsWith(COOKING)) localStorage.removeItem(key);
+/** Forgets all of the below, when someone signs out. */
+export function forgetPlaces(): void {
+  for (const key of Object.keys(localStorage)) if (key === HIDE || key === ORDER || key === WEEK || key.startsWith(SHOP) || key.startsWith(UNFOLDED) || key.startsWith(COOKING)) localStorage.removeItem(key);
 }
 
 // Which shop a list was last filtered by. That depends on where this device

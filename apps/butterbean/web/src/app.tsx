@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from "preact/hooks";
-import { data } from "./data.ts";
+import { useMemo } from "preact/hooks";
+import { openSession as openShared, useStatus, type Session as SharedSession } from "platform/session.ts";
+import { Passkeys } from "platform/ui/account.tsx";
+import { Invite } from "platform/ui/signin.tsx";
 import { api, type User } from "./api.ts";
 import { Photos } from "./photos/photos.ts";
 import { PhotoStorage } from "./photos/storage.ts";
@@ -9,13 +11,11 @@ import { Categories } from "./screens/Categories.tsx";
 import { Households } from "./screens/Households.tsx";
 import { ImportAnyList } from "./screens/ImportAnyList.tsx";
 import { ImportRecipe } from "./screens/ImportRecipe.tsx";
-import { Invite } from "./screens/Invite.tsx";
 import { List } from "./screens/List.tsx";
 import { Lists } from "./screens/Lists.tsx";
 import { Missing } from "./screens/Missing.tsx";
 import { Cook } from "./screens/Cook.tsx";
 import { EditRecipe, NewRecipe } from "./screens/EditRecipe.tsx";
-import { Passkeys } from "./screens/Passkeys.tsx";
 import { Plan } from "./screens/Plan.tsx";
 import { Swipe } from "./screens/Swipe.tsx";
 import { Recipe } from "./screens/Recipe.tsx";
@@ -29,37 +29,33 @@ import { Offers } from "./offers/offers.ts";
 import { RegularPrices } from "./offers/regular.ts";
 import { Offers as OffersScreen } from "./screens/Offers.tsx";
 import { namesToPrice } from "./recipes/cost.ts";
-import { forgetUser, saveUser } from "./session.ts";
-import { LiveSync } from "platform/sync/live.ts";
-import { databaseName, Storage } from "platform/sync/storage.ts";
-import { Store } from "platform/sync/store.ts";
+import { forgetPlaces } from "./session.ts";
+import type { Store } from "platform/sync/store.ts";
 import type { SyncStatus } from "platform/sync/syncer.ts";
 import { AppContext, type App as AppValue } from "./ui/context.tsx";
 import { Link, match, usePath } from "platform/ui/router.tsx";
 import { showToast, Toasts } from "platform/ui/toast.tsx";
-import { count, Icon } from "./ui/widgets.tsx";
+import { Icon } from "./ui/widgets.tsx";
 import { useWide } from "./ui/wide.ts";
 
-/** Everything that lives as long as somebody is signed in. */
-export interface Session {
-  user: User;
-  storage: Storage;
-  store: Store;
+/** Besides what every app has: photos, offers and prices. */
+export interface Session extends SharedSession {
   offers: Offers;
   regularPrices: RegularPrices;
-  photoStorage: PhotoStorage;
   photos: Photos;
-  live: LiveSync;
-  channel: BroadcastChannel;
-  /** Set by the app once it's on screen. */
-  onStatus: (status: SyncStatus) => void;
 }
 
 /** Opens the on-device data and starts syncing. Works offline. */
 export async function openSession(user: User): Promise<Session> {
-  const storage = await Storage.open(data, user.id);
-  const channel = new BroadcastChannel(databaseName(data, user.id));
-  const store = await Store.open(user.id, storage, channel);
+  const session = await openShared(user, {
+    adopt: false,
+    async forget(user) {
+      forgetPlaces();
+      photoStorage.close();
+      await PhotoStorage.delete(user);
+    },
+  });
+  const { storage, store } = session;
   const offers = await Offers.open(api, {
     loadOffers: async () => (await storage.saved("offers")) ?? {},
     saveOffers: (offers) => storage.save("offers", offers),
@@ -70,32 +66,18 @@ export async function openSession(user: User): Promise<Session> {
   });
   const photoStorage = await PhotoStorage.open(user.id);
   const photos = new Photos(store, photoStorage, api);
-  const live = new LiveSync(
-    {
-      store,
-      transport: api,
-      eventsUrl: "/api/events",
-      onStatus: (status) => {
-        session.onStatus(status);
-        // Recipes come before their photos, in both directions.
-        if (status === "synced" && document.visibilityState === "visible") void photos.sync();
-        if (status === "synced") priceRecipes(session);
-      },
-      onRejected: (r) => showToast({ text: `${count(r.length, "change")} couldn’t be saved, probably because your access changed.` }),
-      onWrongUser: () => void switchUser(),
-    },
-    channel,
-  );
-  const session: Session = { user, storage, store, offers, regularPrices, photoStorage, photos, live, channel, onStatus: () => {} };
-  store.onSaveError = () => showToast({ text: "Couldn’t save changes. Check the free space on this device." });
-  channel.addEventListener("message", (e) => e.data === "signed out" && location.reload());
-  return session;
+  session.onSynced = () => {
+    // Recipes come before their photos, in both directions.
+    if (document.visibilityState === "visible") void photos.sync();
+    priceRecipes(store, regularPrices);
+  };
+  return Object.assign(session, { offers, regularPrices, photos });
 }
 
 let pricedAt = 0;
 
 /** Has the server look up what the ingredients of all recipes cost, a bit every day, before anyone opens them. */
-function priceRecipes({ store, regularPrices }: Session): void {
+function priceRecipes(store: Store, regularPrices: RegularPrices): void {
   if (document.visibilityState !== "visible" || Date.now() - pricedAt < 3_600_000) return;
   const names = namesToPrice(store);
   if (names.length === 0) return;
@@ -103,43 +85,13 @@ function priceRecipes({ store, regularPrices }: Session): void {
   void regularPrices.refresh(names);
 }
 
-/** Someone else signed in. Starts over with their data. */
-async function switchUser(): Promise<void> {
-  saveUser(await api.me());
-  location.reload();
-}
-
-async function signOut(session: Session): Promise<void> {
-  // A sync meanwhile may find that the session has ended. They know, and it isn't done yet.
-  const { onStatus } = session;
-  session.onStatus = () => {};
-  try {
-    await api.logout();
-  } catch (err) {
-    session.onStatus = onStatus;
-    throw err;
-  }
-  forgetUser();
-  session.channel.postMessage("signed out");
-  session.storage.close();
-  session.photoStorage.close();
-  await Promise.all([Storage.delete(data, session.user.id), PhotoStorage.delete(session.user.id)]);
-  location.href = "/";
-}
-
 export function App({ session }: { session: Session }) {
-  const [status, setStatus] = useState<SyncStatus>("syncing");
-  useEffect(() => {
-    session.onStatus = setStatus;
-    session.live.start();
-  }, [session]);
-  const value = useMemo<AppValue>(
-    () => ({ user: session.user, store: session.store, offers: session.offers, regularPrices: session.regularPrices, photos: session.photos, status, toast: showToast, signOut: () => signOut(session) }),
-    [session, status],
-  );
+  const { user, store, offers, regularPrices, photos, signOut } = session;
+  const status = useStatus(session) as SyncStatus; // there's always someone signed in
+  const value = useMemo<AppValue>(() => ({ user: user!, store, offers, regularPrices, photos, status, toast: showToast, signOut }), [session, status]);
   return (
     <AppContext.Provider value={value}>
-      <Screens onJoined={() => session.live.request()} />
+      <Screens onJoined={() => session.live!.request()} />
       <Toasts />
     </AppContext.Provider>
   );

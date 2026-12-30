@@ -6,6 +6,7 @@ import type { Branch, BranchOffers } from "./offers/offers.ts";
 import type { KnownPrices } from "./offers/regular.ts";
 
 export * from "platform/api.ts";
+export { errorMessage } from "platform/errors.ts";
 
 /** A program that may read and change the user's recipes. */
 export interface Agent {
@@ -79,16 +80,3 @@ export const api = {
   putPhoto: async (photo: string, data: Blob) => void (await callPhoto("PUT", `/api/photos/${id(photo)}`, data, data.type)),
   importPhoto: (url: string) => callPhoto("POST", "/api/import/photo", JSON.stringify({ url }), "application/json"),
 };
-
-/** Explains a failed call to the user. */
-export function errorMessage(err: unknown): string {
-  if (err instanceof HttpError) {
-    if (err.status === 401) return "Sign in again to do this.";
-    if (err.status === 403) return "Only owners can do this.";
-    if (err.status === 404) return "This no longer exists, or you no longer have access.";
-    if (err.status === 409) return "There has to be at least one owner.";
-    if (err.status === 422) return err.message; // written for the user
-    return "Something went wrong on the server. Try again in a moment.";
-  }
-  return "This needs a connection to the server. Try again when you’re online.";
-}

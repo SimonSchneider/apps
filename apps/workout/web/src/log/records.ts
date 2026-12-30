@@ -5,7 +5,8 @@
 //
 // Files with them have to stay readable. internal/store/records.go is the other
 // implementation, and testdata/records.json holds cases that both must agree on.
-import type { Entity, Fields, Json } from "platform/sync/protocol.ts";
+import { LOCAL } from "platform/sync/local.ts";
+import type { Entity, Fields, Json, Op } from "platform/sync/protocol.ts";
 import { defaults, type TypeName } from "../schema.gen.ts";
 
 export type RecordType = Exclude<TypeName, "log">;
@@ -114,3 +115,6 @@ function parseList(text: Json): string[] | undefined {
 
 /** When something was written, in Unix milliseconds. */
 export const stampTime = (stamp: string): number => parseInt(stamp.slice(0, 12), 16) || 0;
+
+/** An account has one log, and this makes an edit of nobody's log one of theirs. */
+export const adopt = (user: string) => (op: Op): Op => ({ ...op, id: logId(user) + op.id.slice(logId(LOCAL).length), scope: logId(user) });

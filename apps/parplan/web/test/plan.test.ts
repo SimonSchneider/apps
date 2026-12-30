@@ -6,7 +6,7 @@ import { data } from "../src/data.ts";
 import { calculate, Schedule } from "../src/plan/calc.ts";
 import { childrenOf, clearOwnLeave, createPlan, daysOf, hasOwnLeave, paint, planData, removeChild } from "../src/plan/model.ts";
 import { importOldPlan, readOldLink } from "../src/plan/oldlink.ts";
-import { adoptLocal, LOCAL } from "../src/sync/local.ts";
+import { adoptLocal, LOCAL } from "platform/sync/local.ts";
 import { Storage } from "platform/sync/storage.ts";
 import { Store } from "platform/sync/store.ts";
 
@@ -101,7 +101,7 @@ test("a plan made without an account moves to the one that signs in", async () =
   const { id } = newPlan(local);
   await local.saved();
   const user = await Storage.open(data, "someone");
-  await adoptLocal(user);
+  await adoptLocal(data, user);
   const store = await Store.open("someone", user);
   assert.equal(store.get("plan", id)?.name, "Vår plan");
   assert.equal(store.pending().length, 4);

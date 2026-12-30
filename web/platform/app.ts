@@ -1,0 +1,134 @@
+// What the shared code has to be told about an app. It has no words and no look
+// of its own, so each app has a shared.tsx with all of this, and calls describe
+// with it before anything else.
+import type { ComponentChildren, FunctionComponent } from "preact";
+import type { InvitePreview } from "./api.ts";
+import type { AppData } from "./schema.ts";
+
+export interface App {
+  /** The app's folder. What the browser stores for it starts with this. */
+  id: string;
+  /** What people call it. */
+  name: string;
+  data: AppData;
+  texts: Texts;
+  look: Look;
+  /** Where to go after joining something, in an app where people share things. */
+  joined?: (type: string, scope: string) => string;
+}
+
+export let app: App;
+
+export function describe(info: App): void {
+  app = info;
+}
+
+export interface Look {
+  date: (ms: number) => string;
+  classes: {
+    /** Buttons for signing in: the one to use, and the others. */
+    primary: string;
+    other: string;
+    /** For links that look like a button, next to one of the above. */
+    link: string;
+    /** Buttons on the account's screens: the main one, one below another, any other, and those in a list. */
+    main: string;
+    below: string;
+    plain: string;
+    row: string;
+    error: string;
+  };
+  /** What's shown to people who aren't signed in. Without a text, it says what an account is for. */
+  Welcome: FunctionComponent<{ text?: ComponentChildren; children: ComponentChildren }>;
+  /** back is an address. */
+  Screen: FunctionComponent<{ title: string; back?: string; children: ComponentChildren }>;
+  Section: FunctionComponent<{ title: string; text: string; children: ComponentChildren }>;
+  /** A dialog that asks before something that can't be undone. */
+  Confirm: FunctionComponent<{ title: string; text: string; action: string; onConfirm: () => void; onClose: () => void }>;
+  /** Something to copy and pass on. */
+  Copy: FunctionComponent<{ label: string; text: string; value: string; what: "link" | "token" | "address" }>;
+}
+
+interface ToConfirm {
+  text: string;
+  action: string;
+}
+
+interface ToCopy {
+  label: string;
+  text: string;
+}
+
+export interface Texts {
+  /** When the server refused edits, and when the device couldn't save them. */
+  rejected: (edits: number) => string;
+  saveFailed: string;
+  /** When the app can't even start. */
+  cantOpen: string;
+
+  /** Why the server said no, by its status, and why there was no answer. */
+  errors: { signedOut: string; forbidden: string; missing: string; conflict: string; server: string; offline: string };
+  /** Why a passkey didn't work. */
+  passkeyErrors: { cancelled: string; exists: string; unsupported: string; failed: string };
+
+  signIn: {
+    signIn: string;
+    offline: string;
+    retry: string;
+    /** The browser has no passkeys. */
+    unsupported: string;
+    withPasskey: string;
+    anotherWay: string;
+    /** For the first account there is. */
+    first: string;
+    setupCode: string;
+    name: string;
+    createAccount: string;
+    noPassword: string;
+    /** For someone with an invitation. */
+    createAndJoin: string;
+    haveAccount: string;
+    newHere: string;
+  };
+
+  invite: {
+    title: string;
+    usedUp: string;
+    to: (invite: InvitePreview) => ComponentChildren;
+    join: (name: string) => string;
+  };
+
+  /** A link that adds a passkey to an account. */
+  link: { text: (name: string) => string; add: string; usedUp: string; unsupported: string; toApp: string };
+
+  passkeys: {
+    title: string;
+    text: string;
+    none: string;
+    /** What to call a device that we don't know. */
+    unknown: string;
+    dates: (created: string, used: string) => string;
+    remove: string;
+    removeLabel: (name: string) => string;
+    add: string;
+    added: string;
+    otherDevice: string;
+    link: ToCopy;
+    confirm: ToConfirm & { title: (name: string) => string };
+  };
+
+  /** Tokens that let programs download what the user can see. */
+  backups: {
+    title: string;
+    text: string;
+    list: string;
+    token: string;
+    dates: (created: string, used: string | undefined) => string;
+    remove: string;
+    removeLabel: (created: string) => string;
+    create: string;
+    made: ToCopy;
+    address: ToCopy;
+    confirm: ToConfirm & { title: string };
+  };
+}

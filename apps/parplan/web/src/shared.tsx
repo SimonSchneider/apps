@@ -1,0 +1,105 @@
+import type { App } from "platform/app.ts";
+import { data } from "./data.ts";
+import { Confirm, CopyLink, count, Screen, Welcome } from "./ui/widgets.tsx";
+
+/** What the shared code says and looks like in this app. */
+export const parplan: App = {
+  id: "parplan",
+  name: "Parplan",
+  data,
+  joined: (_, plan) => `/plans/${plan}`,
+  look: {
+    date: (ms) => new Date(ms).toLocaleDateString("sv-SE"),
+    classes: { primary: "primary", other: "", link: "button", main: "primary wide", below: "wide below", plain: "wide", row: "", error: "error" },
+    Welcome,
+    Screen,
+    Section: (props) => (
+      <>
+        <h2>{props.title}</h2>
+        <p>{props.text}</p>
+        {props.children}
+      </>
+    ),
+    Confirm,
+    Copy: CopyLink,
+  },
+  texts: {
+    rejected: (n) => `${count(n, "ändring", "ändringar")} kunde inte sparas, troligen för att din behörighet har ändrats.`,
+    saveFailed: "Ändringar kunde inte sparas. Kontrollera att det finns ledigt utrymme på enheten.",
+    cantOpen: "Parplan kunde inte öppna sina data på den här enheten. Kontrollera att webbläsaren inte är i privat läge och ladda om.",
+    errors: {
+      signedOut: "Logga in igen för att göra det här.",
+      forbidden: "Bara ägare kan göra det här.",
+      missing: "Det här finns inte längre, eller så har du inte tillgång till det.",
+      conflict: "Det måste finnas minst en ägare.",
+      server: "Något gick fel på servern. Försök igen om en stund.",
+      offline: "Det här kräver kontakt med servern. Försök igen när du är uppkopplad.",
+    },
+    passkeyErrors: {
+      cancelled: "Det avbröts, eller tog för lång tid. Försök igen.",
+      exists: "Den här enheten har redan en nyckel till ditt konto.",
+      unsupported: "Den här enheten kan inte skapa nycklar. Ställ in ett skärmlås först, eller använd telefonen.",
+      failed: "Webbläsaren kunde inte använda en nyckel. Prova en annan.",
+    },
+    signIn: {
+      signIn: "Logga in",
+      offline: "Parplan når inte servern. Du behöver vara uppkopplad för att logga in.",
+      retry: "Försök igen",
+      unsupported: "Webbläsaren kan inte använda nycklar (passkeys). Öppna Parplan i en annan, eller uppdatera den här.",
+      withPasskey: "Logga in med nyckel",
+      anotherWay: "Logga in på annat sätt",
+      first: "Skapa det första kontot. Sedan kan du bjuda in andra.",
+      setupCode: "Startkod, från serverns inställningar",
+      name: "Ditt namn, som andra ser det",
+      createAccount: "Skapa konto",
+      noPassword: "Inget lösenord behövs. Du loggar in med ansikte, finger eller skärmlås.",
+      createAndJoin: "Skapa konto och gå med",
+      haveAccount: "Har du redan ett konto?",
+      newHere: "Ny här? Be någon som använder den här servern om en inbjudan. Du kan också planera utan konto, på bara den här enheten.",
+    },
+    invite: {
+      title: "Inbjudan",
+      usedUp: "Inbjudan är redan använd, eller har gått ut. Be om en ny.",
+      to: (invite) => (
+        <p>
+          {invite.invitedBy} har bjudit in dig till planen <strong>{invite.name}</strong>.
+        </p>
+      ),
+      join: (name) => `Gå med i ${name}`,
+    },
+    link: {
+      text: (name) => `Logga in på kontot ${name} på den här enheten. Den får en egen nyckel, så nästa gång räcker ansikte, finger eller skärmlås.`,
+      add: "Lägg till nyckel",
+      usedUp: "Länken är redan använd, eller har gått ut. Skapa en ny.",
+      unsupported: "Webbläsaren kan inte använda nycklar (passkeys). Öppna länken i en annan.",
+      toApp: "Till Parplan",
+    },
+    passkeys: {
+      title: "Nycklar",
+      text: "Med en nyckel (passkey) loggar du in med ansikte, finger eller skärmlås. Apple, Google och lösenordshanterare brukar kopiera den till dina andra enheter.",
+      none: "Inga nycklar än",
+      unknown: "Nyckel",
+      dates: (created, used) => `Tillagd ${created}, senast använd ${used}`,
+      remove: "Ta bort",
+      removeLabel: (name) => `Ta bort ${name}`,
+      add: "Lägg till en nyckel på den här enheten",
+      added: "Nyckeln är tillagd",
+      otherDevice: "Logga in på en annan enhet",
+      link: { label: "Nyckellänk", text: "Öppna länken på din andra enhet inom 10 minuter. Den fungerar en gång. Den som öppnar den kommer in på ditt konto, så dela den inte." },
+      confirm: { title: (name) => `Ta bort ${name}?`, text: "Alla enheter som loggat in med nyckeln loggas ut, kanske även den här.", action: "Ta bort" },
+    },
+    backups: {
+      title: "Automatiska säkerhetskopior",
+      text: "Med en kod för säkerhetskopior kan ett program, till exempel på din hemserver, ladda ner alla planer som du ser här.",
+      list: "Koder för säkerhetskopior",
+      token: "Kod för säkerhetskopior",
+      dates: (created, used) => `Skapad ${created}, ${used ? `användes senast ${used}` : "aldrig använd"}`,
+      remove: "Ta bort",
+      removeLabel: (created) => `Ta bort koden från ${created}`,
+      create: "Skapa en kod",
+      made: { label: "Ny kod", text: "Kopiera koden nu, för den visas bara en gång. Den som har den kan ladda ner dina planer, men inte ändra något." },
+      address: { label: "Adress för säkerhetskopior", text: "Programmet laddar ner från den här adressen." },
+      confirm: { title: "Ta bort koden?", text: "Det som använder den kan inte ladda ner dina planer längre. Kopior som redan finns blir kvar.", action: "Ta bort" },
+    },
+  },
+};

@@ -1,10 +1,11 @@
-import { useEffect, useState } from "preact/hooks";
-import { api, errorMessage, loginUrl, type Sharing as SharingInfo } from "../api.ts";
+import { useState } from "preact/hooks";
+import { api, loginUrl, type Sharing as SharingInfo } from "../api.ts";
 import { maxLength } from "../schema.gen.ts";
 import type { Role } from "platform/sync/protocol.ts";
 import type { Row } from "platform/sync/store.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { NameField } from "platform/ui/fields.tsx";
+import { useSharing } from "platform/ui/sharing.ts";
 import { navigate } from "platform/ui/router.tsx";
 import { Confirm, CopyLink, Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
@@ -19,57 +20,15 @@ export function Sharing(props: { id: string }) {
 
 function SharingOf({ plan }: { plan: Row<"plan"> }) {
   const store = useStore();
-  const { user, toast, status } = useApp();
-  const [info, setInfo] = useState<SharingInfo>();
-  const [error, setError] = useState<string>();
-  const [link, setLink] = useState<string>();
+  const { user, status } = useApp();
+  const { info, error, link, attempt, ...sharing } = useSharing<SharingInfo>(plan.id, store, status);
   const [inviteAs, setInviteAs] = useState<Role>("editor");
   const [confirming, setConfirming] = useState<"delete" | "leave">();
   const isOwner = store.can("owner", plan.id);
-  const scope = store.scope(plan.id)!;
-
-  const load = (signal?: AbortSignal) =>
-    api.sharing(plan.id, signal).then(
-      (i) => {
-        setInfo(i);
-        setError(undefined);
-      },
-      (err) => signal?.aborted || setError(errorMessage(err)),
-    );
-  // The cursor moves with every sync, so this follows changes made elsewhere.
-  // A cursor of 0 means the server hasn't heard of this plan yet.
-  useEffect(() => {
-    if (scope.cursor > 0) {
-      // Without this, the server would be asked for something just deleted here.
-      const closed = new AbortController();
-      void load(closed.signal);
-      return () => closed.abort();
-    }
-    if (status === "offline" || status === "signedOut") setError(errorMessage(undefined));
-  }, [scope.cursor, scope.members, scope.role, status]);
-
-  const change = (action: Promise<unknown>) => action.then(() => load(), (err) => toast({ text: errorMessage(err) }));
-
-  const invite = async () => {
-    try {
-      const { token } = await api.createInvite(plan.id, inviteAs);
-      const url = `${location.origin}/invite/${token}`;
-      setLink(url);
-      void load();
-      if ("share" in navigator) await navigator.share({ title: `Planera ${plan.name} i Parplan`, url }).catch(() => {});
-    } catch (err) {
-      toast({ text: errorMessage(err) });
-    }
-  };
 
   const leave = async () => {
     setConfirming(undefined);
-    try {
-      await api.removeMember(plan.id, user!.id);
-      navigate("/plans");
-    } catch (err) {
-      toast({ text: errorMessage(err) });
-    }
+    if (await attempt(() => api.removeMember(plan.id, user!.id))) navigate("/plans");
   };
 
   return (
@@ -100,7 +59,7 @@ function SharingOf({ plan }: { plan: Row<"plan"> }) {
                     value={m.role}
                     onChange={(e) => {
                       const value = e.currentTarget.value as Role | "remove";
-                      void change(value === "remove" ? api.removeMember(plan.id, m.id) : api.setMemberRole(plan.id, m.id, value));
+                      void (value === "remove" ? sharing.remove(m.id) : sharing.setRole(m.id, value));
                     }}
                   >
                     {(Object.keys(roleNames) as Role[]).map((r) => (
@@ -120,7 +79,7 @@ function SharingOf({ plan }: { plan: Row<"plan"> }) {
                 <span>
                   Oanvänd inbjudan ({roleNames[i.role].toLowerCase()})<small>Gäller till {new Date(i.expiresAt).toLocaleDateString("sv-SE")}</small>
                 </span>
-                <button type="button" onClick={() => void change(api.deleteInvite(plan.id, i.id))}>
+                <button type="button" onClick={() => void sharing.cancelInvite(i.id)}>
                   Ta tillbaka
                 </button>
               </li>
@@ -132,12 +91,12 @@ function SharingOf({ plan }: { plan: Row<"plan"> }) {
                 <option value="editor">Kan ändra</option>
                 <option value="viewer">Kan bara se</option>
               </select>
-              <button type="button" class="primary" disabled={!info} onClick={() => void invite()}>
+              <button type="button" class="primary" disabled={!info} onClick={() => void sharing.invite(inviteAs, `Planera ${plan.name} i Parplan`)}>
                 Bjud in någon
               </button>
             </div>
           )}
-          {link && <CopyLink label="Inbjudningslänk" text="Skicka länken till en person. Den fungerar en gång, i en vecka." url={link} />}
+          {link && <CopyLink label="Inbjudningslänk" text="Skicka länken till en person. Den fungerar en gång, i en vecka." value={link} />}
         </>
       )}
 
