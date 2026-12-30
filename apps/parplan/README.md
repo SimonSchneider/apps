@@ -48,7 +48,7 @@ Then point a reverse proxy at port 8080. Older images served a static page on po
 The secrets can be read from files instead, with `_FILE` after the name.
 
 - **Lost every passkey?** `docker exec parplan /parplan recover Anna` prints a link that lets Anna add a new one.
-- **Back up your own plans** from anywhere with a token from the account page. [The script](../../README.md#back-up) does it for all apps.
+- **Back up your own plans** from anywhere with a token from the account page. [The script](../../README.md#back-up) does it for all apps. The account page can also save them in a file, without a token or an account, and reads both kinds.
 - **Back up** the whole server with `docker exec parplan /parplan backup /data/backup.db`. Don't copy the live file.
 
 ## Privacy
