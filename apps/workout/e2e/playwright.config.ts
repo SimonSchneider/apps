@@ -22,14 +22,14 @@ function server(url: string, settings: Record<string, string>) {
   const { host, port } = new URL(url);
   const ready = `${url}/healthz`;
   if (!worker) {
-    return { url: ready, cwd: "..", command: "./next", env: { ...settings, WORKOUT_URL: url, WORKOUT_ADDR: host, WORKOUT_DB: join(data, "test.db") } };
+    return { url: ready, cwd: "..", command: "./workout", env: { ...settings, WORKOUT_URL: url, WORKOUT_ADDR: host, WORKOUT_DB: join(data, "test.db") } };
   }
   // It finds out its address by itself, and that it needs passkeys.
   const vars = Object.entries(settings).map(([name, value]) => `--var ${name}:${value}`);
   return {
     url: ready,
-    cwd: "../cloudflare/next",
-    command: `../../../../node_modules/.bin/wrangler dev --port ${port} --inspector-port 0 --persist-to ${data} --show-interactive-dev-session=false ${vars.join(" ")}`,
+    cwd: "../cloudflare",
+    command: `../../../node_modules/.bin/wrangler dev --port ${port} --inspector-port 0 --persist-to ${data} --show-interactive-dev-session=false ${vars.join(" ")}`,
   };
 }
 

@@ -16,7 +16,7 @@ test.describe.configure({ mode: "serial" }); // there's one address
 let server: ChildProcess;
 let database: string;
 
-async function run(program: "workout" | "next"): Promise<void> {
+async function run(program: "before" | "workout"): Promise<void> {
   server = spawn(`./${program}`, {
     cwd: join(import.meta.dirname, ".."),
     env: {
@@ -40,7 +40,7 @@ async function stop(): Promise<void> {
 
 test.beforeEach(async () => {
   database = join(mkdtempSync(join(tmpdir(), "workout-switch-")), "test.db");
-  await run("workout");
+  await run("before");
 });
 test.afterEach(stop);
 
@@ -70,7 +70,7 @@ async function workout(page: Page, weight: number, first = false): Promise<void>
 /** Replaces the server, and has the browser fetch the new app. It then opens the next time. */
 async function update(page: Page): Promise<void> {
   await stop();
-  await run("next");
+  await run("workout");
   await page.reload();
   // Playwright's waitForFunction doesn't wait for a promise's answer.
   await expect.poll(() => page.evaluate(() => caches.keys())).toEqual([expect.not.stringMatching(/^workout-v\d+$/)]);

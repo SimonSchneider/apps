@@ -1,6 +1,6 @@
 // Checks the built Worker by running it here, with Cloudflare's own runtime:
 // signing up and in with a passkey, syncing, and keeping the data over a
-// restart. Needs `make worker` first. The rest is covered by the Go tests, as
+// restart. Needs `make worker before` first. The rest is covered by the Go tests, as
 // it is the same code.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -11,6 +11,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const here = import.meta.dirname;
+/** The version before this one, whose data has to move. */
+const old = join(here, 'before');
 const data = mkdtempSync(join(tmpdir(), 'workout-check-'));
 
 const freePort = () =>
@@ -42,7 +44,7 @@ function run(command, args, options) {
   return child;
 }
 
-async function startWorker(vars, folder = here) {
+async function startWorker(vars, folder) {
   const worker = run(join(here, '../../../node_modules/.bin/wrangler'), [
     'dev', '--port', port, '--inspector-port', '0', '--persist-to', data, '--show-interactive-dev-session=false',
     ...Object.entries(vars).flatMap(([name, value]) => ['--var', `${name}:${value}`]),
@@ -122,7 +124,7 @@ function browser() {
 const set = (id, weight, updatedAt = Date.now() + 0.5) => ({ id, type: 'set', updatedAt, deleted: false, weight });
 
 try {
-  let worker = await startWorker({});
+  let worker = await startWorker({}, old);
   const sam = browser();
 
   const index = await sam.request('GET', '/');
@@ -170,7 +172,7 @@ try {
   console.log('ok  hands out a backup');
 
   await worker.stop();
-  worker = await startWorker({ WORKOUT_RECOVER: 'Sam', WORKOUT_SIGNUP: 'invite' });
+  worker = await startWorker({ WORKOUT_RECOVER: 'Sam', WORKOUT_SIGNUP: 'invite' }, old);
   assert.equal((await browser().create({ signUp: true, name: 'Eve' })).status, 422, 'sign-up is closed');
   assert.equal((await sam.sync(scope, 1200)).json().records.length, 2, 'the session and data are kept');
   await sam.request('POST', '/auth/logout');
@@ -185,7 +187,7 @@ try {
 
   await worker.stop();
   run('node', ['../tools/fake-oidc.js'], { env: { ...process.env, PORT: oidcPort } });
-  worker = await startWorker({ WORKOUT_OIDC_ISSUER: `http://localhost:${oidcPort}`, WORKOUT_OIDC_CLIENT_ID: 'workout' });
+  worker = await startWorker({ WORKOUT_OIDC_ISSUER: `http://localhost:${oidcPort}`, WORKOUT_OIDC_CLIENT_ID: 'workout' }, old);
   const dev = browser();
   const login = await dev.request('GET', '/auth/login');
   assert.equal(login.status, 302, login.text);
@@ -195,11 +197,11 @@ try {
   assert.equal((await dev.sync('', 0)).status, 409);
   console.log('ok  signs in through a provider');
 
-  // The version with the new frontend takes over the same data.
+  // The version of now takes over the same data.
   const before = (await (await fetch(`${origin}/api/backup`, { headers: { authorization: `Bearer ${token}` } })).json()).records;
   await worker.stop();
   const started = Date.now();
-  worker = await startWorker({ WORKOUT_SETUP_CODE: 'correct horse battery' }, join(here, 'next'));
+  worker = await startWorker({ WORKOUT_SETUP_CODE: 'correct horse battery' }, here);
   const me = await sam.request('GET', '/api/me');
   assert.equal(me.status, 200, 'the session is kept');
   const user = me.json().id;
