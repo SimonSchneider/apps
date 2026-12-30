@@ -26,7 +26,8 @@ export async function signIn(on: Browser | BrowserContext, name: string, path = 
  */
 export async function goOffline(page: Page): Promise<void> {
   await page.context().setOffline(true);
-  await page.evaluate(() => void dispatchEvent(new Event("online"))); // makes it sync
+  // Makes it sync. Only one of the open tabs does, and it may be another one.
+  for (const tab of page.context().pages()) await tab.evaluate(() => void dispatchEvent(new Event("online")));
   await expect(page.getByText(/^Offline\. /)).toBeVisible();
 }
 
