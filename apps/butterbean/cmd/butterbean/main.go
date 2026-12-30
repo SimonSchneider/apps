@@ -13,8 +13,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/simonschneider/butterbean/internal/app"
-	"github.com/simonschneider/butterbean/internal/store"
+	"github.com/simonschneider/apps/apps/butterbean/internal/app"
+	"github.com/simonschneider/apps/apps/butterbean/internal/store"
 )
 
 func main() {

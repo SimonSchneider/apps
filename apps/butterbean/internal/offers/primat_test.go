@@ -15,7 +15,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/simonschneider/butterbean/internal/store"
+	"github.com/simonschneider/apps/apps/butterbean/internal/store"
 )
 
 // primatSite answers in the shape that Primat's OpenAPI contract describes.

@@ -36,7 +36,7 @@ If you lose every passkey, set a variable `PARPLAN_RECOVER` to the name of the a
 You need https, because browsers only allow offline apps and passkeys there (or on localhost).
 
 ```sh
-docker build -t parplan .
+docker build -t parplan -f Dockerfile ../..
 docker run -d --name parplan -p 127.0.0.1:8080:8080 -v parplan:/data \
   -e PARPLAN_URL=https://plan.example.com \
   -e PARPLAN_PASSKEYS=on \

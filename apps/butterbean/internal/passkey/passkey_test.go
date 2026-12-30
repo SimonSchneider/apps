@@ -9,8 +9,8 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/simonschneider/butterbean/internal/passkey"
-	"github.com/simonschneider/butterbean/internal/passkeytest"
+	"github.com/simonschneider/apps/apps/butterbean/internal/passkey"
+	"github.com/simonschneider/apps/apps/butterbean/internal/passkeytest"
 )
 
 var site = passkey.Site{ID: "food.example.com", Origin: "https://food.example.com"}

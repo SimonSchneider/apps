@@ -26,9 +26,9 @@ import (
 	"github.com/coreos/go-oidc/v3/oidc"
 	"golang.org/x/oauth2"
 
-	"github.com/simonschneider/parplan/internal/outbound"
-	"github.com/simonschneider/parplan/internal/passkey"
-	"github.com/simonschneider/parplan/internal/store"
+	"github.com/simonschneider/apps/apps/parplan/internal/outbound"
+	"github.com/simonschneider/apps/apps/parplan/internal/passkey"
+	"github.com/simonschneider/apps/apps/parplan/internal/store"
 )
 
 const (

@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SimonSchneider/workout/internal/passkey"
+	"github.com/simonschneider/apps/apps/workout/internal/passkey"
 )
 
 type config struct {

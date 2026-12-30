@@ -9,8 +9,8 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/SimonSchneider/workout/internal/passkey"
-	"github.com/SimonSchneider/workout/internal/passkeytest"
+	"github.com/simonschneider/apps/apps/workout/internal/passkey"
+	"github.com/simonschneider/apps/apps/workout/internal/passkeytest"
 )
 
 var site = passkey.Site{ID: "workout.example.com", Origin: "https://workout.example.com"}

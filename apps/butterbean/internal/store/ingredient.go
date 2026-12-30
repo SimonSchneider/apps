@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	"github.com/simonschneider/butterbean/internal/schema"
+	"github.com/simonschneider/apps/apps/butterbean/internal/schema"
 )
 
 // For lines changed on the server the app hasn't supplied its derived fields.

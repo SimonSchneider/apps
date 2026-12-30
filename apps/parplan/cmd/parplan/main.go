@@ -13,8 +13,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/simonschneider/parplan/internal/app"
-	"github.com/simonschneider/parplan/internal/store"
+	"github.com/simonschneider/apps/apps/parplan/internal/app"
+	"github.com/simonschneider/apps/apps/parplan/internal/store"
 )
 
 func main() {

@@ -9,8 +9,8 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/simonschneider/parplan/internal/passkey"
-	"github.com/simonschneider/parplan/internal/passkeytest"
+	"github.com/simonschneider/apps/apps/parplan/internal/passkey"
+	"github.com/simonschneider/apps/apps/parplan/internal/passkeytest"
 )
 
 var site = passkey.Site{ID: "food.example.com", Origin: "https://food.example.com"}

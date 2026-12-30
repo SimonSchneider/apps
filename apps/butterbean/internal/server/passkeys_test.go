@@ -3,10 +3,10 @@ package server
 import (
 	"testing"
 
-	"github.com/simonschneider/butterbean/internal/auth"
-	"github.com/simonschneider/butterbean/internal/passkey"
-	"github.com/simonschneider/butterbean/internal/passkeytest"
-	"github.com/simonschneider/butterbean/internal/store"
+	"github.com/simonschneider/apps/apps/butterbean/internal/auth"
+	"github.com/simonschneider/apps/apps/butterbean/internal/passkey"
+	"github.com/simonschneider/apps/apps/butterbean/internal/passkeytest"
+	"github.com/simonschneider/apps/apps/butterbean/internal/store"
 )
 
 const setupCode = "correct horse battery"

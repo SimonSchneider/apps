@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/simonschneider/butterbean/internal/store"
+	"github.com/simonschneider/apps/apps/butterbean/internal/store"
 )
 
 const instructions = `Butterbean holds a household's recipes, meal plans and shopping lists. These tools read and change the recipes. Changes show up on everyone's devices at once, and there is no undo, so agree with the user on what to change before going through many recipes, and show them the first few.

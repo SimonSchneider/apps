@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/simonschneider/butterbean/internal/outbound"
+	"github.com/simonschneider/apps/apps/butterbean/internal/outbound"
 )
 
 const (

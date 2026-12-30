@@ -3,10 +3,10 @@ package server
 import (
 	"testing"
 
-	"github.com/simonschneider/parplan/internal/auth"
-	"github.com/simonschneider/parplan/internal/passkey"
-	"github.com/simonschneider/parplan/internal/passkeytest"
-	"github.com/simonschneider/parplan/internal/store"
+	"github.com/simonschneider/apps/apps/parplan/internal/auth"
+	"github.com/simonschneider/apps/apps/parplan/internal/passkey"
+	"github.com/simonschneider/apps/apps/parplan/internal/passkeytest"
+	"github.com/simonschneider/apps/apps/parplan/internal/store"
 )
 
 const setupCode = "correct horse battery"

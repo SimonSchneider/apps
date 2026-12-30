@@ -16,7 +16,7 @@ import (
 	"sync"
 	"testing"
 
-	workout "github.com/SimonSchneider/workout"
+	workout "github.com/simonschneider/apps/apps/workout"
 )
 
 // ---- a stand-in OpenID Connect provider --------------------------------

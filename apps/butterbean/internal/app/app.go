@@ -11,12 +11,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/simonschneider/butterbean/internal/auth"
-	"github.com/simonschneider/butterbean/internal/offers"
-	"github.com/simonschneider/butterbean/internal/passkey"
-	"github.com/simonschneider/butterbean/internal/server"
-	"github.com/simonschneider/butterbean/internal/store"
-	"github.com/simonschneider/butterbean/web"
+	"github.com/simonschneider/apps/apps/butterbean/internal/auth"
+	"github.com/simonschneider/apps/apps/butterbean/internal/offers"
+	"github.com/simonschneider/apps/apps/butterbean/internal/passkey"
+	"github.com/simonschneider/apps/apps/butterbean/internal/server"
+	"github.com/simonschneider/apps/apps/butterbean/internal/store"
+	"github.com/simonschneider/apps/apps/butterbean/web"
 )
 
 // Config is everything that can be set.

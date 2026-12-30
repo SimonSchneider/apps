@@ -57,4 +57,4 @@ dev-login:
 	go run ./cmd/devoidc
 
 image:
-	docker build -t butterbean .
+	docker build -t butterbean -f Dockerfile ../..

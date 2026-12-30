@@ -90,7 +90,7 @@ relative, so it works from a sub-path such as GitHub Pages.
 ## Running the server
 
 ```sh
-go build ./cmd/workout   # one binary, web app included (Go 1.26+)
+go build ./cmd/workout   # one binary, web app included (Go 1.27+)
 go test ./...
 ```
 
@@ -172,7 +172,7 @@ The file has no passkeys, and nothing of other accounts.
 ### Docker
 
 ```sh
-docker build -t workout .
+docker build -t workout -f Dockerfile ../..
 docker run -d --name workout -p 8080:8080 -v workout-data:/data \
   -e WORKOUT_URL=https://workout.example.com \
   -e WORKOUT_OIDC_ISSUER=https://id.example.com \

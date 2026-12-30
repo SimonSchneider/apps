@@ -9,7 +9,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/simonschneider/butterbean/internal/schema"
+	"github.com/simonschneider/apps/apps/butterbean/internal/schema"
 )
 
 // Op is one edit made on a device: some fields of one entity.

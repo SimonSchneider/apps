@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/simonschneider/butterbean/internal/store"
+	"github.com/simonschneider/apps/apps/butterbean/internal/store"
 )
 
 func (e *env) backup(path, authorization string, out any) (int, []byte) {

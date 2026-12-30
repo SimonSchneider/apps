@@ -4,7 +4,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/simonschneider/parplan/internal/schema"
+	"github.com/simonschneider/apps/apps/parplan/internal/schema"
 )
 
 func main() {

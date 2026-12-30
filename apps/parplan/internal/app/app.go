@@ -11,11 +11,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/simonschneider/parplan/internal/auth"
-	"github.com/simonschneider/parplan/internal/passkey"
-	"github.com/simonschneider/parplan/internal/server"
-	"github.com/simonschneider/parplan/internal/store"
-	"github.com/simonschneider/parplan/web"
+	"github.com/simonschneider/apps/apps/parplan/internal/auth"
+	"github.com/simonschneider/apps/apps/parplan/internal/passkey"
+	"github.com/simonschneider/apps/apps/parplan/internal/server"
+	"github.com/simonschneider/apps/apps/parplan/internal/store"
+	"github.com/simonschneider/apps/apps/parplan/web"
 )
 
 // Config is everything that can be set.

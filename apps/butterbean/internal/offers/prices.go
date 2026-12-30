@@ -11,7 +11,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/simonschneider/butterbean/internal/store"
+	"github.com/simonschneider/apps/apps/butterbean/internal/store"
 )
 
 // Product is something that shops sell, at its ordinary price: kronor per

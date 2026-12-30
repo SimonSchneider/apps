@@ -1,0 +1,10 @@
+*
+!go.mod
+!go.sum
+!apps/parplan/package.json
+!apps/parplan/package-lock.json
+!apps/parplan/cmd
+!apps/parplan/internal
+!apps/parplan/web
+apps/parplan/web/dist/*
+!apps/parplan/web/dist/.gitkeep

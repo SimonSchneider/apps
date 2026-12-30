@@ -23,6 +23,8 @@ make check test                  # the same for every app
 
 A pull request runs the tests of the apps it changes, and those of every app if it changes something outside `apps`. The check called `passed` covers them all.
 
+The Go code of all apps is one module, with its `go.mod` here at the top. That's why building an app's image needs this folder as its context, as `make -C apps/<app> image` does.
+
 ## Deploying
 
 GitHub Actions deploys the apps that changed on `main` to Cloudflare, once their tests pass. If a pull request was up to date with `main` and passed, its tests don't run again. To test and deploy every app, run the workflow CI by hand.
