@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+/workout
+*.db
+*.db-shm
+*.db-wal
+cloudflare/build/
+.wrangler/
