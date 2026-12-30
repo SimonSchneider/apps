@@ -1,39 +1,44 @@
-// Package worker runs an app as WebAssembly in a Durable Object, for the app's
-// cloudflare/worker.js.
-package worker
+package run
 
 import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"runtime/debug"
 	"syscall/js"
-	"time"
+
+	"github.com/simonschneider/apps/internal/platform/database"
 )
 
-// Work does a small part of what there is to do in the background, and returns
-// how long to wait before the next one. Once a day, tidy is set.
-type Work func(tidy bool) time.Duration
-
-// Run starts the app and keeps it running. host is what worker.js offers. The
-// app may have no work.
-func Run(host js.Value, start func() (http.Handler, Work, error)) {
+// Main runs the app for its cloudflare/worker.js.
+func Main(a App) {
+	host := database.Host
 	// The object may use 128 MB, and what WebAssembly has once taken stays taken.
 	debug.SetMemoryLimit(64 << 20)
-	handler, work, err := start()
+	ctx := context.Background()
+	app, err := a.Start(ctx, func() { host.Call("wake") })
 	if err != nil {
 		slog.Error("couldn't start", "err", err)
 		host.Call("failed", err.Error())
 		return
 	}
+	if who := a.Env.Get("RECOVER", ""); who != "" {
+		// There's no command line, but only the owner can read the logs.
+		if text, err := a.Env.Recover(ctx, app.Config, app.Store, who); err != nil {
+			slog.Error(a.Env.Name("RECOVER"), "err", err)
+		} else {
+			fmt.Println(text)
+		}
+	}
 	functions := []any{js.FuncOf(func(_ js.Value, args []js.Value) any {
-		return serve(handler, args[0], args[1])
+		return serve(app.Handler, args[0], args[1])
 	})}
-	if work != nil {
+	if app.Work != nil {
 		functions = append(functions, js.FuncOf(func(_ js.Value, args []js.Value) any {
-			go func() { args[1].Invoke(work(args[0].Bool()).Milliseconds()) }()
+			go func() { args[1].Invoke(app.Work.Step(ctx, args[0].Bool()).Milliseconds()) }()
 			return nil
 		}))
 	}

@@ -3,7 +3,6 @@ package app
 
 import (
 	"context"
-	"net/http"
 	"time"
 
 	"github.com/simonschneider/apps/apps/workout/internal/auth"
@@ -11,25 +10,30 @@ import (
 	"github.com/simonschneider/apps/apps/workout/internal/store"
 	"github.com/simonschneider/apps/apps/workout/web"
 	"github.com/simonschneider/apps/internal/platform/config"
+	"github.com/simonschneider/apps/internal/platform/run"
 )
 
-// Env is where the settings are.
-var Env = config.Env{App: "workout", Example: "https://workout.example.com"}
+// App is Workout.
+var App = run.App{Env: env, Start: start}
 
-// Load reads the settings.
-func Load() (config.Config, error) {
-	cfg, err := Env.Load()
-	if Env.Get("SESSION_TTL", "") == "" {
+var env = config.Env{App: "workout", Example: "https://workout.example.com"}
+
+func start(done context.Context, _ func()) (*run.Running, error) {
+	cfg, err := env.Load()
+	if env.Get("SESSION_TTL", "") == "" {
 		// Nobody should have to sign in at the gym.
 		cfg.Auth.SessionTTL = 365 * 24 * time.Hour
 	}
-	return cfg, err
-}
-
-// New returns what handles requests. Live updates end with done.
-func New(done context.Context, cfg config.Config, st *store.Store) (http.Handler, error) {
+	if err != nil {
+		return nil, err
+	}
+	st, err := store.Open(cfg.DB)
+	if err != nil {
+		return nil, err
+	}
 	if err := st.UseIssuer(done, cfg.Auth.Issuer); err != nil {
 		return nil, err
 	}
-	return server.New(done, st, auth.New(cfg.Auth, st), cfg.Auth, web.Files())
+	handler, err := server.New(done, st, auth.New(cfg.Auth, st), cfg.Auth, web.Files())
+	return &run.Running{Config: cfg, Store: st.Store, Handler: handler}, err
 }

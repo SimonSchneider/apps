@@ -78,7 +78,7 @@ offers it. It never does that in the middle of a workout.
 ## Running the server
 
 ```sh
-make build        # one binary, web app included (Go 1.27+ and Node 22)
+make build        # one binary, bin/workout, web app included (Go 1.27+ and Node 22)
 ```
 
 It is configured with environment variables:
@@ -116,7 +116,7 @@ from someone who has one, made under *Account*. Everyone's workouts stay separat
 ### Backup and restore
 
 ```sh
-WORKOUT_DB=/path/to/workout.db ./workout backup workout-backup.db
+WORKOUT_DB=/path/to/workout.db bin/workout backup workout-backup.db
 ```
 
 This writes everything in the database to one file, and is safe while the
@@ -155,7 +155,7 @@ The file has no passkeys, and nothing of other accounts.
 ### Docker
 
 ```sh
-docker build -t workout -f Dockerfile ../..
+docker build -t workout --build-arg APP=workout ../..
 docker run -d --name workout -p 8080:8080 -v workout-data:/data \
   -e WORKOUT_URL=https://workout.example.com \
   -e WORKOUT_OIDC_ISSUER=https://id.example.com \
@@ -234,14 +234,11 @@ make e2e          # browser tests against the binary
 make e2e-worker   # the same against the version for Cloudflare
 ```
 
-To try it, start a made-up sign-in provider next to the server. It lets anyone in
-under any name:
+To try it:
 
 ```sh
-make build
-go run ./cmd/devoidc -addr localhost:8081 &
-WORKOUT_URL=http://localhost:8080 WORKOUT_OIDC_ISSUER=http://localhost:8081 \
-  WORKOUT_OIDC_CLIENT_ID=workout WORKOUT_OIDC_CLIENT_SECRET=dev-secret ./workout
+make dev-login    # a login provider that lets you in under any name
+make dev          # in another terminal: the app on http://localhost:8080
 ```
 
 [The framework](../../docs/framework.md) describes what it's built on, and

@@ -4,18 +4,18 @@ What every app here is built on. An app adds its data, its rules, its screens an
 
 | Shared | |
 | --- | --- |
-| `internal/platform` | Go: how types are declared (`schema`), users, sharing and sync (`store`), sign-in (`auth`, `passkey`), the HTTP API (`server`), settings (`config`), the command line (`command`), the database on a server and on Cloudflare (`database`), requests to other websites (`outbound`) |
-| `web/platform` | TypeScript: the on-device database, merging and syncing (`sync`), addresses and other unstyled parts of screens (`ui`), new versions (`updates.ts`, `sw.ts`), passkeys, the build (`build.mjs`) |
+| `internal/platform` | Go: how types are declared (`schema`), users, sharing and sync (`store`), sign-in (`auth`, `passkey`), the HTTP API (`server`), settings (`config`), the main program with its command line (`run`), the database on a server and on Cloudflare (`database`), requests to other websites (`outbound`) |
+| `web/platform` | TypeScript: the on-device database, merging and syncing (`sync`), addresses and other unstyled parts of screens (`ui`), new versions (`updates.ts`, `sw.ts`), passkeys, the build (`build.mjs`), what browser tests need (`e2e`) |
 | `cloudflare/app.js` | Runs an app in a Durable Object |
-| `tools`, `.github` | Testing and deploying |
+| `tools`, `.github`, `Dockerfile` | Building, testing and deploying. An app's Makefile only includes `tools/app.mk`. |
 
 | In an app | |
 | --- | --- |
 | `internal/schema` | Its synced types, declared once |
 | `internal/store` | Its migrations, and anything the server itself does with the data |
 | `internal/auth` | Its name, and what it says when signing in fails |
-| `internal/server`, `internal/app` | Its own endpoints, if any, and its settings |
-| `cmd` | The binary, the Worker, the schema generator, and a login provider for development |
+| `internal/server`, `internal/app` | Its own endpoints and settings, if any, and how it starts |
+| `cmd` | The program, for a server and for Cloudflare, and the schema generator |
 | `web/src` | The app. `data.ts` tells the shared code about its types. |
 | `web/src/screens`, `web/src/ui` | One file per screen, and what they're built from |
 | `e2e` | Browser tests, which run against the binary and against Cloudflare's runtime |

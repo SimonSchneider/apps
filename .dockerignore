@@ -1,0 +1,15 @@
+# Only what the images are built from.
+*
+!go.mod
+!go.sum
+!package.json
+!package-lock.json
+!internal
+!web
+!apps/*/package.json
+!apps/*/cmd
+!apps/*/internal
+!apps/*/web
+apps/*/web/dist/*
+!apps/*/web/dist/.gitkeep
+**/node_modules

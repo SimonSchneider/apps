@@ -59,11 +59,7 @@ var Types = Set{
 
 // Open opens the small app's database.
 func Open(path string) (*store.Store, error) {
-	db, err := openDB(path)
-	if err != nil {
-		return nil, err
-	}
-	return store.New(db, Types, Migrations, nil)
+	return store.Open(path, Types, Migrations, nil)
 }
 
 // App signs people in to the small app.

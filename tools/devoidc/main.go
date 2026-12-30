@@ -12,7 +12,8 @@ import (
 
 func main() {
 	addr := flag.String("addr", "localhost:9096", "address to listen on")
+	client := flag.String("client", "", "the only client that it knows, whose secret is dev-secret")
 	flag.Parse()
 	log.Printf("development login provider on http://%s", *addr)
-	log.Fatal(http.ListenAndServe(*addr, oidctest.New("http://"+*addr, "butterbean", "dev-secret")))
+	log.Fatal(http.ListenAndServe(*addr, oidctest.New("http://"+*addr, *client, "dev-secret")))
 }

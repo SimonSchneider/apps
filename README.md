@@ -62,7 +62,7 @@ To put data back:
 ## Add an app
 
 1. Make a folder in `apps`, starting from a copy of the parts of Parplan that aren't about parental leave. The folder's name is also the name of the Worker, the binary and the image, and the start of its settings: `my-app` has `MY_APP_URL`.
-2. Give the Makefile the targets above, plus `worker` and `image`. CI finds the app by itself.
+2. Its Makefile only includes `tools/app.mk`, which has the targets above. CI and npm find the app by themselves.
 3. If it should have an address of its own, add it to `wrangler.jsonc` before the first deploy. Cloudflare then makes the DNS record and the certificate:
 
    ```jsonc

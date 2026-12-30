@@ -1,0 +1,56 @@
+import { randomUUID } from "node:crypto";
+import { expect, type Browser, type Page } from "@playwright/test";
+import { app } from "./config.ts";
+
+/** A name nobody else in the shared database has. */
+export const unique = (name: string): string => `${name}-${randomUUID().slice(0, 6)}`;
+
+/** Fills in the login provider's page, and waits until the app is back and works offline. */
+export async function logIn(page: Page, name: string): Promise<void> {
+  await page.getByLabel("Name").fill(name);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForFunction((key) => localStorage.getItem(key) !== null, `${app}.user`);
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready)); // waitForFunction wouldn't wait for it
+}
+
+/** A device that has a screen lock, and whose owner always unlocks it. */
+export async function deviceWithPasskeys(browser: Browser): Promise<Page> {
+  const page = await (await browser.newContext()).newPage();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+  });
+  return page;
+}
+
+/**
+ * Takes the device offline, and has the app notice. Otherwise it does when it
+ * next syncs, perhaps for someone else's edit, and the banner then moves the
+ * page down while the test taps something.
+ */
+export async function goOffline(page: Page): Promise<void> {
+  await page.context().setOffline(true);
+  // Makes it sync. Only one of the open tabs does, and it may be another one.
+  for (const tab of page.context().pages()) await tab.evaluate(() => void dispatchEvent(new Event("online")));
+  await expect(page.getByText(/^Offline\. /)).toBeVisible();
+}
+
+/**
+ * Waits until the server has all edits, or until this many are stored on the
+ * device. Reloading sooner, as no person could, loses the last edit. database is
+ * for an app whose databases on the device don't start with its own name.
+ */
+export async function synced(page: Page, waiting = 0, database = app): Promise<void> {
+  await expect.poll(() => page.evaluate(countUnsynced, { app, database })).toBe(waiting);
+}
+
+/** Reads the app's own database, as nothing on screen shows this online. */
+async function countUnsynced(names: { app: string; database: string }): Promise<number> {
+  const { id } = JSON.parse(localStorage.getItem(`${names.app}.user`) ?? '{"id":"local"}');
+  const wait = <T>(r: IDBRequest<T>) => new Promise<T>((ok, fail) => ((r.onsuccess = () => ok(r.result)), (r.onerror = fail)));
+  const db = await wait(indexedDB.open(`${names.database}-${id}`));
+  const n = await wait(db.transaction("outbox").objectStore("outbox").count());
+  db.close();
+  return n;
+}

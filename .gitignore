@@ -1,3 +1,15 @@
 node_modules/
-.DS_Store
 __pycache__/
+.DS_Store
+.env
+*.db
+*.db-shm
+*.db-wal
+.wrangler/
+/apps/*/bin/
+/apps/*/data/
+/apps/*/cloudflare/build/
+/apps/*/test-results/
+/apps/*/playwright-report/
+/apps/*/web/dist/*
+!/apps/*/web/dist/.gitkeep

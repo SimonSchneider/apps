@@ -2,8 +2,12 @@
   "name": "apps",
   "private": true,
   "type": "module",
-  "workspaces": ["apps/butterbean", "apps/parplan", "apps/workout", "web/platform"],
+  "workspaces": ["apps/*", "web/platform"],
   "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.8",
+    "fake-indexeddb": "6.2.9",
+    "typescript": "7.1.2",
     "wrangler": "4.177.0"
   }
 }

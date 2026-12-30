@@ -12,7 +12,7 @@
 //     static program = program;
 //   }
 //
-// internal/platform/worker is the other side.
+// internal/platform/run is the other side.
 import { DurableObject } from "cloudflare:workers";
 
 // More than the application accepts anywhere. The object's memory is limited.
@@ -165,7 +165,7 @@ export class AppObject extends DurableObject {
       };
       WebAssembly.instantiate(this.constructor.program, go.importObject)
         .then((instance) => {
-          globalThis[this.constructor.app] = host;
+          globalThis.durableObject = host;
           return go.run(instance);
         })
         .then(() => {

@@ -1,9 +1,7 @@
 # Architecture
 
 ```
-cmd/butterbean      the application
-cmd/devoidc         login provider for development and browser tests
-cmd/worker          the application as WebAssembly, for Cloudflare Workers
+cmd/butterbean      the application, for a server or as WebAssembly for Cloudflare Workers
 cmd/genschema       writes web/src/schema.gen.ts
 internal/schema     every synced entity type, declared once
 internal/app        settings, and how the parts fit together
@@ -14,7 +12,7 @@ internal/offers     store chains' discounts, one source per chain
 internal/webimport  reads recipes from websites
 internal/server     what the HTTP API has for recipes, photos, offers and agents
 ../../internal/platform  what all apps share, see the framework's documentation
-cloudflare          runs cmd/worker in a Durable Object
+cloudflare          runs it in a Durable Object
 ../../web/platform  the same for the web apps
 web/src/data.ts     tells the shared code about this app's data
 web/src/names.ts    what an ingredient or item is, going by its name

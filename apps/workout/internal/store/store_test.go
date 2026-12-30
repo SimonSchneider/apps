@@ -10,6 +10,7 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/simonschneider/apps/internal/platform/database"
 	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
@@ -218,7 +219,7 @@ func TestOldTablesAreDroppedLater(t *testing.T) {
 		t.Fatal(err)
 	}
 	raw.Close()
-	db, err := openDB(path)
+	db, err := database.Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}

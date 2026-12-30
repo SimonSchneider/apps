@@ -1,6 +1,6 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
-import { importFile, logSet, signIn, start, synced, unique } from "./helpers.ts";
-import { passkeysUrl, setupCode } from "./playwright.config.ts";
+import { expect, test, type Page } from "@playwright/test";
+import { deviceWithPasskeys, importFile, logSet, signIn, start, synced, unique } from "./helpers.ts";
+import { passkeysUrl, setupCode } from "platform/e2e/config.ts";
 
 test("workouts from before signing in go along, and to other devices", async ({ browser }) => {
   const name = unique("Kim");
@@ -81,21 +81,10 @@ test.describe("with passkeys only", () => {
   test.describe.configure({ mode: "serial" });
   test.use({ baseURL: passkeysUrl });
 
-  /** A device that has a screen lock, and whose owner always unlocks it. */
-  async function device(browser: Browser): Promise<Page> {
-    const page = await (await browser.newContext()).newPage();
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send("WebAuthn.enable");
-    await cdp.send("WebAuthn.addVirtualAuthenticator", {
-      options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
-    });
-    return page;
-  }
-
   let anna: Page;
 
   test("the first account takes the setup code", async ({ browser }) => {
-    anna = await device(browser);
+    anna = await deviceWithPasskeys(browser);
     await anna.goto("/signin");
     await anna.getByLabel("Setup code").fill("not the setup code");
     await anna.getByLabel("Your name").fill("Anna");
@@ -107,7 +96,7 @@ test.describe("with passkeys only", () => {
   });
 
   test("everyone after that needs an invitation", async ({ browser }) => {
-    const bert = await device(browser);
+    const bert = await deviceWithPasskeys(browser);
     await bert.goto("/signin");
     await expect(bert.getByText("Ask someone who uses this server for an invitation")).toBeVisible();
     await expect(bert.getByLabel("Your name")).toBeHidden();
@@ -125,7 +114,7 @@ test.describe("with passkeys only", () => {
     await bert.getByRole("link", { name: "Account", exact: true }).click();
     await expect(bert.getByText("Bert", { exact: true })).toBeVisible();
 
-    const late = await device(browser);
+    const late = await deviceWithPasskeys(browser);
     await late.goto(link);
     await expect(late.getByText("already used")).toBeVisible();
   });
@@ -135,7 +124,7 @@ test.describe("with passkeys only", () => {
     const passkeys = anna.getByRole("list", { name: "Passkeys" }).getByRole("listitem");
     await expect(passkeys).toHaveCount(1);
     await anna.getByRole("button", { name: "Sign in on another device" }).click();
-    const laptop = await device(browser);
+    const laptop = await deviceWithPasskeys(browser);
     await laptop.goto(await anna.getByRole("textbox", { name: "Passkey link" }).inputValue());
     await laptop.getByRole("button", { name: "Add passkey" }).click();
     await expect(laptop.getByRole("link", { name: "Account", exact: true })).toBeVisible();

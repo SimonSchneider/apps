@@ -27,7 +27,7 @@ You need https for both Butterbean and the login provider, because browsers only
 2. Build the image and start it:
 
    ```sh
-   docker build -t butterbean -f Dockerfile ../..
+   docker build -t butterbean --build-arg APP=butterbean ../..
    docker run -d --name butterbean -p 127.0.0.1:8080:8080 -v butterbean:/data \
      -e BUTTERBEAN_URL=https://food.example.com \
      -e BUTTERBEAN_OIDC_ISSUER=https://id.example.com \

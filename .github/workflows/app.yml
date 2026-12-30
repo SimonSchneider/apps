@@ -55,7 +55,6 @@ jobs:
           app: ${{ inputs.app }}
           job: ${{ matrix.target }}
       - name: Get a browser
-        if: hashFiles(format('apps/{0}/e2e/playwright.config.ts', inputs.app)) != ''
         run: (cd ../.. && npm ci) && npx playwright install --only-shell chromium
       - run: make ${{ matrix.target }}
       - name: Show the pages of failed tests
@@ -124,6 +123,6 @@ jobs:
             --platform linux/amd64,linux/arm64 \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            --tag "$image:latest" --tag "$image:$GITHUB_SHA" -f "apps/$APP/Dockerfile" .
+            --build-arg "APP=$APP" --tag "$image:latest" --tag "$image:$GITHUB_SHA" .
         env:
           GITHUB_TOKEN: ${{ github.token }}

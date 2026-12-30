@@ -4,7 +4,6 @@ package store
 
 import (
 	"embed"
-	"fmt"
 
 	"github.com/simonschneider/apps/apps/parplan/internal/schema"
 	platform "github.com/simonschneider/apps/internal/platform/store"
@@ -20,13 +19,9 @@ type Store struct{ *platform.Store }
 
 // Open opens the database file, creating or migrating it as needed.
 func Open(path string) (*Store, error) {
-	db, err := openDB(path)
+	s, err := platform.Open(path, types, migrations, nil)
 	if err != nil {
 		return nil, err
-	}
-	s, err := platform.New(db, types, migrations, nil)
-	if err != nil {
-		return nil, fmt.Errorf("open %s: %w", path, err)
 	}
 	return &Store{s}, nil
 }
