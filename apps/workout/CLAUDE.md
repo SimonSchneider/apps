@@ -16,8 +16,8 @@ server, on `internal/platform`. Both replaced an older app, whose data they stil
 take over:
 
 - At its first start, the server moves the older app's data to new tables
-  (`internal/store/before.go`), all or nothing, and keeps the old ones as
-  `old_*`. `testdata/before.sql` is a database from before.
+  (`internal/store/before.go`), all or nothing, and drops the old ones.
+  `testdata/before.sql` is a database from before.
 - On a phone, `web/src/sync/before.ts` reads the older app's databases and adds
   what never reached the server. It never changes them. `screens/Brought.tsx`
   says what came along. `web/test/old` is that app's own code for storing, for the

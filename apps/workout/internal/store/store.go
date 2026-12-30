@@ -25,8 +25,9 @@ func Open(path string) (*Store, error) {
 		return nil, err
 	}
 	s, err := platform.New(db, types, migrations, map[string]platform.Migration{
-		"migrations/001_before.sql":  putAside,
-		"migrations/002_initial.sql": copyFromBefore,
+		"migrations/001_before.sql":      putAside,
+		"migrations/002_initial.sql":     copyFromBefore,
+		"migrations/003_drop_before.sql": dropBefore,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", path, err)

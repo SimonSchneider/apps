@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	platform "github.com/simonschneider/apps/internal/platform/store"
@@ -181,6 +182,83 @@ func TestEverythingMovesToTheNewTables(t *testing.T) {
 func TestDatabasesFromBeforePasskeys(t *testing.T) {
 	st := before(t, `DROP TABLE passkeys; DROP TABLE backup_tokens; DROP TABLE challenges; DROP TABLE links; ALTER TABLE sessions DROP COLUMN passkey_id`)
 	if _, _, err := st.Session(t.Context(), alicesSession); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestOldTablesAreDropped(t *testing.T) {
+	left := func(st *Store) string {
+		var names string
+		if err := st.DB.QueryRow(`SELECT coalesce(group_concat(name, ' ' ORDER BY name), '') FROM sqlite_master WHERE type = 'table' AND name LIKE 'old~_%' ESCAPE '~'`).Scan(&names); err != nil {
+			t.Fatal(err)
+		}
+		return names
+	}
+	if got := left(before(t, `DELETE FROM records WHERE id = 'something'`)); got != "" {
+		t.Errorf("left: %s", got)
+	}
+	// One of an unknown type is nowhere else.
+	if got := left(before(t)); got != "old_records old_users" {
+		t.Errorf("left: %s", got)
+	}
+	if got := left(before(t, `DROP TABLE passkeys; DROP TABLE backup_tokens; DROP TABLE challenges; DROP TABLE links; DELETE FROM records WHERE id = 'something'; ALTER TABLE sessions DROP COLUMN passkey_id`)); got != "" {
+		t.Errorf("left: %s", got)
+	}
+}
+
+// Databases that were moved before there was 003 have the old tables still.
+func TestOldTablesAreDroppedLater(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "workout.db")
+	raw, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	script, _ := os.ReadFile("../../testdata/before.sql")
+	if _, err := raw.Exec(string(script) + `; DELETE FROM records WHERE id = 'something'`); err != nil {
+		t.Fatal(err)
+	}
+	raw.Close()
+	db, err := openDB(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := fstest.MapFS{}
+	for _, name := range []string{"migrations/001_before.sql", "migrations/002_initial.sql"} {
+		data, err := migrations.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		first[name] = &fstest.MapFile{Data: data}
+	}
+	s, err := platform.New(db, types, first, map[string]platform.Migration{"migrations/001_before.sql": putAside, "migrations/002_initial.sql": copyFromBefore})
+	if err != nil {
+		t.Fatal(err)
+	}
+	records := func(st *Store) int {
+		file, err := st.Export(t.Context(), samsBackup)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(file.Records)
+	}
+	if n := records(&Store{s}); n != 7 {
+		t.Fatalf("got %d", n)
+	}
+	s.Close()
+
+	st, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	var old int
+	if err := st.DB.QueryRow(`SELECT count(*) FROM sqlite_master WHERE name LIKE 'old~_%' ESCAPE '~'`).Scan(&old); err != nil || old != 0 {
+		t.Errorf("%d are left, %v", old, err)
+	}
+	if n := records(st); n != 7 {
+		t.Errorf("got %d", n)
+	}
+	if _, _, err := st.Session(t.Context(), samsSession); err != nil {
 		t.Error(err)
 	}
 }

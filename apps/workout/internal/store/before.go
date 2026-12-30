@@ -12,8 +12,9 @@ import (
 	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
-// The tables from before the server was shared with the other apps.
-var oldTables = []string{"users", "sessions", "records", "passkeys", "backup_tokens", "challenges", "links", "meta"}
+// The tables from before the server was shared with the other apps. The last one
+// is what others refer to.
+var oldTables = []string{"sessions", "passkeys", "backup_tokens", "challenges", "links", "meta", "records", "users"}
 
 // putAside renames them to old_users and so on.
 func putAside(ctx context.Context, _ *platform.Store, tx *sql.Tx) error {
@@ -144,6 +145,51 @@ func copyRecords(ctx context.Context, s *platform.Store, tx *sql.Tx, old int64, 
 	}
 	slog.Info("moved a log to the new tables", "records", copied, "unknown", unknown)
 	return nil
+}
+
+// dropBefore drops what putAside kept. If there are records that couldn't be
+// copied, they stay, and so do the users that they refer to.
+func dropBefore(ctx context.Context, s *platform.Store, tx *sql.Tx) error {
+	unknown, err := countUnknown(ctx, s, tx)
+	if err != nil {
+		return err
+	}
+	if unknown > 0 {
+		slog.Warn("kept old_records, as some of them couldn't be copied", "records", unknown)
+	}
+	for _, name := range oldTables {
+		if unknown > 0 && (name == "records" || name == "users") {
+			continue
+		}
+		if _, err := tx.ExecContext(ctx, `DROP TABLE IF EXISTS old_`+name); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func countUnknown(ctx context.Context, s *platform.Store, tx *sql.Tx) (int, error) {
+	if has, err := hasTable(ctx, tx, "old_records"); err != nil || !has {
+		return 0, err
+	}
+	type row struct {
+		user     int64
+		id, data string
+	}
+	unknown := 0
+	for last := (row{}); ; { // users are numbered from 1
+		page, err := platform.Collect(ctx, tx, func(r *sql.Rows, v *row) error { return r.Scan(&v.user, &v.id, &v.data) },
+			`SELECT user_id, id, data FROM old_records WHERE (user_id, id) > (?, ?) ORDER BY user_id, id LIMIT 500`, last.user, last.id)
+		if err != nil || len(page) == 0 {
+			return unknown, err
+		}
+		for _, r := range page {
+			if _, ok := fromRecord("log_", []byte(r.data), s.Now()); !ok {
+				unknown++
+			}
+		}
+		last = page[len(page)-1]
+	}
 }
 
 // accountName was how clients knew an account. It's the new id, as passkeys have
