@@ -61,16 +61,17 @@ To put data back:
 
 ## Add an app
 
-1. Make a folder in `apps`, starting from a copy of the parts of Parplan that aren't about parental leave. The folder's name is also the name of the Worker, the binary and the image, and the start of its settings: `my-app` has `MY_APP_URL`.
-2. Its Makefile only includes `tools/app.mk`, which has the targets above. CI and npm find the app by themselves.
-3. If it should have an address of its own, add it to `wrangler.jsonc` before the first deploy. Cloudflare then makes the DNS record and the certificate:
+1. `tools/new-app my-app "My app"` makes one that works right away, with shared lists as an example. The first name is the folder, the Worker, the binary and the image, and the start of its settings: `my-app` has `MY_APP_URL`. It can't change once the app has data. The second is what people call it.
+2. Replace the lists with what the app is about: [the types](docs/adding-data.md) in `internal/schema`, the screens, and the browser tests. What it says is in `web/src/shared.tsx`, `web/src/ui/widgets.tsx` and `internal/auth/auth.go`, in English.
+3. Draw `web/static/icon.svg`, and run `tools/icons my-app` for the sizes that phones want.
+4. Say what the app is in its README, its CLAUDE.md, its `web/static/manifest.webmanifest` and the table above.
+5. If it should have an address of its own, add it to `wrangler.jsonc` before the first deploy. Cloudflare then makes the DNS record and the certificate. Put the same address in `backup/apps.json`.
 
    ```jsonc
    "routes": [{ "pattern": "my-app.example.com", "custom_domain": true }],
    ```
 
-4. Add it to `backup/apps.json`.
-5. Merge it to `main`. That creates the Worker and its database. The log of the deploy says the address.
-6. Open it and create the first account with the setup code.
+6. Merge it to `main`. That creates the Worker and its database. The log of the deploy says the address.
+7. Open it and create the first account with the setup code.
 
 [Settings](docs/framework.md#settings) that aren't secret go under `vars` in `wrangler.jsonc`.

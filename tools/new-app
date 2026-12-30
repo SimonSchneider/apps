@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+// Makes a new app, which works right away: shared lists, to replace with what
+// the app is about.
+//
+//   tools/new-app <name> ["What people call it"]
+//
+// The name is the app's folder, address and Worker, so it can't change later:
+// small letters, digits and dashes. It starts as a copy of tools/_template, in
+// which the app is called newapp, NewApp, NEW_APP and "New app".
+import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const [name = "", title = name.charAt(0).toUpperCase() + name.slice(1).replaceAll("-", " ")] = process.argv.slice(2);
+const fail = (why) => {
+  console.error(why);
+  process.exit(1);
+};
+if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name) || name.length > 40) fail('usage: tools/new-app <name> ["What people call it"]\nThe name has small letters, digits and dashes, such as my-app.');
+// It ends up in Go, TypeScript, JSON and HTML, where these would need escaping.
+if (!title.trim() || /["\\<>&`${}\n]/.test(title)) fail("What people call it can't have any of these: \" \\ < > & ` $ { }");
+
+process.chdir(join(import.meta.dirname, ".."));
+const app = join("apps", name);
+if (existsSync(app)) fail(`${app} is there already`);
+
+const names = {
+  newapp: name,
+  NewApp: name.replace(/(^|-)(.)/g, (_, __, letter) => letter.toUpperCase()),
+  NEW_APP: name.toUpperCase().replaceAll("-", "_"),
+  "New app": title,
+};
+cpSync("tools/_template", app, { recursive: true });
+renameSync(join(app, "cmd/newapp"), join(app, "cmd", name));
+for (const file of readdirSync(app, { recursive: true, withFileTypes: true })) {
+  if (!file.isFile() || file.name.endsWith(".png")) continue;
+  const path = join(file.parentPath, file.name);
+  const text = readFileSync(path, "utf8")
+    // In TypeScript, a name can't have dashes.
+    .replace(/(?<=const |\{ |describe\()newapp\b/g, "info")
+    .replace(/newapp|NewApp|NEW_APP|New app/g, (found) => names[found]);
+  writeFileSync(path, text);
+}
+// The tables that every app has. Later changes to them go in migrations of their own.
+cpSync("internal/platform/platformtest/migrations/001_initial.sql", join(app, "internal/store/migrations/001_initial.sql"));
+
+const apps = JSON.parse(readFileSync("backup/apps.json", "utf8"));
+apps.push({ name, url: apps[0].url.replace(apps[0].name, name) });
+apps.sort((a, b) => (a.name < b.name ? -1 : 1));
+writeFileSync("backup/apps.json", `[\n${apps.map((a) => `  { "name": ${JSON.stringify(a.name)}, "url": ${JSON.stringify(a.url)} }`).join(",\n")}\n]\n`);
+
+const run = (command, ...args) => execFileSync(command, args, { stdio: "inherit" });
+run("make", "-C", app, "generate");
+run("npm", "install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund");
+console.log(`
+${app} is ready. Try it with "make -C ${app} dev", and "make -C ${app} dev-login" next to it.
+"Add an app" in README.md says what's left to do.`);

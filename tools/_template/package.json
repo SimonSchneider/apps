@@ -1,0 +1,8 @@
+{
+  "name": "newapp",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "platform": "*"
+  }
+}

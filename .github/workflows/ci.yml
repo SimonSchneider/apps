@@ -25,13 +25,20 @@ jobs:
       pull-requests: read
     outputs:
       apps: ${{ steps.changed.outputs.apps }}
+      shared: ${{ steps.changed.outputs.shared }}
       tested: ${{ steps.tested.outputs.tested }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: changed
-        run: echo "apps=$(tools/changed "${FROM:-none}" HEAD)" | tee -a "$GITHUB_OUTPUT"
+        run: |
+          apps=$(tools/changed "${FROM:-none}" HEAD)
+          echo "apps=$apps" | tee -a "$GITHUB_OUTPUT"
+          # Something shared changed if it's about every app.
+          if [ "$apps" = "$(tools/changed none HEAD)" ]; then
+            echo "shared=true" | tee -a "$GITHUB_OUTPUT"
+          fi
         env:
           FROM: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
       # A pull request that was up to date with main leaves the same files there.
@@ -60,14 +67,27 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       SETUP_CODE: ${{ secrets.SETUP_CODE }}
 
+  # An app that tools/new-app makes has to work too.
+  new-app:
+    needs: changed
+    if: needs.changed.outputs.shared && needs.changed.outputs.tested != 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/app.yml
+    with:
+      app: new-app
+      new: true
+
   # One check that says whether a pull request can be merged, whichever apps it
   # is about.
   passed:
-    needs: [changed, app]
+    needs: [changed, app, new-app]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: test "$CHANGED" = success && { test "$APPS" = success || test "$APPS" = skipped; }
+      - run: test "$CHANGED" = success && { test "$APPS" = success || test "$APPS" = skipped; } && { test "$NEW" = success || test "$NEW" = skipped; }
         env:
           CHANGED: ${{ needs.changed.result }}
           APPS: ${{ needs.app.result }}
+          NEW: ${{ needs.new-app.result }}
