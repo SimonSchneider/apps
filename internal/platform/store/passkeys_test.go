@@ -1,4 +1,4 @@
-package store
+package store_test
 
 import (
 	"testing"
@@ -9,50 +9,50 @@ import (
 
 func TestPasskeyChallengesAndLinksExpire(t *testing.T) {
 	f := newFixture(t)
-	anna := f.user("anna")
+	anna := f.User("anna")
 	now := time.Now()
 	f.Now = func() time.Time { return now }
 
-	challenge, _, err := f.CreateChallenge(f.Context(), platform.Challenge{Purpose: platform.ForMyself, User: platform.User{ID: anna.user}})
-	f.must(err)
+	challenge, _, err := f.CreateChallenge(f.Context(), platform.Challenge{Purpose: platform.ForMyself, User: platform.User{ID: anna.User}})
+	f.Must(err)
 	signIn, _, err := f.CreateChallenge(f.Context(), platform.Challenge{Purpose: platform.SignIn})
-	f.must(err)
+	f.Must(err)
 	now = now.Add(platform.ChallengeTTL)
-	_, err = f.AddPasskey(f.Context(), challenge, anna.user, platform.Passkey{ID: "key", PublicKey: []byte{1}}, time.Hour)
-	f.wantErr(err, platform.ErrNotFound)
+	_, err = f.AddPasskey(f.Context(), challenge, anna.User, platform.Passkey{ID: "key", PublicKey: []byte{1}}, time.Hour)
+	f.WantErr(err, platform.ErrNotFound)
 	_, err = f.TakeSignIn(f.Context(), signIn, "key")
-	f.wantErr(err, platform.ErrNotFound)
+	f.WantErr(err, platform.ErrNotFound)
 
-	token, err := f.CreatePasskeyLink(f.Context(), anna.user, time.Minute)
-	f.must(err)
+	token, err := f.CreatePasskeyLink(f.Context(), anna.User, time.Minute)
+	f.Must(err)
 	u, err := f.PasskeyLink(f.Context(), token)
-	f.must(err)
-	if u.ID != anna.user {
+	f.Must(err)
+	if u.ID != anna.User {
 		t.Errorf("got %+v", u)
 	}
 	now = now.Add(time.Minute)
 	_, err = f.PasskeyLink(f.Context(), token)
-	f.wantErr(err, platform.ErrNotFound)
+	f.WantErr(err, platform.ErrNotFound)
 }
 
 func TestPasskeyChallengesAreForOnePurpose(t *testing.T) {
 	f := newFixture(t)
-	f.user("anna")
+	f.User("anna")
 	signIn, _, err := f.CreateChallenge(f.Context(), platform.Challenge{Purpose: platform.SignIn})
-	f.must(err)
+	f.Must(err)
 	// Signing in has no user, and neither does a device that's signed out.
 	_, err = f.AddPasskey(f.Context(), signIn, "", platform.Passkey{ID: "key", PublicKey: []byte{1}}, time.Hour)
-	f.wantErr(err, platform.ErrNotFound)
+	f.WantErr(err, platform.ErrNotFound)
 }
 
 func TestFindUsers(t *testing.T) {
 	f := newFixture(t)
-	anna := f.user("Anna")
-	f.user("Bert")
-	for _, who := range []string{"anna", "ANNA@example.com", anna.user} {
+	anna := f.User("Anna")
+	f.User("Bert")
+	for _, who := range []string{"anna", "ANNA@example.com", anna.User} {
 		got, err := f.FindUsers(f.Context(), who)
-		f.must(err)
-		if len(got) != 1 || got[0].ID != anna.user {
+		f.Must(err)
+		if len(got) != 1 || got[0].ID != anna.User {
 			t.Errorf("%s: got %+v", who, got)
 		}
 	}

@@ -66,8 +66,8 @@ type Lost struct {
 //
 // An edit that says what the values were before is combined with what others
 // did meanwhile, if the schema says how. Otherwise the last write wins.
-// web/platform/sync/merge.ts is the other implementation. testdata/merge.json and
-// testdata/conflicts.json hold cases that both must agree on.
+// web/platform/sync/merge.ts is the other implementation. internal/platform/testdata/merge.json and
+// internal/platform/testdata/conflicts.json hold cases that both must agree on.
 func Merge(typ schema.Type, e *Entity, op Op) (changed bool, gone []Lost) {
 	set := func(name string, value json.RawMessage, stamp string) {
 		if e.Stamps[name] == stamp && same(e.Fields[name], value) {

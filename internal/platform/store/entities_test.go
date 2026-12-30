@@ -1,4 +1,4 @@
-package store
+package store_test
 
 import (
 	"encoding/json"
@@ -7,11 +7,12 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/simonschneider/apps/internal/platform/platformtest"
 	platform "github.com/simonschneider/apps/internal/platform/store"
 )
 
 func TestMerge(t *testing.T) {
-	raw, err := os.ReadFile("../../testdata/merge.json")
+	raw, err := os.ReadFile("../testdata/merge.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +38,7 @@ func TestMerge(t *testing.T) {
 			// Arrival order must not matter, nor must a retry.
 			for _, order := range [][]write{forward, backward, append(slices.Clone(backward), forward...)} {
 				fields, stamps := map[string]json.RawMessage{}, map[string]string{}
-				item, _ := types.Lookup("listItem")
+				item, _ := platformtest.Types.Lookup("listItem")
 				for k, v := range c.Fields {
 					fields[k], stamps[k] = v, c.Stamps[k]
 				}
@@ -45,7 +46,7 @@ func TestMerge(t *testing.T) {
 					platform.Merge(item, &platform.Entity{Fields: fields, Stamps: stamps}, platform.Op{Fields: w.Fields, Stamp: w.Stamp})
 				}
 				if !reflect.DeepEqual(fields, c.Want) {
-					t.Fatalf("got %s, want %s", mustJSON(fields), mustJSON(c.Want))
+					t.Fatalf("got %s, want %s", platformtest.JSON(fields), platformtest.JSON(c.Want))
 				}
 			}
 		})
@@ -53,7 +54,7 @@ func TestMerge(t *testing.T) {
 }
 
 func TestConflicts(t *testing.T) {
-	raw, err := os.ReadFile("../../testdata/conflicts.json")
+	raw, err := os.ReadFile("../testdata/conflicts.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +71,7 @@ func TestConflicts(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.Name, func(t *testing.T) {
-			typ, ok := types.Lookup(c.Type)
+			typ, ok := platformtest.Types.Lookup(c.Type)
 			if !ok {
 				t.Fatal("no such type")
 			}
@@ -86,23 +87,15 @@ func TestConflicts(t *testing.T) {
 				}
 			}
 			var got map[string]any
-			if err := json.Unmarshal([]byte(mustJSON(e.Fields)), &got); err != nil {
+			if err := json.Unmarshal([]byte(platformtest.JSON(e.Fields)), &got); err != nil {
 				t.Fatal(err)
 			}
 			if !reflect.DeepEqual(got, c.Want) {
-				t.Errorf("got %s, want %s", mustJSON(got), mustJSON(c.Want))
+				t.Errorf("got %s, want %s", platformtest.JSON(got), platformtest.JSON(c.Want))
 			}
 			if len(lost)+len(c.Lost) > 0 && !reflect.DeepEqual(lost, c.Lost) {
-				t.Errorf("lost %s, want %s", mustJSON(lost), mustJSON(c.Lost))
+				t.Errorf("lost %s, want %s", platformtest.JSON(lost), platformtest.JSON(c.Lost))
 			}
 		})
 	}
-}
-
-func mustJSON(v any) string {
-	b, err := json.Marshal(v)
-	if err != nil {
-		panic(err)
-	}
-	return string(b)
 }
