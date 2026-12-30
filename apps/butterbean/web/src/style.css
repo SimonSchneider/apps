@@ -1,0 +1,3753 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f3f6ef, #161b15);
+  --card: light-dark(#ffffff, #212820);
+  --line: light-dark(#d9e0d3, #363f34);
+  --text: light-dark(#1c261d, #e8ede3);
+  --muted: light-dark(#5b685a, #a0ac9c);
+  --accent: light-dark(#2c5e3f, #8fc79d);
+  --on-accent: light-dark(#ffffff, #12261a);
+  --butter: light-dark(#f6d873, #5d4d14);
+  --on-butter: light-dark(#3d3208, #fbeeb9);
+  --danger: light-dark(#a8321f, #f2a08f);
+  font: 1.0625rem/1.4 system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+main {
+  flex: 1;
+  padding: 0.5rem 1rem 2rem;
+}
+
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+h2 {
+  margin: 1.75rem 0 0.5rem;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+a {
+  color: var(--accent);
+}
+
+small {
+  display: block;
+  color: var(--muted);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Header */
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 4rem;
+  padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
+  background: var(--bg);
+}
+
+.top h1 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1.625rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.banner {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 1rem 0.5rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.75rem;
+  font-size: 0.9375rem;
+  color: var(--on-butter);
+  background: var(--butter);
+}
+
+.banner a {
+  flex: none;
+  font-weight: 600;
+  color: inherit;
+}
+
+/* Buttons and fields */
+
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--text);
+  background: var(--card);
+  cursor: pointer;
+}
+
+.primary {
+  border-color: transparent;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.danger {
+  color: var(--danger);
+}
+
+.wide {
+  width: 100%;
+}
+
+:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  padding: 0;
+  border: 0;
+  color: var(--accent);
+  background: none;
+}
+
+.top .icon-button:first-child {
+  margin-left: -0.75rem;
+}
+
+.quiet {
+  color: var(--muted);
+}
+
+input:not([type="checkbox"]),
+textarea,
+select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+}
+
+input.file {
+  padding: 0.625rem 0.75rem;
+}
+
+textarea {
+  padding: 0.625rem 0.75rem;
+  line-height: 1.5;
+  resize: vertical;
+  field-sizing: content;
+}
+
+.field {
+  display: grid;
+  gap: 0.375rem;
+  margin: 1rem 0;
+}
+
+.field > span,
+.field > label,
+.hint {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.error {
+  margin: 1rem 0;
+  color: var(--danger);
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.buttons .danger {
+  margin-inline-end: auto;
+}
+
+/* Overviews and settings */
+
+.empty {
+  padding: 3rem 1rem;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--muted);
+}
+
+.empty p {
+  margin-bottom: 1.25rem;
+}
+
+.cards {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.card {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  background: var(--card);
+}
+
+.card span {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.rows {
+  margin-bottom: 0.875rem;
+}
+
+.rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.25rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.rows li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rows select {
+  width: auto;
+  flex: none;
+}
+
+.row-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+  color: var(--text);
+}
+
+button.row-link {
+  padding: 0;
+  border: 0;
+  font-weight: inherit;
+  text-align: start;
+  background: none;
+}
+
+.row-link .icon {
+  color: var(--muted);
+}
+
+/* Without this, dragging the handle would scroll the page. */
+.handle {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.sorting li {
+  transition: transform 0.15s;
+}
+
+.sorting .held {
+  position: relative;
+  z-index: 1;
+  border-radius: 0.75rem;
+  background: var(--card);
+  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.25);
+  transition: none;
+}
+
+.switch {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.75rem;
+}
+
+.switch input {
+  width: 1.375rem;
+  height: 1.375rem;
+  accent-color: var(--accent);
+}
+
+.danger-zone {
+  display: grid;
+  gap: 0.625rem;
+  margin-top: 2.5rem;
+}
+
+/* A shopping list */
+
+.items li {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+
+.items li {
+  position: relative;
+  scroll-margin: 5rem 0 13rem; /* clear of what sticks to the top and bottom */
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.items .marked::before,
+.items .held::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -0.625rem;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg));
+}
+
+.items .marked,
+.items .held {
+  isolation: isolate;
+}
+
+.items .held {
+  z-index: 1;
+  border-color: transparent;
+}
+
+.items .held::before {
+  background: var(--card);
+  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.25);
+}
+
+/* The row covers the name of the place it's over. */
+.items .target {
+  position: absolute;
+  inset-inline-end: 0;
+  padding: 0.25rem 0.75rem;
+  border-radius: 1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+#app:has(.dragging) .toast {
+  visibility: hidden;
+}
+
+/* The page is scrolled by hand when places to drop on come and go. */
+.sections {
+  overflow-anchor: none;
+}
+
+.dragging {
+  cursor: grabbing;
+}
+
+.dragging section {
+  margin: 0.375rem -0.625rem;
+  padding: 0.125rem 0.625rem;
+  border: 1px dashed var(--line);
+  border-radius: 0.75rem;
+}
+
+.dragging .group {
+  margin: 0.5rem 0;
+}
+
+.dragging .over {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+}
+
+.items label {
+  touch-action: manipulation; /* no zooming on a double tap */
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.875rem;
+  min-width: 0;
+  min-height: 3.25rem;
+  cursor: pointer;
+}
+
+/* Easier to hit: about as tall as the row. */
+.items .bean {
+  position: relative;
+}
+
+.items .bean::before {
+  content: "";
+  position: absolute;
+  inset: -0.75rem -0.625rem;
+}
+
+.items input {
+  position: absolute;
+  opacity: 0;
+}
+
+.items .name {
+  min-width: 0;
+  padding: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+
+.items input:checked ~ .name {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.items .quantity {
+  margin-inline-start: 0.375rem;
+  color: var(--muted);
+}
+
+.items small {
+  text-decoration: none;
+}
+
+.items .for {
+  display: flex;
+  gap: 0.3125rem;
+}
+
+.items .for .icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.125rem;
+}
+
+.items .for span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.items .for .others {
+  flex: none;
+}
+
+/* What it's for and its offer share a line. A long recipe title gives way. */
+.items .about {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.items .for {
+  min-width: 0;
+}
+
+.items .terms {
+  flex: none;
+  max-width: 100%;
+}
+
+.items .for + .terms {
+  max-width: 60%;
+}
+
+.items .terms::first-letter {
+  text-transform: uppercase;
+}
+
+/* By touch, tapping the row offers to edit it. This stays for those who can't. */
+@media (pointer: coarse) {
+  .items .edit:not(:focus-visible) {
+    position: absolute;
+    right: 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* What an item costs on offer: a small tag with a hole, easier to hit than it looks */
+
+.price-tag {
+  flex: none;
+  justify-content: flex-end;
+  min-width: 2.75rem;
+  max-width: 50%;
+  min-height: 2.75rem;
+  margin-inline-start: 0.625rem;
+  padding: 0;
+  border: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.625rem;
+  color: var(--accent);
+  background: none;
+}
+
+.price-tag > span {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 0.5625rem 0 1.25rem;
+  border-radius: 0 0.375rem 0.375rem 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  clip-path: polygon(0.5625rem 0, 100% 0, 100% 100%, 0.5625rem 100%, 0 50%);
+  mask: radial-gradient(circle at 0.6875rem 50%, transparent 0.15rem, #000 0.19rem);
+}
+
+.price-tag.chosen > span {
+  color: var(--on-butter);
+  background: var(--butter);
+}
+
+.price-tag.over {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.price-tag.over > span {
+  background: color-mix(in srgb, var(--muted) 13%, transparent);
+}
+
+/* What's only for some stores, above the rest */
+
+.stores {
+  margin: 0.625rem 0 1.75rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--card);
+}
+
+.stores section + section {
+  border-top: 1px solid var(--line);
+}
+
+.stores h2 {
+  margin: 0;
+}
+
+.stores .row-link {
+  justify-content: flex-start;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 3.75rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.stores .row-link .icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.stores .row-link > .icon:first-child {
+  color: inherit;
+}
+
+.stores .row-link > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.stores .row-link small {
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stores .items li:last-child {
+  border-bottom: 0;
+}
+
+.any-store {
+  margin: 0;
+  font-size: 1.25rem;
+  color: inherit;
+}
+
+.compare {
+  margin-top: 0.75rem;
+}
+
+.compare li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.compare li > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.compare li > :is(button, .icon) {
+  flex: none;
+}
+
+.compare + button {
+  margin-top: 0.5rem;
+}
+
+.group {
+  margin-top: 1.25rem;
+  color: var(--accent);
+}
+
+.with-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.with-action h2 {
+  margin-bottom: 0;
+}
+
+.crossed-off {
+  margin-top: 1.25rem;
+}
+
+.over-hero .with-action {
+  margin: 1.5rem 0 0.25rem;
+}
+
+.over-hero .with-action h2 {
+  margin: 0;
+}
+
+/* Choices in a row: which store to show, and what to add. */
+.chips {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 -1rem 0.75rem;
+  padding: 0.25rem 1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chips.wrap {
+  flex-wrap: wrap;
+}
+
+.chips.wrap .chip {
+  white-space: normal;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  flex: none;
+  max-width: 100%;
+  padding: 0 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1.375rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--text);
+  background: var(--card);
+  cursor: pointer;
+}
+
+.chip[aria-pressed="true"],
+.chip[aria-selected="true"],
+.own-tags .chip,
+.chip[aria-current],
+.chip:has(input:checked) {
+  border-color: transparent;
+  color: var(--on-butter);
+  background: var(--butter);
+}
+
+/* The tags, in one row with how to sort. */
+.chips > ul {
+  display: contents;
+}
+
+/* How many recipes have the tag. */
+.chip .uses {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.chip[aria-pressed="true"] .uses {
+  color: inherit;
+}
+
+/* The select fills the chip, so that all of it can be tapped. */
+.chip.sort {
+  position: relative;
+  padding: 0;
+}
+
+.chip.sort .icon {
+  position: absolute;
+  left: 0.875rem;
+  pointer-events: none;
+}
+
+.chip.sort select {
+  min-height: calc(2.75rem - 2px); /* without the border of the chip */
+  width: auto;
+  padding: 0 1rem 0 2.25rem;
+  border: 0;
+  border-radius: inherit;
+  font-size: 1rem; /* iOS zooms in on anything smaller */
+  background: none;
+  appearance: none;
+  field-sizing: content;
+  cursor: pointer;
+}
+
+.chip.sort option {
+  background: var(--card);
+}
+
+.chip input {
+  position: absolute;
+  opacity: 0;
+}
+
+.chip:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Two columns that read downwards, as staples can be many. */
+.home-list {
+  margin-bottom: 0.875rem;
+  columns: 2 8rem;
+  column-gap: 1.25rem;
+}
+
+.home-list li,
+.home-list li > button[aria-pressed] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+}
+
+.home-list li {
+  break-inside: avoid;
+  border-bottom: 1px solid var(--line);
+}
+
+.home-list span {
+  min-width: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.home-list small {
+  display: block;
+  color: var(--muted);
+}
+
+.home-list .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.home-list .add-home {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+}
+
+.home-list .add-home,
+.home-list li > button[aria-pressed] {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  font-weight: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+}
+
+.home-list .add-home .icon {
+  color: var(--accent);
+}
+
+.home-list li > button[aria-pressed="false"] {
+  color: var(--muted);
+}
+
+.home-list [aria-pressed="true"] .icon {
+  color: var(--accent);
+}
+
+.home-list .icon-button {
+  margin: 0 -0.75rem 0 -0.5rem;
+}
+
+button.home-card {
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--card);
+}
+
+.home-card > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-card .icon:first-child {
+  color: var(--accent);
+}
+
+/* Green, as butter is for what's on offer. */
+.from-home {
+  display: flex;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--accent);
+}
+
+.from-home .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.suggestion-text .from-home {
+  font-size: 0.9375rem;
+  color: #fff;
+}
+
+.with-button {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.with-button input {
+  flex: 1;
+  min-width: 0;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 1rem 0;
+  padding: 0;
+  border: 0;
+}
+
+/* The checkbox is a bean. */
+.bean {
+  display: grid;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.5rem;
+  flex: none;
+  border: 2px solid var(--muted);
+  border-radius: 58% 42% 46% 54% / 62% 58% 42% 38%;
+  rotate: -8deg;
+}
+
+.bean .icon {
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 3.5;
+  visibility: hidden;
+}
+
+input:checked + .bean {
+  border-color: transparent;
+  color: var(--on-butter);
+  background: var(--butter);
+}
+
+input:checked + .bean .icon {
+  visibility: visible;
+}
+
+input:focus-visible + .bean {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.add,
+.tabs {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.add {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem calc(0.625rem + env(safe-area-inset-bottom));
+}
+
+.add input {
+  flex: 1;
+  min-width: 0;
+}
+
+.add .button {
+  width: auto;
+  flex: 1;
+}
+
+.completions {
+  margin-top: -0.5rem;
+}
+
+.field > .chips {
+  margin-block: 0;
+}
+
+/* What Enter takes. */
+.chip.marked {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* The chosen tags end in a cross. */
+.own-tags .chip .icon {
+  width: 1rem;
+  height: 1rem;
+  margin-right: -0.25rem;
+}
+
+.add .chips {
+  flex: 0 0 calc(100% + 2rem);
+  margin-bottom: 0;
+}
+
+/* What to add, from which to choose one. */
+.options {
+  flex: 0 0 100%;
+  display: grid;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: 0.75rem;
+  color: inherit;
+  background: none;
+  font-weight: 500;
+  text-align: start;
+}
+
+.options span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.options small {
+  flex: none;
+  max-width: 50%;
+  color: var(--muted);
+}
+
+/* What Enter takes. */
+.options [aria-selected="true"] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.footer {
+  display: contents;
+}
+
+.footer[hidden] {
+  display: none;
+}
+
+.marked-bar {
+  align-items: center;
+}
+
+.marked-bar .what {
+  flex: 1;
+  min-width: 0;
+}
+
+.marked-bar strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.marked-bar .icon-button + .icon-button {
+  margin-inline: -0.5rem -0.75rem;
+}
+
+.add.marked-bar .chips {
+  position: relative; /* for finding the chosen one */
+  margin-block: 0;
+}
+
+.tabs {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.tabs a {
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  gap: 0.125rem;
+  padding: 0.5rem 0;
+  font-size: 0.8125rem;
+  text-decoration: none;
+  color: var(--muted);
+}
+
+.tabs a[aria-current] {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* Recipes */
+
+.hint + .search {
+  margin-top: 0.75rem;
+}
+
+.search {
+  margin-bottom: 0.75rem;
+}
+
+.chip .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.choices {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.leaving {
+  margin-top: 1.25rem;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 0.625rem;
+}
+
+.columns .field {
+  align-content: end;
+  margin: 0;
+}
+
+/* Five stars, as many of them filled as the rating says. */
+.stars {
+  display: inline-block;
+  flex: none;
+  width: 5.25rem;
+  height: 1.05rem;
+  vertical-align: -0.15rem;
+  background: linear-gradient(to right, var(--star, var(--accent)) var(--rated), var(--no-star, var(--line)) var(--rated));
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2 20 20'%3E%3Cpath d='M12 3l2.8 5.800 6.300.8-4.600 4.400 1.200 6.300L12 17.200l-5.700 3.100 1.200-6.300-4.600-4.400 6.300-.8z'/%3E%3C/svg%3E") 0 0 / 1.05rem 1.05rem repeat-x;
+}
+
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0.75rem;
+}
+
+.rating h2 {
+  margin-bottom: 0;
+}
+
+.rate {
+  display: flex;
+}
+
+.rating .rate {
+  margin-left: -0.625rem;
+}
+
+.estimate {
+  margin: 1rem 0;
+}
+
+.stated {
+  margin: 1rem 0;
+}
+
+.estimate > summary {
+  min-height: 2.75rem;
+  align-content: center;
+  cursor: pointer;
+}
+
+.estimate > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.estimate li small {
+  display: block;
+  font-size: 0.9375rem;
+  color: var(--accent);
+}
+
+.estimate li > button:last-child {
+  min-height: 2.75rem;
+  margin: -0.5rem 0;
+  padding: 0 0 0 1rem;
+  border: 0;
+  background: none;
+  color: var(--accent);
+}
+
+.estimate .hint {
+  margin: 0.75rem 0;
+}
+
+.estimate li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.25rem 0;
+}
+
+.estimate li > :last-child {
+  flex: none;
+  color: var(--muted);
+}
+
+.star {
+  color: var(--muted);
+}
+
+.star.on {
+  color: var(--accent);
+}
+
+.star.on .icon {
+  fill: currentColor;
+}
+
+.stepper {
+  display: flex;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--line);
+  border-radius: 1.4375rem;
+  background: var(--card);
+}
+
+.ingredients li {
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.ingredients li:has(> .row-link) {
+  display: flex;
+  padding: 0;
+}
+
+.ingredients .row-link {
+  min-height: 3rem;
+  padding: 0.375rem 0;
+}
+
+/* The name first, as that's what people look for. It's read aloud as it's written. */
+.ingredient {
+  display: flex;
+  flex: 1;
+  flex-direction: row-reverse;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.ingredient > span:last-child {
+  min-width: 0;
+  margin-inline-end: auto; /* also on the left without an amount */
+  font-weight: 600;
+}
+
+.ingredient .amount {
+  flex: none;
+  max-width: 50%;
+  text-align: end;
+  color: var(--muted);
+}
+
+.offer-dot {
+  display: inline-block;
+  width: 0.5625rem;
+  height: 0.5625rem;
+  margin-inline-start: 0.5rem;
+  border: 1px solid var(--on-butter);
+  border-radius: 50%;
+  background: var(--butter);
+}
+
+.ingredients del {
+  color: var(--muted);
+}
+
+.ingredients .heading,
+h3 {
+  margin: 0;
+  padding: 1.125rem 0 0.5rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+/* The parts of a recipe. In green, or they'd look like one more ingredient. */
+.ingredients .heading,
+.recipe-body h3,
+.cook .heading,
+.cook section[aria-label] h2 {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.ingredients .heading:not(:first-child),
+.recipe-body div + div > h3 {
+  padding-top: 1.75rem;
+}
+
+.ingredients .heading {
+  border-color: var(--accent);
+}
+
+/* Space ends a part, not a line. */
+.ingredients li:has(+ .heading) {
+  border-bottom: 0;
+}
+
+/* A subrecipe can be opened and changed. */
+.ingredients .heading > .row-link {
+  font-weight: inherit;
+  color: inherit;
+}
+
+.ingredients .heading small {
+  font-weight: 400;
+}
+
+.add-subrecipe {
+  margin: 1rem 0;
+}
+
+.wanted {
+  min-width: 0;
+  padding: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+
+input:not(:checked) ~ .wanted {
+  color: var(--muted);
+}
+
+/* Stays in reach under a long list in a sheet. */
+.buttons.sticky {
+  position: sticky;
+  bottom: 0;
+  margin-top: 0;
+  padding: 0.75rem 0;
+  background: var(--bg);
+}
+
+.steps {
+  display: grid;
+  gap: 1.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  position: relative;
+  min-height: 1.75rem;
+  padding: 0.0625rem 0 0 2.625rem;
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--card));
+}
+
+.steps li,
+.prose {
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.round {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  min-height: 0;
+  height: 2.75rem;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--card);
+}
+
+.round.primary {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+/* A recipe. Its photo fills the top, with the buttons floating on it. */
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.top.floating {
+  justify-content: space-between;
+  height: 0;
+  min-height: 0;
+  padding: 0 0.75rem;
+  background: none;
+}
+
+.top.floating .icon-button {
+  align-self: start;
+  margin: calc(0.75rem + env(safe-area-inset-top)) 0 0;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 0.125rem 0.625rem rgb(0 0 0 / 0.2);
+}
+
+.hero {
+  height: min(25rem, 48dvh);
+  flex: none;
+  overflow: hidden;
+  background-color: var(--line);
+}
+
+.hero img,
+.tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* In place of a photo: the name, large, on a green with beans. */
+.beans {
+  --bean: 58% 42% 46% 54% / 62% 58% 42% 38%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff;
+  background: #1f4530;
+}
+
+.beans::before,
+.beans::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: var(--bean);
+}
+
+.beans::before {
+  top: -8%;
+  right: -18%;
+  width: 78%;
+  aspect-ratio: 1.3;
+  rotate: -18deg;
+  background: #2c5e3f;
+}
+
+.beans::after {
+  top: 30%;
+  left: -24%;
+  width: 58%;
+  aspect-ratio: 1.3;
+  rotate: 24deg;
+  background: #28563a;
+}
+
+.hero.beans {
+  display: flex;
+  align-items: end;
+  height: auto;
+  min-height: 15rem;
+  padding: calc(4.5rem + env(safe-area-inset-top)) 1.25rem 3.5rem;
+}
+
+.hero.beans h1,
+.about h1 {
+  font-size: 1.8125rem;
+  line-height: 1.16;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.hero.beans h1 {
+  min-width: 0;
+  font-size: 2.5rem;
+  line-height: 1.06;
+}
+
+.over-hero {
+  position: relative;
+  margin-top: -2rem;
+  padding: 1.5rem 1.25rem 1rem;
+  border-radius: 1.75rem 1.75rem 0 0;
+  background: var(--bg);
+}
+
+.over-hero h2 {
+  font-size: 1.375rem;
+  color: inherit;
+}
+
+.about {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.875rem;
+  font-weight: 600;
+}
+
+.saving {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.375rem;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  font-size: 0.9375rem;
+  color: var(--on-butter);
+  background: var(--butter);
+}
+
+.saving strong {
+  flex: none;
+  font-size: 1.375rem;
+}
+
+/* What to do with a recipe, in reach of a thumb. */
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  gap: 0.625rem;
+  padding: 2rem 1.25rem calc(1rem + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--bg) 60%, transparent);
+  pointer-events: none;
+}
+
+.bar > * {
+  min-height: 3.5rem;
+  border-radius: 1.75rem;
+  box-shadow: 0 0.375rem 1.25rem rgb(0 0 0 / 0.2);
+  pointer-events: auto;
+}
+
+.bar .primary {
+  flex: 1;
+}
+
+.bar .round {
+  width: 3.5rem;
+  border: 1px solid var(--line);
+}
+
+/* The screen to cook from. Large, as it's read from a step away with busy hands. */
+
+.progress {
+  flex: none;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.cook {
+  margin-inline: -0.25rem;
+}
+
+/* The name matters less than how far one got. */
+#app:has(.cook) .top h1 {
+  font-size: 1.125rem;
+}
+
+.cook ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.cook h2 {
+  margin: 1.25rem 0.25rem 0.5rem;
+  font-size: 1.25rem;
+  color: inherit;
+}
+
+.to-do,
+.cook-step {
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--card);
+}
+
+/* Which stage of cooking to show. */
+.stages {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+  padding: 0.25rem;
+  border-radius: 1.5rem;
+  background: var(--line);
+}
+
+.stages button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 1.25rem;
+  color: var(--text);
+  background: none;
+}
+
+.stages button[aria-pressed="true"] {
+  font-weight: 600;
+  background: var(--card);
+}
+
+.stages .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--accent);
+}
+
+.to-do {
+  padding: 0.75rem 1rem 0.5rem;
+}
+
+.to-do p {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.625rem;
+}
+
+.to-do ul {
+  gap: 0;
+}
+
+.to-do li {
+  border-top: 1px solid var(--line);
+}
+
+.to-do .heading {
+  padding: 1.5rem 0 0.375rem;
+  border-top: 0;
+}
+
+.to-do .heading:first-child {
+  padding-top: 0.75rem;
+}
+
+.cook .heading + li:not(.heading) {
+  border-color: var(--accent);
+}
+
+.cook label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  cursor: pointer;
+}
+
+.cook input {
+  position: absolute;
+  opacity: 0;
+}
+
+.cook .bean {
+  width: 2.25rem;
+  height: 1.8125rem;
+}
+
+.cook .bean .icon {
+  width: 1.1875rem;
+  height: 1.1875rem;
+}
+
+.cook .text {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.cook label:has(.text small) {
+  padding-block: 0.5rem;
+}
+
+.cook .text small {
+  display: block;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.cook input:checked ~ .text {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.cook-step label {
+  align-items: start;
+  padding: 0.75rem 0.875rem;
+}
+
+.cook-step .text {
+  white-space: pre-line;
+}
+
+/* What's done shrinks to a line, but stays where it was. */
+.cook-step.done {
+  border-color: transparent;
+  background: none;
+}
+
+.cook-step.done label {
+  align-items: center;
+  padding-block: 0.5rem;
+}
+
+.cook-step.done .text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.needs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.75rem 0.75rem 3.875rem;
+}
+
+.needs > span {
+  padding: 0.1875rem 0.5625rem;
+  border-radius: 0.625rem;
+  font-size: 0.9375rem;
+  background: color-mix(in srgb, var(--accent) 11%, var(--card));
+}
+
+.needs > button {
+  min-height: 2.75rem;
+  padding: 0 1rem 0 0.75rem;
+  border: 0;
+  border-radius: 1.375rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-butter);
+  background: var(--butter);
+}
+
+.needs > button .icon,
+.needs .timer > .icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.cook .finish {
+  min-height: 3.5rem;
+  margin-top: 0.75rem;
+  border-radius: 1.75rem;
+}
+
+.timers {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+}
+
+.timer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--on-butter);
+  background: var(--butter);
+}
+
+/* It takes the place of the button that started it. */
+.needs .timer {
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding-left: 0.75rem;
+  border-radius: 1.375rem;
+}
+
+.timers .timer {
+  min-height: 3.75rem;
+  padding: 0.375rem 0.375rem 0.375rem 1.125rem;
+  border-radius: 1.25rem;
+  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.16);
+}
+
+.timer > span {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
+.timer small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+}
+
+.timer strong {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.timers .timer strong {
+  font-size: 1.5rem;
+}
+
+.timer button {
+  color: inherit;
+  background: none;
+}
+
+.timer button:not(.icon-button) {
+  padding: 0 0.875rem;
+  border-color: currentColor;
+  white-space: nowrap;
+}
+
+/* The pill is as low as the button, which only has lines beside it then. */
+.needs .timer button:not(.icon-button) {
+  border-block: 0;
+  border-radius: 0;
+}
+
+.timer.over {
+  outline: 3px solid var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .timer.over {
+    animation: ring 0.8s infinite alternate;
+  }
+}
+
+@keyframes ring {
+  to {
+    outline-color: transparent;
+  }
+}
+
+.enjoy {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.enjoy h1 {
+  font-size: 2rem;
+}
+
+.enjoy .star {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.enjoy .star .icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  stroke-width: 1.5;
+}
+
+/* Photos. The boxes keep their size while a photo loads. */
+
+.photo {
+  aspect-ratio: 3 / 2;
+  margin-bottom: 0.875rem;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.photo img,
+.thumbnail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.card.with-photo {
+  position: relative;
+  min-height: 5rem;
+  padding-right: 6rem;
+}
+
+.thumbnail {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  border-radius: 0.625rem;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.thumbnail.none {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--card));
+}
+
+.thumbnail.none .icon {
+  color: inherit;
+  stroke-width: 1.6;
+}
+
+.card .thumbnail {
+  position: absolute;
+  inset: 0.5rem 0.5rem auto auto;
+  width: 4rem;
+  height: 4rem;
+}
+
+.row-link .thumbnail + span {
+  flex: 1;
+  min-width: 0;
+}
+
+.photo-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.photo-buttons input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  width: 1px;
+  min-height: 0;
+  padding: 0;
+}
+
+.photo-buttons .button:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The meal plan */
+
+.week {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  margin: 0 -0.75rem 0.375rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.week .icon-button:first-child {
+  margin-inline-end: auto;
+}
+
+.week .icon-button:last-child {
+  margin-inline-start: auto;
+}
+
+.this-week {
+  flex: none;
+  padding: 0 0.75rem;
+  font-size: inherit;
+  color: var(--accent);
+}
+
+/* Then it only says which week it is. */
+.this-week:disabled {
+  border-color: transparent;
+  opacity: 1;
+  color: var(--muted);
+  background: none;
+}
+
+/* The whole week in one card, so that it's seen at a glance. */
+.days {
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  overflow: hidden;
+  background: var(--card);
+}
+
+.weeks {
+  touch-action: pan-y;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .days.settled {
+    transition: transform 0.2s;
+  }
+}
+
+.day {
+  display: flex;
+  align-items: stretch;
+  min-height: 3.5rem;
+}
+
+.day + .day {
+  border-top: 1px solid var(--line);
+}
+
+.day.past {
+  color: var(--muted);
+}
+
+.day.past .thumbnail {
+  opacity: 0.6;
+}
+
+.day.today {
+  color: var(--on-butter);
+  background: var(--butter);
+}
+
+.day.today :is(small, .icon, .nothing) {
+  color: inherit;
+}
+
+.weekday {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 3.5rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+}
+
+.weekday .icon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--accent);
+}
+
+.day ul {
+  flex: 1;
+  min-width: 0;
+}
+
+.day li {
+  display: flex;
+  align-items: center;
+}
+
+.meal,
+button.nothing {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: 0.375rem 0;
+  border: 0;
+  border-radius: 0;
+  text-align: start;
+  text-decoration: none;
+  color: inherit;
+  background: none;
+}
+
+.meal > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.meal strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.meal small {
+  font-weight: 400;
+}
+
+button.meal > .icon {
+  margin-inline-end: 0.625rem;
+  color: var(--muted);
+}
+
+.nothing {
+  align-self: center;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+button.nothing {
+  gap: 0.375rem;
+  color: var(--muted);
+}
+
+.nothing .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* Above the tabs if the week is a full one. */
+.shop {
+  position: sticky;
+  bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  margin-top: 0.875rem;
+}
+
+@media (max-height: 45rem) {
+  .shop {
+    position: static;
+  }
+}
+
+/* The queue */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 1.25rem 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.tiles li {
+  position: relative;
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.tiles li > :first-child {
+  display: grid;
+  justify-items: start;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+
+.tile {
+  width: 100%;
+  aspect-ratio: 1;
+  margin-bottom: 0.5rem;
+  border-radius: 1.25rem;
+  overflow: hidden;
+  background-color: var(--line);
+}
+
+.tile.beans {
+  padding: 3.25rem 1rem 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  background: #1f4530;
+}
+
+.tiles strong {
+  line-height: 1.3;
+}
+
+.tiles .stars {
+  margin: 0.25rem 0;
+}
+
+.tiles .round {
+  position: absolute;
+  top: calc(100cqw - 3.25rem);
+  right: 0.5rem;
+}
+
+.tiles .quiet {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  border-radius: 50%;
+  color: var(--text);
+  background: color-mix(in srgb, var(--card) 85%, transparent);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+}
+
+.picker {
+  height: 50dvh;
+  overflow-y: auto;
+}
+
+.picker h3 {
+  color: var(--muted);
+}
+
+.other-day {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.other-day .field {
+  flex: 1;
+  margin: 0;
+}
+
+.dish {
+  margin-top: 1rem;
+}
+
+.dish h3 {
+  padding: 0;
+}
+
+/* Suggestions to swipe through. They fill the screen without scrolling. */
+
+.swipe {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  height: calc(100dvh - 6.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: 26rem;
+}
+
+.banner + main .swipe {
+  height: calc(100dvh - 10rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+
+/* Keeps a card or a week that leaves from widening the page. */
+main:has(.swipe, .days) {
+  overflow-x: clip;
+}
+
+.deck {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+}
+
+.deck > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.suggestion {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  border-radius: 1.625rem;
+  overflow: hidden;
+  color: #fff;
+  background: #1f4530;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.suggestion.settled {
+  transition: transform 0.2s;
+}
+
+.suggestion.behind {
+  z-index: 0;
+  transform: scale(0.95);
+}
+
+/* The photo fills the card, and what to know about it lies on top. */
+.suggestion-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.suggestion-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.suggestion-text {
+  --star: #f6d873;
+  --no-star: rgb(255 255 255 / 0.35);
+  display: grid;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding: 6rem 1.25rem 0.5rem;
+  background: linear-gradient(to top, rgb(12 20 14 / 0.9), rgb(12 20 14 / 0.8) 60%, transparent);
+}
+
+.suggestion.beans .suggestion-text {
+  background: none;
+}
+
+.suggestion-text .credit {
+  font-size: 0.8125rem;
+  color: #d3dccf;
+}
+
+.suggestion-text .credit a {
+  color: inherit;
+}
+
+.suggestion-text .reason {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 0.9375rem;
+  color: #e3eadf;
+}
+
+.card-actions {
+  padding: 0 1.25rem 0.25rem;
+  background: rgb(12 20 14 / 0.9);
+}
+
+.beans .card-actions {
+  background: none;
+}
+
+.card-actions button:first-child {
+  width: 100%;
+  justify-content: space-between;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 0;
+  font-size: 0.9375rem;
+  color: inherit;
+  background: none;
+}
+
+.card-actions button:first-child .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.suggestion h2 {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 1.75rem;
+  line-height: 1.16;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+
+.suggestion.beans h2 {
+  -webkit-line-clamp: 5;
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1.04;
+}
+
+.suggestion.beans h2.long {
+  font-size: 2.125rem;
+}
+
+@media (max-height: 43rem) {
+  .suggestion h2 {
+    -webkit-line-clamp: 2;
+    font-size: 1.375rem;
+  }
+
+  .suggestion.beans h2 {
+    font-size: 2.25rem;
+  }
+
+  .suggestion-text .reason {
+    -webkit-line-clamp: 2;
+  }
+}
+
+.card-actions .round {
+  position: absolute;
+  top: 0.875rem;
+  right: 0.875rem;
+}
+
+.off {
+  position: absolute;
+  top: 1rem;
+  left: 0.875rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 1.25rem;
+  font-weight: 700;
+  color: var(--on-butter);
+  background: var(--butter);
+}
+
+.verdict {
+  position: absolute;
+  top: 4.5rem;
+  right: 1rem;
+  padding: 0.25rem 0.875rem;
+  border-radius: 1rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--bg);
+  background: var(--text);
+}
+
+.verdict.yes {
+  right: auto;
+  left: 1rem;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.answers {
+  display: flex;
+  justify-content: center;
+  gap: 1.75rem;
+}
+
+.answers button {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  width: 4.75rem;
+  padding: 0;
+  border: 0;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  color: var(--muted);
+  background: none;
+}
+
+.answers span {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--text);
+  background: var(--card);
+}
+
+.answers .undo span {
+  width: 3rem;
+  height: 3rem;
+  margin: 0.5rem 0;
+}
+
+.answers .yes span {
+  border-color: transparent;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.source {
+  display: flex;
+  flex: 1;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.swipe-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* Close together, to leave room for what to swipe through. */
+.source .icon-button,
+.top .swipe-actions .icon-button {
+  width: 2.5rem;
+  margin: 0;
+}
+
+.source + .swipe-actions {
+  margin-left: -0.5rem;
+}
+
+.source select {
+  flex: 1;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+/* Only as high as it needs to be. */
+.picker.groups {
+  height: auto;
+  max-height: 45dvh;
+  margin: 0 -0.25rem;
+  padding-top: 0.5rem;
+}
+
+.groups + input {
+  margin-top: 0.75rem;
+}
+
+.groups h3 {
+  padding-left: 0.25rem;
+}
+
+.groups .chips {
+  margin: 0;
+  padding: 0.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .suggestion.settled {
+    transition: none;
+  }
+}
+
+/* Overlays */
+
+.sheet {
+  width: 100%;
+  max-width: 40rem;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 1.25rem 1.25rem 0 0;
+  color: inherit;
+  background: var(--bg);
+  scroll-padding-top: 4rem;
+  overscroll-behavior: contain;
+}
+
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.sheet-body {
+  padding: 1.25rem 1rem calc(1.25rem + env(safe-area-inset-bottom));
+}
+
+/* Stays in view when the contents scroll. */
+.sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: -1.25rem -1rem 0;
+  padding: 0.625rem 0.375rem 0.25rem 1rem;
+  background: var(--bg);
+}
+
+.sheet h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: 1.25rem;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.toast {
+  position: fixed;
+  inset: auto 1rem calc(5.25rem + env(safe-area-inset-bottom));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 28rem;
+  min-height: 3rem;
+  margin: 0 auto;
+  padding: 0.25rem 0.25rem 0.25rem 1rem;
+  border-radius: 0.875rem;
+  overflow-wrap: anywhere;
+  color: var(--bg);
+  background: var(--text);
+}
+
+/* Stay clear of what's above the field. */
+#app:has(.footer .options) .toast {
+  bottom: calc(22rem + env(safe-area-inset-bottom));
+}
+
+#app:has(.marked-bar) .toast {
+  bottom: calc(12.5rem + env(safe-area-inset-bottom));
+}
+
+.toast button {
+  flex: none;
+  border: 0;
+  color: inherit;
+  background: none;
+  text-decoration: underline;
+}
+
+.welcome {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.welcome img {
+  border-radius: 1.5rem;
+}
+
+.welcome .primary {
+  margin-top: 1rem;
+  padding: 0 2rem;
+}
+
+.welcome form {
+  width: min(100%, 22rem);
+}
+
+.welcome form .primary {
+  width: 100%;
+}
+
+.welcome form .hint {
+  margin-top: 0.75rem;
+}
+
+.welcome .field {
+  text-align: start;
+}
+
+.hint.lead {
+  margin-bottom: 0.75rem;
+}
+
+.wide.below {
+  margin-top: 0.625rem;
+}
+
+@media (min-width: 40rem) {
+  .sheet {
+    margin: auto;
+    border-radius: 1.25rem;
+  }
+}
+
+.deal {
+  color: var(--accent);
+}
+
+.offers-link {
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+.branches {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.branches li {
+  border-bottom: 1px solid var(--line);
+}
+
+.branches .row-link {
+  width: 100%;
+  min-height: 3.25rem;
+}
+
+.offers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.offers li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.offers .about {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* White in dark mode too, as many of the stores' pictures have a white background. */
+.offer-picture {
+  flex: none;
+  width: 4rem;
+  height: 4rem;
+  padding: 0.25rem;
+  border-radius: 0.625rem;
+  background: #fff;
+}
+
+.offer-picture.none {
+  background: var(--line);
+}
+
+.offer-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.branch {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.branch > * {
+  margin: 0;
+}
+
+/* The parts of a tile are laid out by the tile itself, except on computers. */
+.tile-text {
+  display: contents;
+}
+
+/*
+ * Computers and large tablets, from the same width as in ui/wide.ts. A sidebar
+ * takes the place of the tabs. Screens stay in one column, unless they're made
+ * for more: those are .full.
+ */
+@media (min-width: 60rem) {
+  :root {
+    font-size: 1rem;
+    --side: 6rem;
+    --gap: 1.25rem;
+    scrollbar-gutter: stable;
+  }
+
+  #app:has(> .side) {
+    max-width: none;
+    padding-left: var(--side);
+  }
+
+  #app:has(> .side) > :is(.top, main, .add):not(.full) {
+    width: 100%;
+    max-width: 42rem;
+    margin-inline: auto;
+  }
+
+  #app:has(> .side) > .banner {
+    margin-inline: var(--gap);
+  }
+
+  #app > main {
+    padding-inline: var(--gap);
+  }
+
+  #app > .top {
+    padding-inline: var(--gap);
+  }
+
+  .side {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    width: var(--side);
+    padding: 1rem 0.5rem;
+    border-right: 1px solid var(--line);
+    overflow-y: auto;
+    background: color-mix(in srgb, var(--accent) 5%, var(--bg));
+  }
+
+  .side a {
+    display: grid;
+    justify-items: center;
+    gap: 0.1875rem;
+    padding: 0.5625rem 0;
+    border-radius: 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--muted);
+  }
+
+  .side a:hover {
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+  }
+
+  .side a.within {
+    color: var(--accent);
+  }
+
+  .side a[aria-current] {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 17%, transparent);
+  }
+
+  .side ul,
+  .side .brand span {
+    display: none;
+  }
+
+  .brand {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.625rem;
+    margin-bottom: 0.875rem;
+    font-size: 1.1875rem;
+    font-weight: 700;
+  }
+
+  .brand img {
+    width: 2.125rem;
+    height: 2.125rem;
+    border-radius: 0.5rem;
+  }
+
+  .side .rest {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: auto;
+    padding-top: 1.5rem;
+  }
+
+  /* Things to click on */
+
+  :is(button, .button, .chip):not(.primary, .icon-button, .chip[aria-pressed="true"]):hover:enabled,
+  a:is(.button, .chip, .card):not(.primary, [aria-current]):hover {
+    border-color: var(--muted);
+  }
+
+  .icon-button:hover:enabled,
+  a.icon-button:hover {
+    background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+
+  .sheet {
+    max-width: 34rem;
+  }
+
+  #app .toast {
+    left: calc(var(--side) + 1rem);
+    bottom: 1.5rem;
+  }
+
+  #app:has(.marked-bar) .toast {
+    bottom: 12.5rem;
+  }
+
+  .chips {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  /* The header of a screen that takes the whole width */
+
+  .top.full {
+    gap: 0.75rem;
+    min-height: 5rem;
+  }
+
+  .top.full h1 {
+    flex: 1 1 0;
+    font-size: 1.875rem;
+  }
+
+  .top.full h1 small {
+    overflow: hidden;
+    font-size: 0.875rem;
+    font-weight: 400;
+    text-overflow: ellipsis;
+  }
+
+  .top.full .wide {
+    width: auto;
+  }
+
+  .top.full .search {
+    flex: 0 1 30rem;
+    min-width: 0;
+    margin: 0 auto;
+  }
+
+  .top.full .source {
+    flex: 0 1 22rem;
+    min-width: 0;
+  }
+
+  #app > main.full > .cards {
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  }
+
+  /* Recipes */
+
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 1.75rem 1.25rem;
+    margin-top: 0.5rem;
+  }
+
+  .gallery a {
+    display: grid;
+    gap: 0.25rem;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    color: inherit;
+  }
+
+  .gallery a:hover strong {
+    text-decoration: underline;
+  }
+
+  .gallery strong {
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .gallery .details {
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  .gallery .tile {
+    order: -1;
+    aspect-ratio: 4 / 3;
+    margin-bottom: 0.375rem;
+  }
+
+  .tile img {
+    display: block;
+  }
+
+  .recipe-top,
+  .recipe-body {
+    display: grid;
+    max-width: 68rem;
+    margin-inline: auto;
+  }
+
+  .recipe-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 2.25rem;
+    padding-top: 1.25rem;
+  }
+
+  .recipe-top .hero {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 11 / 8;
+    border-radius: 1.75rem;
+  }
+
+  .recipe-top h1 {
+    font-size: 2.25rem;
+    line-height: 1.12;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2.75rem;
+    margin-left: -0.375rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .recipe-top .with-action {
+    margin-bottom: 0.625rem;
+  }
+
+  .recipe-top .bar {
+    position: static;
+    flex-wrap: wrap;
+    padding: 1.25rem 0 0;
+    background: none;
+  }
+
+  .recipe-top .bar > * {
+    flex: none;
+    width: auto;
+    min-height: 3.25rem;
+    padding: 0 1.25rem;
+    border: 1px solid var(--line);
+    box-shadow: none;
+  }
+
+  .recipe-top .bar .round {
+    display: inline-flex;
+    height: auto;
+    border-radius: 1.75rem;
+    color: var(--text);
+  }
+
+  .recipe-top .bar .round .icon {
+    color: var(--accent);
+  }
+
+  .recipe-top .bar .primary {
+    padding-inline: 1.75rem;
+    border-color: transparent;
+  }
+
+  .recipe-body {
+    grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 3.5rem;
+    margin-top: 2rem;
+  }
+
+  .recipe-body > :only-child {
+    grid-column: 1 / -1;
+  }
+
+  .recipe-body h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 2.875rem;
+    color: inherit;
+  }
+
+  .recipe-body section + section {
+    margin-top: 1.5rem;
+  }
+
+  .recipe-body .steps {
+    font-size: 1.0625rem;
+  }
+
+  .recipe-body .danger-zone,
+  .beside .danger-zone {
+    justify-items: start;
+  }
+
+  .recipe-body .danger-zone .wide,
+  .beside .danger-zone .wide {
+    width: auto;
+  }
+
+  /* A shopping list */
+
+  .beside {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.75rem;
+  }
+
+  .beside > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .panel {
+    position: sticky;
+    top: 5.5rem;
+    flex: none;
+    width: 21rem;
+    max-height: calc(100dvh - 6.5rem);
+    padding: 0.875rem 1.125rem 1.125rem;
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+    overflow-y: auto;
+    background: var(--card);
+  }
+
+  .panel h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    color: inherit;
+    overflow-wrap: anywhere;
+  }
+
+  .panel .field,
+  .panel fieldset {
+    margin: 0.75rem 0;
+  }
+
+  .panel .chips {
+    margin-block: 0.375rem 0;
+  }
+
+  .panel .icon-button {
+    margin-right: -0.625rem;
+  }
+
+  .panel .buttons {
+    flex-wrap: wrap;
+  }
+
+  .list-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .list-tools .chips {
+    margin: 0;
+    padding: 0;
+  }
+
+  .list-tools .add {
+    position: relative;
+    flex: 1 1 20rem;
+    flex-wrap: nowrap;
+    max-width: 34rem;
+    padding: 0;
+    border: 0;
+  }
+
+  .list-tools .add .options {
+    position: absolute;
+    inset: calc(100% + 0.375rem) 0 auto;
+    z-index: 2;
+    padding: 0.625rem;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--card);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.18);
+  }
+
+  .sections {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0 2.25rem;
+  }
+
+  .sections > * {
+    flex: 1 1 19rem;
+    min-width: 0;
+  }
+
+  .sections > :empty {
+    display: none;
+  }
+
+  .items li:not(.marked, .held):hover {
+    background: color-mix(in srgb, var(--accent) 5%, transparent);
+  }
+
+  /* The meal plan */
+
+  .top.full .week {
+    flex: none;
+    margin: 0;
+  }
+
+  /* As wide as any week, so that the buttons stay where they are. */
+  .top.full .week [role="status"] {
+    width: 11rem;
+  }
+
+  .top.full:has(.week) .button,
+  .top.full:has(.week) .shop {
+    position: static;
+    width: auto;
+    margin: 0;
+  }
+
+  .columns-of-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.625rem;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+    background: none;
+  }
+
+  .columns-of-days .day {
+    flex-direction: column;
+    gap: 0.5rem;
+    min-height: 20rem;
+    padding: 0.375rem 0.75rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+    background: var(--card);
+  }
+
+  .columns-of-days .day.today {
+    border-color: transparent;
+    background: var(--butter);
+  }
+
+  .columns-of-days .day.over,
+  .queue.over {
+    outline: 2px dashed var(--accent);
+    outline-offset: -1px;
+    background: color-mix(in srgb, var(--accent) 14%, var(--card));
+  }
+
+  .columns-of-days .weekday {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 0.3125rem;
+    width: 100%;
+    min-height: 2.75rem;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .weekday span {
+    font-weight: 400;
+  }
+
+  .columns-of-days .weekday .icon {
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-left: auto;
+  }
+
+  .columns-of-days ul {
+    display: grid;
+    flex: none;
+    align-content: start;
+    gap: 0.875rem;
+  }
+
+  .columns-of-days li {
+    position: relative;
+    display: block;
+    min-width: 0;
+  }
+
+  .columns-of-days .meal {
+    display: grid;
+    align-content: start;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .columns-of-days .meal strong {
+    -webkit-line-clamp: 4;
+    font-size: 0.9375rem;
+  }
+
+  .columns-of-days .meal small {
+    margin-top: 0.125rem;
+    font-size: 0.875rem;
+  }
+
+  .columns-of-days .thumbnail {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 0.875rem;
+  }
+
+  .columns-of-days .thumbnail.none .icon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .columns-of-days .meal:is(button, div) {
+    padding: 0.625rem;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  .columns-of-days button.meal > .icon {
+    display: none;
+  }
+
+  /* On the photo */
+  .columns-of-days .meal + .icon-button {
+    position: absolute;
+    top: 0.375rem;
+    right: 0.375rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    min-height: 0;
+    border-radius: 50%;
+    color: var(--text);
+    background: color-mix(in srgb, var(--card) 85%, transparent);
+  }
+
+  .columns-of-days .nothing {
+    align-self: stretch;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 0;
+    text-align: center;
+  }
+
+  .columns-of-days button.nothing {
+    border: 1px dashed var(--line);
+    border-radius: 0.75rem;
+  }
+
+  .columns-of-days .over button.nothing {
+    border-color: transparent;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  [draggable="true"] {
+    cursor: grab;
+  }
+
+  .queue {
+    margin: 1.25rem -0.625rem 0;
+    padding: 0.625rem;
+    border-radius: 1.25rem;
+  }
+
+  .queue > .with-action {
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .queue > .with-action h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    color: inherit;
+  }
+
+  .queue > .with-action .hint {
+    flex: 1;
+  }
+
+  .queue > .with-action .wide {
+    width: auto;
+  }
+
+  .queue .tiles,
+  .queue .rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    gap: 0.625rem;
+    margin: 0;
+  }
+
+  .queue .tiles li {
+    container-type: normal;
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 0.25rem 0.5rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 1.125rem;
+    background: var(--card);
+  }
+
+  .queue .tiles .dragged {
+    opacity: 0.45;
+  }
+
+  .queue .tiles li > :first-child {
+    flex: 1;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .queue .tiles .thumbnail {
+    width: 4rem;
+    height: 4rem;
+    border-radius: 0.75rem;
+  }
+
+  .tile-text {
+    display: grid;
+    justify-items: start;
+    min-width: 0;
+  }
+
+  .queue .tiles strong {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .queue .tiles .stars {
+    margin: 0.125rem 0;
+  }
+
+  .queue .tiles .round,
+  .queue .tiles .quiet {
+    position: static;
+    width: 2.5rem;
+    height: 2.5rem;
+    color: var(--accent);
+    background-color: transparent;
+  }
+
+  .queue .tiles .quiet {
+    color: var(--muted);
+  }
+
+  .queue .tiles .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .queue .tiles .from-home .icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* Swiping, with the ingredients next to the card */
+
+  .swipe {
+    display: grid;
+    grid-template-columns: minmax(0, 28rem) minmax(0, 28rem);
+    grid-template-rows: minmax(0, 1fr) auto;
+    justify-content: center;
+    gap: 1.25rem 2.5rem;
+    height: calc(100dvh - 7.5rem);
+    max-height: 50rem;
+  }
+
+  .banner + main .swipe {
+    height: calc(100dvh - 11rem);
+  }
+
+  .contents {
+    grid-area: 1 / 2;
+    align-self: center;
+    max-height: 100%;
+    padding: 1.125rem 1.5rem 0.625rem;
+    border: 1px solid var(--line);
+    border-radius: 1.625rem;
+    overflow-y: auto;
+    background: var(--card);
+  }
+
+  .contents h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    color: inherit;
+  }
+
+  .contents .ingredients li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 5.25rem;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .contents .ingredients .heading {
+    display: block;
+  }
+
+  .contents .ingredients li > :last-child:not(.ingredient) {
+    justify-self: end;
+  }
+
+  .contents .row-link {
+    width: 100%;
+    margin-top: 0.25rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .on-offer {
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--on-butter);
+    background: var(--butter);
+  }
+
+  .card-actions button:first-child {
+    display: none;
+  }
+
+  .card-actions {
+    padding-bottom: 0.875rem;
+  }
+
+  .answers button {
+    width: auto;
+    min-width: 5.5rem;
+    font-size: 0.9375rem;
+  }
+
+  kbd {
+    margin-left: 0.25rem;
+    padding: 0 0.4375rem;
+    border: 1px solid var(--line);
+    border-radius: 0.375rem;
+    font: inherit;
+    font-size: 0.875rem;
+    background: var(--card);
+  }
+
+  /* Cooking, with the ingredients always in view */
+
+  #app:has(.with-room) {
+    max-width: 90rem;
+  }
+
+  #app:has(.with-room) .top {
+    min-height: 4rem;
+  }
+
+  #app:has(.with-room) .top h1 {
+    font-size: 1.25rem;
+  }
+
+  .cook.with-room {
+    display: grid;
+    grid-template-columns: minmax(18rem, 23rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 2.25rem;
+    margin: 0;
+  }
+
+  .cook.with-room > :only-child {
+    grid-column: 1 / -1;
+  }
+
+  .gathering {
+    position: sticky;
+    top: 4.5rem;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 5.5rem);
+  }
+
+  .gathering .stages {
+    flex: none;
+  }
+
+  .gathering .to-do {
+    overflow-y: auto;
+    padding-inline: 1.25rem;
+  }
+
+  .gathering .text {
+    font-size: 1.0625rem;
+  }
+
+  .with-room section[aria-label]:first-child h2:first-child {
+    margin-top: 0;
+  }
+
+  .with-room .cook-step .text {
+    font-size: 1.25rem;
+  }
+
+  .with-room .cook-step.done .text {
+    font-size: 1.0625rem;
+  }
+
+  .with-room .cook-step.next {
+    border: 2px solid var(--accent);
+  }
+
+  .with-room .finish {
+    display: flex;
+    width: auto;
+    margin-left: auto;
+    padding-inline: 2rem;
+  }
+}
+
+/* With yet more room, the sidebar also has each book and list. */
+@media (min-width: 75rem) {
+  :root {
+    --side: 15rem;
+    --gap: 2rem;
+  }
+
+  #app:has(> .side) .top.full .back,
+  .no-sidebar {
+    display: none;
+  }
+
+  .side {
+    gap: 0.125rem;
+    padding: 1.25rem 0.75rem;
+  }
+
+  .side a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    font-size: 1rem;
+    color: var(--text);
+  }
+
+  .side ul {
+    display: grid;
+    margin-bottom: 0.625rem;
+  }
+
+  .side .brand {
+    justify-content: flex-start;
+    padding-left: 0.625rem;
+  }
+
+  .side .brand span {
+    display: inline;
+  }
+
+  .side li a {
+    justify-content: space-between;
+    min-height: 2.25rem;
+    padding-left: 3rem;
+    font-size: 0.9375rem;
+    font-weight: 400;
+  }
+
+  .side li a span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .side li a[aria-current] {
+    font-weight: 600;
+  }
+
+  .side small {
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+
+  .side .rest {
+    gap: 0.125rem;
+  }
+}
+
+/* What two people changed in different ways */
+
+.other-versions {
+  margin: 1rem 0;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--card);
+}
+
+.other-versions h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.other-versions li {
+  padding-top: 0.75rem;
+}
+
+.other-versions li + li {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.other-versions p {
+  max-height: 10rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.other-versions li > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+.other-versions .icon-button {
+  margin-right: -0.75rem;
+}

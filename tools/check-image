@@ -1,0 +1,27 @@
+#!/bin/sh
+# Starts an app's image, and waits until it answers and reports to be healthy:
+#
+#   tools/check-image <app>
+set -eu
+app=$1
+prefix=$(echo "$app" | tr 'a-z-' 'A-Z_')
+
+id=$(docker run --rm -d -p 127.0.0.1::8080 \
+	-e "${prefix}_URL=https://$app.example.com" \
+	-e "${prefix}_PASSKEYS=on" \
+	-e "${prefix}_SETUP_CODE=setup-code-for-tests" \
+	"$app")
+docker logs -f "$id" &
+trap 'docker stop "$id" >/dev/null 2>&1 || true' EXIT
+address=$(docker port "$id" 8080)
+
+for _ in $(seq 60); do
+	health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}healthy{{end}}' "$id")
+	if [ "$health" = healthy ] && curl -fsS -o /dev/null "http://$address/"; then
+		echo "$app works"
+		exit 0
+	fi
+	sleep 1
+done
+echo "$app didn't start"
+exit 1

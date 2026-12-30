@@ -1,0 +1,25 @@
+#!/bin/sh
+# Lists the apps that differ between two commits, as JSON:
+#
+#   tools/changed <from> <to>
+#
+# What's outside apps/ is shared, so it counts for every app, except for the
+# documentation at the top. Without a commit to compare with, it lists them all.
+set -eu
+cd "$(dirname "$0")/.."
+
+if git cat-file -e "$1^{commit}" 2>/dev/null; then
+	files=$(git diff --name-only --no-renames "$1" "$2" | grep -v '^[^/]*\.md$' || true)
+else
+	files=everything
+fi
+
+shared=$(printf '%s\n' "$files" | grep -v '^apps/' | grep . || true)
+list=
+for dir in apps/*/; do
+	app=$(basename "$dir")
+	if [ -n "$shared" ] || printf '%s\n' "$files" | grep -q "^apps/$app/"; then
+		list="$list,\"$app\""
+	fi
+done
+echo "[${list#,}]"

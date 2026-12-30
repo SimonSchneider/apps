@@ -1,0 +1,60 @@
+name: CI
+
+# Tests the apps that changed. On main, those that pass are deployed.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: # tests and deploys every app
+
+permissions:
+  contents: read
+
+concurrency:
+  # On main, every commit is tested, as each can be about another app.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changed:
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.changed.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: changed
+        run: echo "apps=$(tools/changed "${FROM:-none}" HEAD)" | tee -a "$GITHUB_OUTPUT"
+        env:
+          FROM: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+
+  app:
+    name: ${{ matrix.app }}
+    needs: changed
+    if: needs.changed.outputs.apps != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.changed.outputs.apps) }}
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/app.yml
+    with:
+      app: ${{ matrix.app }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  # One check that says whether a pull request can be merged, whichever apps it
+  # is about.
+  passed:
+    needs: [changed, app]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "$CHANGED" = success && { test "$APPS" = success || test "$APPS" = skipped; }
+        env:
+          CHANGED: ${{ needs.changed.result }}
+          APPS: ${{ needs.app.result }}
