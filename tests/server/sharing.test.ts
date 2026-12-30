@@ -190,6 +190,7 @@ test("devices hear about what they can see", async () => {
   await phone.wants("a new role");
   await anna.remove(list, bert);
   await phone.wants("losing access");
+  await phone.settle();
   await anna.add(list, "Surprise");
   await phone.quiet("a list that isn't shared anymore");
 });

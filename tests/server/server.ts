@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { spawn, type ChildProcess, type SpawnOptions } from "node:child_process";
 import { once } from "node:events";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
-import { createServer, type AddressInfo } from "node:net";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after } from "node:test";
@@ -23,14 +23,21 @@ export const setupCode = "correct horse battery";
 /** An id that nobody else in the shared database has. */
 export const newId = (name: string): string => `${name}-${randomUUID().slice(0, 8)}`;
 
-const freePort = async (): Promise<number> => {
-  const server = createServer().listen(0, "localhost");
-  await once(server, "listening");
-  const { port } = server.address() as AddressInfo;
-  server.close();
-  await once(server, "close");
-  return port;
-};
+// Every test file is a process with ports of its own. They're below those that
+// the system hands out, or one could be taken before the server gets it.
+let nextPort = 10000 + (process.pid % 2000) * 10;
+
+async function freePort(): Promise<number> {
+  for (;;) {
+    const port = nextPort++;
+    const probe = createServer().listen(port, "localhost");
+    const free = await once(probe, "listening").then(() => true, () => false);
+    if (!free) continue;
+    probe.close();
+    await once(probe, "close");
+    return port;
+  }
+}
 
 interface Options {
   /** Sign in with a login provider. On unless passkeys are. */
@@ -394,6 +401,12 @@ export class Updates {
         timer = setTimeout(done, left);
       }).finally(() => clearTimeout(timer));
     }
+    this.#waiting = 0;
+  }
+
+  /** Forgets what is still coming. One change may be told more than once. */
+  async settle(): Promise<void> {
+    await sleep(200);
     this.#waiting = 0;
   }
 
