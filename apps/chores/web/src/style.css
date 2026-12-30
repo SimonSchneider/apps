@@ -537,6 +537,39 @@ select:disabled {
   background: var(--card);
 }
 
+/* Something was done to it, and it's about to go to its new place. */
+.leaving {
+  background: color-mix(in srgb, var(--accent) 7%, var(--card));
+}
+
+.leaving small {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.countdown {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left;
+  animation: countdown linear both;
+}
+
+@keyframes countdown {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .countdown {
+    display: none;
+  }
+}
+
 .group.over ul {
   overflow: visible;
 }
