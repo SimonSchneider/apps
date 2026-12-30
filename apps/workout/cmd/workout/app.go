@@ -7,18 +7,17 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
-	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"log"
 	"mime"
 	"net/http"
-	"net/url"
-	"os"
 	"path"
 	"strings"
 	"time"
 
+	platform "github.com/simonschneider/apps/internal/platform/config"
 	"github.com/simonschneider/apps/internal/platform/outbound"
 	"github.com/simonschneider/apps/internal/platform/passkey"
 )
@@ -40,50 +39,44 @@ type app struct {
 	now        func() time.Time
 }
 
-func env(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return fallback
-}
+// env is where the settings are.
+var env = platform.Env{App: "workout", Example: "https://workout.example.com"}
 
-// loadConfig reads the settings from the environment.
-func loadConfig() (config, error) {
+// loadConfig reads the settings from the environment. Next to those that all
+// apps have, it's who can sign up.
+func loadConfig() (config, platform.Config, error) {
+	shared, err := env.Load()
+	if err != nil {
+		return config{}, shared, err
+	}
 	cfg := config{
-		baseURL:      strings.TrimRight(os.Getenv("WORKOUT_URL"), "/"),
-		issuer:       os.Getenv("WORKOUT_OIDC_ISSUER"),
-		clientID:     os.Getenv("WORKOUT_OIDC_CLIENT_ID"),
-		clientSecret: os.Getenv("WORKOUT_OIDC_CLIENT_SECRET"),
+		baseURL:      strings.TrimRight(shared.Auth.PublicURL.String(), "/"),
+		issuer:       shared.Auth.Issuer,
+		clientID:     shared.Auth.ClientID,
+		clientSecret: shared.Auth.ClientSecret,
+		passkeys:     shared.Auth.Passkeys,
 	}
-	if cfg.baseURL == "" {
-		return cfg, errors.New("set WORKOUT_URL")
-	}
-	switch v := env("WORKOUT_PASSKEYS", "off"); v {
-	case "off":
-	case "on":
-		public, err := url.Parse(cfg.baseURL)
-		if err != nil {
-			return cfg, fmt.Errorf("WORKOUT_URL: %w", err)
-		}
-		site, err := passkey.NewSite(public)
-		if err != nil {
-			return cfg, fmt.Errorf("WORKOUT_URL: %w", err)
-		}
-		cfg.passkeys = &site
-	default:
-		return cfg, fmt.Errorf("WORKOUT_PASSKEYS must be on or off, not %q", v)
-	}
-	if cfg.issuer == "" != (cfg.clientID == "") || cfg.issuer == "" && cfg.passkeys == nil {
-		return cfg, errors.New("set WORKOUT_OIDC_ISSUER and WORKOUT_OIDC_CLIENT_ID, or only WORKOUT_PASSKEYS=on")
-	}
-	switch v := env("WORKOUT_SIGNUP", "open"); v {
+	switch v := env.Get("SIGNUP", "open"); v {
 	case "open":
 	case "invite":
 		cfg.inviteOnly = true
 	default:
-		return cfg, fmt.Errorf("WORKOUT_SIGNUP must be open or invite, not %q", v)
+		return cfg, shared, fmt.Errorf("WORKOUT_SIGNUP must be open or invite, not %q", v)
 	}
-	return cfg, nil
+	return cfg, shared, nil
+}
+
+// openApp is the server as the settings say, with its database.
+func openApp(path string) (*app, platform.Config, error) {
+	cfg, shared, err := loadConfig()
+	if err != nil {
+		return nil, shared, err
+	}
+	db, instance, err := openDB(path)
+	if err != nil {
+		return nil, shared, err
+	}
+	return newApp(cfg, db, instance), shared, nil
 }
 
 func newApp(cfg config, db *sql.DB, instance string) *app {
@@ -125,6 +118,13 @@ func (a *app) handler(web fs.FS) http.Handler {
 	mux.HandleFunc("POST /auth/logout", a.logout)
 	mux.HandleFunc("POST /api/sync", a.sync)
 	a.backupRoutes(mux)
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		if err := a.db.PingContext(r.Context()); err != nil {
+			http.Error(w, "the database doesn't answer", http.StatusInternalServerError)
+			return
+		}
+		io.WriteString(w, "ok\n")
+	})
 	mux.Handle("GET /", static(web))
 	// Refuses state-changing requests that come from other sites.
 	return http.NewCrossOriginProtection().Handler(mux)

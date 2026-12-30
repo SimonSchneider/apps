@@ -28,6 +28,9 @@ type App struct {
 	// Recover makes a link for someone who lost their passkeys, and returns what
 	// to say about it.
 	Recover func(ctx context.Context, who string) (string, error)
+	// Backup copies the database, also while a server is using it. Without it,
+	// that's all there is to it.
+	Backup func(ctx context.Context, path, to string) error
 }
 
 // Main does what the command line says.
@@ -39,8 +42,11 @@ func Main(a App) {
 	case len(args) == 1 && args[0] == "healthcheck":
 		err = a.healthcheck()
 	case len(args) == 2 && args[0] == "backup":
-		// Copies the database, also while a server is using it.
-		err = database.Backup(context.Background(), a.Env.DatabasePath(), args[1])
+		backup := a.Backup
+		if backup == nil {
+			backup = func(ctx context.Context, path, to string) error { return database.Backup(ctx, path, to) }
+		}
+		err = backup(context.Background(), a.Env.DatabasePath(), args[1])
 	case len(args) == 2 && args[0] == "recover":
 		err = a.recover(args[1])
 	default:

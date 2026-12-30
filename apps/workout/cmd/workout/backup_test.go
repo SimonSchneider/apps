@@ -57,7 +57,7 @@ func TestBackupOfRunningServerHasRecentWrites(t *testing.T) {
 	}
 
 	dest := filepath.Join(t.TempDir(), "my backup.db")
-	if err := backupDB(e.dbPath, dest); err != nil {
+	if err := backupDB(t.Context(), e.dbPath, dest); err != nil {
 		t.Fatal(err)
 	}
 
@@ -67,7 +67,7 @@ func TestBackupOfRunningServerHasRecentWrites(t *testing.T) {
 	}
 	second := filepath.Join(t.TempDir(), "second.db")
 	for range 2 {
-		if err := backupDB(e.dbPath, second); err != nil {
+		if err := backupDB(t.Context(), e.dbPath, second); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -90,7 +90,7 @@ func TestFailedBackupLeavesFilesAlone(t *testing.T) {
 	e := newEnv(t)
 	dir := t.TempDir()
 
-	if err := backupDB(filepath.Join(dir, "missing.db"), filepath.Join(dir, "out.db")); err == nil {
+	if err := backupDB(t.Context(), filepath.Join(dir, "missing.db"), filepath.Join(dir, "out.db")); err == nil {
 		t.Error("backed up a database that does not exist")
 	}
 	link := filepath.Join(dir, "link.db")
@@ -98,7 +98,7 @@ func TestFailedBackupLeavesFilesAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, dest := range []string{e.dbPath, e.dbPath + "-wal", e.dbPath + "-shm", link} {
-		if err := backupDB(e.dbPath, dest); err == nil {
+		if err := backupDB(t.Context(), e.dbPath, dest); err == nil {
 			t.Errorf("wrote a backup over %s", dest)
 		}
 	}
@@ -107,7 +107,7 @@ func TestFailedBackupLeavesFilesAlone(t *testing.T) {
 	earlier := filepath.Join(dir, "earlier.db")
 	os.WriteFile(broken, []byte("this is not a database, just some text"), 0o600)
 	os.WriteFile(earlier, []byte("an earlier backup"), 0o600)
-	if err := backupDB(broken, earlier); err == nil {
+	if err := backupDB(t.Context(), broken, earlier); err == nil {
 		t.Error("backed up a broken database")
 	}
 	if got, _ := os.ReadFile(earlier); string(got) != "an earlier backup" {
