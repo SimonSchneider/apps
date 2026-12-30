@@ -1,4 +1,4 @@
-.PHONY: all build web worker generate check test e2e e2e-worker nextworker image
+.PHONY: all build web worker generate check test e2e e2e-worker next nextworker image
 
 all: check test build
 
@@ -25,8 +25,11 @@ worker: $(MODULES)
 	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" cloudflare/build/
 	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o cloudflare/build/workout.wasm ./cmd/workout
 
-# The app with the new frontend.
-nextworker: worker
+# The app with the new frontend: the server, and the same for Cloudflare.
+next: web
+	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o next ./cmd/next
+
+nextworker: worker web
 	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o cloudflare/build/next.wasm ./cmd/nextworker
 
 check: $(MODULES)
@@ -39,13 +42,16 @@ test: $(MODULES)
 	go test -race ./... ../../internal/...
 	npm test --silent
 
-e2e:
-	@echo "Workout has no browser tests"
+# Browser tests of the new frontend, against the real binary. The first time, get
+# a browser with `npx playwright install chromium`.
+e2e: next
+	npm run --silent e2e
 
-# Signs up, syncs and restarts in Cloudflare's own runtime, and moves to the
-# version with the new frontend.
-e2e-worker: nextworker
+# The same tests in Cloudflare's own runtime. Before that, it signs up, syncs and
+# restarts there with the old version, and moves to the new one.
+e2e-worker: next nextworker
 	node cloudflare/check.js
+	E2E_WORKER=1 npm run --silent e2e
 
 image:
 	docker build -t workout -f Dockerfile ../..

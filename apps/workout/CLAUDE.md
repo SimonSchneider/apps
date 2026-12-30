@@ -26,5 +26,13 @@ before the switch.
   `internal/store/records.go` turn one into the other: keep them in step, with
   `testdata/records.json`.
 - Screens use `web/src/log/log.ts`, which has everything by the ids of records.
-- `make e2e-worker` also moves a database to the new version, in Cloudflare's
-  own runtime.
+  `web/src/training.ts` has the workout that's going on, and `log/edits.ts` the
+  changes to earlier ones, which can all be undone.
+- Phones have tabs or a screen of its own, and windows from 1000 px a sidebar,
+  with lists next to their details: `ui/frame.tsx` and `ui/wide.ts`.
+- The server allows no scripts or style attributes in HTML. `static/start.js`
+  shows the home screen as it was until the app has started, so what `Home`
+  renders can't have a `style`.
+- The page never loads a new version by itself during a workout: `main.tsx`.
+- `make e2e` has browser tests. `make e2e-worker` runs them in Cloudflare's own
+  runtime too, and moves a database to the new version there.

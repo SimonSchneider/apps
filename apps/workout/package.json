@@ -4,8 +4,9 @@
   "type": "module",
   "scripts": {
     "start": "node tools/serve.js",
-    "check": "tsc -p web",
-    "test": "node --test 'test/*.test.js' 'web/test/*.test.ts' '../../web/platform/test/*.test.ts'"
+    "check": "tsc -p web && tsc -p web/tsconfig.sw.json && tsc -p e2e",
+    "test": "node --test 'test/*.test.js' 'web/test/*.test.ts' '../../web/platform/test/*.test.ts'",
+    "e2e": "playwright test -c e2e"
   },
   "dependencies": {
     "platform": "*",

@@ -1,0 +1,116 @@
+import { expect, test } from "@playwright/test";
+import { backup, importFile, logSet, pick, start, synced } from "./helpers.ts";
+
+test("a workout is logged without an account", async ({ page }) => {
+  await start(page, "Squat");
+  await logSet(page, 60, 5);
+  await expect(page.getByRole("button", { name: "Edit set 1: 60 × 5" })).toBeVisible();
+  await expect(page.getByText("Rest", { exact: true })).toBeVisible();
+  // The next one is like it, and can be changed with the buttons.
+  await page.getByRole("button", { name: "Increase kg" }).click();
+  await page.getByRole("button", { name: "Decrease reps" }).click();
+  await page.getByRole("button", { name: "Log set 2" }).click();
+  await expect(page.getByRole("button", { name: "Edit set 2: 62.5 × 4" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Next exercise" }).click();
+  await pick(page, "Farmer walk");
+  await logSet(page, 30, 1);
+  await expect(page.getByText("Done today")).toBeVisible();
+
+  // It goes on where it was, and is there after the app was closed.
+  await synced(page, 7);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Exercise: Farmer walk" })).toBeVisible();
+  await page.getByRole("button", { name: "‹ Previous Squat" }).click();
+  await page.getByRole("button", { name: "Edit set 1: 60 × 5" }).click();
+  await page.getByRole("dialog").getByLabel("reps", { exact: true }).fill("6");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: "Edit set 1: 60 × 6" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Finish" }).click();
+  await expect(page.getByText("3 sets")).toBeVisible();
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page.getByRole("button", { name: /^Today.*Squat.*Farmer walk/ })).toBeVisible();
+});
+
+test("a discarded workout can come back", async ({ page }) => {
+  await start(page, "Squat");
+  await logSet(page, 60, 5);
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Discard workout" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Discard workout" }).click();
+  await expect(page.getByRole("button", { name: "Start workout" })).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Resume workout" }).click();
+  await expect(page.getByRole("button", { name: "Edit set 1: 60 × 5" })).toBeVisible();
+});
+
+test("a routine is made, and leads through a workout", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Plan with routines" }).click();
+  await page.getByRole("button", { name: "New routine" }).click();
+  await page.getByLabel("Routine name").fill("Legs");
+  await page.getByRole("button", { name: "Add exercises" }).click();
+  await page.getByRole("button", { name: /^Squat/ }).click();
+  await page.getByRole("button", { name: /^Deadlift/ }).click();
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Move Deadlift up" }).click();
+  await expect(page.getByRole("listitem").first()).toContainText("Deadlift");
+  await expect(page.getByLabel("Routine name")).toHaveValue("Legs");
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Back" }).click();
+
+  await page.getByRole("button", { name: "Start Legs" }).click();
+  await expect(page.getByRole("button", { name: "Exercise: Deadlift" })).toBeVisible();
+  await logSet(page, 100, 5);
+  await page.getByRole("button", { name: "Next › Squat" }).click();
+  // Something else instead of what was planned.
+  await page.getByRole("button", { name: "Exercise: Squat" }).click();
+  await expect(page.getByText("Instead of Squat")).toBeVisible();
+  await pick(page, "Leg press");
+  await expect(page.getByRole("button", { name: /^Next ›/ })).toBeHidden();
+});
+
+test("backups come in and go out as files", async ({ page }) => {
+  await page.goto("/");
+  await importFile(page, { app: "something else" });
+  await expect(page.getByText("That file is not a workout backup")).toBeVisible();
+  const file = { app: "workout", version: 1, records: backup(3) };
+  await importFile(page, file);
+  await expect(page.getByText("Imported 13 records")).toBeVisible();
+  await importFile(page, file);
+  await expect(page.getByText("Nothing new in that file")).toBeVisible();
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export backup" }).click();
+  const stream = await (await download).createReadStream();
+  const exported = JSON.parse(Buffer.concat(await stream.toArray()).toString());
+  const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : 1);
+  expect({ ...exported, records: exported.records.sort(byId) }).toMatchObject({ ...file, records: (file.records as { id: string }[]).sort(byId) });
+});
+
+test("the home screen is there at once, and without a connection", async ({ page, context }) => {
+  await page.goto("/");
+  await importFile(page, { app: "workout", version: 1, records: backup(2) });
+  await expect(page.getByText("Imported 9 records")).toBeVisible();
+  await page.waitForFunction(async () => !!(await navigator.serviceWorker.ready));
+  await page.reload(); // from now on the service worker has the page
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("workout.home"))).toContain("55 × 5");
+  await context.setOffline(true);
+  // Without the app itself, what's there is the saved screen.
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      const app = document.getElementById("app");
+      if (app?.textContent && !("first" in window)) Object.assign(window, { first: { inert: app.inert, text: app.textContent } });
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  });
+  await page.reload();
+  const card = page.getByRole("button", { name: /Squat.*55 × 5/ });
+  await expect(card).toBeVisible();
+  const first = await page.evaluate(() => (window as unknown as { first: { inert: boolean; text: string } }).first);
+  expect(first.inert).toBe(true);
+  expect(first.text).toContain("55 × 5");
+  await card.click(); // it isn't inert anymore
+  await expect(page.getByText("3 sets")).toBeVisible();
+});
