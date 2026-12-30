@@ -1,6 +1,6 @@
 # Working on Parplan
 
-Parplan plans parental leave in Sweden for two parents. It's local-first: the app reads and writes a database in the browser, and syncs with a server that several people share. Built like [Butterbean](https://github.com/SimonSchneider/butterbean).
+Parplan plans parental leave in Sweden for two parents. It's local-first: the app reads and writes a database in the browser, and syncs with a server that several people share. Built like [Butterbean](../butterbean).
 
 ## How it's put together
 

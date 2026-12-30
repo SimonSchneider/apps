@@ -182,7 +182,7 @@ docker run -d --name workout -p 8080:8080 -v workout-data:/data \
 
 Every push to `main` also runs the tests and, if they pass, builds this image
 for amd64 and arm64 and publishes it as `ghcr.io/simonschneider/workout`,
-tagged `latest` and with the commit id (`.github/workflows/image.yml`). Pull
+tagged `latest` and with the commit id (`.github/workflows/app.yml`). Pull
 requests run the tests without publishing.
 
 The image is empty apart from the server binary and a list of root
@@ -228,7 +228,7 @@ No terminal is needed:
    | Project name | `workout` |
    | Build command | `npm run build` |
    | Deploy command | `npx wrangler deploy` |
-   | Path, under *Advanced settings* | `/cloudflare` |
+   | Path, under *Advanced settings* | `/apps/workout/cloudflare` |
 
    Leave preview builds off, and press *Deploy*.
 3. Open the address, choose *Sign in to sync*, and create your account.

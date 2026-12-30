@@ -21,7 +21,7 @@ A family should fit in the free plan, and no terminal is needed.
    | Project name | `parplan` |
    | Build command | `make -C .. worker` |
    | Deploy command | `npx wrangler deploy` |
-   | Path, under "Advanced settings" | `/cloudflare` |
+   | Path, under "Advanced settings" | `/apps/parplan/cloudflare` |
 
    Leave "Enable Preview builds" off, and press "Deploy".
 3. In the Worker's settings, under "Variables and Secrets", add a secret called `PARPLAN_SETUP_CODE`. Make up at least 16 characters that nobody can guess.
