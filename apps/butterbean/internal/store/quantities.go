@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/simonschneider/apps/apps/butterbean/internal/schema"
+	"github.com/simonschneider/apps/internal/platform/schema"
 )
 
 // What web/src/quantities.ts does, for merging. Quantities are text, as people

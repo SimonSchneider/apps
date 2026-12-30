@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/simonschneider/apps/apps/butterbean/internal/schema"
+	"github.com/simonschneider/apps/internal/platform/schema"
 )
 
 // BackupToken lets a program download what a user can see, and nothing else.
@@ -113,7 +113,7 @@ func (s *Store) Export(ctx context.Context, token string) (Export, error) {
 			}
 			kept := found[:0]
 			for _, e := range found {
-				typ, ok := schema.Lookup(e.Type)
+				typ, ok := types.Lookup(e.Type)
 				// An overwritten edit is about what's decided soon, and what others
 				// answered in swipe mode only matters to them.
 				if !ok || e.Type == "overwritten" || e.Type == "swipe" && fieldText(e.Fields["user"]) != out.User {

@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/simonschneider/apps/apps/butterbean/internal/schema"
+	"github.com/simonschneider/apps/internal/platform/schema"
 )
 
 // A stamp says when a field was written: 12 hex digits of Unix milliseconds,

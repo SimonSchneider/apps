@@ -9,7 +9,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/simonschneider/apps/apps/butterbean/internal/schema"
+	"github.com/simonschneider/apps/internal/platform/schema"
 )
 
 // Op is one edit made on a device: some fields of one entity.
@@ -117,7 +117,7 @@ func (s *Store) Sync(ctx context.Context, userID string, req SyncRequest) (SyncR
 }
 
 func (s *Store) apply(ctx context.Context, tx *sql.Tx, userID string, op Op, affected *[]string) (_ Rejection, changed bool, _ error) {
-	typ, ok := schema.Lookup(op.Type)
+	typ, ok := types.Lookup(op.Type)
 	if !ok || !idPattern.MatchString(op.ID) || !stampPattern.MatchString(op.Stamp) ||
 		typ.Root != (op.ID == op.Scope) || typ.Validate(op.Fields) != nil {
 		return RejectedInvalid, false, nil

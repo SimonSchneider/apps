@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/simonschneider/apps/apps/butterbean/internal/schema"
+	"github.com/simonschneider/apps/internal/platform/schema"
 )
 
 var (
@@ -82,7 +82,7 @@ func (s *Store) correctRecipeTexts(ctx context.Context, tx *sql.Tx) error {
 			if after == "" && name == "text" {
 				// It was only a space. An import skips those.
 				gone := map[string]json.RawMessage{schema.DeletedField: json.RawMessage("true")}
-				typ, _ := schema.Lookup(e.Type)
+				typ, _ := types.Lookup(e.Type)
 				merge(typ, &e, Op{Fields: gone, Stamp: s.clock.next(s.now())})
 			}
 		}

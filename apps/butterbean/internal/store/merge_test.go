@@ -7,8 +7,6 @@ import (
 	"slices"
 	"testing"
 	"time"
-
-	"github.com/simonschneider/apps/apps/butterbean/internal/schema"
 )
 
 func TestMerge(t *testing.T) {
@@ -38,7 +36,7 @@ func TestMerge(t *testing.T) {
 			// Arrival order must not matter, nor must a retry.
 			for _, order := range [][]write{forward, backward, append(slices.Clone(backward), forward...)} {
 				fields, stamps := map[string]json.RawMessage{}, map[string]string{}
-				item, _ := schema.Lookup("listItem")
+				item, _ := types.Lookup("listItem")
 				for k, v := range c.Fields {
 					fields[k], stamps[k] = v, c.Stamps[k]
 				}
@@ -71,7 +69,7 @@ func TestConflicts(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.Name, func(t *testing.T) {
-			typ, ok := schema.Lookup(c.Type)
+			typ, ok := types.Lookup(c.Type)
 			if !ok {
 				t.Fatal("no such type")
 			}

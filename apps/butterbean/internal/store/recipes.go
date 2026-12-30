@@ -12,7 +12,7 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	"github.com/simonschneider/apps/apps/butterbean/internal/schema"
+	"github.com/simonschneider/apps/internal/platform/schema"
 )
 
 // The app reads and writes recipes on the device. What's here does the same on
@@ -784,7 +784,7 @@ func (s *Store) edit(ctx context.Context, tx *sql.Tx, userID string, ops []Op) (
 	var affected []string
 	touched := map[string]bool{}
 	for _, op := range ops {
-		typ, _ := schema.Lookup(op.Type)
+		typ, _ := types.Lookup(op.Type)
 		if err := typ.Validate(op.Fields); err != nil {
 			return nil, invalid("%v", err)
 		}

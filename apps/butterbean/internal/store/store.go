@@ -14,11 +14,14 @@ import (
 	"io/fs"
 	"time"
 
+	synced "github.com/simonschneider/apps/apps/butterbean/internal/schema"
 	"github.com/simonschneider/apps/internal/platform/database"
 )
 
 //go:embed migrations/*.sql
 var migrations embed.FS
+
+var types = synced.Types
 
 var (
 	// ErrNotFound also covers things the user may not know exist.

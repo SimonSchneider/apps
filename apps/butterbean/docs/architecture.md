@@ -13,7 +13,7 @@ internal/mcp        tools for AI agents, and the protocol they speak
 internal/offers     store chains' discounts, one source per chain
 internal/webimport  reads recipes from websites
 internal/server     HTTP API, live updates, static files
-../../internal/platform  what all apps share: passkeys, the database driver, requests to other websites
+../../internal/platform  what all apps share: how types are declared, passkeys, the database driver, requests to other websites
 cloudflare          runs cmd/worker in a Durable Object
 web/src/sync        on-device database, merging, talking to the server
 web/src/names.ts    what an ingredient or item is, going by its name

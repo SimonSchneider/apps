@@ -88,3 +88,15 @@ export const maxLength = {
   yearGoal: { },
   day: { date: 10, leave: 64, rest: 10 },
 } as const;
+
+/** How two changes to a field are combined. For all others the last one wins. */
+export type Merge = "words" | "prose" | "amounts" | "keep";
+export const merging: Partial<Record<string, Partial<Record<string, Merge>>>> = {
+};
+
+/** Fields that are worked out from another one, and written together with it. */
+export const workedOutFrom: Partial<Record<string, Partial<Record<string, string>>>> = {
+};
+
+/** Types that are lines of something, and the field that says of what. */
+export const partOf: Partial<Record<string, string>> = { };

@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/simonschneider/apps/apps/butterbean/internal/schema"
+	"github.com/simonschneider/apps/internal/platform/schema"
 )
 
 // Role is what a user may do in a scope. Higher roles include lower ones.
