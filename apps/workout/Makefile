@@ -2,16 +2,21 @@
 
 all: check test build
 
+# The packages of all apps are at the top of the repository.
+MODULES := ../../node_modules/.package-lock.json
+
+$(MODULES): ../../package-lock.json
+	cd ../.. && npm ci
+	touch $(MODULES)
+
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o workout ./cmd/workout
 
 # The same as WebAssembly, for Cloudflare Workers.
-worker: cloudflare/node_modules
-	cd cloudflare && npm run --silent build
-
-cloudflare/node_modules: cloudflare/package-lock.json
-	cd cloudflare && npm ci
-	touch cloudflare/node_modules
+worker: $(MODULES)
+	mkdir -p cloudflare/build
+	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" cloudflare/build/
+	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o cloudflare/build/workout.wasm ./cmd/workout
 
 check:
 	@test -z "$$(gofmt -l cmd internal ../../internal *.go)" || { echo "run gofmt on:"; gofmt -l cmd internal ../../internal *.go; exit 1; }
@@ -27,7 +32,7 @@ e2e:
 
 # Signs up, syncs and restarts in Cloudflare's own runtime.
 e2e-worker: worker
-	cd cloudflare && npm run --silent check
+	node cloudflare/check.js
 
 image:
 	docker build -t workout -f Dockerfile ../..

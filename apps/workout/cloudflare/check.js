@@ -1,6 +1,6 @@
 // Checks the built Worker by running it here, with Cloudflare's own runtime:
 // signing up and in with a passkey, syncing, and keeping the data over a
-// restart. Needs `npm run build` first. The rest is covered by the Go tests, as
+// restart. Needs `make worker` first. The rest is covered by the Go tests, as
 // it is the same code.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -43,7 +43,7 @@ function run(command, args, options) {
 }
 
 async function startWorker(vars) {
-  const worker = run('node_modules/.bin/wrangler', [
+  const worker = run('../../../node_modules/.bin/wrangler', [
     'dev', '--port', port, '--inspector-port', '0', '--persist-to', data, '--show-interactive-dev-session=false',
     ...Object.entries(vars).flatMap(([name, value]) => ['--var', `${name}:${value}`]),
   ]);

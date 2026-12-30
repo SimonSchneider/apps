@@ -2,37 +2,36 @@
 
 all: check test build
 
+# The packages of all apps are at the top of the repository.
+MODULES := ../../node_modules/.package-lock.json
+
+$(MODULES): ../../package-lock.json
+	cd ../.. && npm ci
+	touch $(MODULES)
+
 build: web
 	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o parplan ./cmd/parplan
 
-web: node_modules
+web: $(MODULES)
 	node web/build.mjs
 
 # The same as WebAssembly, for Cloudflare Workers.
-worker: web cloudflare/node_modules
+worker: web
 	mkdir -p cloudflare/build
 	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" cloudflare/build/
 	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o cloudflare/build/parplan.wasm ./cmd/worker
-
-cloudflare/node_modules: cloudflare/package-lock.json
-	cd cloudflare && npm ci
-	touch cloudflare/node_modules
-
-node_modules: package-lock.json
-	npm ci
-	touch node_modules
 
 # Run after changing internal/schema.
 generate:
 	go run ./cmd/genschema > web/src/schema.gen.ts
 
-check: node_modules
+check: $(MODULES)
 	@test -z "$$(gofmt -l cmd internal ../../internal web/*.go)" || { echo "run gofmt on:"; gofmt -l cmd internal ../../internal web/*.go; exit 1; }
 	go vet ./... ../../internal/...
 	GOOS=js GOARCH=wasm go vet ./cmd/worker ../../internal/...
 	npm run --silent check
 
-test: node_modules
+test: $(MODULES)
 	go test -race ./... ../../internal/...
 	npm test --silent
 
