@@ -5,12 +5,22 @@ import { app } from "./config.ts";
 /** A name nobody else in the shared database has. */
 export const unique = (name: string): string => `${name}-${randomUUID().slice(0, 6)}`;
 
-/** Fills in the login provider's page, and waits until the app is back and works offline. */
-export async function logIn(page: Page, name: string): Promise<void> {
+/**
+ * Fills in the login provider's page, and waits until the app is back and works
+ * offline. An app that can be used without an account opens again once it knows
+ * who has signed in.
+ */
+export async function logIn(page: Page, name: string, { opensAgain = true } = {}): Promise<void> {
   await page.getByLabel("Name").fill(name);
   await page.getByRole("button", { name: "Sign in" }).click();
+  if (opensAgain) await openedAgain(page);
   await page.waitForFunction((key) => localStorage.getItem(key) !== null, `${app}.user`);
   await page.evaluate(async () => void (await navigator.serviceWorker.ready)); // waitForFunction wouldn't wait for it
+}
+
+/** Waits for that. Going elsewhere before it happens would be interrupted by it. */
+export async function openedAgain(page: Page): Promise<void> {
+  await page.waitForFunction(() => performance.getEntriesByType("navigation").some((n) => (n as PerformanceNavigationTiming).type === "reload"));
 }
 
 /** A device that has a screen lock, and whose owner always unlocks it. */

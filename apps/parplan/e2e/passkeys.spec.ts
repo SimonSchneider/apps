@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { deviceWithPasskeys, newPlan, synced } from "./helpers.ts";
+import { deviceWithPasskeys, newPlan, openedAgain, synced } from "./helpers.ts";
 import { passkeysUrl, setupCode } from "platform/e2e/config.ts";
 
 // The first account can only be made once, so these run in order.
@@ -18,6 +18,7 @@ test("the first account takes the setup code", async ({ browser }) => {
   await expect(anna.getByText("Fel startkod")).toBeVisible();
   await anna.getByLabel("Startkod").fill(setupCode);
   await anna.getByRole("button", { name: "Skapa konto" }).click();
+  await openedAgain(anna);
   await expect(anna.getByRole("button", { name: "Skapa en plan" })).toBeVisible();
 
   const stranger = await deviceWithPasskeys(browser);

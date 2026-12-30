@@ -9,7 +9,7 @@ export async function signIn(on: Browser | BrowserContext, name: string, path = 
   const page = await context.newPage();
   await page.goto(path);
   await page.getByRole("link", { name: "Sign in" }).click();
-  await logIn(page, name);
+  await logIn(page, name, { opensAgain: false });
   await expect(page.getByRole("banner")).toBeVisible();
   return page;
 }

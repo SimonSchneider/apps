@@ -1,7 +1,7 @@
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { logIn } from "platform/e2e/helpers.ts";
 
-export { deviceWithPasskeys, goOffline, synced, unique } from "platform/e2e/helpers.ts";
+export { deviceWithPasskeys, goOffline, openedAgain, synced, unique } from "platform/e2e/helpers.ts";
 
 /** Signs in on a device of its own, or the given one. */
 export async function signIn(on: Browser | BrowserContext, name: string, path = "/account"): Promise<Page> {
@@ -12,8 +12,6 @@ export async function signIn(on: Browser | BrowserContext, name: string, path = 
   if (!path.startsWith("/invite")) await page.getByRole("link", { name: "Logga in" }).first().click();
   await logIn(page, name);
   await expect(page.getByRole("banner")).toBeVisible();
-  // The first time, the app opens again once it knows who has signed in.
-  await page.waitForFunction(() => performance.getEntriesByType("navigation").some((n) => (n as PerformanceNavigationTiming).type === "reload"));
   return page;
 }
 
