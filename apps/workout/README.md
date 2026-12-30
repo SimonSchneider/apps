@@ -1,14 +1,10 @@
 # Workout
 
-A strength workout log that runs entirely in the browser. It works offline,
-stores everything on the device, and has no runtime dependencies and no build
-step: plain HTML, CSS and JavaScript modules.
-
-An optional Go server keeps several devices in step. It is one binary with
-the web app compiled in, a SQLite file for storage, and sign-in with passkeys
-or through any OpenID Connect provider. Its only dependency is the SQLite
-driver. If you have no server, [it runs on Cloudflare](#running-it-on-cloudflare)
-too, database included.
+A strength workout log that works offline: everything is on the device, with or
+without an account. With an account, a server keeps several devices in step. It's
+one Go binary with the web app compiled in, a SQLite file for storage, and
+sign-in with passkeys or through any OpenID Connect provider.
+[It runs on Cloudflare](#running-it-on-cloudflare) too, database included.
 
 ## Using it
 
@@ -68,30 +64,21 @@ main action and records, nothing else.
 
 Weights are in kg; a weight of 0 is shown as bodyweight (BW).
 
-When the app is served by the Go server, the home screen also shows
-*Sign in to sync*. Once signed in, changes are sent a moment after you make
-them and fetched whenever the app is opened. Without a connection the app
-works as usual and catches up later.
+*Sign in to sync* is on the home screen. Once signed in, changes are sent a
+moment after you make them, and show up on your other devices at once. Two
+devices can change different things about the same set. Without a connection the
+app works as usual and catches up later.
 
 On a phone the home screen appears at once when the app is opened: it is kept
 as it was last seen, and shown until the app has loaded.
 
-## Running it
-
-```sh
-npm start        # serves the folder on http://localhost:8080 (any static server works)
-npm test         # unit tests, Node's built-in test runner
-```
-
-To use it on a phone, host the folder on any static host with HTTPS (the
-service worker and "Add to Home Screen" need a secure origin). All paths are
-relative, so it works from a sub-path such as GitHub Pages.
+A new version loads by itself when nothing is going on, and otherwise the app
+offers it. It never does that in the middle of a workout.
 
 ## Running the server
 
 ```sh
-go build ./cmd/workout   # one binary, web app included (Go 1.27+)
-go test ./...
+make build        # one binary, web app included (Go 1.27+ and Node 22)
 ```
 
 It is configured with environment variables:
@@ -103,7 +90,7 @@ It is configured with environment variables:
 | `WORKOUT_OIDC_CLIENT_ID` | Client id registered there (required without passkeys) |
 | `WORKOUT_OIDC_CLIENT_SECRET` | Client secret; leave empty for a public client (PKCE only). `WORKOUT_OIDC_CLIENT_SECRET_FILE` can name a file with it instead |
 | `WORKOUT_PASSKEYS` | `on` to let people sign in with [passkeys](#passkeys), default `off` |
-| `WORKOUT_SIGNUP` | Who can create an account with a passkey: `open` for anyone who finds the address (default), or `invite` |
+| `WORKOUT_SETUP_CODE` | A secret of 16 characters or more, for creating the first account with a passkey |
 | `WORKOUT_ADDR` | Listen address, default `:8080` |
 | `WORKOUT_DB` | Database file, default `workout.db` |
 
@@ -117,11 +104,11 @@ limit who may use the client at the provider.
 ### Passkeys
 
 With `WORKOUT_PASSKEYS=on` people sign in with their face, finger or screen
-lock, and no provider is needed. Anyone who finds the address can create an
-account, in the app under *Sign in to sync*. Everyone's workouts stay separate.
+lock, and no provider is needed. `WORKOUT_SETUP_CODE` lets you create the first
+account, in the app under *Sign in to sync*. Everyone else needs an invitation
+from someone who has one, made under *Account*. Everyone's workouts stay separate.
 
 - **Another device** often has the passkey already, as Apple, Google and password managers copy them. If not, make a link under *Account*, *Sign in on another device*.
-- **To keep strangers out**, create your own account first and then set `WORKOUT_SIGNUP=invite`. New accounts then need an invitation, which only the first account can make, also under *Account*. Accounts that exist keep working.
 - **Lost every passkey?** `workout recover NAME` prints a link that lets whoever opens it into that account and add a new one.
 - **Keep the address.** Passkeys belong to the host name in `WORKOUT_URL` and stop working if it changes. It needs HTTPS, and an IP address doesn't work.
 - **With a provider as well**, people who sign in through it can add a passkey to the same account. It keeps working if you block them at the provider.
@@ -146,10 +133,6 @@ To restore, or to move all accounts to another host:
 2. Delete `workout.db-wal` and `workout.db-shm` if they exist. They belong to the old database and can damage the restored one.
 3. Copy the backup to `workout.db` (or wherever `WORKOUT_DB` points). The user the server runs as must be able to read and write it.
 4. Start the server.
-
-A restored server counts as a new one, so each device sends it all of its
-records at the next sync. Workouts logged after the backup come back that way,
-as long as a device still has them.
 
 That is a copy of the whole server, for whoever runs it.
 
@@ -187,7 +170,7 @@ requests run the tests without publishing. `ghcr.io/simonschneider/workout` is
 from the repository that Workout had before, and gets no new versions.
 
 The image is empty apart from the server binary and a list of root
-certificates (about 11 MB), so there is no operating system in it to keep
+certificates (about 14 MB), so there is no operating system in it to keep
 patched. It runs as user 65532 and keeps the database in `/data`: a named
 volume works as is, a host directory must be writable by that user. If your
 sign-in provider uses a certificate from a private authority, mount that
@@ -234,63 +217,46 @@ app keeps its own data, so sign in once more there.
 
 - **Bringing your workouts along:** in the old app choose *Export backup*, and in the new one, once signed in, *Import backup*. Do this once per person.
 - **Settings** are the variables above, except `WORKOUT_ADDR` and `WORKOUT_DB`. Change them in the dashboard; they stay when a new version is deployed. Passkeys are on by default, unless you set up a provider.
-- **Anyone can create an account**, and what they store counts towards your Cloudflare plan. On the free plan, syncing stops for everybody until the next day if the daily limit is used up; the app itself keeps working. See [passkeys](#passkeys) for how to close it.
+- **Your setup code** is the secret `SETUP_CODE` of the repository. What everyone stores counts towards your Cloudflare plan. On the free plan, syncing stops until the next day if the daily limit is used up; the app itself keeps working.
 - **Your own domain:** set it up before anyone opens the app, or set `WORKOUT_URL` to it before anyone creates a passkey. Otherwise the first address that is opened is the one that's kept.
-- **Moving an address that is already in use** to Cloudflare: with the same provider as before, devices fill the new database by themselves. With passkeys you get a new account, so export first on every device and import after signing in.
 - **Lost every passkey?** Set `WORKOUT_RECOVER` to the person's name and open the app. The link is then in the Worker's logs. Remove the setting afterwards, as it makes a new link every time the server starts.
 - **Backups:** Cloudflare can take the database back to any moment in the last 30 days, but there is no `backup` command. [Automatic backups](#automatic-backups-of-your-own-workouts) work here too, for each account.
 
-`make e2e-worker` runs the Worker locally and tries signing in and syncing.
+`make e2e-worker` runs the browser tests against the Worker, locally.
 
-## Trying it without a real provider
+## Developing
 
-To try sign-in locally, `tools/fake-oidc.js` signs
-everyone in as one made-up user:
+You need Go, Node 22 and make. From this folder:
 
 ```sh
-node tools/fake-oidc.js &
-WORKOUT_ADDR=:8081 WORKOUT_URL=http://localhost:8081 \
-  WORKOUT_OIDC_ISSUER=http://localhost:8082 WORKOUT_OIDC_CLIENT_ID=workout \
-  go run ./cmd/workout
+make check test   # types, vet and unit tests
+make e2e          # browser tests against the binary
+make e2e-worker   # the same against the version for Cloudflare
 ```
 
-## Layout
+To try it, start a made-up sign-in provider next to the server. It lets anyone in
+under any name:
 
-| File | What it does |
-| --- | --- |
-| `index.html`, `styles.css` | Shell and styling |
-| `dashboard.css` | Styling of the dashboard, on top of `styles.css`: phones first, then wide windows |
-| `src/app.js` | Phone views, navigation, rest timer |
-| `src/dashboard.js` | Dashboard: overview, workouts, exercises |
-| `src/routines.js` | Routines: list, editor, and the buttons that start one |
-| `src/charts.js` | Line chart, sparkline and tooltip, as plain SVG |
-| `src/stats.js` | Numbers and multi-record edits behind the dashboard, as pure functions (tested) |
-| `src/logic.js` | All inference, as pure functions (tested) |
-| `src/store.js` | Record store with the sync surface (tested) |
-| `src/idb.js` | IndexedDB persistence adapter |
-| `src/sync.js` | Sync client: push pending records, pull changes (tested) |
-| `src/accounts.js` | Which account this device's workouts belong to (tested) |
-| `src/dom.js` | Ten-line element helper used instead of a framework |
-| `sw.js`, `manifest.webmanifest` | Offline cache and installability |
-| `web.go` | Embeds the files above into the Go binary |
-| `cmd/workout/` | The server: static files, sign-in, `POST /api/sync`, `GET /api/backup`, SQLite, backup. Files ending in `_js.go` are for Cloudflare, `native.go` and `main.go` for everywhere else |
-| `cmd/workout/auth.html`, `auth.js` | The sign-in and account pages |
-| `internal/platform/passkey/`, at the top of the repository | Checks what browsers answer about passkeys |
-| `cloudflare/` | Runs the server in a Durable Object, and checks that it works |
-| `tools/serve.js`, `tools/fake-oidc.js` | Development only: static server, stand-in sign-in provider |
+```sh
+make build
+go run ./cmd/devoidc -addr localhost:8081 &
+WORKOUT_URL=http://localhost:8080 WORKOUT_OIDC_ISSUER=http://localhost:8081 \
+  WORKOUT_OIDC_CLIENT_ID=workout WORKOUT_OIDC_CLIENT_SECRET=dev-secret ./workout
+```
 
-## Data model and sync
+[CLAUDE.md](CLAUDE.md) describes how it's put together.
 
-The app never needs the server, and the data is shaped so that syncing is
-cheap. Everything is a record in one IndexedDB store:
+## Files and data
+
+*Export backup* and the automatic backups have the same format, and it stays:
 
 ```js
-{ id, type, updatedAt, deleted, dirty, ...fields }
+{ "app": "workout", "version": 1, "records": [{ id, type, updatedAt, deleted, ...fields }] }
 
 session  { startedAt, endedAt, routineId?, plan? }
 set      { sessionId, exerciseId, weight, reps, warmup, at }
 exercise { name }
-routine { name, exercises, createdAt }
+routine  { name, exercises, createdAt }
 ```
 
 `exercises` and `plan` are lists of exercise ids. A workout started from a
@@ -298,50 +264,13 @@ routine gets a copy of its list as `plan`, so swapping an exercise during the
 workout leaves the routine alone, and editing the routine leaves the workout
 alone.
 
-- **Ids never collide.** Sessions and sets get random UUIDs. Exercise ids come from the name (`ex-bench-press`), so the same exercise created offline on two devices merges into one.
-- **Deletes are tombstones** (`deleted: true`), so they can propagate.
-- **`dirty`** marks records changed locally and not yet pushed.
-- **Conflicts** resolve per record: the latest `updatedAt` wins, and a delete wins a tie. The server applies the same rule.
+The app and the server keep each field with the time it was last changed, and the
+last change of a field wins. Exercise ids come from the name (`ex-bench-press`),
+so the same exercise made offline on two devices is one. Renaming an exercise
+therefore gives it a new id and moves its sets there. Sets that another device
+logged under the old name meanwhile keep showing under that name, and can be
+merged the same way.
 
-The whole sync API is one call, used by `src/sync.js`:
-
-```
-POST /api/sync   { scope, cursor, records }  ->  { scope, account, cursor, records, more }
-```
-
-The client sends its dirty records and the cursor from last time. The server
-keeps the newest version of each record per user, numbers every accepted
-write, and answers with everything numbered after the cursor.
-
-`scope` names one database and one user, and `account` names the person
-whichever database it is. If the scope is not what the device last synced
-with, the server answers 409 with the right scope and account. On the first
-sync, or for the same account on a server set up afresh, the device starts
-over: it sends all of its records and pulls everything. So an empty server is
-filled from the device.
-
-### Several accounts on one device
-
-If it is another account, nothing is sent. Each account has an IndexedDB
-database of its own on the device, and the app reloads into the one of whoever
-signed in:
-
-- The first account to sign in takes over the workouts logged before that.
-- Any later account sees only its own workouts.
-- The other account's workouts stay on the device, including changes not yet
-  synced, and are back when that account signs in again.
-- After signing out, the last account's workouts stay on screen, and anything
-  logged then belongs to that account.
-
-This keeps accounts from mixing. It does not hide workouts from someone else
-who uses the same browser.
-
-Because ids come from names, renaming an exercise gives it a new id and moves
-its sets there. Sets another device logged under the old name meanwhile keep
-showing under that name, and can be merged the same way.
-
-Known limits: two edits of the same record in the same millisecond on two
-devices can leave them different. And if a device last synced with a version
-that did not remember accounts, and the server is then set up afresh or
-restored from a backup before it syncs again, there is no telling whose its workouts are: they stay on the
-device in the `workout` database, but are neither shown nor sent.
+Each account has a database of its own on a device. What was logged there before
+anyone signed in goes to the first who does. Signing out removes the account's
+workouts from the device, and asks first if some haven't reached the server.
