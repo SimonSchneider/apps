@@ -8,8 +8,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/simonschneider/apps/apps/butterbean/internal/passkey"
 	"github.com/simonschneider/apps/apps/butterbean/internal/store"
+	"github.com/simonschneider/apps/internal/platform/passkey"
 )
 
 // MinSetupCode is how long a setup code has to be, as it's all that protects a

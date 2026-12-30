@@ -1,6 +1,7 @@
 *
 !go.mod
 !go.sum
+!internal
 !apps/parplan/package.json
 !apps/parplan/package-lock.json
 !apps/parplan/cmd

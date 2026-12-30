@@ -11,7 +11,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 
-	"github.com/simonschneider/apps/apps/butterbean/internal/passkey"
+	"github.com/simonschneider/apps/internal/platform/passkey"
 )
 
 // Device has one passkey. Tests change its fields to have it cheat.

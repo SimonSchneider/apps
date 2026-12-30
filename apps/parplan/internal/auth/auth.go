@@ -27,8 +27,8 @@ import (
 	"golang.org/x/oauth2"
 
 	"github.com/simonschneider/apps/apps/parplan/internal/outbound"
-	"github.com/simonschneider/apps/apps/parplan/internal/passkey"
 	"github.com/simonschneider/apps/apps/parplan/internal/store"
+	"github.com/simonschneider/apps/internal/platform/passkey"
 )
 
 const (

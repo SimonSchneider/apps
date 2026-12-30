@@ -9,7 +9,7 @@ internal/schema     every synced entity type, declared once
 internal/app        settings, and how the parts fit together
 internal/store      SQLite: users, sessions, sharing, sync
 internal/auth       sign-in by OIDC or passkey, and session cookies
-internal/passkey    checks what browsers answer about passkeys
+
 internal/mcp        tools for AI agents, and the protocol they speak
 internal/offers     store chains' discounts, one source per chain
 internal/webimport  reads recipes from websites
@@ -205,7 +205,7 @@ The OIDC provider is only involved in signing in. After that the device has Butt
 
 Each user has a separate on-device database. The device names its user in every sync, and the server refuses if the session is someone else's, so edits can't end up in the wrong account.
 
-**Passkeys** are the other way to sign in, for servers without a provider or next to one. [passkeys.ts](../web/src/passkeys.ts) talks to the browser, [passkey.go](../internal/passkey/passkey.go) checks its answers with the standard library, and [store/passkeys.go](../internal/store/passkeys.go) decides who may have one.
+**Passkeys** are the other way to sign in, for servers without a provider or next to one. [passkeys.ts](../web/src/passkeys.ts) talks to the browser, [passkey.go](../../../internal/platform/passkey/passkey.go) checks its answers with the standard library, and [store/passkeys.go](../internal/store/passkeys.go) decides who may have one.
 
 - Creating or using a passkey takes a challenge from the server, which works once and for five minutes. A challenge for a new passkey also remembers what entitles someone to it: the setup code while there are no users, an invitation, a link, or being signed in.
 - An invitation is used up in the same transaction that creates the account, so it never makes two. Joining and creating the account are one step.

@@ -21,7 +21,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/simonschneider/apps/apps/workout/internal/passkey"
+	"github.com/simonschneider/apps/internal/platform/passkey"
 )
 
 const (

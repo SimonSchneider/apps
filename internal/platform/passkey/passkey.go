@@ -30,7 +30,7 @@ var ErrInvalid = errors.New("invalid passkey")
 // Site is the website that passkeys are for. A passkey never works on another.
 type Site struct {
 	ID     string // its host name
-	Origin string // as browsers write it, such as "https://workout.example.com"
+	Origin string // as browsers write it, such as "https://app.example.com"
 }
 
 // NewSite returns an error for addresses where browsers don't do passkeys.

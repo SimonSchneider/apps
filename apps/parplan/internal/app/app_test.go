@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/simonschneider/apps/apps/parplan/internal/auth"
-	"github.com/simonschneider/apps/apps/parplan/internal/passkey"
 	"github.com/simonschneider/apps/apps/parplan/internal/store"
+	"github.com/simonschneider/apps/internal/platform/passkey"
 )
 
 func TestRecover(t *testing.T) {
