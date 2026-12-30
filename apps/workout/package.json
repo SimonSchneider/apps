@@ -1,10 +1,21 @@
 {
-  "name": "workout",
+  "name": "workout-web",
   "private": true,
   "type": "module",
-  "description": "Offline-first strength workout log. No runtime dependencies, no build step.",
   "scripts": {
     "start": "node tools/serve.js",
-    "test": "node --test"
+    "check": "tsc -p web",
+    "test": "node --test 'test/*.test.js' 'web/test/*.test.ts' '../../web/platform/test/*.test.ts'"
+  },
+  "dependencies": {
+    "platform": "*",
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.8",
+    "esbuild": "0.28.2",
+    "fake-indexeddb": "6.2.9",
+    "typescript": "7.1.2"
   }
 }

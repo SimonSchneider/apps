@@ -18,12 +18,13 @@ worker: $(MODULES)
 	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" cloudflare/build/
 	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o cloudflare/build/workout.wasm ./cmd/workout
 
-check:
+check: $(MODULES)
 	@test -z "$$(gofmt -l cmd internal ../../internal *.go)" || { echo "run gofmt on:"; gofmt -l cmd internal ../../internal *.go; exit 1; }
 	go vet ./... ../../internal/...
 	GOOS=js GOARCH=wasm go vet ./cmd/workout ../../internal/...
+	npm run --silent check
 
-test:
+test: $(MODULES)
 	go test -race ./... ../../internal/...
 	npm test --silent
 
