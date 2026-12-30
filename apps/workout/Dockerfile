@@ -9,11 +9,21 @@
 # The build stage runs on the machine's own architecture and cross-compiles,
 # so building for another platform (--platform linux/amd64) stays fast.
 
+FROM --platform=$BUILDPLATFORM node:22-alpine AS web
+WORKDIR /src
+COPY package.json package-lock.json ./
+COPY apps/workout/package.json apps/workout/
+COPY web/platform web/platform
+RUN npm ci --ignore-scripts -w apps/workout
+COPY apps/workout/web apps/workout/web
+RUN node web/platform/build.mjs apps/workout
+
 FROM --platform=$BUILDPLATFORM golang:1.27 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
+COPY --from=web /src/apps/workout/web/dist apps/workout/web/dist
 ARG TARGETOS TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -ldflags="-s -w" -o /out/workout ./apps/workout/cmd/workout \

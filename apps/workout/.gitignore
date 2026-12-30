@@ -1,5 +1,5 @@
 /workout
-/next
+/before
 *.db
 *.db-shm
 *.db-wal

@@ -1,4 +1,4 @@
-.PHONY: all build web worker generate check test e2e e2e-worker next nextworker image
+.PHONY: all build web worker generate check test e2e e2e-worker before image
 
 all: check test build
 
@@ -9,7 +9,7 @@ $(MODULES): ../../package-lock.json
 	cd ../.. && npm ci
 	touch $(MODULES)
 
-build:
+build: web
 	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o workout ./cmd/workout
 
 web: $(MODULES)
@@ -20,36 +20,34 @@ generate:
 	go run ./cmd/genschema > web/src/schema.gen.ts
 
 # The same as WebAssembly, for Cloudflare Workers.
-worker: $(MODULES)
+worker: web
 	mkdir -p cloudflare/build
 	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" cloudflare/build/
-	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o cloudflare/build/workout.wasm ./cmd/workout
+	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o cloudflare/build/workout.wasm ./cmd/worker
 
-# The app with the new frontend: the server, and the same for Cloudflare.
-next: web
-	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o next ./cmd/next
-
-nextworker: worker web
-	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o cloudflare/build/next.wasm ./cmd/nextworker
+# The app before this one, for the tests that move its data.
+before: worker
+	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o before ./cmd/before
+	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o cloudflare/build/before.wasm ./cmd/before
 
 check: $(MODULES)
 	@test -z "$$(gofmt -l cmd internal ../../internal web/*.go *.go)" || { echo "run gofmt on:"; gofmt -l cmd internal ../../internal *.go; exit 1; }
 	go vet ./... ../../internal/...
-	GOOS=js GOARCH=wasm go vet ./cmd/workout ./cmd/nextworker ../../internal/...
+	GOOS=js GOARCH=wasm go vet ./cmd/worker ./cmd/before ../../internal/...
 	npm run --silent check
 
 test: $(MODULES)
 	go test -race ./... ../../internal/...
 	npm test --silent
 
-# Browser tests of the new frontend, against the real binary. The first time, get
+# Browser tests, against the real binary. The first time, get
 # a browser with `npx playwright install chromium`.
-e2e: build next
+e2e: build before
 	npm run --silent e2e
 
 # The same tests in Cloudflare's own runtime. Before that, it signs up, syncs and
-# restarts there with the old version, and moves to the new one.
-e2e-worker: next nextworker
+# restarts there with the version before this one, and moves to this one.
+e2e-worker: build worker before
 	node cloudflare/check.js
 	E2E_WORKER=1 npm run --silent e2e
 

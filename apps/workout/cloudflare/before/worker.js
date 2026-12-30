@@ -1,7 +1,5 @@
-// The app with the new frontend. This becomes ../worker.js when it replaces the
-// old one. The class has to keep its name, as the data belongs to it.
 import "../build/wasm_exec.js";
-import program from "../build/next.wasm";
+import program from "../build/before.wasm";
 import { AppObject, worker } from "../../../../cloudflare/app.js";
 
 export default worker("WORKOUT");

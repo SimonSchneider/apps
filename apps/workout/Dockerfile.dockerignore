@@ -1,10 +1,17 @@
 *
 !go.mod
 !go.sum
+!package.json
+!package-lock.json
+!web
 !internal
 !apps/workout
 apps/workout/cloudflare
 apps/workout/workout
+apps/workout/before
+apps/workout/test-results
+apps/workout/web/dist/*
+!apps/workout/web/dist/.gitkeep
 **/node_modules
 **/*.db
 **/*.db-shm

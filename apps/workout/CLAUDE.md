@@ -9,16 +9,13 @@ See README.md for what the app does, how it is laid out and how to run it.
 - Squash merge, and only once the check `passed` is green on the latest commit.
   Merging to `main` publishes the server image and deploys to Cloudflare.
 
-## The new frontend
+## How it's put together
 
-It's being written in `web/`, in Preact and TypeScript on `web/platform`, next
-to the app in `src/`, which stays in use until Simon says to switch. Don't
-change what the old app stores or sends meanwhile. Simon has to export a backup
-before the switch.
+`web/` is the app, in Preact and TypeScript on `web/platform`. `internal` is its
+server, on `internal/platform`. The app before it is in `src/`, `index.html` and
+`cmd/before`, only for the tests that move its data (`make before`).
 
-- `internal` is its server, on `internal/platform`, and `cmd/next` starts it.
-  They replace `cmd/workout` at the switch.
-- At its first start, the new server moves the data to new tables
+- At its first start, the server moves the data of the app before it to new tables
   (`internal/store/before.go`), all or nothing, and keeps the old ones as
   `old_*`. `testdata/before.sql` is a database from before.
 - On a phone, `web/src/sync/before.ts` reads the old app's databases and adds
@@ -38,5 +35,5 @@ before the switch.
   renders can't have a `style`.
 - The page never loads a new version by itself during a workout: `main.tsx`.
 - `make e2e` has browser tests. `make e2e-worker` runs them in Cloudflare's own
-  runtime too, and moves a database to the new version there. `switch.spec.ts`
+  runtime too, and moves an old database there. `switch.spec.ts`
   starts in the old app, as `make e2e` builds both.

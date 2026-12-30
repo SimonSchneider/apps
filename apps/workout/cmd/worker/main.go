@@ -1,6 +1,6 @@
 //go:build js
 
-// Command nextworker is the application as WebAssembly, for Cloudflare Workers.
+// Command worker is the application as WebAssembly, for Cloudflare Workers.
 // cloudflare/worker.js runs it in a Durable Object.
 package main
 
