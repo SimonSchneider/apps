@@ -23,7 +23,7 @@ make check test                  # the same for every app
 
 A pull request runs the tests of the apps it changes, and those of every app if it changes something outside `apps`. The check called `passed` covers them all.
 
-What the apps share is in `internal/platform` (Go), `web/platform` (the web apps, which import it as `platform/…`) and `cloudflare`.
+[The framework](docs/framework.md) says how the apps work, and [adding data](docs/adding-data.md) how most features start. What they share is in `internal/platform` (Go), `web/platform` (the web apps, which import it as `platform/…`) and `cloudflare`.
 
 The Go code of all apps is one module, with its `go.mod` here at the top. That's why building an app's image needs this folder as its context, as `make -C apps/<app> image` does.
 
@@ -73,4 +73,4 @@ To put data back:
 5. Merge it to `main`. That creates the Worker and its database. The log of the deploy says the address.
 6. Open it and create the first account with the setup code.
 
-Settings that aren't secret go under `vars` in `wrangler.jsonc`.
+[Settings](docs/framework.md#settings) that aren't secret go under `vars` in `wrangler.jsonc`.

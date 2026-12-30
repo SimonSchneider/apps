@@ -70,4 +70,4 @@ make e2e-worker   # the same against the version for Cloudflare
 make dev          # http://localhost:8080, with `make dev-login` next to it
 ```
 
-[AGENTS.md](AGENTS.md) describes how it's put together and which rules it follows.
+[The framework](../../docs/framework.md) describes what it's built on, and [CLAUDE.md](CLAUDE.md) which rules it follows.

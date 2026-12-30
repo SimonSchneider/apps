@@ -1,0 +1,120 @@
+# The framework
+
+What every app here is built on. An app adds its data, its rules, its screens and its look, and gets the rest: offline storage, sync, sharing, sign-in, backups, updates and deployment. [Adding data](adding-data.md) is where most features start.
+
+| Shared | |
+| --- | --- |
+| `internal/platform` | Go: how types are declared (`schema`), users, sharing and sync (`store`), sign-in (`auth`, `passkey`), the HTTP API (`server`), settings (`config`), the command line (`command`), the database on a server and on Cloudflare (`database`), requests to other websites (`outbound`) |
+| `web/platform` | TypeScript: the on-device database, merging and syncing (`sync`), addresses and other unstyled parts of screens (`ui`), new versions (`updates.ts`, `sw.ts`), passkeys, the build (`build.mjs`) |
+| `cloudflare/app.js` | Runs an app in a Durable Object |
+| `tools`, `.github` | Testing and deploying |
+
+| In an app | |
+| --- | --- |
+| `internal/schema` | Its synced types, declared once |
+| `internal/store` | Its migrations, and anything the server itself does with the data |
+| `internal/auth` | Its name, and what it says when signing in fails |
+| `internal/server`, `internal/app` | Its own endpoints, if any, and its settings |
+| `cmd` | The binary, the Worker, the schema generator, and a login provider for development |
+| `web/src` | The app. `data.ts` tells the shared code about its types. |
+| `web/src/screens`, `web/src/ui` | One file per screen, and what they're built from |
+| `e2e` | Browser tests, which run against the binary and against Cloudflare's runtime |
+
+## Rules
+
+- **Everything works offline** except what can't, such as signing in and sharing. Write through the store, not through new endpoints.
+- **Stored data stays readable.** Add types and fields, but never rename or remove them, or change what one means. Devices may hold offline edits from months ago. A migration that has run is never edited.
+- **Shared code knows no app.** It has no texts for users, no colors and no names of types. The app passes those in. If two apps need the same thing, it belongs here. If one does, it stays there.
+- **Each app keeps its own** types, screens, look and language.
+- **Test shared code next to it**, and in an app only what's the app's own.
+- **Few dependencies.** Use the standard library, the browser and what's already here.
+- **Phones first**, held in one hand, and wide windows too. Light and dark, unless the app has only one look.
+- **Ask only when it can't be undone.** Otherwise do it, and offer to undo it.
+- **Dates are local days**, `YYYY-MM-DD`. `toISOString` gives the day in UTC, which is another one at night.
+
+## Entities and scopes
+
+All synced data consists of **entities**: an id, a type, and fields with simple values. The server stores them in one table, with the fields as JSON, so a new type needs no migration.
+
+Every entity belongs to one **scope**, the unit of sharing. A scope is created by its **root entity** and has the same id. In Butterbean a list is a root entity, and its items are in its scope. Entities never move to another scope: to move something, create a copy and delete the original.
+
+A **grant** gives a user, or everyone in a household, a role in a scope:
+
+| Role | May |
+| --- | --- |
+| viewer | read |
+| editor | read and write, including the root entity's fields |
+| owner | also share and delete the scope |
+
+Households are optional, and only Butterbean has them. An app with a root type called `household` can share other scopes with everyone in one. A household is a scope too. Through it, nobody gets a higher role than they have in the household itself, and households can't be members of households.
+
+The SQL view `access`, in each app's migrations, is the one definition of who can see what.
+
+A scope always keeps at least one user as an owner. Deleting a scope can't be undone.
+
+## Sync
+
+There is one endpoint, `POST /api/sync`. The device sends its edits and a cursor per scope. The answer has:
+
+- a result for every edit: accepted, or why it was rejected
+- all scopes the user can see now
+- the entities in those scopes that changed since the cursors
+
+**Merging.** Each edit carries a stamp: time, counter and device id, in a form that sorts as text. The server remembers the stamp of every field and, for most fields, keeps the value with the greatest one. So the order in which edits arrive doesn't matter, and sending one twice is harmless. Devices correct their clocks by the server's time, and the server brings back stamps from more than a minute in the future. Deleting is a write to the field `deleted`.
+
+**Combining edits.** For what people write, the last one shouldn't just win. The schema says with `Merge` how two changes to such a field are combined. Their edits also say what the value was before (`was`), so the server can tell what each one changed.
+
+- If nobody else changed the field, the edit simply counts, even if it arrives late.
+- If someone did, text is merged word by word ([words.go](../internal/platform/store/words.go), [words.ts](../web/platform/sync/words.ts)): "3 dl grädde" and "2 dl vispgrädde" become "3 dl vispgrädde". Changes to the same words or to neighbours can't be combined, so an amount never gets someone else's unit. In notes, what both add at the end is kept.
+- Relative changes to quantities (`Amounts`) carry `add` or `take`. Two devices independently adding 300 g to 500 g produce 1100 g even though both first show 800 g. Equal absolute edits agree. The editor keeps the opening row and submits only the fields the user changed.
+- If they can't be combined, the later one wins, and the server keeps the other as an `overwritten` entity in the same scope. The app can show it for a while, and people can use it instead (Butterbean's `overwritten.ts`). The same goes for a change to something that someone else deleted, if its type says what it's `PartOf`.
+- What's worked out from a field (`From`) goes with it, and is cleared if the text is a new one.
+- The server uses the operation stamp to recognize retries. It prunes stamps older than 90 days from `merged_edits` as new mergeable edits arrive.
+- The server decides, in the order in which edits arrive. The device uses the same rules to show its outbox on top of what the server confirmed. An edit without `was`, as from an older version of the app, is merged by its stamp alone.
+
+**Revoking access.** A device deletes everything in scopes that the answer doesn't mention. Getting access (again) starts with an empty cursor, which fetches the whole scope.
+
+**On the device.** [store.ts](../web/platform/sync/store.ts) keeps what the server confirmed apart from the outbox of edits it hasn't. Screens see the outbox merged onto the confirmed state. Edits therefore show immediately, and undo themselves if the server rejects them. A failed IndexedDB write leaves the batch in memory, out of the next sync. `saved()` reports failure until Retry or a subsequent edit persists that batch and any later edits together. The banner stays visible across navigation and automatic reload waits. Manually closing or reloading the tab can still lose those changes.
+
+[storage.ts](../web/platform/sync/storage.ts) keeps entities as JSON in bundles, about 16 for each scope, because browsers read thousands of small records slowly. When changing what's on the device, raise its `VERSION` and convert what's there: it may include edits that were never sent.
+
+**Live updates.** `GET /api/events` is a server-sent event stream that only says "sync now". It never carries data, so access is checked in one place. When several tabs are open, one visible tab syncs, and the others follow through the shared database. Offline retries back off from a base of two seconds to a minute, with 25% jitter in either direction. At the cap that’s 45–75 seconds. The browser’s online event triggers an immediate attempt and resets the base to two seconds.
+
+**Order and recovery.** Each changed entity gets a sequence number under SQLite’s write lock. Clients echo an opaque numeric cursor per scope. [sync.go](../internal/platform/store/sync.go) looks it up in `sync_cursors` to find the sequence reached on the last page. Positions shared by several scopes reuse one cursor. A restored database can reuse a sequence number, but a newly issued cursor has a random value. Unknown cursors, including pre-migration sequence numbers, cause a fresh snapshot of that scope. The client clears confirmed rows and keeps its unsent edits. New checkpoints prune entries issued more than 90 days ago.
+
+## Signing in
+
+The OIDC provider is only involved in signing in. After that the device has the app's own session cookie, valid for 90 days by default. The app opens with the on-device data without asking the server at all. If the session has ended, the app keeps working and holds on to edits until the user signs in again.
+
+Each user has a separate on-device database. The device names its user in every sync, and the server refuses if the session is someone else's, so edits can't end up in the wrong account.
+
+**Passkeys** are the other way to sign in, for servers without a provider or next to one. [passkeys.ts](../web/platform/passkeys.ts) talks to the browser, [passkey.go](../internal/platform/passkey/passkey.go) checks its answers with the standard library, and [store/passkeys.go](../internal/platform/store/passkeys.go) decides who may have one.
+
+- Creating or using a passkey takes a challenge from the server, which works once and for five minutes. A challenge for a new passkey also remembers what entitles someone to it: the setup code while there are no users, an invitation, a link, or being signed in.
+- An invitation is used up in the same transaction that creates the account, so it never makes two. Joining and creating the account are one step.
+- A link adds a passkey to an account that exists. People make one for their other device, and `<app> recover` makes one for someone who lost theirs.
+- A session remembers its passkey. Removing the passkey ends the session.
+- `/signin` and `/passkey/…` are shown before anyone's data is opened, as whoever signs in may be someone else than the device's last user.
+
+## The app shell
+
+[sw.ts](../web/platform/sw.ts) caches the app's own files, never data. A new version is fetched in the background. [updates.ts](../web/platform/updates.ts) then loads the page again as soon as that disturbs nobody: on a screen where nothing has been done yet, such as right after opening the app or going to another screen, and only after pending edits are saved locally, timers stop and messages close. So a screen has to keep whatever should survive that in the store, the address or the history.
+
+## On Cloudflare Workers
+
+The same Go code also runs on Cloudflare, compiled to WebAssembly. Every request goes to one Durable Object, which holds the database and keeps live updates open. One object is enough for a household, and it means there's still a single place that decides the order of edits. [app.js](../cloudflare/app.js), which all apps share, starts the program and passes requests on to it. It also has defaults for settings, so that a new installation needs only a setup code.
+
+What differs is in files that end in `_js.go`:
+
+- [durable_js.go](../internal/platform/database/durable_js.go) is a `database/sql` driver for the object's SQLite. It has no `PRAGMA`s for migrations to use, always enforces foreign keys and takes at most 100 parameters in a query. Transactions can't be nested and run one at a time, so don't make requests to other websites in one.
+- [outbound_js.go](../internal/platform/outbound/outbound_js.go) makes requests with `fetch`. It can't check what a name leads to, but nothing private can be reached from there.
+
+While nobody has the app open, the object sleeps and the program is gone. So nothing may rely on being remembered between requests, and work in the background goes by the object's alarm: each one does a small part, as a Worker may only make so many requests at a time, and then sets the next. Butterbean reads offers that way.
+
+There's no command line and there are no files. The setting `<APP>_RECOVER` replaces `recover`, and there's no `backup`. `make e2e-worker` runs the browser tests against it, in Cloudflare's own runtime on your computer. Wrangler, the tool for that and for deploying, comes with the other npm packages.
+
+## Settings
+
+They're environment variables that start with the app's name, such as `MY_APP_URL`. Any secret can be read from a file instead, with `_FILE` after the name. `internal/platform/config` has the ones that every app has, and an app's README lists them.
+
+On Cloudflare, those that aren't secret go under `vars` in the app's `wrangler.jsonc`. Set secrets, and `<APP>_RECOVER`, which is only there for a moment, in the dashboard under the Worker's settings. Deploying leaves them alone.

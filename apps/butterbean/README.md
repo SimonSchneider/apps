@@ -145,7 +145,7 @@ A copy (fork) of this repository on GitHub does it, without a terminal. [Deployi
 
 Then open the address, enter your name and the setup code, and create your passkey. After that the code does nothing. Passkeys are on by default here, unless you set up a login provider.
 
-- **Settings** are the variables above, except those about files, the database and the address to listen on. Change them in the dashboard, under the Worker's settings. They stay when a new version is deployed.
+- **Settings** are the variables above, except those about files, the database and the address to listen on. Put them under `vars` in `cloudflare/wrangler.jsonc`. Secret ones go in the dashboard, under the Worker's settings, and stay when a new version is deployed.
 - **Lost every passkey?** Set `BUTTERBEAN_RECOVER` to the person's name and open Butterbean. The link is then in the Worker's logs. Remove the setting afterwards, as it makes a new link every time Butterbean starts.
 - **Backups:** Cloudflare can take the database back to any moment in the last 30 days, but there's no `backup` command. [Automatic backups](#automatic-backups-of-your-own-data) work here too. An [export](#move-to-another-server) is a copy you can keep, and also how to move to a server of your own or back.
 - **Use one address.** Butterbean remembers the first one that's opened. If you want a domain of your own, set it up before that, or set `BUTTERBEAN_URL` to it before anyone creates a passkey.
@@ -162,4 +162,4 @@ make e2e         # browser tests against the real binary
 make e2e-worker  # the same against the version for Cloudflare
 ```
 
-Read [the architecture](docs/architecture.md) first, then [how to add a synced entity](docs/adding-an-entity.md), which most features start with.
+Read about [the framework](../../docs/framework.md) and [the architecture](docs/architecture.md) first, then [how to add data](../../docs/adding-data.md), which most features start with.

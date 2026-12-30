@@ -9,7 +9,7 @@ set -eu
 cd "$(dirname "$0")/.."
 
 if git cat-file -e "$1^{commit}" 2>/dev/null; then
-	files=$(git diff --name-only --no-renames "$1" "$2" | grep -v '^[^/]*\.md$' || true)
+	files=$(git diff --name-only --no-renames "$1" "$2" | grep -vE '^(docs/.*|[^/]*)\.md$' || true)
 else
 	files=everything
 fi
