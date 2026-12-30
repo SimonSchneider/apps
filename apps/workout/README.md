@@ -216,7 +216,7 @@ iPhone, add the app to the home screen from Safari's share menu. The installed
 app keeps its own data, so sign in once more there.
 
 - **Bringing your workouts along:** in the old app choose *Export backup*, and in the new one, once signed in, *Import backup*. Do this once per person.
-- **Settings** are the variables above, except `WORKOUT_ADDR` and `WORKOUT_DB`. Change them in the dashboard; they stay when a new version is deployed. Passkeys are on by default, unless you set up a provider.
+- **Settings** are the variables above, except `WORKOUT_ADDR` and `WORKOUT_DB`. Put them under `vars` in `cloudflare/wrangler.jsonc`, or in the dashboard if they're secret. Passkeys are on by default, unless you set up a provider.
 - **Your setup code** is the secret `SETUP_CODE` of the repository. What everyone stores counts towards your Cloudflare plan. On the free plan, syncing stops until the next day if the daily limit is used up; the app itself keeps working.
 - **Your own domain:** set it up before anyone opens the app, or set `WORKOUT_URL` to it before anyone creates a passkey. Otherwise the first address that is opened is the one that's kept.
 - **Lost every passkey?** Set `WORKOUT_RECOVER` to the person's name and open the app. The link is then in the Worker's logs. Remove the setting afterwards, as it makes a new link every time the server starts.
@@ -244,7 +244,8 @@ WORKOUT_URL=http://localhost:8080 WORKOUT_OIDC_ISSUER=http://localhost:8081 \
   WORKOUT_OIDC_CLIENT_ID=workout WORKOUT_OIDC_CLIENT_SECRET=dev-secret ./workout
 ```
 
-[CLAUDE.md](CLAUDE.md) describes how it's put together.
+[The framework](../../docs/framework.md) describes what it's built on, and
+[CLAUDE.md](CLAUDE.md) what's special about it.
 
 ## Files and data
 
