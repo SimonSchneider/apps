@@ -49,6 +49,7 @@ export interface BackupToken {
 }
 
 export interface InvitePreview {
+  /** Empty for an invitation to an account only. */
   scope: string;
   type: string;
   name: string;
@@ -105,6 +106,8 @@ export const api = {
   createBackupToken: () => call<{ token: string }>("POST", "/api/backup/tokens"),
   removeBackupToken: (token: string) => call<void>("DELETE", `/api/backup/tokens/${id(token)}`),
 
+  /** Invites someone to an account and nothing else, in apps that don't share anything. */
+  createAccountInvite: () => call<{ token: string }>("POST", "/api/invites"),
   previewInvite: (token: string) => call<InvitePreview>("GET", `/api/invites/${id(token)}`),
   acceptInvite: (token: string) => call<InvitePreview>("POST", `/api/invites/${id(token)}/accept`),
 };

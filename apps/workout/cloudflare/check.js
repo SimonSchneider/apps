@@ -42,14 +42,14 @@ function run(command, args, options) {
   return child;
 }
 
-async function startWorker(vars) {
-  const worker = run('../../../node_modules/.bin/wrangler', [
+async function startWorker(vars, folder = here) {
+  const worker = run(join(here, '../../../node_modules/.bin/wrangler'), [
     'dev', '--port', port, '--inspector-port', '0', '--persist-to', data, '--show-interactive-dev-session=false',
     ...Object.entries(vars).flatMap(([name, value]) => ['--var', `${name}:${value}`]),
-  ]);
-  for (let i = 0; i < 300; i++) {
+  ], { cwd: folder });
+  for (let i = 0; i < 100; i++) {
     if (worker.exitCode !== null) break;
-    const res = await fetch(origin).catch(() => null);
+    const res = await fetch(`${origin}/healthz`).catch(() => null);
     if (res?.ok) return worker;
     await new Promise((ok) => setTimeout(ok, 200));
   }
@@ -69,6 +69,8 @@ function browser() {
   const header = (flags) => Buffer.concat([sha256('localhost'), Buffer.from([flags, 0, 0, 0, 0])]);
 
   const self = {
+    passkeyRoutes: ['/auth/signin/challenge', '/auth/signin'],
+    user: '',
     async request(method, path, body) {
       const res = await fetch(new URL(path, origin), {
         method,
@@ -97,15 +99,17 @@ function browser() {
       });
     },
     async signIn() {
-      const { challenge } = (await self.request('POST', '/auth/signin/challenge', {})).json();
+      const [ask, answer] = self.passkeyRoutes;
+      let { challenge } = (await self.request('POST', ask, {})).json();
+      if (self.user) challenge = b64(challenge); // the new version sends it as text
       const client = clientData('webauthn.get', challenge);
       const auth = header(1 | 4);
-      return self.request('POST', '/auth/signin', {
+      return self.request('POST', answer, {
         id: b64(id),
         clientData: b64(client),
         authenticatorData: b64(auth),
         signature: b64(sign('sha256', Buffer.concat([auth, sha256(client)]), privateKey)),
-        user: '',
+        user: b64(self.user),
       });
     },
     sync: (scope, cursor, records = []) => self.request('POST', '/api/sync', { scope, cursor, records }),
@@ -190,6 +194,51 @@ try {
   assert.equal(callback.status, 302, callback.text);
   assert.equal((await dev.sync('', 0)).status, 409);
   console.log('ok  signs in through a provider');
+
+  // The version with the new frontend takes over the same data.
+  const before = (await (await fetch(`${origin}/api/backup`, { headers: { authorization: `Bearer ${token}` } })).json()).records;
+  await worker.stop();
+  const started = Date.now();
+  worker = await startWorker({ WORKOUT_SETUP_CODE: 'correct horse battery' }, join(here, 'next'));
+  const me = await sam.request('GET', '/api/me');
+  assert.equal(me.status, 200, 'the session is kept');
+  const user = me.json().id;
+  console.log(`ok  moves to the new version, in ${Date.now() - started} ms with starting it`);
+
+  const byId = (a, b) => (a.id < b.id ? -1 : 1);
+  const after = await fetch(`${origin}/api/backup`, { headers: { authorization: `Bearer ${token}` } });
+  assert.equal(after.status, 200);
+  const blank = { sessionId: '', exerciseId: '', reps: 0, warmup: false, at: 0 };
+  assert.deepEqual(
+    (await after.json()).records.sort(byId),
+    before.map((r) => ({ ...blank, ...r, updatedAt: Math.floor(r.updatedAt) })).sort(byId),
+  );
+  const cursors = {};
+  const seen = new Set();
+  for (let more = true; more; ) {
+    const res = await sam.request('POST', '/api/sync', { user, device: 'check', ops: [], cursors });
+    assert.equal(res.status, 200, res.text);
+    const answer = res.json();
+    for (const e of answer.changes) seen.add(e.id);
+    cursors[`log_${user}`] = answer.scopes[0].cursor;
+    more = answer.more;
+  }
+  assert.equal(seen.size, before.length + 1); // and the log itself
+  console.log('ok  has everything there');
+
+  const refused = await sam.sync(scope, 1200, [set('c', 3)]);
+  assert.equal(refused.status, 409);
+  assert.equal(refused.json().scope, undefined);
+  console.log('ok  turns down the changes of the old version');
+
+  sam.passkeyRoutes = ['/auth/passkeys/signin/challenge', '/auth/passkeys/signin'];
+  sam.user = user;
+  await sam.request('POST', '/auth/logout');
+  assert.equal((await sam.request('GET', '/api/me')).status, 401);
+  const signedIn = await sam.signIn();
+  assert.equal(signedIn.status, 200, signedIn.text);
+  assert.equal((await sam.request('GET', '/api/me')).json().id, user);
+  console.log('ok  signs in there with the same passkey');
 } finally {
   await Promise.all([...running].map((child) => child.stop()));
   rmSync(data, { recursive: true, force: true });

@@ -1,8 +1,13 @@
-node_modules/
-.DS_Store
 /workout
+/next
 *.db
 *.db-shm
 *.db-wal
-cloudflare/build/
+node_modules/
+/web/dist/*
+!/web/dist/.gitkeep
+/test-results/
+/playwright-report/
+.DS_Store
+/cloudflare/build/
 .wrangler/

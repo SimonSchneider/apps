@@ -1,0 +1,3 @@
+-- Workout had tables of its own before it shared its server with the other apps,
+-- some with the same names. before.go puts them aside, and copies what's in them
+-- to the new ones in 002. They're kept, in case something is missing.

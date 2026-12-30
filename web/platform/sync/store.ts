@@ -79,6 +79,17 @@ export class Store {
     return out;
   }
 
+  /** An entity with everything that's known about it, local edits included, even if it's deleted. */
+  entity(id: string): Entity | undefined {
+    return this.withEdits(id, this.editsById(new Set([id])).get(id) ?? []);
+  }
+
+  /** All that's known, deleted things included. */
+  entities(): Entity[] {
+    const edits = this.editsById();
+    return [...new Set([...this.base.keys(), ...edits.keys()])].map((id) => this.withEdits(id, edits.get(id) ?? [])!);
+  }
+
   /** Sharing details. A scope that was never synced has only its creator. */
   scope(id: string): Scope | undefined {
     const known = this.scopes.get(id);
@@ -153,6 +164,12 @@ export class Store {
   /** Undoes remove. This doesn't work for root entities. */
   restore(row: Row<TypeName>): void {
     this.edit({ type: row.type, id: row.id, scope: row.scope, fields: { deleted: false } });
+  }
+
+  /** Makes edits that were made somewhere else, at the time of their stamps. Each stamp has to be new. */
+  apply(ops: Op[]): void {
+    for (const op of ops) this.clock.observe(op.stamp);
+    if (ops.length > 0) this.commit(ops);
   }
 
   /**
@@ -352,13 +369,18 @@ export class Store {
 
   /** An entity with the unconfirmed edits to it, if the app should see it. */
   private merged(id: string, ops: Op[], created: Map<string, Op>): Row<TypeName> | undefined {
+    const entity = this.withEdits(id, ops);
+    return entity && this.visible(entity, created);
+  }
+
+  private withEdits(id: string, ops: Op[]): Entity | undefined {
     const base = this.base.get(id);
     const known = base ?? ops[0];
     if (!known) return undefined;
     const { type, scope } = known;
     const entity = { id, type, scope, fields: { ...base?.fields }, stamps: { ...base?.stamps } };
     for (const op of ops) merge(this.schema, entity, op);
-    return this.visible(entity, created);
+    return entity;
   }
 
   private visible(e: Pick<Entity, "id" | "type" | "scope" | "fields">, created: Map<string, Op>): Row<TypeName> | undefined {
