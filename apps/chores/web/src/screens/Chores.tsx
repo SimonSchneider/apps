@@ -1,20 +1,15 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { Link, navigate } from "platform/ui/router.tsx";
 import { loginUrl } from "../api.ts";
 import { chores as allChores, grouped, type Chore } from "../chores.ts";
 import { useApp, useStore } from "../ui/context.tsx";
+import { useGlide } from "../ui/glide.ts";
 import { ChooseDay, ChoreRow, useActions } from "../ui/rows.tsx";
 import { useToday } from "../ui/today.ts";
 import { Icon, Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
 import { NewList } from "./NewList.tsx";
-
-/**
- * How long chores stay in their places after a tap. They would move up under
- * the finger otherwise, and the next tap would hit another one.
- */
-const SETTLE = 1500;
 
 /** What there's to do, in one list or in all of them. Also where people start. */
 export function Chores(props: { list?: string }) {
@@ -96,33 +91,16 @@ export function Chores(props: { list?: string }) {
 function ToDo({ list, lists }: { list: Row<"list"> | undefined; lists: Row<"list">[] }) {
   const store = useStore();
   const now = useToday();
-  const actions = useActions(store);
+  const root = useRef<HTMLDivElement>(null);
+  const actions = useActions(store, useGlide(root));
   const all = allChores(store);
   const [choosing, setChoosing] = useState<{ what: "done" | "move"; id: string }>();
-  /** Where chores were at the last tap, and those that it ticked, with how to undo that. */
-  const [held, setHeld] = useState<{ groups: { title: string; open: boolean; ids: string[] }[]; ticked: Map<string, () => void> }>();
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
 
   const shown = [...all.values()].filter((c) => !list || c.row.scope === list.id);
-  const current = grouped(shown, now).map((g) => ({ title: g.title, open: g.open, ids: g.chores.map((c) => c.row.id) }));
-  const groups = held?.groups ?? current;
-  const ticked = held?.ticked ?? new Map<string, () => void>();
-  const inPlace = new Set(groups.flatMap((g) => g.ids));
-  const doneToday = shown.filter((c) => c.dones[0]?.day === now && !(ticked.has(c.row.id) && inPlace.has(c.row.id)));
-
-  /** Keeps everything in its place for a moment. */
-  const settle = (change: (ticked: Map<string, () => void>) => void = () => {}) => {
-    const next = new Map(ticked);
-    change(next);
-    setHeld({ groups, ticked: next });
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setHeld(undefined), SETTLE);
-  };
+  const groups = grouped(shown, now);
+  const doneToday = shown.filter((c) => c.dones[0]?.day === now);
   const row = (chore: Chore) => {
     const { id, scope } = chore.row;
-    // Undoing it in the message counts too.
-    const isTicked = ticked.has(id) && chore.dones[0]?.day === now;
     return (
       <ChoreRow
         key={id}
@@ -130,19 +108,8 @@ function ToDo({ list, lists }: { list: Row<"list"> | undefined; lists: Row<"list
         now={now}
         list={list ? undefined : lists.find((l) => l.id === scope)?.name}
         canEdit={store.can("editor", scope)}
-        ticked={isTicked}
-        onTick={() =>
-          settle((t) => {
-            if (isTicked) {
-              t.get(id)!();
-              t.delete(id);
-            } else t.set(id, actions.done(chore));
-          })
-        }
-        onMove={(day) => {
-          actions.move(chore, day);
-          settle();
-        }}
+        onDone={() => actions.done(chore)}
+        onMove={(day) => actions.move(chore, day)}
         onChoose={(what) => setChoosing({ what, id })}
       />
     );
@@ -150,26 +117,26 @@ function ToDo({ list, lists }: { list: Row<"list"> | undefined; lists: Row<"list
   const chosen = choosing && all.get(choosing.id);
   const nothing = shown.length === 0 ? "No chores yet" : "Nothing left to do";
   return (
-    <>
+    <div class="todo" ref={root}>
       {groups.length === 0 && <p class="empty">{nothing}</p>}
       {groups.map((g) => (
-        <details key={g.title} class="group" open={g.open || groups.length === 1}>
+        <details key={g.title} class="group" data-group={g.title} open={g.open || groups.length === 1}>
           <summary>
             <h2>{g.title}</h2>
-            <span>{g.ids.length}</span>
+            <span>{g.chores.length}</span>
           </summary>
-          <ul>{g.ids.map((id) => all.get(id)).map((c) => c && row(c))}</ul>
+          <ul>{g.chores.map(row)}</ul>
         </details>
       ))}
       {doneToday.length > 0 && (
-        <details class="group">
+        <details key="done" class="group" data-group="Done today">
           <summary>
             <h2>Done today</h2>
             <span>{doneToday.length}</span>
           </summary>
           <ul>
             {doneToday.map(({ row, dones }) => (
-              <li key={row.id} class="chore ticked">
+              <li key={row.id} class="chore ticked" data-done={row.id}>
                 <button
                   type="button"
                   class="tick"
@@ -202,6 +169,6 @@ function ToDo({ list, lists }: { list: Row<"list"> | undefined; lists: Row<"list
           }}
         />
       )}
-    </>
+    </div>
   );
 }
