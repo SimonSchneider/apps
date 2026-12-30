@@ -7,4 +7,4 @@ Several apps in one repository. README.md says how it's laid out, tested and dep
 - Merge only when the check `passed` is green, and squash. Merging to `main` deploys the apps that changed. An app's CLAUDE.md says whether to wait for Simon.
 - Never change a Worker's name or Durable Object class, or how stored data is read, without a plan for the data that's there. Files that people exported must stay importable.
 - Avoid new dependencies.
-- The repository is public. Don't commit secrets or personal data.
+- Don't commit secrets or personal data. The repository is private, but its history came from public ones and may be public again.
