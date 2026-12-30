@@ -1,4 +1,4 @@
-.PHONY: all build worker check test e2e e2e-worker image
+.PHONY: all build web worker generate check test e2e e2e-worker nextworker image
 
 all: check test build
 
@@ -12,16 +12,27 @@ $(MODULES): ../../package-lock.json
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o workout ./cmd/workout
 
+web: $(MODULES)
+	node ../../web/platform/build.mjs .
+
+# Run after changing internal/schema.
+generate:
+	go run ./cmd/genschema > web/src/schema.gen.ts
+
 # The same as WebAssembly, for Cloudflare Workers.
 worker: $(MODULES)
 	mkdir -p cloudflare/build
 	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" cloudflare/build/
 	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o cloudflare/build/workout.wasm ./cmd/workout
 
+# The app with the new frontend.
+nextworker: worker
+	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o cloudflare/build/next.wasm ./cmd/nextworker
+
 check: $(MODULES)
-	@test -z "$$(gofmt -l cmd internal ../../internal *.go)" || { echo "run gofmt on:"; gofmt -l cmd internal ../../internal *.go; exit 1; }
+	@test -z "$$(gofmt -l cmd internal ../../internal web/*.go *.go)" || { echo "run gofmt on:"; gofmt -l cmd internal ../../internal *.go; exit 1; }
 	go vet ./... ../../internal/...
-	GOOS=js GOARCH=wasm go vet ./cmd/workout ../../internal/...
+	GOOS=js GOARCH=wasm go vet ./cmd/workout ./cmd/nextworker ../../internal/...
 	npm run --silent check
 
 test: $(MODULES)
@@ -31,8 +42,9 @@ test: $(MODULES)
 e2e:
 	@echo "Workout has no browser tests"
 
-# Signs up, syncs and restarts in Cloudflare's own runtime.
-e2e-worker: worker
+# Signs up, syncs and restarts in Cloudflare's own runtime, and moves to the
+# version with the new frontend.
+e2e-worker: nextworker
 	node cloudflare/check.js
 
 image:

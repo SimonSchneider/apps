@@ -69,7 +69,8 @@ type Invite struct {
 	ExpiresAt int64  `json:"expiresAt"`
 }
 
-// InvitePreview is what someone holding an invitation link may see.
+// InvitePreview is what someone holding an invitation link may see. Without a
+// scope it's an invitation to an account only.
 type InvitePreview struct {
 	Scope     string `json:"scope"`
 	Type      string `json:"type"`
@@ -139,6 +140,21 @@ func (s *Store) CreateInvite(ctx context.Context, userID, scopeID string, role R
 	})
 }
 
+// CreateAccountInvite returns the token of an invitation to an account and
+// nothing else. It's for apps whose invites table allows them without a scope.
+func (s *Store) CreateAccountInvite(ctx context.Context, userID string) (string, error) {
+	token, hash := NewToken()
+	return token, s.Tx(ctx, func(tx *sql.Tx) error {
+		now := s.Now()
+		if _, err := tx.ExecContext(ctx, `DELETE FROM invites WHERE expires_at <= ?`, now.UnixMilli()); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `INSERT INTO invites (id, token_hash, created_by, expires_at) VALUES (?, ?, ?, ?)`,
+			NewID(), hash, userID, now.Add(InviteTTL).UnixMilli())
+		return err
+	})
+}
+
 // DeleteInvite withdraws an unused invitation.
 func (s *Store) DeleteInvite(ctx context.Context, userID, scopeID, inviteID string) error {
 	return s.Tx(ctx, func(tx *sql.Tx) error {
@@ -165,6 +181,9 @@ func (s *Store) AcceptInvite(ctx context.Context, userID, token string) (InviteP
 	var p InvitePreview
 	var affected []string
 	err := s.Tx(ctx, func(tx *sql.Tx) (err error) {
+		if p, err = s.invite(ctx, tx, HashToken(token)); err != nil || p.Scope == "" {
+			return err // they have an account, so leave the invitation for someone else
+		}
 		p, affected, err = s.acceptInvite(ctx, tx, userID, HashToken(token))
 		return err
 	})
@@ -174,6 +193,10 @@ func (s *Store) AcceptInvite(ctx context.Context, userID, token string) (InviteP
 func (s *Store) acceptInvite(ctx context.Context, tx *sql.Tx, userID, tokenHash string) (InvitePreview, []string, error) {
 	p, err := s.invite(ctx, tx, tokenHash)
 	if err != nil {
+		return p, nil, err
+	}
+	if p.Scope == "" {
+		_, err := tx.ExecContext(ctx, `DELETE FROM invites WHERE token_hash = ?`, tokenHash)
 		return p, nil, err
 	}
 	// Access by way of a household doesn't count: a direct invitation
@@ -200,13 +223,13 @@ func (s *Store) acceptInvite(ctx context.Context, tx *sql.Tx, userID, tokenHash 
 func (s *Store) invite(ctx context.Context, tx *sql.Tx, tokenHash string) (InvitePreview, error) {
 	var p InvitePreview
 	err := tx.QueryRowContext(ctx, `
-		SELECT s.id, s.type, coalesce(e.fields ->> 'name', ''), i.role, u.name
+		SELECT coalesce(s.id, ''), coalesce(s.type, ''), coalesce(e.fields ->> 'name', ''), coalesce(i.role, 0), u.name
 		FROM invites i
-		JOIN scopes s ON s.id = i.scope_id
-		JOIN entities e ON e.id = s.id
+		LEFT JOIN scopes s ON s.id = i.scope_id
+		LEFT JOIN entities e ON e.id = s.id
 		JOIN users u ON u.id = i.created_by
 		WHERE i.token_hash = ? AND i.expires_at > ?
-		  AND EXISTS (SELECT 1 FROM access a WHERE a.scope_id = i.scope_id AND a.user_id = i.created_by AND a.role = ?)`,
+		  AND (i.scope_id IS NULL OR EXISTS (SELECT 1 FROM access a WHERE a.scope_id = i.scope_id AND a.user_id = i.created_by AND a.role = ?))`,
 		tokenHash, s.Now().UnixMilli(), Owner).Scan(&p.Scope, &p.Type, &p.Name, &p.Role, &p.InvitedBy)
 	if errors.Is(err, sql.ErrNoRows) {
 		return p, ErrNotFound

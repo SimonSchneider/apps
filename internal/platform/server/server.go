@@ -188,6 +188,19 @@ type roleRequest struct {
 	Role store.Role `json:"role"`
 }
 
+// AccountInvites lets everyone who has an account invite others to one. It's for
+// apps that don't share anything, where an invitation has no scope.
+func (s *Server) AccountInvites() {
+	s.Mux.HandleFunc("POST /api/invites", s.SignedIn(func(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+		token, err := s.store.CreateAccountInvite(r.Context(), session.User.ID)
+		if err != nil {
+			return err
+		}
+		WriteJSON(w, http.StatusCreated, map[string]string{"token": token})
+		return nil
+	}))
+}
+
 func (s *Server) createInvite(w http.ResponseWriter, r *http.Request, session auth.Session) error {
 	var req roleRequest
 	if err := ReadJSON(w, r, &req); err != nil {

@@ -1,0 +1,55 @@
+[
+  {
+    "name": "an exercise goes by its name",
+    "record": { "id": "ex-squat", "type": "exercise", "updatedAt": 1766900000000, "deleted": false, "name": "Squat" },
+    "id": "log_sam_xfc609f35254d14cb",
+    "fields": { "key": "ex-squat", "name": "Squat", "deleted": false }
+  },
+  {
+    "name": "letters outside ASCII",
+    "record": { "id": "ex-жим-å", "type": "exercise", "updatedAt": 1766900000000.5, "deleted": false, "name": "Жим <tung> & å" },
+    "id": "log_sam_xd8f82520fde8aec4",
+    "fields": { "key": "ex-жим-å", "name": "Жим <tung> & å", "deleted": false },
+    "back": { "id": "ex-жим-å", "type": "exercise", "updatedAt": 1766900000000, "deleted": false, "name": "Жим <tung> & å" }
+  },
+  {
+    "name": "a workout from a routine",
+    "record": { "id": "0b7e1f0a-93b5-4c1e-8d52-6a4f1c2d3e4f", "type": "session", "updatedAt": 1766903600000, "deleted": false, "startedAt": 1766900000000, "endedAt": 1766903600000, "routineId": "5d2c9a3e-1b47-4f60-9e8a-7c6b5a493827", "plan": ["ex-squat", "ex-<å>"] },
+    "id": "log_sam_0b7e1f0a93b54c1e8d526a4f1c2d3e4f",
+    "fields": { "startedAt": 1766900000000, "endedAt": 1766903600000, "routineId": "5d2c9a3e-1b47-4f60-9e8a-7c6b5a493827", "plan": "[\"ex-squat\",\"ex-<å>\"]", "deleted": false }
+  },
+  {
+    "name": "a workout that's going on",
+    "record": { "id": "0b7e1f0a-93b5-4c1e-8d52-6a4f1c2d3e4f", "type": "session", "updatedAt": 1766900000000, "deleted": false, "startedAt": 1766900000000, "endedAt": null },
+    "id": "log_sam_0b7e1f0a93b54c1e8d526a4f1c2d3e4f",
+    "fields": { "startedAt": 1766900000000, "deleted": false }
+  },
+  {
+    "name": "a workout without anything left in its plan",
+    "record": { "id": "0b7e1f0a-93b5-4c1e-8d52-6a4f1c2d3e4f", "type": "session", "updatedAt": 1766900000000, "deleted": false, "startedAt": 1766900000000, "endedAt": null, "plan": [] },
+    "id": "log_sam_0b7e1f0a93b54c1e8d526a4f1c2d3e4f",
+    "fields": { "startedAt": 1766900000000, "plan": "[]", "deleted": false }
+  },
+  {
+    "name": "a set that was moved",
+    "record": { "id": "11111111-2222-4333-8444-555555555555", "type": "set", "updatedAt": 1766900060000, "deleted": false, "sessionId": "0b7e1f0a-93b5-4c1e-8d52-6a4f1c2d3e4f", "exerciseId": "ex-squat", "weight": 102.5, "reps": 5, "warmup": true, "at": 1766900060000.25 },
+    "id": "log_sam_11111111222243338444555555555555",
+    "fields": { "sessionId": "0b7e1f0a-93b5-4c1e-8d52-6a4f1c2d3e4f", "exerciseId": "ex-squat", "weight": 102.5, "reps": 5, "warmup": true, "at": 1766900060000.25, "deleted": false }
+  },
+  {
+    "name": "a deleted routine",
+    "record": { "id": "5D2C9A3E-1b47-4f60-9e8a-7c6b5a493827", "type": "routine", "updatedAt": 1766899999000, "deleted": true, "name": "Push", "exercises": ["ex-squat"], "createdAt": 1766899999000 },
+    "id": "log_sam_x6e336160a4a5df1b",
+    "fields": { "key": "5D2C9A3E-1b47-4f60-9e8a-7c6b5a493827", "name": "Push", "exercises": "[\"ex-squat\"]", "createdAt": 1766899999000, "deleted": true }
+  },
+  {
+    "name": "values that make no sense are left out",
+    "record": { "id": "11111111-2222-4333-8444-555555555555", "type": "set", "sessionId": "s", "exerciseId": 7, "weight": "80", "reps": null, "warmup": 1, "at": 5, "key": "x", "extra": true },
+    "id": "log_sam_11111111222243338444555555555555",
+    "fields": { "sessionId": "s", "at": 5, "deleted": false },
+    "back": { "id": "11111111-2222-4333-8444-555555555555", "type": "set", "updatedAt": 0, "deleted": false, "sessionId": "s", "exerciseId": "", "weight": 0, "reps": 0, "warmup": false, "at": 5 }
+  },
+  { "name": "a type from another version", "record": { "id": "something", "type": "later", "updatedAt": 1 }, "id": "" },
+  { "name": "a log is no record", "record": { "id": "something", "type": "log", "updatedAt": 1 }, "id": "" },
+  { "name": "without an id", "record": { "type": "exercise", "name": "Squat" }, "id": "" }
+]
