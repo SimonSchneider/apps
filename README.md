@@ -25,17 +25,32 @@ A pull request runs the tests of the apps it changes, and those of every app if 
 
 ## Deploying
 
-GitHub Actions deploys an app's changes on `main` to Cloudflare once its tests pass. It needs:
+GitHub Actions deploys the apps that changed on `main` to Cloudflare, once their tests pass. If a pull request was up to date with `main` and passed, its tests don't run again. To test and deploy every app, run the workflow CI by hand.
 
-- **A secret** called `CLOUDFLARE_API_TOKEN`, made from Cloudflare's template "Edit Cloudflare Workers"
-- **A variable** called `DEPLOY` with the names of the apps to deploy, such as `parplan workout`
+It needs two secrets, once for all apps. They're under Settings, then Secrets and variables, then Actions:
 
-Both are under Settings, then Secrets and variables, then Actions. To deploy without a change, run the workflow CI by hand.
+| | |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Made from Cloudflare's template "Edit Cloudflare Workers", for your account and all your domains |
+| `SETUP_CODE` | For creating the first account in an app. Make one with `openssl rand -hex 16`, and keep a copy. |
 
-The Worker is created by the first deploy. Its settings and secrets, such as the setup code, are in Cloudflare's dashboard and stay when a new version is deployed.
+With a terminal, `tools/deploy <app>` does the same after `npx wrangler login`.
 
-**Keep an app's Worker name and Durable Object class** in `cloudflare/wrangler.jsonc`, as its data belongs to them. Passkeys stop working if the address changes.
+**Never change an app's Worker name or Durable Object class** in `cloudflare/wrangler.jsonc`, as its data belongs to them. Passkeys stop working if the address changes.
+
+An app with a file called `.nodeploy` is only tested.
 
 ## Add an app
 
-Make a folder in `apps` with a Makefile that has the targets above, plus `worker` and `image`. CI finds it by itself. Then add it to `DEPLOY`.
+1. Make a folder in `apps`, starting from a copy of the parts of Parplan that aren't about parental leave. The folder's name is also the name of the Worker, the binary and the image, and the start of its settings: `my-app` has `MY_APP_URL`.
+2. Give the Makefile the targets above, plus `worker` and `image`. CI finds the app by itself.
+3. If it should have an address of its own, add it to `wrangler.jsonc` before the first deploy. Cloudflare then makes the DNS record and the certificate:
+
+   ```jsonc
+   "routes": [{ "pattern": "my-app.example.com", "custom_domain": true }],
+   ```
+
+4. Merge it to `main`. That creates the Worker and its database. The log of the deploy says the address.
+5. Open it and create the first account with the setup code.
+
+Settings that aren't secret go under `vars` in `wrangler.jsonc`.

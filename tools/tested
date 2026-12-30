@@ -1,0 +1,21 @@
+#!/bin/sh
+# Says true if a commit on main has the same files as the pull request it came
+# from, and that passed its tests. Otherwise, or if in doubt, it says false.
+#
+#   tools/tested <commit>
+set -eu
+cd "$(dirname "$0")/.."
+
+commit=$(git rev-parse "$1")
+tree=$(git rev-parse "$1^{tree}")
+repo=repos/$GITHUB_REPOSITORY
+
+for head in $(gh api "$repo/commits/$commit/pulls" --jq '.[] | select(.merged_at) | .head.sha' || true); do
+	same=$(gh api "$repo/git/commits/$head" --jq .tree.sha || true)
+	passed=$(gh api "$repo/commits/$head/check-runs?check_name=passed&app_id=15368" --jq '.check_runs[0].conclusion' || true)
+	if [ "$same" = "$tree" ] && [ "$passed" = success ]; then
+		echo true
+		exit
+	fi
+done
+echo false

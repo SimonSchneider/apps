@@ -1,0 +1,32 @@
+name: Set up
+description: Go and Node for an app, with what earlier jobs of the same kind compiled
+
+inputs:
+  app:
+    required: true
+    description: The app's folder in apps
+  job:
+    required: true
+    description: What the job is called. Each kind compiles for something else.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v7
+      id: go
+      with:
+        go-version-file: apps/${{ inputs.app }}/go.mod
+        cache: false
+    # Compiling SQLite takes over a minute, and it hardly ever changes.
+    - uses: actions/cache@v6
+      with:
+        path: |
+          ~/.cache/go-build
+          ~/go/pkg/mod
+        key: go-${{ inputs.app }}-${{ inputs.job }}-${{ steps.go.outputs.go-version }}-${{ hashFiles(format('apps/{0}/go.sum', inputs.app)) }}
+        restore-keys: go-${{ inputs.app }}-${{ inputs.job }}-
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: apps/${{ inputs.app }}/**/package-lock.json

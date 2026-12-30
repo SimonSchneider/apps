@@ -36,6 +36,8 @@ function server(url: string, settings: Record<string, string>) {
 export default defineConfig({
   testDir: ".",
   fullyParallel: true,
+  // Tests mostly wait, so on GitHub's small machines one per core is fine.
+  ...(process.env["CI"] && { workers: "100%" }),
   forbidOnly: !!process.env["CI"],
   reporter: "list",
   outputDir: "../test-results",
