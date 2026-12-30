@@ -12,7 +12,7 @@ Each app's README says how to run it.
 
 ## Work on it
 
-You need Go, Node 22 and make. Every app has the same targets:
+You need Go, Node 22 and make. The npm packages of all apps are installed together, at the top of the repository, which make does by itself. Every app has the same targets:
 
 ```sh
 make -C apps/parplan check test  # formatting, types and unit tests

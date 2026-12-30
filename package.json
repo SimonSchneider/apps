@@ -1,7 +1,8 @@
 {
-  "name": "parplan-cloudflare",
+  "name": "apps",
   "private": true,
   "type": "module",
+  "workspaces": ["apps/butterbean", "apps/parplan"],
   "devDependencies": {
     "wrangler": "4.177.0"
   }

@@ -31,7 +31,7 @@ function server(url: string, settings: Record<string, string>) {
   return {
     url: ready,
     cwd: "../cloudflare",
-    command: `npx wrangler dev --port ${port} --inspector-port 0 --persist-to ${data} --show-interactive-dev-session=false ${vars.join(" ")}`,
+    command: `../../../node_modules/.bin/wrangler dev --port ${port} --inspector-port 0 --persist-to ${data} --show-interactive-dev-session=false ${vars.join(" ")}`,
   };
 }
 

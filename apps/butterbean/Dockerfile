@@ -3,11 +3,12 @@
 #   docker build -t butterbean -f apps/butterbean/Dockerfile .
 
 FROM --platform=$BUILDPLATFORM node:22-alpine AS web
-WORKDIR /src/apps/butterbean
-COPY apps/butterbean/package.json apps/butterbean/package-lock.json ./
-RUN npm ci --ignore-scripts
-COPY apps/butterbean/web web
-RUN node web/build.mjs
+WORKDIR /src
+COPY package.json package-lock.json ./
+COPY apps/butterbean/package.json apps/butterbean/
+RUN npm ci --ignore-scripts -w apps/butterbean
+COPY apps/butterbean/web apps/butterbean/web
+RUN node apps/butterbean/web/build.mjs
 
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
 ARG TARGETOS TARGETARCH

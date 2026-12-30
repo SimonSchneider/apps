@@ -3,11 +3,12 @@
 #   docker build -t parplan -f apps/parplan/Dockerfile .
 
 FROM --platform=$BUILDPLATFORM node:22-alpine AS web
-WORKDIR /src/apps/parplan
-COPY apps/parplan/package.json apps/parplan/package-lock.json ./
-RUN npm ci --ignore-scripts
-COPY apps/parplan/web web
-RUN node web/build.mjs
+WORKDIR /src
+COPY package.json package-lock.json ./
+COPY apps/parplan/package.json apps/parplan/
+RUN npm ci --ignore-scripts -w apps/parplan
+COPY apps/parplan/web apps/parplan/web
+RUN node apps/parplan/web/build.mjs
 
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
 ARG TARGETOS TARGETARCH

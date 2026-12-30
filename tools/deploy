@@ -31,4 +31,4 @@ fi
 
 make -C "apps/$app" worker
 cd "apps/$app/cloudflare"
-npx wrangler deploy "$@"
+../../../node_modules/.bin/wrangler deploy "$@"
