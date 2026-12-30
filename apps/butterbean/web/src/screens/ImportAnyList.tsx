@@ -23,7 +23,7 @@ export function ImportAnyList() {
     <Screen title="Move from AnyList" back="/recipes">
       <p>
         AnyList can’t export everything itself, so a small script does that on your computer.{" "}
-        <a href="https://github.com/simonschneider/butterbean/blob/main/docs/anylist.md" target="_blank" rel="noreferrer">
+        <a href="https://github.com/simonschneider/apps/blob/main/apps/butterbean/docs/anylist.md" target="_blank" rel="noreferrer">
           How to get the file
         </a>
       </p>

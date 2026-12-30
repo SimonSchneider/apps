@@ -139,33 +139,11 @@ Butterbean then asks you to allow it. What the assistant reads goes to whoever r
 
 If you have no server, Butterbean also runs on [Cloudflare Workers](https://workers.cloudflare.com), database included. A household should fit in the free plan. This is new, so keep a copy of what you can't lose.
 
-You need a Cloudflare account and a copy (fork) of this repository on GitHub. No terminal is needed, so a phone will do.
+If you've never used Workers, open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) in Cloudflare first and choose a subdomain. The address will be `https://butterbean.<your subdomain>.workers.dev`, and passkeys stop working if it changes.
 
-1. In Cloudflare, open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages). The address will be `https://butterbean.<your subdomain>.workers.dev`. To change the subdomain, do it now: passkeys stop working if the address changes.
-2. Choose "Create application", then GitHub, and pick the repository. Set:
+A copy (fork) of this repository on GitHub does it, without a terminal. [Deploying](../../README.md#deploying) says which two secrets it needs: a token for Cloudflare, and a setup code. After that, GitHub deploys every change to `main` once its tests pass. The copy deploys all the apps, except those with a file called `.nodeploy` in their folder.
 
-   | | |
-   | --- | --- |
-   | Project name | `butterbean` |
-   | Build command | `make -C .. worker` |
-   | Deploy command | `npx wrangler deploy` |
-   | Path, under "Advanced settings" | `/apps/butterbean/cloudflare` |
-
-   Leave "Enable Preview builds" off, and press "Deploy".
-3. In the Worker's settings, under "Variables and Secrets", add a secret called `BUTTERBEAN_SETUP_CODE`. Make up at least 16 characters that nobody can guess.
-4. Open the address, enter your name and the setup code, and create your passkey. After that the code does nothing.
-
-Passkeys are on by default here, unless you set up a login provider. Cloudflare builds and deploys every change to `main` by itself.
-
-With a terminal, Go, Node 22 and make, this does the same:
-
-```sh
-make worker
-cd cloudflare
-npx wrangler login
-npx wrangler deploy
-npx wrangler secret put BUTTERBEAN_SETUP_CODE
-```
+Then open the address, enter your name and the setup code, and create your passkey. After that the code does nothing. Passkeys are on by default here, unless you set up a login provider.
 
 - **Settings** are the variables above, except those about files, the database and the address to listen on. Change them in the dashboard, under the Worker's settings. They stay when a new version is deployed.
 - **Lost every passkey?** Set `BUTTERBEAN_RECOVER` to the person's name and open Butterbean. The link is then in the Worker's logs. Remove the setting afterwards, as it makes a new link every time Butterbean starts.

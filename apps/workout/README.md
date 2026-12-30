@@ -218,34 +218,19 @@ The same server also runs on [Cloudflare Workers](https://workers.cloudflare.com
 compiled to WebAssembly, with its database in a Durable Object. One person's or
 a family's use should fit in the free plan.
 
-No terminal is needed:
+If you've never used Workers, open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages)
+in Cloudflare first and choose a subdomain. The address will be
+`https://workout.<your subdomain>.workers.dev`, and passkeys stop working if it
+changes.
 
-1. In Cloudflare, open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages). The address will be `https://workout.<your subdomain>.workers.dev`. To change the subdomain, do it now: passkeys stop working if the address changes.
-2. Choose *Create application*, then GitHub, and pick this repository (or your fork). Set:
+A copy (fork) of this repository on GitHub does the rest, without a terminal.
+[Deploying](../../README.md#deploying) says which secrets it needs. After that,
+GitHub deploys every change to `main` once its tests pass. As long as there is a
+file `apps/workout/.nodeploy`, it only runs the tests.
 
-   | | |
-   | --- | --- |
-   | Project name | `workout` |
-   | Build command | `npm run build` |
-   | Deploy command | `npx wrangler deploy` |
-   | Path, under *Advanced settings* | `/apps/workout/cloudflare` |
-
-   Leave preview builds off, and press *Deploy*.
-3. Open the address, choose *Sign in to sync*, and create your account.
-4. On an iPhone, add it to the home screen from Safari's share menu. The installed app keeps its own data, so sign in once more there.
-
-From then on Cloudflare builds and deploys every change to `main`. It does not
-wait for the tests on GitHub.
-
-With a terminal, Go and Node 22 or newer, this does the same:
-
-```sh
-cd cloudflare
-npm ci
-npm run build
-npx wrangler login
-npx wrangler deploy
-```
+Then open the address, choose *Sign in to sync*, and create your account. On an
+iPhone, add the app to the home screen from Safari's share menu. The installed
+app keeps its own data, so sign in once more there.
 
 - **Bringing your workouts along:** in the old app choose *Export backup*, and in the new one, once signed in, *Import backup*. Do this once per person.
 - **Settings** are the variables above, except `WORKOUT_ADDR` and `WORKOUT_DB`. Change them in the dashboard; they stay when a new version is deployed. Passkeys are on by default, unless you set up a provider.
@@ -255,8 +240,7 @@ npx wrangler deploy
 - **Lost every passkey?** Set `WORKOUT_RECOVER` to the person's name and open the app. The link is then in the Worker's logs. Remove the setting afterwards, as it makes a new link every time the server starts.
 - **Backups:** Cloudflare can take the database back to any moment in the last 30 days, but there is no `backup` command. [Automatic backups](#automatic-backups-of-your-own-workouts) work here too, for each account.
 
-`npm run check` in `cloudflare/` runs the built Worker locally and tries
-signing in and syncing. `npm run dev` leaves it running to try by hand.
+`make e2e-worker` runs the Worker locally and tries signing in and syncing.
 
 ## Trying it without a real provider
 

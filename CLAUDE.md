@@ -8,4 +8,4 @@ Several apps in one repository. README.md says how it's laid out, tested and dep
 - Never change a Worker's name or Durable Object class, or how stored data is read, without a plan for the data that's there. Files that people exported must stay importable.
 - Cloudflare is set up only through each app's `wrangler.jsonc` and `tools/deploy`, not in its dashboard. README.md says how to add an app.
 - Avoid new dependencies.
-- Don't commit secrets or personal data. The repository is private, but its history came from public ones and may be public again.
+- The repository is public. Don't commit secrets or personal data.

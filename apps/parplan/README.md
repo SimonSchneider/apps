@@ -11,23 +11,11 @@ The app is in Swedish. It's a help for planning, and Försäkringskassan decides
 
 ## Run it on Cloudflare
 
-A family should fit in the free plan, and no terminal is needed.
+A family should fit in the free plan. If you've never used Workers, open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) in Cloudflare first and choose a subdomain. The address will be `https://parplan.<your subdomain>.workers.dev`, and passkeys stop working if it changes.
 
-1. In Cloudflare, open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages). The address will be `https://parplan.<your subdomain>.workers.dev`. To change the subdomain, do it now: passkeys stop working if the address changes.
-2. Choose "Create application", then GitHub, and pick this repository. Set:
+A copy (fork) of this repository on GitHub does it, without a terminal. [Deploying](../../README.md#deploying) says which two secrets it needs: a token for Cloudflare, and a setup code. After that, GitHub deploys every change to `main` once its tests pass. The copy deploys all the apps, except those with a file called `.nodeploy` in their folder.
 
-   | | |
-   | --- | --- |
-   | Project name | `parplan` |
-   | Build command | `make -C .. worker` |
-   | Deploy command | `npx wrangler deploy` |
-   | Path, under "Advanced settings" | `/apps/parplan/cloudflare` |
-
-   Leave "Enable Preview builds" off, and press "Deploy".
-3. In the Worker's settings, under "Variables and Secrets", add a secret called `PARPLAN_SETUP_CODE`. Make up at least 16 characters that nobody can guess.
-4. Open the address, choose "Logga in", enter your name and the setup code, and create your passkey. After that the code does nothing.
-
-Others get in with an invitation to a plan, which creates their account too. Cloudflare builds and deploys every change to `main` by itself.
+Then open the address, choose "Logga in", enter your name and the setup code, and create your passkey. After that the code does nothing. Others get in with an invitation to a plan, which creates their account too.
 
 If you lose every passkey, set a variable `PARPLAN_RECOVER` to the name of the account. A link that lets you add a new one shows up in the Worker's logs. Remove the variable afterwards.
 

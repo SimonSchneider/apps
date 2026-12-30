@@ -254,7 +254,7 @@ Meals and queued recipes can be dragged with a mouse, but everything that draggi
 
 ## On Cloudflare Workers
 
-The same Go code also runs on Cloudflare, compiled to WebAssembly. Every request goes to one Durable Object, which holds the database and keeps live updates open. One object is enough for a household, and it means there's still a single place that decides the order of edits. [worker.js](../cloudflare/worker.js) starts the program and passes requests on to it. It also has defaults for settings, so that a new installation needs only a setup code.
+The same Go code also runs on Cloudflare, compiled to WebAssembly. Every request goes to one Durable Object, which holds the database and keeps live updates open. One object is enough for a household, and it means there's still a single place that decides the order of edits. [app.js](../../../cloudflare/app.js), which all apps share, starts the program and passes requests on to it. It also has defaults for settings, so that a new installation needs only a setup code.
 
 What differs is in files that end in `_js.go`:
 
@@ -263,4 +263,4 @@ What differs is in files that end in `_js.go`:
 
 While nobody has the app open, the object sleeps and the program is gone. So nothing may rely on being remembered between requests, and work in the background goes by the object's alarm: each one reads one list of offers or a few prices, as a Worker may only make so many requests at a time, and then sets the next.
 
-There's no command line and there are no files. The setting `BUTTERBEAN_RECOVER` replaces `recover`, and there's no `backup`. `make e2e-worker` runs the browser tests against it, in Cloudflare's own runtime on your computer. Wrangler, the tool for that and for deploying, is only installed in [cloudflare](../cloudflare).
+There's no command line and there are no files. The setting `BUTTERBEAN_RECOVER` replaces `recover`, and there's no `backup`. `make e2e-worker` runs the browser tests against it, in Cloudflare's own runtime on your computer. Wrangler, the tool for that and for deploying, comes with the other npm packages.
