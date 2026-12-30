@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { data } from "../src/data.ts";
 import { addedFor, takeOff } from "../src/lists.ts";
 import { addMeal, mealsToShop } from "../src/plan.ts";
 import { addAtHome, needsByRecipe } from "../src/recipes/home.ts";
@@ -8,15 +9,15 @@ import { parseIngredientLines, parseStepLines } from "../src/recipes/lines.ts";
 import { createRecipe, moveRecipe, readRecipe, removeRecipe } from "../src/recipes/recipes.ts";
 import { addToList } from "../src/recipes/shopping.ts";
 import { ingredientsByUse, linkSubrecipe, subrecipesOf, unusable, wholeRecipe } from "../src/recipes/subrecipes.ts";
-import { Storage } from "../src/sync/storage.ts";
-import { Store } from "../src/sync/store.ts";
+import { Storage } from "platform/sync/storage.ts";
+import { Store } from "platform/sync/store.ts";
 import { exportFile, importFile, readExport } from "../src/transfer.ts";
 
 let users = 0;
 
 async function kitchen() {
   const user = `subrecipes-${++users}`;
-  const store = await Store.open(user, await Storage.open(user));
+  const store = await Store.open(user, await Storage.open(data, user));
   const book = store.createRoot("book", { name: "Weekdays" });
   const write = (title: string, ingredients: string, steps = "") =>
     store.get("recipe", createRecipe(store, book, { fields: { title }, ingredients: parseIngredientLines(ingredients), steps: parseStepLines(steps), tags: [] }))!;

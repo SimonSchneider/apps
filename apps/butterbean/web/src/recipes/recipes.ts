@@ -2,7 +2,7 @@
 import { followRecipeOnLists } from "../lists.ts";
 import { followRecipe, lastCooked, queuedAs } from "../plan.ts";
 import { maxLength, type TypeName, type Types } from "../schema.gen.ts";
-import type { Row, Store } from "../sync/store.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 import { allIngredients, parseIngredient } from "./ingredient.ts";
 import { byPosition, diffLines, type Line } from "./lines.ts";
 import { followSubrecipe } from "./subrecipes.ts";

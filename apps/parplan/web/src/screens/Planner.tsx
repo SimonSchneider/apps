@@ -1,7 +1,7 @@
 import { useEffect } from "preact/hooks";
 import { savePlan } from "../session.ts";
 import { useApp } from "../ui/context.tsx";
-import { Link } from "../ui/router.tsx";
+import { Link } from "platform/ui/router.tsx";
 import { Icon, Screen, type IconName } from "../ui/widgets.tsx";
 import { Calendar } from "./Calendar.tsx";
 import { DaysLeft } from "./DaysLeft.tsx";

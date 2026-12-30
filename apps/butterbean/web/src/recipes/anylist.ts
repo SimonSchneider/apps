@@ -5,7 +5,7 @@ import { addItem, addShop, hash, sameName } from "../lists.ts";
 import type { PhotoImport } from "../photos/storage.ts";
 import { isDay, plans, type Slot } from "../plan.ts";
 import { maxLength } from "../schema.gen.ts";
-import type { Store } from "../sync/store.ts";
+import type { Store } from "platform/sync/store.ts";
 import { parseServings } from "./ingredient.ts";
 import { plainText } from "./html.ts";
 import type { Line } from "./lines.ts";

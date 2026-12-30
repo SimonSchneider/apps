@@ -1,5 +1,4 @@
-import type { BranchOffers } from "../offers/offers.ts";
-import type { KnownPrices } from "../offers/regular.ts";
+import type { AppData } from "../schema.ts";
 import type { Entity, Op, Scope } from "./protocol.ts";
 
 export interface Snapshot {
@@ -21,7 +20,6 @@ export interface Update {
   clockOffset: number;
 }
 
-const VERSION = 2;
 /** Where the random name of the last change is kept. */
 const LAST_CHANGE = "lastChange";
 
@@ -33,24 +31,26 @@ const bundleOf = (e: Entity) => `${e.scope}/${e.id.at(-1)}`;
 /** All bundles of a scope: "0" is the character after "/". */
 const bundlesOf = (scope: string) => IDBKeyRange.bound(`${scope}/`, `${scope}0`, false, true);
 
-export function databaseName(userId: string): string {
-  return `butterbean-${userId}`;
+export function databaseName(app: AppData, userId: string): string {
+  return `${app.name}-${userId}`;
 }
 
 /** The on-device database, one per user. */
 export class Storage {
+  readonly app: AppData;
   private readonly db: IDBDatabase;
   /** The last change to the database that our user knows about. */
   private seen: string | undefined;
 
-  private constructor(db: IDBDatabase) {
+  private constructor(app: AppData, db: IDBDatabase) {
+    this.app = app;
     this.db = db;
     // Signing out in another tab deletes the database, which waits for us.
     db.onversionchange = () => db.close();
   }
 
-  static async open(userId: string): Promise<Storage> {
-    const req = indexedDB.open(databaseName(userId), VERSION);
+  static async open(app: AppData, userId: string): Promise<Storage> {
+    const req = indexedDB.open(databaseName(app, userId), app.version);
     req.onupgradeneeded = ({ oldVersion }) => {
       const db = req.result;
       if (oldVersion < 1) {
@@ -60,18 +60,18 @@ export class Storage {
       }
       const bundles = db.createObjectStore(BUNDLES);
       if (oldVersion < 1) return;
-      // Version 1 had a record for every entity.
+      // Butterbean's version 1 had a record for every entity.
       const old = req.transaction!.objectStore("entities").getAll();
       old.onsuccess = () => {
         addTo(bundles, old.result);
         db.deleteObjectStore("entities");
       };
     };
-    return new Storage(await result(req));
+    return new Storage(app, await result(req));
   }
 
-  static async delete(userId: string): Promise<void> {
-    await result(indexedDB.deleteDatabase(databaseName(userId)));
+  static async delete(app: AppData, userId: string): Promise<void> {
+    await result(indexedDB.deleteDatabase(databaseName(app, userId)));
   }
 
   close(): void {
@@ -101,27 +101,14 @@ export class Storage {
     await saved;
   }
 
-  /** The last offers seen, by chain and branch. They aren't synced. */
-  async loadOffers(): Promise<Record<string, BranchOffers>> {
-    const saved = await result(this.db.transaction("meta").objectStore("meta").get("offers"));
-    return (saved as Record<string, BranchOffers> | undefined) ?? {};
+  /** Something that's kept on this device only, under a name of the app's own. */
+  async saved<T>(name: string): Promise<T | undefined> {
+    return result<T | undefined>(this.db.transaction("meta").objectStore("meta").get(name));
   }
 
-  async saveOffers(offers: Record<string, BranchOffers>): Promise<void> {
+  async save(name: string, value: unknown): Promise<void> {
     const tx = this.db.transaction("meta", "readwrite");
-    tx.objectStore("meta").put(offers, "offers");
-    await finished(tx);
-  }
-
-  /** Ordinary prices by name, not synced either. */
-  async loadPrices(): Promise<Record<string, KnownPrices>> {
-    const saved = await result(this.db.transaction("meta").objectStore("meta").get("prices3"));
-    return (saved as Record<string, KnownPrices> | undefined) ?? {};
-  }
-
-  async savePrices(prices: Record<string, KnownPrices>): Promise<void> {
-    const tx = this.db.transaction("meta", "readwrite");
-    tx.objectStore("meta").put(prices, "prices3");
+    tx.objectStore("meta").put(value, name);
     await finished(tx);
   }
 

@@ -1,14 +1,15 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { data } from "../src/data.ts";
 import { addDays, addMeal, dequeue, enqueue, isQueued, queue, toDate } from "../src/plan.ts";
 import { addAtHome } from "../src/recipes/home.ts";
 import { parseIngredientLines } from "../src/recipes/lines.ts";
 import { createRecipe, moveRecipe, rate, readRecipe, setTag, suggestTags } from "../src/recipes/recipes.ts";
 import { saveRule } from "../src/recipes/rules.ts";
 import { answer, canStartOver, leaveOut, startOver, suggest, type Options } from "../src/suggest.ts";
-import { Storage } from "../src/sync/storage.ts";
-import { Store } from "../src/sync/store.ts";
+import { Storage } from "platform/sync/storage.ts";
+import { Store } from "platform/sync/store.ts";
 
 const today = "2026-12-24";
 const now = toDate(today);
@@ -17,7 +18,7 @@ let users = 0;
 
 async function setUp() {
   const user = `suggest-${++users}`;
-  const store = await Store.open(user, await Storage.open(user));
+  const store = await Store.open(user, await Storage.open(data, user));
   const book = store.createRoot("book", { name: "Home" });
   const plan = store.createRoot("plan", { name: "Meals" });
   const recipe = (title: string, more: { tags?: string[]; ingredients?: string; book?: string } = {}) =>
@@ -302,7 +303,7 @@ test("undoing Start over preserves a newer answer from another tab", async () =>
   answer(store, plan, pie, false, then);
   const undo = startOver(store, plan);
   await store.saved();
-  const other = await Store.open(store.userId, await Storage.open(store.userId));
+  const other = await Store.open(store.userId, await Storage.open(data, store.userId));
   answer(other, plan, pie, true, then + 1);
   await other.saved();
   await store.reload();

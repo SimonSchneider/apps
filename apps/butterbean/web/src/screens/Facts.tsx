@@ -5,7 +5,7 @@ import { estimateEnergy, roundEnergy } from "../recipes/energy.ts";
 import { servingOf } from "../recipes/ingredient.ts";
 import type { Line } from "../recipes/lines.ts";
 import { formatMinutes } from "../recipes/recipes.ts";
-import type { Row } from "../sync/store.ts";
+import type { Row } from "platform/sync/store.ts";
 import { useStore } from "../ui/context.tsx";
 import { formatCost, formatSaving } from "./Estimates.tsx";
 

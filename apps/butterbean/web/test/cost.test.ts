@@ -1,13 +1,14 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { data } from "../src/data.ts";
 import type { Offer } from "../src/offers/offers.ts";
 import { RegularPrices, typicalPack, typicalPrice, type KnownPrices } from "../src/offers/regular.ts";
 import { comparable, comparison, estimateCost, formatShare, namesToPrice, priceName, roundCost, savings } from "../src/recipes/cost.ts";
 import { energyOf } from "../src/recipes/energy.ts";
 import { createRecipe } from "../src/recipes/recipes.ts";
-import { Storage } from "../src/sync/storage.ts";
-import { Store, type Row } from "../src/sync/store.ts";
+import { Storage } from "platform/sync/storage.ts";
+import { Store, type Row } from "platform/sync/store.ts";
 
 const price = (name: string, kronor: number, quantity: number, unit: string, scope = "book") => ({ id: name + scope, scope, name, kronor, quantity, unit }) as Row<"price">;
 const lines = (...texts: string[]) => texts.map((text) => ({ text, heading: false }));
@@ -170,7 +171,7 @@ test("a sausage with parsley doesn't give parsley its price", () => {
 });
 
 test("the prices that most recipes need are looked up first", async () => {
-  const store = await Store.open("anna", await Storage.open("cost-anna"));
+  const store = await Store.open("anna", await Storage.open(data, "cost-anna"));
   const book = store.createRoot("book", { name: "Weekdays" });
   const add = (...texts: string[]) => createRecipe(store, book, { fields: { title: "x" }, ingredients: lines(...texts), steps: [], tags: [] });
   add("1 lök", "1 lök till", "2 dl grädde", "salt", "1 tsk salt", "500 g lax");

@@ -2,8 +2,8 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { api, errorMessage, providerUrl, type InvitePreview, type SignInOptions } from "../api.ts";
 import { canUsePasskeys, createPasskey, passkeyError, signInWithPasskey } from "../passkeys.ts";
-import { HttpError } from "../sync/syncer.ts";
-import { match } from "../ui/router.tsx";
+import { HttpError } from "platform/sync/syncer.ts";
+import { match } from "platform/ui/router.tsx";
 import { InvitedTo, joined, usedUp } from "./Invite.tsx";
 
 /** For people who aren't signed in. */

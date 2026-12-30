@@ -1,7 +1,7 @@
 // The offers of the real stores that people's lists refer to. The server reads
 // them from the stores' websites. They aren't synced, but this device keeps
 // the last ones it saw, so that they're there in a shop without reception.
-import type { Row, Store } from "../sync/store.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 import { OfferIndex } from "./match.ts";
 
 /** Matches Offer in internal/offers/offers.go, which explains the fields. */

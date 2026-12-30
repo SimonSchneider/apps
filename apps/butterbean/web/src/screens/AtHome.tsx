@@ -3,7 +3,7 @@ import { useState } from "preact/hooks";
 import { addAtHome, skipAtHome, staples, suggestAtHome, thereNow } from "../recipes/home.ts";
 import { rulePlaces } from "../recipes/rules.ts";
 import { maxLength } from "../schema.gen.ts";
-import type { Row } from "../sync/store.ts";
+import type { Row } from "platform/sync/store.ts";
 import { useStore } from "../ui/context.tsx";
 import { count, Icon, Sheet } from "../ui/widgets.tsx";
 

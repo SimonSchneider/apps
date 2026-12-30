@@ -2,7 +2,7 @@
 // Recipes only store the link. Whatever shows, counts or buys what a recipe
 // takes puts them together with wholeRecipe or ingredientsByUse.
 import { defaults } from "../schema.gen.ts";
-import type { Row, Store } from "../sync/store.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 import { allIngredients, parseIngredient, scaleIngredient } from "./ingredient.ts";
 import { readRecipe, type FullRecipe } from "./recipes.ts";
 

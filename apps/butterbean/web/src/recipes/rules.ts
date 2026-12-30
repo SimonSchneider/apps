@@ -5,7 +5,7 @@ import { hash, meaning, ownPlace, sameName } from "../lists.ts";
 import { guessCategory } from "../guess.ts";
 import { covers, nameKey, readName } from "../names.ts";
 import { maxLength } from "../schema.gen.ts";
-import type { Row, Store } from "../sync/store.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 import { times } from "./cost.ts";
 import { containers, decilitres, findFood, foodNames, grams } from "./energy.ts";
 import { allIngredients, parseIngredient, renameIngredient, scaleIngredient } from "./ingredient.ts";

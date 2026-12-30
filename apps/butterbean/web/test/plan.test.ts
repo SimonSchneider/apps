@@ -17,15 +17,16 @@ import {
   titleOf,
   weekOf,
 } from "../src/plan.ts";
+import { data } from "../src/data.ts";
 import { parseIngredientLines } from "../src/recipes/lines.ts";
 import { createRecipe, moveRecipe, removeRecipe } from "../src/recipes/recipes.ts";
-import { Storage } from "../src/sync/storage.ts";
-import { Store } from "../src/sync/store.ts";
+import { Storage } from "platform/sync/storage.ts";
+import { Store } from "platform/sync/store.ts";
 
 let users = 0;
 
 async function setUp() {
-  const store = await Store.open(`user-${++users}`, await Storage.open(`plan-${users}`));
+  const store = await Store.open(`user-${++users}`, await Storage.open(data, `plan-${users}`));
   const book = store.createRoot("book", { name: "Home" });
   const plan = store.createRoot("plan", { name: "Meals" });
   const recipe = (title: string) => store.get("recipe", createRecipe(store, book, { fields: { title }, ingredients: [], steps: [], tags: [] }))!;

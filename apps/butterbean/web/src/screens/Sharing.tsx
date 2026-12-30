@@ -2,10 +2,10 @@ import { useEffect, useState } from "preact/hooks";
 import { api, errorMessage, type Sharing as SharingInfo } from "../api.ts";
 import { categories, shops } from "../lists.ts";
 import { maxLength } from "../schema.gen.ts";
-import type { Role } from "../sync/protocol.ts";
-import type { Row, Store } from "../sync/store.ts";
+import type { Role } from "platform/sync/protocol.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 import { useApp, useStore } from "../ui/context.tsx";
-import { Link, navigate } from "../ui/router.tsx";
+import { Link, navigate } from "platform/ui/router.tsx";
 import { Confirm, CopyLink, count, Icon, NameField, Screen, Sheet } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
 

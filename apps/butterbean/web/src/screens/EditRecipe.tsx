@@ -8,7 +8,7 @@ import { cleanTags, createRecipe, moveRecipe, readRecipe, spellTag, updateRecipe
 import { maxLength } from "../schema.gen.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { Photo } from "../ui/photo.tsx";
-import { goBack, navigate } from "../ui/router.tsx";
+import { goBack, navigate } from "platform/ui/router.tsx";
 import { Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
 import { NewShared } from "./NewShared.tsx";

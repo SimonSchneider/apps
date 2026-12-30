@@ -72,7 +72,7 @@ export class LiveSync {
   private async lead(signal: AbortSignal): Promise<void> {
     if (!("locks" in navigator)) return this.syncUntilHidden(signal); // only on plain http
     try {
-      await navigator.locks.request(`butterbean-sync-${this.opts.store.userId}`, { signal }, () => this.syncUntilHidden(signal));
+      await navigator.locks.request(`${this.opts.store.app}-sync-${this.opts.store.userId}`, { signal }, () => this.syncUntilHidden(signal));
     } catch (err) {
       if (!signal.aborted) throw err;
     }

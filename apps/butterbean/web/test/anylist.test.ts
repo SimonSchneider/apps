@@ -2,13 +2,14 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { data as app } from "../src/data.ts";
 import { items, shopsOf } from "../src/lists.ts";
 import { importList, importMeals, importRecipes, newLists, newMeals, newRecipes, readAnyList } from "../src/recipes/anylist.ts";
 import { plainText } from "../src/recipes/html.ts";
 import { ratings, readRecipe } from "../src/recipes/recipes.ts";
 import { lastCooked } from "../src/plan.ts";
-import { Storage } from "../src/sync/storage.ts";
-import { Store } from "../src/sync/store.ts";
+import { Storage } from "platform/sync/storage.ts";
+import { Store } from "platform/sync/store.ts";
 
 // Made-up data, encoded the way AnyList does.
 
@@ -139,7 +140,7 @@ test("reads an account", () => {
 });
 
 test("imports once, however often it's asked to", async () => {
-  const store = await Store.open("anna", await Storage.open("anylist"));
+  const store = await Store.open("anna", await Storage.open(app, "anylist"));
   const data = readAnyList(account);
   const book = store.createRoot("book", { name: "AnyList" });
   importRecipes(store, book, "anna", newRecipes(store, data.recipes));
@@ -157,7 +158,7 @@ test("imports once, however often it's asked to", async () => {
 });
 
 test("a big account imports quickly", async () => {
-  const store = await Store.open("big", await Storage.open("anylist-big"));
+  const store = await Store.open("big", await Storage.open(app, "anylist-big"));
   const { recipes } = readAnyList(account);
   const book = store.createRoot("book", { name: "AnyList" });
   const started = performance.now();
@@ -205,7 +206,7 @@ test("refuses other files", () => {
 });
 
 test("the meal plan comes over once, with its recipes", async () => {
-  const store = await Store.open("eva", await Storage.open("anylist-meals"));
+  const store = await Store.open("eva", await Storage.open(app, "anylist-meals"));
   const { recipes, meals } = readAnyList(account);
   assert.deepEqual(meals.map((m) => [m.id, m.date, m.slot, m.title, m.note, m.recipe, m.factor]), [
     ["e3", "2026-12-20", "", "Soppa", "bröd", "anylist:r2", 1],

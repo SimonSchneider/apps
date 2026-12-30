@@ -3,7 +3,7 @@ import { builtIn, departmentCategory, guessCategory, type BuiltIn } from "../gue
 import * as lists from "../lists.ts";
 import { OfferIndex } from "../offers/match.ts";
 import type { Offer } from "../offers/offers.ts";
-import type { Row } from "../sync/store.ts";
+import type { Row } from "platform/sync/store.ts";
 import { useApp, useOffers, useStore } from "../ui/context.tsx";
 import { OfferPicture } from "../ui/offer-picture.tsx";
 import { Credit, Icon, Screen } from "../ui/widgets.tsx";

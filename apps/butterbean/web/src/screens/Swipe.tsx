@@ -8,10 +8,10 @@ import { allTags, formatServings, ratings, setTag, tagKey } from "../recipes/rec
 import { wholeRecipe } from "../recipes/subrecipes.ts";
 import { isPantry } from "../recipes/shopping.ts";
 import { answer, canStartOver, isLeftOut, leaveOut, startOver, suggest, type Suggestion } from "../suggest.ts";
-import type { Row, Store } from "../sync/store.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 import { useOffers, useStore } from "../ui/context.tsx";
 import { Photo } from "../ui/photo.tsx";
-import { Link, navigate } from "../ui/router.tsx";
+import { Link, navigate } from "platform/ui/router.tsx";
 import { count, Credit, Icon, Screen, Sheet, Stars } from "../ui/widgets.tsx";
 import { useWide } from "../ui/wide.ts";
 import { FromHome } from "./AtHome.tsx";

@@ -17,7 +17,7 @@ import (
 // A stamp says when a field was written: 12 hex digits of Unix milliseconds,
 // 4 of a counter, a dash, and 8 characters identifying the device. Stamps sort
 // as strings, so the later write has the greater stamp, and all devices agree
-// on the winner. web/src/sync/clock.ts is the other implementation.
+// on the winner. web/platform/sync/clock.ts is the other implementation.
 var stampPattern = regexp.MustCompile(`^[0-9a-f]{16}-[0-9a-z]{8}$`)
 
 // maxClockSkew is how far ahead of the server a device's clock may run. A
@@ -66,7 +66,7 @@ type Lost struct {
 //
 // An edit that says what the values were before is combined with what others
 // did meanwhile, if the schema says how. Otherwise the last write wins.
-// web/src/sync/merge.ts is the other implementation. testdata/merge.json and
+// web/platform/sync/merge.ts is the other implementation. testdata/merge.json and
 // testdata/conflicts.json hold cases that both must agree on.
 func Merge(typ schema.Type, e *Entity, op Op) (changed bool, gone []Lost) {
 	set := func(name string, value json.RawMessage, stamp string) {

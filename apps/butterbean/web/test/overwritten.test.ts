@@ -1,14 +1,15 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { data } from "../src/data.ts";
 import { choices, dismiss, useOther } from "../src/overwritten.ts";
 import { createRecipe, readRecipe, updateRecipe } from "../src/recipes/recipes.ts";
-import { Storage } from "../src/sync/storage.ts";
-import { Store } from "../src/sync/store.ts";
+import { Storage } from "platform/sync/storage.ts";
+import { Store } from "platform/sync/store.ts";
 
 async function kitchen() {
   const user = crypto.randomUUID();
-  const store = await Store.open(user, await Storage.open(user));
+  const store = await Store.open(user, await Storage.open(data, user));
   const book = store.createRoot("book", { name: "Weekdays" });
   const id = createRecipe(store, book, {
     fields: { title: "Pasta", servings: 4 },

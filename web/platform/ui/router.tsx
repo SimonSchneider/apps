@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
-const CHANGED = "parplan:navigate";
+const CHANGED = "app:navigate";
 
 /** What a place in the browser's history remembers, for coming back to it. */
 interface Place {

@@ -1,11 +1,11 @@
 import { render } from "preact";
-import { api, type User } from "./api.ts";
+import { api, safeReturn, type User } from "./api.ts";
 import { App, openSession } from "./app.tsx";
 import { AddByLink, SignIn } from "./screens/SignIn.tsx";
-import { safeReturn, saveUser, savedUser, timersRun } from "./session.ts";
-import { HttpError } from "./sync/syncer.ts";
-import { match, restoreScroll } from "./ui/router.tsx";
-import { followUpdates } from "./updates.ts";
+import { saveUser, savedUser, timersRun } from "./session.ts";
+import { HttpError } from "platform/sync/syncer.ts";
+import { match, restoreScroll } from "platform/ui/router.tsx";
+import { followUpdates } from "platform/updates.ts";
 
 const root = document.getElementById("app")!;
 

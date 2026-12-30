@@ -2,7 +2,7 @@
 import { hash } from "./lists.ts";
 import { maxLength } from "./schema.gen.ts";
 import { wholeRecipe } from "./recipes/subrecipes.ts";
-import type { Row, Store } from "./sync/store.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 
 /** The meals of a day, in order. "" is for whatever has no fixed time. */
 export const slots = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", snack: "Snack", "": "Any time" } as const;

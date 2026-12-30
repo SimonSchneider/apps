@@ -6,7 +6,7 @@ import { comparable, estimateCost, formatShare, priceName, roundCost, savePrice,
 import { estimateEnergy, roundEnergy, statedEnergy } from "../recipes/energy.ts";
 import { servingOf, parseIngredient, scaleIngredient } from "../recipes/ingredient.ts";
 import type { Line } from "../recipes/lines.ts";
-import type { Row } from "../sync/store.ts";
+import type { Row } from "platform/sync/store.ts";
 import { useOffers, useRegularPrices, useStore } from "../ui/context.tsx";
 import { count, Sheet } from "../ui/widgets.tsx";
 

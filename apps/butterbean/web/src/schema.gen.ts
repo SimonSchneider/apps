@@ -1,4 +1,5 @@
 // Code generated from internal/schema by `make generate`. DO NOT EDIT.
+import type { Merge } from "platform/schema.ts";
 
 export interface Types {
   household: {
@@ -187,6 +188,14 @@ export type TypeName = keyof Types;
 
 export type RootTypeName = | "household" | "list" | "book" | "plan" | "tastes";
 
+// This is how the shared code knows them.
+type AppTypes = Types;
+type AppRoots = Record<RootTypeName, true>;
+declare module "platform/schema.ts" {
+  interface Types extends AppTypes {}
+  interface RootTypes extends AppRoots {}
+}
+
 /** Values of fields that were never written, or were set to null. */
 export const defaults: { [T in TypeName]: Types[T] } = {
   household: { name: "" },
@@ -254,7 +263,6 @@ export const maxLength = {
 } as const;
 
 /** How two changes to a field are combined. For all others the last one wins. */
-export type Merge = "words" | "prose" | "amounts" | "keep";
 export const merging: Partial<Record<string, Partial<Record<string, Merge>>>> = {
   listItem: { name: "words", quantity: "amounts", note: "words" },
   recipe: { title: "words", servings: "keep", servingsUnit: "keep", prepMinutes: "keep", cookMinutes: "keep", notes: "prose" },

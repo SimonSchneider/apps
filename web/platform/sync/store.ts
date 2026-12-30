@@ -1,4 +1,4 @@
-import { defaults, merging, partOf, type RootTypeName, type TypeName, type Types } from "../schema.gen.ts";
+import type { RootTypeName, Schema, TypeName, Types } from "../schema.ts";
 import { Clock, newDeviceId } from "./clock.ts";
 import { merge } from "./merge.ts";
 import type { Entity, Fields, Json, Op, Role, Scope, SyncResponse } from "./protocol.ts";
@@ -21,6 +21,9 @@ export interface Channel {
  */
 export class Store {
   readonly userId: string;
+  /** The app's name. */
+  readonly app: string;
+  readonly schema: Schema;
   readonly clock: Clock;
   /** Called after a local edit has been saved. */
   onEdit = (): void => {};
@@ -47,6 +50,8 @@ export class Store {
 
   private constructor(userId: string, storage: Storage, channel: Channel | undefined, clock: Clock) {
     this.userId = userId;
+    this.app = storage.app.name;
+    this.schema = storage.app.schema;
     this.storage = storage;
     this.channel = channel;
     this.clock = clock;
@@ -134,14 +139,14 @@ export class Store {
    */
   update<T extends TypeName>(row: Row<T>, fields: Partial<Types[T]>, how: { add?: Partial<Types[T]>; take?: Partial<Types[T]> } = {}): void {
     const { type, id, scope } = row;
-    const was = seen(row, (name, value) => name in fields && (fields as Fields)[name] !== value);
+    const was = this.seen(row, (name, value) => name in fields && (fields as Fields)[name] !== value);
     this.edit({ type, id, scope, fields: fields as Fields, ...(was && { was }), ...(how as Pick<Op, "add" | "take">) });
   }
 
   /** Deleting a root entity deletes everything in its scope, for everyone. */
   remove(row: Row<TypeName>): void {
     // So that what someone else changed about a line isn't lost without a word.
-    const was = partOf[row.type] ? seen(row, () => true) : undefined;
+    const was = this.schema.partOf[row.type] ? this.seen(row, () => true) : undefined;
     this.edit({ type: row.type, id: row.id, scope: row.scope, fields: { deleted: true }, ...(was && { was }) });
   }
 
@@ -352,34 +357,33 @@ export class Store {
     if (!known) return undefined;
     const { type, scope } = known;
     const entity = { id, type, scope, fields: { ...base?.fields }, stamps: { ...base?.stamps } };
-    for (const op of ops) merge(entity, op);
+    for (const op of ops) merge(this.schema, entity, op);
     return this.visible(entity, created);
   }
 
   private visible(e: Pick<Entity, "id" | "type" | "scope" | "fields">, created: Map<string, Op>): Row<TypeName> | undefined {
-    if (e.fields["deleted"] === true || !(e.type in defaults)) return undefined;
+    if (e.fields["deleted"] === true || !(e.type in this.schema.defaults)) return undefined;
     if (!this.scopes.has(e.scope) && !created.has(e.scope)) return undefined;
-    return toRow(e);
+    return this.toRow(e);
   }
 
   private notify(): void {
     this.version++;
     for (const listener of [...this.listeners]) listener();
   }
-}
 
-function toRow(e: Pick<Entity, "id" | "type" | "scope" | "fields">): Row<TypeName> {
-  const type = e.type as TypeName;
-  const row: Record<string, unknown> = { ...defaults[type], id: e.id, type, scope: e.scope };
-  for (const [name, value] of Object.entries(e.fields)) {
-    if (value !== null && name !== "deleted") row[name] = value;
+  private toRow(e: Pick<Entity, "id" | "type" | "scope" | "fields">): Row<TypeName> {
+    const row: Record<string, unknown> = { ...this.schema.defaults[e.type], id: e.id, type: e.type, scope: e.scope };
+    for (const [name, value] of Object.entries(e.fields)) {
+      if (value !== null && name !== "deleted") row[name] = value;
+    }
+    return row as Row<TypeName>;
   }
-  return row as Row<TypeName>;
-}
 
-/** The row's fields for which edits can be combined. */
-function seen(row: Row<TypeName>, include: (name: string, value: Json) => boolean): Fields | undefined {
-  const all = row as unknown as Fields;
-  const some = Object.keys(merging[row.type] ?? {}).flatMap((name) => (include(name, all[name]!) ? [[name, all[name]!] as const] : []));
-  return some.length > 0 ? Object.fromEntries(some) : undefined;
+  /** The row's fields for which edits can be combined. */
+  private seen(row: Row<TypeName>, include: (name: string, value: Json) => boolean): Fields | undefined {
+    const all = row as unknown as Fields;
+    const some = Object.keys(this.schema.merging[row.type] ?? {}).flatMap((name) => (include(name, all[name]!) ? [[name, all[name]!] as const] : []));
+    return some.length > 0 ? Object.fromEntries(some) : undefined;
+  }
 }

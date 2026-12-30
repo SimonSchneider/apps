@@ -28,15 +28,3 @@ const PLAN = "parplan.plan";
 export const savedPlan = (): string | null => localStorage.getItem(PLAN);
 
 export const savePlan = (id: string): void => localStorage.setItem(PLAN, id);
-
-/** Where to go after signing in. Only paths of this site, as the address may come from anyone. */
-export function safeReturn(path: string | null, origin: string): string {
-  try {
-    const url = new URL(path ?? "/", origin);
-    // "/.//evil.example" is a path here, but becomes "//evil.example", which isn't.
-    if (url.origin === origin && !url.pathname.startsWith("//") && url.pathname !== "/signin") return url.pathname + url.search;
-  } catch {
-    // not an address
-  }
-  return "/";
-}

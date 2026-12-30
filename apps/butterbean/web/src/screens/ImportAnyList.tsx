@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import { formatDay, openPlan, plans } from "../plan.ts";
 import { importList, importMeals, importRecipes, newLists, newMeals, newRecipes, readAnyList, type AnyListData } from "../recipes/anylist.ts";
 import { useApp, useStore } from "../ui/context.tsx";
-import { navigate } from "../ui/router.tsx";
+import { navigate } from "platform/ui/router.tsx";
 import { count, Screen } from "../ui/widgets.tsx";
 
 /** Brings recipes, lists and the meal plan over from AnyList. */

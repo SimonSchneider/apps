@@ -1,5 +1,5 @@
-import type { Store } from "../sync/store.ts";
-import { HttpError } from "../sync/syncer.ts";
+import type { Store } from "platform/sync/store.ts";
+import { HttpError } from "platform/sync/syncer.ts";
 import type { PhotoImport, PhotoStorage } from "./storage.ts";
 
 /** The parts of the server's API that photos need. */

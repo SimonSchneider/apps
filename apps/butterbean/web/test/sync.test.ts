@@ -1,11 +1,13 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { merge } from "../src/sync/merge.ts";
-import type { Entity, Rejection, Scope, SyncRequest, SyncResponse } from "../src/sync/protocol.ts";
-import { databaseName, result, Storage } from "../src/sync/storage.ts";
-import { Store } from "../src/sync/store.ts";
-import { HttpError, Syncer, type SyncStatus, type Transport } from "../src/sync/syncer.ts";
+import { data } from "../src/data.ts";
+import * as schema from "../src/schema.gen.ts";
+import { merge } from "platform/sync/merge.ts";
+import type { Entity, Rejection, Scope, SyncRequest, SyncResponse } from "platform/sync/protocol.ts";
+import { databaseName, result, Storage } from "platform/sync/storage.ts";
+import { Store } from "platform/sync/store.ts";
+import { HttpError, Syncer, type SyncStatus, type Transport } from "platform/sync/syncer.ts";
 
 /** The server's part of the protocol for one user, much simplified. */
 class FakeServer implements Transport {
@@ -30,7 +32,7 @@ class FakeServer implements Transport {
       const role = this.scopes.get(op.scope)?.role;
       if (!role || role === "viewer") return "forbidden";
       const e = this.entities.get(op.id) ?? { id: op.id, type: op.type, scope: op.scope, fields: {}, stamps: {}, seq: 0 };
-      merge(e, op);
+      merge(schema, e, op);
       e.seq = ++this.seq;
       this.entities.set(op.id, e);
       if (op.id === op.scope && e.fields["deleted"]) this.scopes.delete(op.scope);
@@ -48,7 +50,7 @@ class FakeServer implements Transport {
 let users = 0;
 
 async function device(server: FakeServer, user = `user-${++users}`) {
-  const storage = await Storage.open(user);
+  const storage = await Storage.open(data, user);
   const store = await Store.open(user, storage);
   const syncer = new Syncer(store, server);
   const statuses: SyncStatus[] = [];
@@ -318,10 +320,10 @@ test("the server's time corrects the device's clock", async () => {
 
 test("tabs follow each other through the database", async () => {
   const user = `user-${++users}`;
-  const storage = await Storage.open(user);
+  const storage = await Storage.open(data, user);
   let changes = 0;
   const one = await Store.open(user, storage, { postMessage: () => changes++ });
-  const two = await Store.open(user, await Storage.open(user));
+  const two = await Store.open(user, await Storage.open(data, user));
   const list = one.createRoot("list", { name: "Food" });
   await one.reload();
   assert.equal(changes, 1);
@@ -338,7 +340,7 @@ test("the view after an edit is the same as when it's built anew", async () => {
   const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
   const view = (of = store) => JSON.stringify([...of.all("list"), ...of.all("listItem")].sort((a, b) => (a.id < b.id ? -1 : 1)));
   const anew = async () => {
-    const storage = await Storage.open(d.user);
+    const storage = await Storage.open(data, d.user);
     const built = view(await Store.open(d.user, storage));
     storage.close();
     return built;
@@ -370,7 +372,7 @@ test("a device with data from before bundles keeps all of it", async () => {
   const list = "11111111-aaaa";
   const stamp = "01a2a72180700000-aaaaaaaa";
   const entity = (type: string, id: string, name: string) => ({ id, type, scope: list, fields: { name }, stamps: { name: stamp } });
-  const req = indexedDB.open(databaseName(user), 1);
+  const req = indexedDB.open(databaseName(data, user), 1);
   req.onupgradeneeded = () => {
     const db = req.result;
     const entities = db.createObjectStore("entities", { keyPath: "id" });
@@ -384,7 +386,7 @@ test("a device with data from before bundles keeps all of it", async () => {
   };
   (await result(req)).close();
 
-  const store = await Store.open(user, await Storage.open(user));
+  const store = await Store.open(user, await Storage.open(data, user));
   assert.equal(store.all("listItem").length, 50);
   assert.equal(store.get("listItem", "item-0000-10")?.name, "Not sent");
   assert.equal(store.get("list", list)?.name, "Food");
@@ -393,7 +395,7 @@ test("a device with data from before bundles keeps all of it", async () => {
 
 test("a failed device write blocks reload until the edits are saved", async () => {
   const name = crypto.randomUUID();
-  const storage = await Storage.open(name);
+  const storage = await Storage.open(data, name);
   const store = await Store.open(name, storage);
   const list = store.createRoot("list", { name: "Food" });
   await store.saved();
@@ -405,7 +407,7 @@ test("a failed device write blocks reload until the edits are saved", async () =
   store.create("listItem", list, { name: "Milk" });
   await assert.rejects(store.saved(), problem);
   assert.deepEqual(errors, [problem]);
-  assert.equal((await Store.open(name, await Storage.open(name))).all("listItem").length, 0);
+  assert.equal((await Store.open(name, await Storage.open(data, name))).all("listItem").length, 0);
   assert.equal(store.all("listItem").length, 1);
   assert.equal(store.pending().length, 1); // only the saved list
   await store.reload();
@@ -414,5 +416,5 @@ test("a failed device write blocks reload until the edits are saved", async () =
   await store.retrySave();
   await store.saved();
   assert.equal(store.pending().length, 2);
-  assert.equal((await Store.open(name, await Storage.open(name))).all("listItem")[0]!.name, "Milk");
+  assert.equal((await Store.open(name, await Storage.open(data, name))).all("listItem")[0]!.name, "Milk");
 });

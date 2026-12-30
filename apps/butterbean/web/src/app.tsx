@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { data } from "./data.ts";
 import { api, type User } from "./api.ts";
 import { Photos } from "./photos/photos.ts";
 import { PhotoStorage } from "./photos/storage.ts";
@@ -29,12 +30,12 @@ import { RegularPrices } from "./offers/regular.ts";
 import { Offers as OffersScreen } from "./screens/Offers.tsx";
 import { namesToPrice } from "./recipes/cost.ts";
 import { forgetUser, saveUser } from "./session.ts";
-import { LiveSync } from "./sync/live.ts";
-import { databaseName, Storage } from "./sync/storage.ts";
-import { Store } from "./sync/store.ts";
-import type { SyncStatus } from "./sync/syncer.ts";
+import { LiveSync } from "platform/sync/live.ts";
+import { databaseName, Storage } from "platform/sync/storage.ts";
+import { Store } from "platform/sync/store.ts";
+import type { SyncStatus } from "platform/sync/syncer.ts";
 import { AppContext, type App as AppValue, type Toast } from "./ui/context.tsx";
-import { Link, match, usePath } from "./ui/router.tsx";
+import { Link, match, usePath } from "platform/ui/router.tsx";
 import { count, Icon, ToastView } from "./ui/widgets.tsx";
 import { useWide } from "./ui/wide.ts";
 
@@ -58,11 +59,17 @@ export interface Session {
 
 /** Opens the on-device data and starts syncing. Works offline. */
 export async function openSession(user: User): Promise<Session> {
-  const storage = await Storage.open(user.id);
-  const channel = new BroadcastChannel(databaseName(user.id));
+  const storage = await Storage.open(data, user.id);
+  const channel = new BroadcastChannel(databaseName(data, user.id));
   const store = await Store.open(user.id, storage, channel);
-  const offers = await Offers.open(api, storage);
-  const regularPrices = await RegularPrices.open(api, storage);
+  const offers = await Offers.open(api, {
+    loadOffers: async () => (await storage.saved("offers")) ?? {},
+    saveOffers: (offers) => storage.save("offers", offers),
+  });
+  const regularPrices = await RegularPrices.open(api, {
+    loadPrices: async () => (await storage.saved("prices3")) ?? {},
+    savePrices: (prices) => storage.save("prices3", prices),
+  });
   const photoStorage = await PhotoStorage.open(user.id);
   const photos = new Photos(store, photoStorage, api);
   const live = new LiveSync(
@@ -118,7 +125,7 @@ async function signOut(session: Session): Promise<void> {
   session.channel.postMessage("signed out");
   session.storage.close();
   session.photoStorage.close();
-  await Promise.all([Storage.delete(session.user.id), PhotoStorage.delete(session.user.id)]);
+  await Promise.all([Storage.delete(data, session.user.id), PhotoStorage.delete(session.user.id)]);
   location.href = "/";
 }
 

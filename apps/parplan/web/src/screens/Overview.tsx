@@ -2,9 +2,9 @@ import { useState } from "preact/hooks";
 import { both, genitive, PARENTS, Schedule, swedishDate, type Issue, type PlanData, type Rest } from "../plan/calc.ts";
 import { addDays, addMonths, addYears, daysBetween, monthName, parseDate, toYMD } from "../plan/dates.ts";
 import { asPi, asRest, childrenOf, hasOwnLeave, periodsOf, type PeriodFields } from "../plan/model.ts";
-import type { Row } from "../sync/store.ts";
+import type { Row } from "platform/sync/store.ts";
 import { useApp } from "../ui/context.tsx";
-import { Link } from "../ui/router.tsx";
+import { Link } from "platform/ui/router.tsx";
 import { count, Icon, Segments, Sheet } from "../ui/widgets.tsx";
 import type { PlanView } from "./usePlan.ts";
 

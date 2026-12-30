@@ -2,7 +2,7 @@
   "name": "apps",
   "private": true,
   "type": "module",
-  "workspaces": ["apps/butterbean", "apps/parplan"],
+  "workspaces": ["apps/butterbean", "apps/parplan", "web/platform"],
   "devDependencies": {
     "wrangler": "4.177.0"
   }

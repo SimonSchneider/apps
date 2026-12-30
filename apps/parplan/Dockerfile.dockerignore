@@ -4,6 +4,7 @@
 !package.json
 !package-lock.json
 !internal
+!web
 !apps/parplan/package.json
 !apps/parplan/cmd
 !apps/parplan/internal

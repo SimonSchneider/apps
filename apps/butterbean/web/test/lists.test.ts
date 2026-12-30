@@ -1,18 +1,19 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { data } from "../src/data.ts";
 import { guessCategory } from "../src/guess.ts";
 import * as lists from "../src/lists.ts";
 import { createRecipe, moveRecipe } from "../src/recipes/recipes.ts";
 import { addToList } from "../src/recipes/shopping.ts";
-import { Storage } from "../src/sync/storage.ts";
-import { Store } from "../src/sync/store.ts";
+import { Storage } from "platform/sync/storage.ts";
+import { Store } from "platform/sync/store.ts";
 
 let users = 0;
 
 async function newList() {
   const user = `lists-${++users}`;
-  const store = await Store.open(user, await Storage.open(user));
+  const store = await Store.open(user, await Storage.open(data, user));
   return { store, list: store.createRoot("list", { name: "Groceries" }) };
 }
 

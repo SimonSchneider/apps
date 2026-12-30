@@ -4,8 +4,8 @@ import type { User } from "../api.ts";
 import { myBranches, type Offers } from "../offers/offers.ts";
 import type { RegularPrices } from "../offers/regular.ts";
 import type { Photos } from "../photos/photos.ts";
-import type { Store } from "../sync/store.ts";
-import type { SyncStatus } from "../sync/syncer.ts";
+import type { Store } from "platform/sync/store.ts";
+import type { SyncStatus } from "platform/sync/syncer.ts";
 
 export interface Toast {
   text: string;

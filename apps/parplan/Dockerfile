@@ -6,9 +6,10 @@ FROM --platform=$BUILDPLATFORM node:22-alpine AS web
 WORKDIR /src
 COPY package.json package-lock.json ./
 COPY apps/parplan/package.json apps/parplan/
+COPY web/platform web/platform
 RUN npm ci --ignore-scripts -w apps/parplan
 COPY apps/parplan/web apps/parplan/web
-RUN node apps/parplan/web/build.mjs
+RUN node web/platform/build.mjs apps/parplan
 
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
 ARG TARGETOS TARGETARCH

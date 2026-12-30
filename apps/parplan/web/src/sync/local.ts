@@ -1,4 +1,5 @@
-import { databaseName, Storage } from "./storage.ts";
+import { data } from "../data.ts";
+import { databaseName, Storage } from "platform/sync/storage.ts";
 
 /** Whose database it is when nobody is signed in. */
 export const LOCAL = "local";
@@ -9,13 +10,13 @@ export const LOCAL = "local";
  * it again is harmless, as edits go by their stamps.
  */
 export async function adoptLocal(user: Storage): Promise<void> {
-  const local = await Storage.open(LOCAL);
+  const local = await Storage.open(data, LOCAL);
   const { outbox } = (await local.load())!;
   if (outbox.length > 0) await user.addOps(outbox);
   local.close();
   // Tabs that still show it have to follow.
-  const channel = new BroadcastChannel(databaseName(LOCAL));
+  const channel = new BroadcastChannel(databaseName(data, LOCAL));
   channel.postMessage("adopted");
   channel.close();
-  await Storage.delete(LOCAL);
+  await Storage.delete(data, LOCAL);
 }

@@ -1,5 +1,5 @@
-import { addQuantities, subtractQuantities } from "../quantities.ts";
-import { maxLength, merging, workedOutFrom, type Merge } from "../schema.gen.ts";
+import { addQuantities, subtractQuantities } from "./quantities.ts";
+import type { Merge, Schema } from "../schema.ts";
 import type { Entity, Json, Op } from "./protocol.ts";
 import { mergeTexts } from "./words.ts";
 
@@ -9,20 +9,20 @@ import { mergeTexts } from "./words.ts";
  * says how. Otherwise the last write wins.
  *
  * internal/platform/store/merge.go is the other implementation, which also keeps what
- * was lost. testdata/merge.json and testdata/conflicts.json hold cases that
+ * was lost. testdata/merge.json and testdata/conflicts.json in Butterbean hold cases that
  * both must agree on.
  */
-export function merge(into: Pick<Entity, "type" | "fields" | "stamps">, op: Pick<Op, "fields" | "was" | "add" | "take" | "stamp">): void {
+export function merge(schema: Schema, into: Pick<Entity, "type" | "fields" | "stamps">, op: Pick<Op, "fields" | "was" | "add" | "take" | "stamp">): void {
   const { fields, stamps } = into;
   const before = { ...fields };
-  const from = workedOutFrom[into.type] ?? {};
+  const from = schema.workedOutFrom[into.type] ?? {};
   const set = (name: string, value: Json, stamp: string) => {
     fields[name] = value;
     stamps[name] = stamp;
   };
   for (const [name, value] of Object.entries(op.fields)) {
     if (from[name] !== undefined && from[name] in op.fields) continue;
-    const how = merging[into.type]?.[name];
+    const how = schema.merging[into.type]?.[name];
     const now = fields[name];
     const stamp = stamps[name] ?? "";
     const was = op.was?.[name];
@@ -33,7 +33,7 @@ export function merge(into: Pick<Entity, "type" | "fields" | "stamps">, op: Pick
     } else if (same(now, was)) {
       set(name, value, later ? op.stamp : mergedStamp(stamp));
     } else {
-      const combined = combine(into.type, name, how, was, now, value, op, later);
+      const combined = combine(schema, into.type, name, how, was, now, value, op, later);
       if (combined === undefined) {
         if (later) set(name, value, op.stamp);
       } else if (!same(now, combined)) set(name, combined, mergedStamp(later ? op.stamp : stamp));
@@ -48,17 +48,17 @@ export function merge(into: Pick<Entity, "type" | "fields" | "stamps">, op: Pick
 }
 
 /** Makes one value of two changes, or returns undefined if it can't. */
-function combine(type: string, name: string, how: Merge, was: Json, now: Json | undefined, value: Json, op: Pick<Op, "add" | "take">, later: boolean): string | undefined {
+function combine(schema: Schema, type: string, name: string, how: Merge, was: Json, now: Json | undefined, value: Json, op: Pick<Op, "add" | "take">, later: boolean): string | undefined {
   const text = (v: Json | undefined) => (typeof v === "string" ? v : "");
+  const longest = schema.maxLength[type]?.[name] ?? 0;
   let out: string | undefined;
   if (how === "words" || how === "prose") {
     const [first, second] = later ? [now, value] : [value, now];
     out = mergeTexts(text(was), text(first), text(second), how === "prose");
   } else if (how === "amounts") {
     const [added, taken] = [text(op.add?.[name]), text(op.take?.[name])];
-    if (added || taken) out = subtractQuantities(addQuantities(text(now), added), taken);
+    if (added || taken) out = subtractQuantities(addQuantities(text(now), added, longest), taken);
   }
-  const longest = (maxLength as Record<string, Record<string, number>>)[type]?.[name] ?? 0;
   return out !== undefined && out.length <= longest ? out : undefined;
 }
 

@@ -5,7 +5,7 @@ import { parseIngredientLines } from "../recipes/lines.ts";
 import { readPage, readPasted, type Pasted } from "../recipes/pasted.ts";
 import type { RecipeContent } from "../recipes/recipes.ts";
 import { useStore } from "../ui/context.tsx";
-import { Link } from "../ui/router.tsx";
+import { Link } from "platform/ui/router.tsx";
 import { Screen } from "../ui/widgets.tsx";
 import { RecipeForm } from "./EditRecipe.tsx";
 

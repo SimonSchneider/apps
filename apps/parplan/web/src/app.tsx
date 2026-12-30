@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { data } from "./data.ts";
 import { api, type User } from "./api.ts";
 import { Account } from "./screens/Account.tsx";
 import { Invite } from "./screens/Invite.tsx";
@@ -10,13 +11,13 @@ import { Plans } from "./screens/Plans.tsx";
 import { Rules } from "./screens/Rules.tsx";
 import { Sharing } from "./screens/Sharing.tsx";
 import { forgetUser, savedPlan, saveUser } from "./session.ts";
-import { LiveSync } from "./sync/live.ts";
+import { LiveSync } from "platform/sync/live.ts";
 import { adoptLocal, LOCAL } from "./sync/local.ts";
-import { databaseName, Storage } from "./sync/storage.ts";
-import { Store } from "./sync/store.ts";
-import type { SyncStatus } from "./sync/syncer.ts";
+import { databaseName, Storage } from "platform/sync/storage.ts";
+import { Store } from "platform/sync/store.ts";
+import type { SyncStatus } from "platform/sync/syncer.ts";
 import { AppContext, useStore, type App as AppValue, type Toast } from "./ui/context.tsx";
-import { match, usePath } from "./ui/router.tsx";
+import { match, usePath } from "platform/ui/router.tsx";
 import { count, ToastView } from "./ui/widgets.tsx";
 
 /** Everything that lives as long as the app is open for one user, or for nobody in particular. */
@@ -36,9 +37,9 @@ export interface Session {
 /** Opens the on-device data, and syncs it if someone is signed in. Works offline. */
 export async function openSession(user: User | undefined): Promise<Session> {
   const owner = user?.id ?? LOCAL;
-  const storage = await Storage.open(owner);
+  const storage = await Storage.open(data, owner);
   if (user) await adoptLocal(storage);
-  const channel = new BroadcastChannel(databaseName(owner));
+  const channel = new BroadcastChannel(databaseName(data, owner));
   const store = await Store.open(owner, storage, channel);
   const live =
     user &&
@@ -83,7 +84,7 @@ async function signOut(session: Session): Promise<void> {
   forgetUser();
   session.channel.postMessage("signed out");
   session.storage.close();
-  await Storage.delete(session.user.id);
+  await Storage.delete(data, session.user.id);
   location.href = "/";
 }
 

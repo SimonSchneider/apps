@@ -1,6 +1,6 @@
 // The plan as entities in the store, and what people can do with it.
 import { defaults, type Types } from "../schema.gen.ts";
-import type { Row, Store } from "../sync/store.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 import type { Child, Parent, Pi, PlanData, Rest, Schedule, State } from "./calc.ts";
 import { isPlanYear, isWeekday, parseDate } from "./dates.ts";
 import type { TaxTable } from "./tax.ts";

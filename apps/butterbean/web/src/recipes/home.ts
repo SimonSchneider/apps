@@ -4,7 +4,7 @@
 import { guessCategory } from "../guess.ts";
 import { hash, meaning, ownPlace, sameName } from "../lists.ts";
 import { covers, nameKey } from "../names.ts";
-import type { Row, Store } from "../sync/store.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 import { allIngredients } from "./ingredient.ts";
 import { applyRules } from "./rules.ts";
 import { isPantry } from "./shopping.ts";

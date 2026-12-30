@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import { parseDate } from "../plan/dates.ts";
 import { createPlan } from "../plan/model.ts";
 import { useApp } from "../ui/context.tsx";
-import { navigate } from "../ui/router.tsx";
+import { navigate } from "platform/ui/router.tsx";
 import { parseNumber, Screen, Segments } from "../ui/widgets.tsx";
 
 /** Asks for what every plan needs. All of it can be changed later. */

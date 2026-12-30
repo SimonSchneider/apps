@@ -6,9 +6,9 @@ import { stockOf } from "../recipes/home.ts";
 import { scaleIngredient, toItem } from "../recipes/ingredient.ts";
 import { applyRules, type Ruled } from "../recipes/rules.ts";
 import { addToList } from "../recipes/shopping.ts";
-import type { Row, Store } from "../sync/store.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 import { useApp, useOffers, useStore } from "../ui/context.tsx";
-import { navigate } from "../ui/router.tsx";
+import { navigate } from "platform/ui/router.tsx";
 import { count, Credit, Icon, Sheet } from "../ui/widgets.tsx";
 import { RuleNote } from "./Rules.tsx";
 
