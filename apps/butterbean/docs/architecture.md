@@ -25,7 +25,7 @@ web/src/transfer.ts takes data to another server, in a file
 web/src/screens     one file per screen
 web/src/ui          what screens are built from
 e2e                 browser tests
-testdata            cases for merging that the Go and TypeScript code must agree on
+testdata            cases that the Go and TypeScript code must agree on
 ```
 
 What all apps share is in [the framework's documentation](../../../docs/framework.md): entities and scopes, sync, signing in, new versions, and running on Cloudflare. This is about the rest.

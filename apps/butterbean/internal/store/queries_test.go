@@ -16,15 +16,15 @@ func TestQueriesAboutEverybodyUseAnIndex(t *testing.T) {
 		recipeParts + "?)": "recipe_parts",
 	} {
 		rows, err := f.DB.Query("EXPLAIN QUERY PLAN "+query, "x")
-		f.must(err)
+		f.Must(err)
 		var plan strings.Builder
 		for rows.Next() {
 			var id, parent, unused int
 			var detail string
-			f.must(rows.Scan(&id, &parent, &unused, &detail))
+			f.Must(rows.Scan(&id, &parent, &unused, &detail))
 			plan.WriteString(detail + "\n")
 		}
-		f.must(rows.Close())
+		f.Must(rows.Close())
 		if !strings.Contains(plan.String(), "INDEX "+index) || strings.Contains(plan.String(), "SCAN e\n") {
 			t.Errorf("%s\nplan:\n%s", query, plan.String())
 		}

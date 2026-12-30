@@ -26,7 +26,7 @@ What every app here is built on. An app adds its data, its rules, its screens an
 - **Stored data stays readable.** Add types and fields, but never rename or remove them, or change what one means. Devices may hold offline edits from months ago. A migration that has run is never edited.
 - **Shared code knows no app.** It has no texts for users, no colors and no names of types. The app passes those in. If two apps need the same thing, it belongs here. If one does, it stays there.
 - **Each app keeps its own** types, screens, look and language.
-- **Test shared code next to it**, and in an app only what's the app's own.
+- **Test shared code next to it**, and in an app only what's the app's own. `internal/platform/platformtest` has a small app for that, with a database, a server, devices and browsers. The apps' tests use its helpers too, and check that their migrations make the same tables.
 - **Few dependencies.** Use the standard library, the browser and what's already here.
 - **Phones first**, held in one hand, and wide windows too. Light and dark, unless the app has only one look.
 - **Ask only when it can't be undone.** Otherwise do it, and offer to undo it.

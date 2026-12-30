@@ -1,5 +1,5 @@
 // Merging two changes to one text, word by word. internal/platform/store/words.go is the
-// other implementation, and testdata/conflicts.json holds cases for both.
+// other implementation, and internal/platform/testdata/conflicts.json holds cases for both.
 
 // The two languages disagree on what else is a space.
 const wordsAndSpaces = /[ \t\r\n\u00a0]+|[^ \t\r\n\u00a0]+/g;

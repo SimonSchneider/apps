@@ -1,13 +1,13 @@
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { data } from "../src/data.ts";
-import * as schema from "../src/schema.gen.ts";
-import { merge } from "platform/sync/merge.ts";
-import type { Entity, Rejection, Scope, SyncRequest, SyncResponse } from "platform/sync/protocol.ts";
-import { Storage } from "platform/sync/storage.ts";
-import { Store } from "platform/sync/store.ts";
-import { HttpError, Syncer, type SyncStatus, type Transport } from "platform/sync/syncer.ts";
+import { data } from "./data.ts";
+import * as schema from "./schema.gen.ts";
+import { merge } from "../sync/merge.ts";
+import type { Entity, Rejection, Scope, SyncRequest, SyncResponse } from "../sync/protocol.ts";
+import { databaseName, result, Storage } from "../sync/storage.ts";
+import { Store } from "../sync/store.ts";
+import { HttpError, Syncer, type SyncStatus, type Transport } from "../sync/syncer.ts";
 
 /** The server's part of the protocol for one user, much simplified. */
 class FakeServer implements Transport {
@@ -68,22 +68,23 @@ async function device(server: FakeServer, user = `user-${++users}`) {
       await store.reload();
       await syncer.request();
     },
-    names: () => store.all("child").map((i) => i.name).sort(),
+    names: () => store.all("listItem").map((i) => i.name).sort(),
   };
 }
 
 test("edits show at once and survive a restart without a server", async () => {
   const d = await device(new FakeServer());
-  const plan = d.store.createRoot("plan", { name: "Vår plan" });
-  const child = d.store.create("child", plan, { name: "Ada" });
-  assert.equal(d.store.get("child", child)?.name, "Ada");
-  assert.equal(d.store.get("child", child)?.births, null);
-  assert.ok(d.store.can("owner", plan));
-  d.store.update(d.store.get("child", child)!, { births: 2 });
+  const list = d.store.createRoot("list", { name: "Food" }, "home-1234");
+  const item = d.store.create("listItem", list, { name: "Milk" });
+  assert.equal(d.store.get("listItem", item)?.name, "Milk");
+  assert.equal(d.store.get("listItem", item)?.checked, false);
+  assert.deepEqual(d.store.scope(list)?.households, ["home-1234"]);
+  assert.ok(d.store.can("owner", list));
+  d.store.update(d.store.get("listItem", item)!, { checked: true });
   await d.store.reload();
 
   const restarted = await device(new FakeServer(), d.user);
-  assert.equal(restarted.store.get("child", child)?.births, 2);
+  assert.equal(restarted.store.get("listItem", item)?.checked, true);
   assert.equal(restarted.store.unsyncedCount, 3);
 });
 
@@ -91,75 +92,75 @@ test("two devices converge, and edits to different fields both survive", async (
   const server = new FakeServer();
   const a = await device(server);
   const b = await device(server);
-  const plan = a.store.createRoot("plan", { name: "Vår plan" });
-  const id = a.store.create("child", plan, { name: "Ada" });
+  const list = a.store.createRoot("list", { name: "Food" });
+  const id = a.store.create("listItem", list, { name: "Milk" });
   await a.sync();
   await b.sync();
   assert.equal(a.store.unsyncedCount, 0);
 
-  a.store.update(a.store.get("child", id)!, { name: "Ada Maria" });
-  b.store.update(b.store.get("child", id)!, { births: 2 });
+  a.store.update(a.store.get("listItem", id)!, { name: "Oat milk" });
+  b.store.update(b.store.get("listItem", id)!, { checked: true });
   await b.sync();
   await a.sync();
   await b.sync();
   for (const d of [a, b]) {
-    const { name, births } = d.store.get("child", id)!;
-    assert.deepEqual({ name, births }, { name: "Ada Maria", births: 2 });
+    const { name, checked } = d.store.get("listItem", id)!;
+    assert.deepEqual({ name, checked }, { name: "Oat milk", checked: true });
   }
 });
 
 test("a rejected edit is undone and reported, a rejected delete isn't reported", async () => {
   const server = new FakeServer();
   const d = await device(server);
-  const plan = d.store.createRoot("plan", { name: "Vår plan" });
-  const id = d.store.create("child", plan, { name: "Ada" });
+  const list = d.store.createRoot("list", { name: "Food" });
+  const id = d.store.create("listItem", list, { name: "Milk" });
   await d.sync();
-  server.scopes.get(plan)!.role = "viewer";
-  d.store.update(d.store.get("child", id)!, { name: "Bo" });
-  assert.equal(d.store.get("child", id)?.name, "Bo");
+  server.scopes.get(list)!.role = "viewer";
+  d.store.update(d.store.get("listItem", id)!, { name: "Beer" });
+  assert.equal(d.store.get("listItem", id)?.name, "Beer");
   await d.sync();
-  assert.equal(d.store.get("child", id)?.name, "Ada");
+  assert.equal(d.store.get("listItem", id)?.name, "Milk");
   assert.deepEqual(d.rejections, ["forbidden"]);
-  assert.equal(d.store.can("editor", plan), false);
-  d.store.remove(d.store.get("child", id)!);
+  assert.equal(d.store.can("editor", list), false);
+  d.store.remove(d.store.get("listItem", id)!);
   await d.sync();
-  assert.equal(d.store.get("child", id)?.name, "Ada");
+  assert.equal(d.store.get("listItem", id)?.name, "Milk");
   assert.deepEqual(d.rejections, ["forbidden"]);
 });
 
 test("losing access removes the data from the device", async () => {
   const server = new FakeServer();
   const d = await device(server);
-  const plan = d.store.createRoot("plan", { name: "Vår plan" });
-  d.store.create("child", plan, { name: "Ada" });
-  const kept = d.store.createRoot("plan", { name: "En annan" });
+  const list = d.store.createRoot("list", { name: "Food" });
+  d.store.create("listItem", list, { name: "Milk" });
+  const kept = d.store.createRoot("list", { name: "Tools" });
   await d.sync();
-  const scope = server.scopes.get(plan)!;
-  server.scopes.delete(plan);
+  const scope = server.scopes.get(list)!;
+  server.scopes.delete(list);
   await d.sync();
-  assert.deepEqual(d.store.all("plan").map((l) => l.id), [kept]);
+  assert.deepEqual(d.store.all("list").map((l) => l.id), [kept]);
   assert.deepEqual(d.names(), []);
   const restarted = await device(server, d.user);
   assert.deepEqual(restarted.names(), []);
 
-  server.scopes.set(plan, scope);
+  server.scopes.set(list, scope);
   await d.sync();
-  assert.deepEqual(d.names(), ["Ada"]);
+  assert.deepEqual(d.names(), ["Milk"]);
 });
 
 test("deleting and undoing", async () => {
   const d = await device(new FakeServer());
-  const plan = d.store.createRoot("plan", { name: "Vår plan" });
-  const child = d.store.get("child", d.store.create("child", plan, { name: "Ada" }))!;
+  const list = d.store.createRoot("list", { name: "Food" });
+  const item = d.store.get("listItem", d.store.create("listItem", list, { name: "Milk" }))!;
   await d.sync();
-  d.store.remove(child);
+  d.store.remove(item);
   assert.deepEqual(d.names(), []);
   await d.sync();
-  d.store.restore(child);
+  d.store.restore(item);
   await d.sync();
-  assert.deepEqual(d.names(), ["Ada"]);
-  d.store.remove(d.store.get("plan", plan)!);
-  assert.deepEqual(d.names(), []); // its children go right away too
+  assert.deepEqual(d.names(), ["Milk"]);
+  d.store.remove(d.store.get("list", list)!);
+  assert.deepEqual(d.names(), []); // its items go right away too
   await d.sync();
   assert.equal(d.store.unsyncedCount, 0);
   assert.deepEqual(d.rejections, []);
@@ -181,8 +182,8 @@ test("an answer that gets lost does no harm", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const server = new FakeServer();
   const d = await device(server);
-  const plan = d.store.createRoot("plan", { name: "Vår plan" });
-  d.store.create("child", plan, { name: "Ada" });
+  const list = d.store.createRoot("list", { name: "Food" });
+  d.store.create("listItem", list, { name: "Milk" });
   server.after = () => {
     server.after = () => {};
     throw new TypeError("connection lost");
@@ -194,7 +195,7 @@ test("an answer that gets lost does no harm", async (t) => {
   await d.syncer.request();
   assert.equal(d.syncer.status, "synced");
   assert.equal(d.store.unsyncedCount, 0);
-  assert.deepEqual(d.names(), ["Ada"]);
+  assert.deepEqual(d.names(), ["Milk"]);
 });
 
 /** Lets what doesn't wait for a timer finish. */
@@ -206,12 +207,12 @@ test("many edits made offline don't make it wait longer once the connection is b
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const server = new FakeServer();
   const d = await device(server);
-  const plan = d.store.createRoot("plan", { name: "Vår plan" });
+  const list = d.store.createRoot("list", { name: "Food" });
   server.before = () => {
     throw new TypeError("offline");
   };
   for (let i = 0; i < 8; i++) {
-    d.store.create("child", plan, { name: `Child ${i}` });
+    d.store.create("listItem", list, { name: `Item ${i}` });
     await d.sync();
   }
   await d.syncer.reconnected(); // too soon for the network, as happens
@@ -246,7 +247,7 @@ test("without a connection it tries less and less often, until there is one", as
 test("a request made while another one fails isn't forgotten", async () => {
   const server = new FakeServer();
   const d = await device(server);
-  d.store.createRoot("plan", { name: "Vår plan" });
+  d.store.createRoot("list", { name: "Food" });
   server.before = async () => {
     server.before = () => {};
     await Promise.resolve();
@@ -261,15 +262,15 @@ test("a request made while another one fails isn't forgotten", async () => {
 test("edits made during a sync are kept and sent next", async () => {
   const server = new FakeServer();
   const d = await device(server);
-  const plan = d.store.createRoot("plan", { name: "Vår plan" });
-  const id = d.store.create("child", plan, { name: "Ada" });
+  const list = d.store.createRoot("list", { name: "Food" });
+  const id = d.store.create("listItem", list, { name: "Milk" });
   server.before = async () => {
     server.before = () => {};
-    d.store.update(d.store.get("child", id)!, { name: "Ada Maria" });
+    d.store.update(d.store.get("listItem", id)!, { name: "Oat milk" });
   };
   await d.sync();
-  assert.equal(d.store.get("child", id)?.name, "Ada Maria");
-  assert.equal(server.entities.get(id)?.fields["name"], "Ada Maria");
+  assert.equal(d.store.get("listItem", id)?.name, "Oat milk");
+  assert.equal(server.entities.get(id)?.fields["name"], "Oat milk");
   assert.equal(d.store.unsyncedCount, 0);
   assert.equal(server.requests.length, 2);
 });
@@ -277,8 +278,8 @@ test("edits made during a sync are kept and sent next", async () => {
 test("a big backlog goes out in order, in parts", async () => {
   const server = new FakeServer();
   const d = await device(server);
-  const plan = d.store.createRoot("plan", { name: "Vår plan" });
-  for (let i = 0; i < 450; i++) d.store.create("child", plan, { name: `${i}` });
+  const list = d.store.createRoot("list", { name: "Food" });
+  for (let i = 0; i < 450; i++) d.store.create("listItem", list, { name: `${i}` });
   await d.sync();
   assert.deepEqual(server.requests.map((r) => r.ops.length), [200, 200, 51]);
   assert.equal(server.entities.size, 451);
@@ -288,7 +289,7 @@ test("a big backlog goes out in order, in parts", async () => {
 test("an ended session keeps edits, someone else's session never gets them", async () => {
   const server = new FakeServer();
   const d = await device(server);
-  d.store.createRoot("plan", { name: "Vår plan" });
+  d.store.createRoot("list", { name: "Food" });
   server.before = () => {
     throw new HttpError(401, "not signed in");
   };
@@ -311,7 +312,7 @@ test("the server's time corrects the device's clock", async () => {
   server.now = () => Date.now() - 3_600_000;
   const d = await device(server);
   await d.sync();
-  d.store.createRoot("plan", { name: "Vår plan" });
+  d.store.createRoot("list", { name: "Food" });
   await d.store.reload();
   const ms = parseInt(d.store.pending()[0]!.stamp.slice(0, 12), 16);
   assert.ok(Math.abs(ms - server.now()) < 5_000);
@@ -323,13 +324,13 @@ test("tabs follow each other through the database", async () => {
   let changes = 0;
   const one = await Store.open(user, storage, { postMessage: () => changes++ });
   const two = await Store.open(user, await Storage.open(data, user));
-  const plan = one.createRoot("plan", { name: "Vår plan" });
+  const list = one.createRoot("list", { name: "Food" });
   await one.reload();
   assert.equal(changes, 1);
-  two.createRoot("plan", { name: "En annan" }); // not saved yet when the reload starts
+  two.createRoot("list", { name: "Tools" }); // not saved yet when the reload starts
   await two.reload();
-  assert.equal(two.get("plan", plan)?.name, "Vår plan");
-  assert.equal(two.all("plan").length, 2);
+  assert.equal(two.get("list", list)?.name, "Food");
+  assert.equal(two.all("list").length, 2);
 });
 
 test("the view after an edit is the same as when it's built anew", async () => {
@@ -337,25 +338,25 @@ test("the view after an edit is the same as when it's built anew", async () => {
   const { store } = d;
   let seed = 1;
   const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
-  const view = (of = store) => JSON.stringify([...of.all("plan"), ...of.all("child")].sort((a, b) => (a.id < b.id ? -1 : 1)));
+  const view = (of = store) => JSON.stringify([...of.all("list"), ...of.all("listItem")].sort((a, b) => (a.id < b.id ? -1 : 1)));
   const anew = async () => {
     const storage = await Storage.open(data, d.user);
     const built = view(await Store.open(d.user, storage));
     storage.close();
     return built;
   };
-  let plans = [store.createRoot("plan", { name: "First" })];
-  let children: ReturnType<typeof store.all<"child">> = [];
+  let lists = [store.createRoot("list", { name: "First" })];
+  let items: ReturnType<typeof store.all<"listItem">> = [];
   for (let i = 0; i < 300; i++) {
-    const plan = plans[random(plans.length)]!;
-    const child = children[random(children.length || 1)]; // possibly deleted, or in a plan that is
+    const list = lists[random(lists.length)]!;
+    const item = items[random(items.length || 1)]; // possibly deleted, or in a list that is
     const what = random(20);
-    if (what === 0) plans.push(store.createRoot("plan", { name: `Plan ${i}` }));
-    else if (what === 1 && store.get("plan", plan)) store.remove(store.get("plan", plan)!);
-    else if (what < 5 && child) store.remove(child);
-    else if (what < 7 && child) store.restore(child);
-    else if (what < 12 && child) store.batch(() => [1, 2].forEach((n) => store.update(child, { name: `Changed ${i} ${n}` })));
-    else children.push({ ...store.all("child")[0]!, id: store.create("child", plan, { name: `Child ${i}` }), scope: plan, type: "child" });
+    if (what === 0) lists.push(store.createRoot("list", { name: `List ${i}` }));
+    else if (what === 1 && store.get("list", list)) store.remove(store.get("list", list)!);
+    else if (what < 5 && item) store.remove(item);
+    else if (what < 7 && item) store.restore(item);
+    else if (what < 12 && item) store.batch(() => [1, 2].forEach((n) => store.update(item, { name: `Changed ${i} ${n}` })));
+    else items.push({ ...store.all("listItem")[0]!, id: store.create("listItem", list, { name: `Item ${i}` }), scope: list, type: "listItem" });
     const quick = view();
     await store.reload();
     assert.equal(quick, await anew(), `after edit ${i}`);
@@ -363,31 +364,57 @@ test("the view after an edit is the same as when it's built anew", async () => {
     await d.syncer.request();
     assert.equal(view(), await anew(), `after the sync of edit ${i}`);
   }
-  assert.ok(store.all("child").length > 10);
+  assert.ok(store.all("listItem").length > 10);
+});
+
+test("a device with data from before bundles keeps all of it", async () => {
+  const user = `user-${++users}`;
+  const list = "11111111-aaaa";
+  const stamp = "01a2a72180700000-aaaaaaaa";
+  const entity = (type: string, id: string, name: string) => ({ id, type, scope: list, fields: { name }, stamps: { name: stamp } });
+  const req = indexedDB.open(databaseName(data, user), 1);
+  req.onupgradeneeded = () => {
+    const db = req.result;
+    const entities = db.createObjectStore("entities", { keyPath: "id" });
+    const scopes = db.createObjectStore("scopes", { keyPath: "id" });
+    const outbox = db.createObjectStore("outbox", { keyPath: "stamp" });
+    db.createObjectStore("meta").put(5, "clockOffset");
+    entities.put(entity("list", list, "Food"));
+    for (let i = 10; i < 60; i++) entities.put(entity("listItem", `item-0000-${i}`, `Item ${i}`));
+    scopes.put({ id: list, type: "list", role: "owner", members: 1, households: [], cursor: 7 });
+    outbox.put({ type: "listItem", id: "item-0000-10", scope: list, fields: { name: "Not sent" }, stamp: "01a2a72180710000-aaaaaaaa" });
+  };
+  (await result(req)).close();
+
+  const store = await Store.open(user, await Storage.open(data, user));
+  assert.equal(store.all("listItem").length, 50);
+  assert.equal(store.get("listItem", "item-0000-10")?.name, "Not sent");
+  assert.equal(store.get("list", list)?.name, "Food");
+  assert.deepEqual([store.unsyncedCount, store.clock.offset, store.cursors()[list]], [1, 5, 7]);
 });
 
 test("a failed device write blocks reload until the edits are saved", async () => {
   const name = crypto.randomUUID();
   const storage = await Storage.open(data, name);
   const store = await Store.open(name, storage);
-  const plan = store.createRoot("plan", { name: "Vår plan" });
+  const list = store.createRoot("list", { name: "Food" });
   await store.saved();
   const write = storage.addOps.bind(storage);
   const problem = new DOMException("Test quota exceeded", "QuotaExceededError");
   const errors: unknown[] = [];
   store.onSaveError = (e) => errors.push(e);
   storage.addOps = async () => { throw problem; };
-  store.create("child", plan, { name: "Ada" });
+  store.create("listItem", list, { name: "Milk" });
   await assert.rejects(store.saved(), problem);
   assert.deepEqual(errors, [problem]);
-  assert.equal((await Store.open(name, await Storage.open(data, name))).all("child").length, 0);
-  assert.equal(store.all("child").length, 1);
-  assert.equal(store.pending().length, 1); // only the saved plan
+  assert.equal((await Store.open(name, await Storage.open(data, name))).all("listItem").length, 0);
+  assert.equal(store.all("listItem").length, 1);
+  assert.equal(store.pending().length, 1); // only the saved list
   await store.reload();
   await assert.rejects(store.saved(), problem);
   storage.addOps = write;
   await store.retrySave();
   await store.saved();
   assert.equal(store.pending().length, 2);
-  assert.equal((await Store.open(name, await Storage.open(data, name))).all("child")[0]!.name, "Ada");
+  assert.equal((await Store.open(name, await Storage.open(data, name))).all("listItem")[0]!.name, "Milk");
 });

@@ -7,7 +7,7 @@ import (
 )
 
 // Merging two changes to one text, word by word. web/platform/sync/words.ts is the
-// other implementation, and testdata/conflicts.json holds cases for both.
+// other implementation, and internal/platform/testdata/conflicts.json holds cases for both.
 
 // The two languages disagree on what else is a space.
 const spaces = " \t\r\n\u00a0"

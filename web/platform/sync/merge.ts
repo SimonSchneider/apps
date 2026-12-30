@@ -9,7 +9,7 @@ import { mergeTexts } from "./words.ts";
  * says how. Otherwise the last write wins.
  *
  * internal/platform/store/merge.go is the other implementation, which also keeps what
- * was lost. testdata/merge.json and testdata/conflicts.json in Butterbean hold cases that
+ * was lost. internal/platform/testdata/merge.json and internal/platform/testdata/conflicts.json hold cases that
  * both must agree on.
  */
 export function merge(schema: Schema, into: Pick<Entity, "type" | "fields" | "stamps">, op: Pick<Op, "fields" | "was" | "add" | "take" | "stamp">): void {
