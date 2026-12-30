@@ -9,8 +9,8 @@ export type ParentRow = Types["parent"] & { index: Pi };
 
 // These ids follow from the plan, so that two people who fill in the same
 // parent or paint the same day at the same time change one entity.
-const parentId = (plan: string, pi: Pi) => `${plan}-parent-${pi}`;
-const dayId = (plan: string, date: string, pi: Pi) => `${plan}-${date}-${pi}`;
+export const parentId = (plan: string, pi: Pi) => `${plan}-parent-${pi}`;
+export const dayId = (plan: string, date: string, pi: Pi) => `${plan}-${date}-${pi}`;
 
 export interface NewPlan {
   name: string;

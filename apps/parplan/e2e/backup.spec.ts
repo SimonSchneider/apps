@@ -2,13 +2,14 @@ import { execFile } from "node:child_process";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
-import { newPlan, signIn, unique } from "./helpers.ts";
+import { addPeriod, newPlan, signIn, synced, unique } from "./helpers.ts";
 
 const backup = (...args: string[]) => promisify(execFile)(new URL("../../../backup/backup", import.meta.url).pathname, args);
 
 test("a program downloads someone's plans with a token", async ({ browser, baseURL }, info) => {
   const page = await signIn(browser, unique("Kim"));
   await newPlan(page, { name: "Ada" });
+  await addPeriod(page, "Kim", "2027-01-04", "2027-06-30");
   await page.goto("/account");
   await expect(page.getByText("Allt är synkat")).toBeVisible();
   await page.getByRole("button", { name: "Skapa en kod" }).click();
@@ -26,10 +27,37 @@ test("a program downloads someone's plans with a token", async ({ browser, baseU
   expect(entities.filter((e) => e.type === "child").map((e) => e.fields["name"])).toEqual(["Ada"]);
   expect(entities.filter((e) => e.type === "parent").map((e) => e.fields["name"]).sort()).toEqual(["Kim", "Robin"]);
 
+  // The file goes back into the app, here on another account.
+  const other = await signIn(browser, unique("Robin"));
+  await other.goto("/account");
+  await other.getByLabel("Läs in en fil").setInputFiles(`${folder}/parplan/${day}`);
+  await expect(other).toHaveURL(/\/plans\/[^/]+$/);
+  await expect(other.getByRole("heading", { name: "Ledighet med Ada" })).toBeVisible();
+  await expect(other.getByRole("button", { name: /^Kim med Ada/ })).toBeVisible();
+  await synced(other);
+  await other.reload();
+  await expect(other.getByRole("button", { name: /^Kim med Ada/ })).toBeVisible(); // so the server took it
+
   await page.reload();
   await expect(page.getByText(/användes senast/)).toBeVisible();
   await page.getByRole("button", { name: /^Ta bort koden från/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Ta bort" }).click();
   await expect(page.getByRole("list", { name: "Koder för säkerhetskopior" })).toBeHidden();
   await expect(backup("--apps", apps, folder)).rejects.toThrow(/doesn't know this token/);
+});
+
+test("without an account, plans can be saved in a file and read again", async ({ page }) => {
+  await newPlan(page, { name: "Ada" });
+  await page.goto("/account");
+  const saving = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Spara en fil" }).click();
+  const file = await (await saving).path();
+  if (process.env["SHOTS"]) await page.screenshot({ path: `${process.env["SHOTS"]}/parplan-file.png`, fullPage: true });
+  await page.getByLabel("Läs in en fil").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await expect(page.getByRole("status")).toContainText("ingen säkerhetskopia");
+  await page.getByLabel("Läs in en fil").setInputFiles(file);
+  await expect(page.getByRole("status")).toContainText("Planen är inläst");
+  await page.goto("/plans");
+  await expect(page.getByRole("link", { name: /^Ledighet med Ada/ })).toHaveCount(2);
+  await expect(page.getByRole("link", { name: /^Ledighet med Ada \(kopia\)/ })).toBeVisible();
 });
