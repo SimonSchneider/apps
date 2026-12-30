@@ -9,6 +9,7 @@ import { api, type User } from "./api.ts";
 import { data } from "./data.ts";
 import { Log } from "./log/log.ts";
 import { Account, Passkeys } from "./screens/Account.tsx";
+import { Brought } from "./screens/Brought.tsx";
 import { Exercises } from "./screens/Exercises.tsx";
 import { Home } from "./screens/Home.tsx";
 import { Invite } from "./screens/Invite.tsx";
@@ -20,6 +21,7 @@ import { Workout } from "./screens/Workout.tsx";
 import { Workouts } from "./screens/Workouts.tsx";
 import { forgetUser, saveUser } from "./session.ts";
 import { forgetHome, saveHome } from "./start.ts";
+import { bringOver, fillFrom, readBefore, type Brought as BroughtOver } from "./sync/before.ts";
 import { adoptLocal, LOCAL } from "./sync/local.ts";
 import { Training } from "./training.ts";
 import { idIn } from "./ui/address.ts";
@@ -38,6 +40,8 @@ export interface Session {
   training: Training;
   live: LiveSync | undefined;
   channel: BroadcastChannel;
+  /** What came over from the app before this one, if anything did. */
+  brought: BroughtOver | undefined;
   /** Set by the app once it's on screen. */
   onStatus: (status: SyncStatus) => void;
   toast: (text: string) => void;
@@ -50,6 +54,8 @@ export async function openSession(user: User | undefined): Promise<Session> {
   const owner = user?.id ?? LOCAL;
   const storage = await Storage.open(data, owner);
   if (user) await adoptLocal(storage, user.id);
+  const before = await readBefore(owner);
+  await fillFrom(before, owner);
   const channel = new BroadcastChannel(databaseName(data, owner));
   const store = await Store.open(owner, storage, channel);
   const live =
@@ -66,7 +72,8 @@ export async function openSession(user: User | undefined): Promise<Session> {
       channel,
     );
   const training = new Training(new Log(store));
-  const session: Session = { user, storage, store, training, live, channel, onStatus: () => {}, toast: () => {}, busy: false };
+  const brought = await bringOver(before, training.log, () => store.saved()).catch((err) => void console.error("couldn't bring over the old data", err));
+  const session: Session = { user, storage, store, training, live, channel, brought, onStatus: () => {}, toast: () => {}, busy: false };
   store.onSaveError = () => session.toast("Could not save. Is storage full or blocked?");
   channel.addEventListener("message", (e) => {
     if (e.data === "signed out" || e.data === "adopted") location.reload();
@@ -108,7 +115,7 @@ const HOME_CARDS = 10; // more than fit on a phone
 export function App({ session }: { session: Session }) {
   const [status, setStatus] = useState<SyncStatus | "local">(session.user ? "syncing" : "local");
   const [toast, setToast] = useState<Toast>();
-  const [dialog, setDialog] = useState<{ content: ComponentChildren }>();
+  const [dialog, setDialog] = useState<{ content: ComponentChildren } | undefined>(session.brought && { content: <Brought brought={session.brought} /> });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   session.busy = toast !== undefined || dialog !== undefined;
 

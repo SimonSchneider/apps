@@ -93,7 +93,7 @@ test("the home screen is there at once, and without a connection", async ({ page
   await page.goto("/");
   await importFile(page, { app: "workout", version: 1, records: backup(2) });
   await expect(page.getByText("Imported 9 records")).toBeVisible();
-  await page.waitForFunction(async () => !!(await navigator.serviceWorker.ready));
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready)); // waitForFunction wouldn't wait for it
   await page.reload(); // from now on the service worker has the page
   await expect.poll(() => page.evaluate(() => localStorage.getItem("workout.home"))).toContain("55 × 5");
   await context.setOffline(true);

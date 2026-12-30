@@ -19,7 +19,7 @@ export async function signIn(on: Browser | BrowserContext, name: string, path = 
   // The first time, the app opens again once it knows who has signed in.
   await page.waitForFunction(() => localStorage.getItem("parplan.user") !== null);
   await page.waitForFunction(() => performance.getEntriesByType("navigation").some((n) => (n as PerformanceNavigationTiming).type === "reload"));
-  await page.waitForFunction(async () => !!(await navigator.serviceWorker.ready));
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready)); // waitForFunction wouldn't wait for it
   return page;
 }
 

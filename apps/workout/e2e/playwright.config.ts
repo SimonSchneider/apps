@@ -10,6 +10,8 @@ const loginPort = 8099;
 export const providerUrl = `http://localhost:${port}`;
 /** Another server, where people sign in with passkeys only. */
 export const passkeysUrl = "http://localhost:8100";
+/** Where people sign in under any name. */
+export const loginUrl = `http://localhost:${loginPort}`;
 export const setupCode = "setup-code-for-tests";
 
 const worker = !!process.env["E2E_WORKER"];
@@ -35,6 +37,8 @@ function server(url: string, settings: Record<string, string>) {
 // first.
 export default defineConfig({
   testDir: ".",
+  // These run servers of their own, always as binaries.
+  ...(worker && { testIgnore: "switch.spec.ts" }),
   fullyParallel: true,
   // Tests mostly wait, so on GitHub's small machines one per core is fine.
   ...(process.env["CI"] && { workers: "100%" }),
@@ -49,7 +53,7 @@ export default defineConfig({
       url: `http://localhost:${loginPort}/jwks`,
     },
     server(providerUrl, {
-      WORKOUT_OIDC_ISSUER: `http://localhost:${loginPort}`,
+      WORKOUT_OIDC_ISSUER: loginUrl,
       WORKOUT_OIDC_CLIENT_ID: "workout",
       WORKOUT_OIDC_CLIENT_SECRET: "dev-secret",
     }),
