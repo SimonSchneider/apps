@@ -12,6 +12,10 @@ on:
         description: Whether the very same files passed the tests before
         type: boolean
         default: false
+      new:
+        description: Make the app with tools/new-app first, to test that. It's never deployed.
+        type: boolean
+        default: false
     secrets:
       CLOUDFLARE_API_TOKEN:
         required: false
@@ -34,6 +38,10 @@ jobs:
         with:
           app: ${{ inputs.app }}
           job: test
+      - name: Make the app
+        if: inputs.new
+        run: tools/new-app ${{ inputs.app }}
+        working-directory: .
       - run: make check
       - run: make test
 
@@ -54,6 +62,10 @@ jobs:
         with:
           app: ${{ inputs.app }}
           job: ${{ matrix.target }}
+      - name: Make the app
+        if: inputs.new
+        run: tools/new-app ${{ inputs.app }}
+        working-directory: .
       - name: Get a browser
         run: (cd ../.. && npm ci) && npx playwright install --only-shell chromium
       - run: make ${{ matrix.target }}
@@ -75,13 +87,23 @@ jobs:
         working-directory: apps/${{ inputs.app }}
     steps:
       - uses: actions/checkout@v7
+      # It takes both Go and Node, unlike building the image.
+      - uses: ./.github/actions/setup
+        if: inputs.new
+        with:
+          app: ${{ inputs.app }}
+          job: test
+      - name: Make the app
+        if: inputs.new
+        run: tools/new-app ${{ inputs.app }}
+        working-directory: .
       - run: make image
       - run: ../../tools/check-image ${{ inputs.app }}
 
   deploy:
     needs: [test, e2e, image]
     # Tests that were skipped passed before.
-    if: ${{ !failure() && !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    if: ${{ !failure() && !cancelled() && !inputs.new && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
