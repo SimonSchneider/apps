@@ -31,4 +31,5 @@ WORKDIR /data
 ENV WORKOUT_DB=/data/workout.db
 EXPOSE 8080
 VOLUME /data
+HEALTHCHECK --interval=30s --timeout=6s --start-period=5s CMD ["/workout", "healthcheck"]
 ENTRYPOINT ["/workout"]

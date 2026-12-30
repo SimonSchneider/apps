@@ -16,6 +16,8 @@
 //	WORKOUT_ADDR                listen address, default :8080
 //	WORKOUT_DB                  database file, default workout.db
 //
+// The secret can also be in a file, named by WORKOUT_OIDC_CLIENT_SECRET_FILE.
+//
 // "workout backup FILE" writes a snapshot of WORKOUT_DB to FILE instead, also
 // while a server is running on it. It needs none of the other variables.
 //
@@ -27,75 +29,35 @@ package main
 
 import (
 	"context"
-	"errors"
-	"log"
+	"log/slog"
 	"net/http"
-	"os"
-	"os/signal"
-	"syscall"
-	"time"
 
 	workout "github.com/simonschneider/apps/apps/workout"
+	"github.com/simonschneider/apps/internal/platform/command"
+	platform "github.com/simonschneider/apps/internal/platform/config"
 )
 
-const usage = `usage: workout                 run the server
-       workout backup FILE     write a snapshot of the database to FILE
-       workout recover NAME    make a link that adds a passkey to NAME's account`
-
 func main() {
-	addr, dbPath := env("WORKOUT_ADDR", ":8080"), env("WORKOUT_DB", "workout.db")
-	args := os.Args[1:]
-	if len(args) != 0 && (len(args) != 2 || args[0] != "backup" && args[0] != "recover") {
-		log.Fatal(usage)
-	}
-	if len(args) > 0 && args[0] == "backup" {
-		if err := backupDB(dbPath, args[1]); err != nil {
-			log.Fatalf("backup: %v", err)
-		}
-		log.Printf("workout: backed up %s to %s", dbPath, args[1])
-		return
-	}
-	cfg, err := loadConfig()
-	if err != nil {
-		log.Fatalf("%v (see README.md)", err)
-	}
-	db, instance, err := openDB(dbPath)
-	if err != nil {
-		log.Fatal(err)
-	}
-	a := newApp(cfg, db, instance)
-	if len(args) > 0 {
-		text, err := a.recover(context.Background(), args[1])
-		db.Close()
-		if err != nil {
-			log.Fatalf("recover: %v", err)
-		}
-		log.Print(text)
-		return
-	}
-	server := &http.Server{
-		Addr:              addr,
-		Handler:           a.handler(workout.Web),
-		ReadHeaderTimeout: 10 * time.Second,
-	}
-	// On Ctrl-C or "docker stop": finish requests in flight, then close the
-	// database so nothing is left in its write-ahead log.
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	go func() {
-		<-ctx.Done()
-		wait, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		server.Shutdown(wait)
-	}()
+	command.Main(command.App{Env: env, Start: start, Recover: recoverAccount, Backup: backupDB})
+}
 
-	log.Printf("workout: listening on %s, public address %s", addr, cfg.baseURL)
-	if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
-		db.Close()
-		log.Fatal(err)
+func start(context.Context) (platform.Config, http.Handler, func(), error) {
+	a, shared, err := openApp(env.DatabasePath())
+	if err != nil {
+		return shared, nil, nil, err
 	}
-	if err := db.Close(); err != nil {
-		log.Fatal(err)
+	return shared, a.handler(workout.Web), func() {
+		if err := a.db.Close(); err != nil {
+			slog.Error("close the database", "err", err)
+		}
+	}, nil
+}
+
+func recoverAccount(ctx context.Context, who string) (string, error) {
+	a, _, err := openApp(env.DatabasePath())
+	if err != nil {
+		return "", err
 	}
-	log.Print("workout: stopped")
+	defer a.db.Close()
+	return a.recover(ctx, who)
 }

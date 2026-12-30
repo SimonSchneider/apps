@@ -101,7 +101,7 @@ It is configured with environment variables:
 | `WORKOUT_URL` | Public address, e.g. `https://workout.example.com` (required) |
 | `WORKOUT_OIDC_ISSUER` | Issuer URL of your OpenID Connect provider (required without passkeys) |
 | `WORKOUT_OIDC_CLIENT_ID` | Client id registered there (required without passkeys) |
-| `WORKOUT_OIDC_CLIENT_SECRET` | Client secret; leave empty for a public client (PKCE only) |
+| `WORKOUT_OIDC_CLIENT_SECRET` | Client secret; leave empty for a public client (PKCE only). `WORKOUT_OIDC_CLIENT_SECRET_FILE` can name a file with it instead |
 | `WORKOUT_PASSKEYS` | `on` to let people sign in with [passkeys](#passkeys), default `off` |
 | `WORKOUT_SIGNUP` | Who can create an account with a passkey: `open` for anyone who finds the address (default), or `invite` |
 | `WORKOUT_ADDR` | Listen address, default `:8080` |

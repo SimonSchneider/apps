@@ -13,10 +13,19 @@ import (
 )
 
 // Backup copies the database file at path to another, replacing that. It may
-// run while a server uses the database.
-func Backup(ctx context.Context, path, to string) error {
+// run while a server uses the database. The statements run on the copy, before
+// it replaces an earlier one.
+func Backup(ctx context.Context, path, to string, statements ...string) error {
 	if _, err := os.Stat(path); err != nil {
 		return err // or SQLite would make a new, empty database
+	}
+	for _, suffix := range []string{"-wal", "-shm"} {
+		if filepath.Clean(to) == filepath.Clean(path)+suffix {
+			return fmt.Errorf("%s belongs to the database itself", to)
+		}
+	}
+	if old, err := os.Stat(to); err == nil && !old.Mode().IsRegular() {
+		return fmt.Errorf("%s is not a regular file", to)
 	}
 	if a, err := os.Stat(to); err == nil {
 		if b, err := os.Stat(path); err == nil && os.SameFile(a, b) {
@@ -40,6 +49,9 @@ func Backup(ctx context.Context, path, to string) error {
 	if _, err := db.ExecContext(ctx, `VACUUM INTO ?`, tmp); err != nil {
 		return fmt.Errorf("copy the database: %w", err)
 	}
+	if err := change(ctx, tmp, statements); err != nil {
+		return fmt.Errorf("finish the copy: %w", err)
+	}
 	f, err := os.OpenFile(tmp, os.O_RDWR, 0)
 	if err != nil {
 		return err
@@ -49,4 +61,21 @@ func Backup(ctx context.Context, path, to string) error {
 		return err
 	}
 	return os.Rename(tmp, to)
+}
+
+// change runs statements on a database that nothing else uses.
+func change(ctx context.Context, path string, statements []string) error {
+	if len(statements) == 0 {
+		return nil
+	}
+	db, err := sql.Open("sqlite", (&url.URL{Scheme: "file", Opaque: (&url.URL{Path: path}).EscapedPath()}).String())
+	if err != nil {
+		return err
+	}
+	for _, s := range statements {
+		if _, err := db.ExecContext(ctx, s); err != nil {
+			return errors.Join(err, db.Close())
+		}
+	}
+	return db.Close()
 }

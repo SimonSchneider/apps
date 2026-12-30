@@ -336,7 +336,7 @@ func TestLoadConfig(t *testing.T) {
 				name, value, _ := strings.Cut(v, "=")
 				t.Setenv(name, value)
 			}
-			if _, err := loadConfig(); (err == nil) != ok {
+			if _, _, err := loadConfig(); (err == nil) != ok {
 				t.Errorf("got %v", err)
 			}
 		})
