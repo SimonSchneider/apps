@@ -8,12 +8,12 @@ cmd/genschema       writes web/src/schema.gen.ts
 internal/schema     every synced entity type, declared once
 internal/app        settings, and how the parts fit together
 internal/store      SQLite: users, sessions, sharing, sync
-internal/auth       sign-in by OIDC or passkey, and session cookies
+internal/auth       what the app says when people sign in, and sign-in for AI agents
 internal/mcp        tools for AI agents, and the protocol they speak
 internal/offers     store chains' discounts, one source per chain
 internal/webimport  reads recipes from websites
 internal/server     HTTP API, live updates, static files
-../../internal/platform  what all apps share: how types are declared, users, sharing and sync (store), passkeys, the database driver, requests to other websites
+../../internal/platform  what all apps share: how types are declared, users, sharing and sync (store), sign-in by OIDC or passkey (auth), the database driver, requests to other websites
 cloudflare          runs cmd/worker in a Durable Object
 web/src/sync        on-device database, merging, talking to the server
 web/src/names.ts    what an ingredient or item is, going by its name

@@ -15,6 +15,7 @@ import (
 	"github.com/simonschneider/apps/apps/parplan/internal/server"
 	"github.com/simonschneider/apps/apps/parplan/internal/store"
 	"github.com/simonschneider/apps/apps/parplan/web"
+	signin "github.com/simonschneider/apps/internal/platform/auth"
 	"github.com/simonschneider/apps/internal/platform/passkey"
 	platform "github.com/simonschneider/apps/internal/platform/store"
 )
@@ -23,7 +24,7 @@ import (
 type Config struct {
 	Addr string
 	DB   string // file
-	Auth auth.Config
+	Auth signin.Config
 }
 
 // LoadConfig reads the settings from the environment.
@@ -39,7 +40,7 @@ func LoadConfig() (Config, error) {
 	c := Config{
 		Addr: Address(),
 		DB:   DatabasePath(),
-		Auth: auth.Config{
+		Auth: signin.Config{
 			Issuer:       os.Getenv("PARPLAN_OIDC_ISSUER"),
 			ClientID:     os.Getenv("PARPLAN_OIDC_CLIENT_ID"),
 			ClientSecret: os.Getenv("PARPLAN_OIDC_CLIENT_SECRET"),
@@ -79,9 +80,9 @@ func LoadConfig() (Config, error) {
 		required("PARPLAN_OIDC_ISSUER")
 		required("PARPLAN_OIDC_CLIENT_ID")
 	}
-	if n := len(c.Auth.SetupCode); n > 0 && n < auth.MinSetupCode {
+	if n := len(c.Auth.SetupCode); n > 0 && n < signin.MinSetupCode {
 		// Nothing else keeps strangers from trying codes.
-		errs = append(errs, fmt.Errorf("PARPLAN_SETUP_CODE must have at least %d characters", auth.MinSetupCode))
+		errs = append(errs, fmt.Errorf("PARPLAN_SETUP_CODE must have at least %d characters", signin.MinSetupCode))
 	}
 	ttl, err := time.ParseDuration(envOr("PARPLAN_SESSION_TTL", "2160h"))
 	if err != nil || ttl <= 0 {

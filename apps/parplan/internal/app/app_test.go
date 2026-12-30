@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/simonschneider/apps/apps/parplan/internal/auth"
 	"github.com/simonschneider/apps/apps/parplan/internal/store"
+	signin "github.com/simonschneider/apps/internal/platform/auth"
 	"github.com/simonschneider/apps/internal/platform/passkey"
 )
 
@@ -22,7 +22,7 @@ func TestRecover(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	cfg := Config{Auth: auth.Config{PublicURL: &url.URL{Scheme: "https", Host: "plan.example.com"}}}
+	cfg := Config{Auth: signin.Config{PublicURL: &url.URL{Scheme: "https", Host: "plan.example.com"}}}
 	if _, err := Recover(t.Context(), cfg, st, "Bert"); err == nil {
 		t.Error("made a link without passkeys")
 	}

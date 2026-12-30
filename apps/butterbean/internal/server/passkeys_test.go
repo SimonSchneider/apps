@@ -3,7 +3,7 @@ package server
 import (
 	"testing"
 
-	"github.com/simonschneider/apps/apps/butterbean/internal/auth"
+	signin "github.com/simonschneider/apps/internal/platform/auth"
 	"github.com/simonschneider/apps/internal/platform/passkey"
 	"github.com/simonschneider/apps/internal/platform/passkeytest"
 	platform "github.com/simonschneider/apps/internal/platform/store"
@@ -13,7 +13,7 @@ const setupCode = "correct horse battery"
 
 func newPasskeyEnv(t *testing.T, provider bool) (*env, passkey.Site) {
 	var site passkey.Site
-	e := newEnvWith(t, func(c *auth.Config) {
+	e := newEnvWith(t, func(c *signin.Config) {
 		site = passkey.Site{ID: "127.0.0.1", Origin: c.PublicURL.String()}
 		c.Passkeys, c.SetupCode = &site, setupCode
 		if !provider {

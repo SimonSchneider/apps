@@ -7,7 +7,7 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/simonschneider/apps/apps/butterbean/internal/oidctest"
+	"github.com/simonschneider/apps/internal/platform/oidctest"
 )
 
 func main() {
