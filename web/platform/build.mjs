@@ -1,6 +1,9 @@
 // Builds an app's web folder into its web/dist, which the Go binary embeds:
 //
 //   node web/platform/build.mjs apps/<app>
+//
+// An app with web/src/worker.ts gets a second script, which platform/worker.ts
+// starts as a Web Worker.
 import { createHash } from "node:crypto";
 import { access, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
@@ -17,18 +20,25 @@ for (const name of await readdir(dist).catch(() => [])) {
 await mkdir(dist, { recursive: true });
 await cp(join(root, "static"), dist, { recursive: true });
 
+const hashed = { ...common, outdir: join(dist, "assets"), entryNames: "[name]-[hash]", sourcemap: true, metafile: true };
+const built = (result) => Object.keys(result.metafile.outputs).map((f) => `/assets/${basename(f)}`);
+
+// The worker comes first, as the app's script has to name it. Only the page starts workers.
+const source = join(root, "src/worker.ts");
+const worker = await access(source).then(
+  async () => built(await build({ ...hashed, entryPoints: { worker: source }, format: "iife", define: { WORKER_SCRIPT: "undefined" } })).find((f) => f.endsWith(".js")),
+  () => undefined,
+);
+
 const result = await build({
-  ...common,
+  ...hashed,
   entryPoints: { app: join(root, "src/main.tsx"), style: join(root, "src/style.css") },
-  outdir: join(dist, "assets"),
-  entryNames: "[name]-[hash]",
   format: "esm",
-  sourcemap: true,
   jsx: "automatic",
   jsxImportSource: "preact",
-  metafile: true,
+  ...(worker && { define: { WORKER_SCRIPT: JSON.stringify(worker) } }),
 });
-const outputs = Object.keys(result.metafile.outputs).map((f) => `/assets/${basename(f)}`);
+const outputs = built(result);
 const only = (ext) => outputs.find((f) => f.endsWith(ext));
 
 // Without these, an installed app has no icon, and nothing else notices.
@@ -40,7 +50,7 @@ const html = await readFile(join(dist, "index.html"), "utf8");
 await writeFile(join(dist, "index.html"), html.replace("%CSS%", only(".css")).replace("%JS%", only(".js")));
 
 // The service worker's version covers every file, so any change replaces its cache.
-const files = [...(await readdir(join(root, "static"))).map((f) => `/${f}`), only(".js"), only(".css")].sort();
+const files = [...(await readdir(join(root, "static"))).map((f) => `/${f}`), only(".js"), only(".css"), ...(worker ? [worker] : [])].sort();
 const hash = createHash("sha256");
 for (const f of files) hash.update(f).update(await readFile(join(dist, f)));
 await build({

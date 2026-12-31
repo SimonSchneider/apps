@@ -7,6 +7,7 @@ Small web apps that work offline and sync, and that you can host yourself. Each 
 | [Butterbean](apps/butterbean) | Shopping lists, recipes and meal plans |
 | [Chores](apps/chores) | What has to be done at home, and when it's time again |
 | [Parplan](apps/parplan) | Plans Swedish parental leave |
+| [Pefi](apps/pefi) | Personal finances: accounts, budget and forecast |
 | [Workout](apps/workout) | A strength workout log |
 
 Each app's README says how to run it.

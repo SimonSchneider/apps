@@ -1,0 +1,69 @@
+--- /home/user/pefi-reference/pefigo/pkg/finance/core.go	2026-12-31 08:37:01.587265589 +0000
++++ pefigo/pkg/finance/core.go	2026-12-31 11:05:25.529215067 +0000
+@@ -154,6 +154,13 @@
+ 			moved:   &moved,
+ 		}
+ 	}
++	if OnRun != nil {
++		OnRun(ucfg, start, end, interval, entities, transfers)
++	}
++	runOrder = runOrder[:0]
++	for _, fe := range entities {
++		runOrder = append(runOrder, fes[fe.ID])
++	}
+ 	for day := range date.Iter(start, end, date.Day) {
+ 		for _, fe := range fes {
+ 			fe.dayDeposits = uncertain.NewFixed(0.0)
+@@ -168,17 +175,17 @@
+ 				return fmt.Errorf("failed to apply daily transfers: %w", err)
+ 			}
+ 		}
+-		for _, fe := range fes {
++		for _, fe := range inOrder(fes) {
+ 			fe.ApplyGrowth(ucfg, fes, day)
+ 		}
+ 		if len(moved) > 0 {
+ 			settleMoves(ucfg, moved)
+ 			moved = moved[:0]
+ 		}
+-		for _, fe := range fes {
++		for _, fe := range inOrder(fes) {
+ 			fe.ApplyAppreciation(ucfg, fes, day)
+ 		}
+-		for _, fe := range fes {
++		for _, fe := range inOrder(fes) {
+ 			if fe.TaxModel != nil {
+ 				tax := fe.TaxModel.Apply(ucfg, day, fe.balance, fe.dayDeposits)
+ 				if !tax.Zero() {
+@@ -204,3 +211,20 @@
+ 	}
+ 	return nil
+ }
++
++// Added for the pefi port, outside pefigo: a hook that sees what a Forecast is run with, and a
++// switch that makes the entities take their turns in the order given, not in the map's.
++var OnRun func(ucfg *uncertain.Config, start, end date.Date, interval date.Cron, entities []Entity, transfers []TransferTemplate)
++var InOrder bool
++var runOrder []*ModeledEntity
++
++func inOrder(fes map[string]*ModeledEntity) []*ModeledEntity {
++	if InOrder {
++		return runOrder
++	}
++	out := make([]*ModeledEntity, 0, len(fes))
++	for _, fe := range fes {
++		out = append(out, fe)
++	}
++	return out
++}
+--- /home/user/pefi-reference/pefigo/pkg/finance/core_transfers.go	2026-12-31 08:37:01.587513324 +0000
++++ pefigo/pkg/finance/core_transfers.go	2026-12-31 10:59:57.077110014 +0000
+@@ -71,7 +71,7 @@
+ 	for _, transfer := range transfers {
+ 		if transfer.Priority != currentPriority {
+ 			currentPriority = transfer.Priority
+-			for _, account := range accounts {
++			for _, account := range inOrder(accounts) {
+ 				priorityBalances[account.ID] = account.balance.Sample(ucfg)
+ 			}
+ 		}

@@ -1,11 +1,6 @@
-// Skatteverket's open data: tax rates by municipality and parish, and the
-// monthly tax tables. The browser reads it straight from them, as it says
-// nothing about the user but which table they need, and keeps it for a week.
-
-const RATES = "https://skatteverket.entryscape.net/rowstore/dataset/c67b320b-ffee-4876-b073-dd9236cd2a99";
-const TABLES = "https://skatteverket.entryscape.net/rowstore/dataset/88320397-5c32-4c16-ae79-d36d95b17b95";
-const WEEK_MS = 7 * 24 * 3600_000;
-const PAGE = 500;
+// What income costs in tax, by Skatteverket's tax rates and monthly tax tables.
+// platform/swe/skatteverket.ts reads those, and keeps them for a week.
+import { cached, latestRates, tableRows, type Rates } from "platform/swe/skatteverket.ts";
 
 /**
  * Rows of a tax table by monthly income. Column 1 has the tax on salaries, and
@@ -13,9 +8,6 @@ const PAGE = 500;
  * credit for work, jobbskatteavdrag.
  */
 export type TaxTable = { from: number; to: number; col1: number; col5: number }[];
-
-/** By municipality, its parishes with their rates, with and without the church's fee. */
-export type Rates = Record<string, { forsamling: string; inkl: number; exkl: number }[]>;
 
 export interface TaxHome {
   kommun: string;
@@ -74,15 +66,9 @@ export class TaxData {
   async load(homes: TaxHome[]): Promise<void> {
     await this.once("rates", async () => {
       if (this.rates) return;
-      // A new year's rates come in December, but may take longer to get here.
-      for (const year of [new Date().getFullYear(), new Date().getFullYear() - 1]) {
-        const rates = await cached(`kommuner_${year}`, () => readRates(year));
-        if (Object.keys(rates).length === 0) continue;
-        this.year = year;
-        this.rates = rates;
-        return;
-      }
-      throw new Error("Skatteverket has no rates");
+      const { year, rates } = await latestRates();
+      this.year = year;
+      this.rates = rates;
     });
     for (const home of homes) {
       const { number, table } = this.tableFor(home);
@@ -113,56 +99,8 @@ export class TaxData {
 
 export const taxData = new TaxData();
 
-async function cached<T>(name: string, read: () => Promise<T>): Promise<T> {
-  const key = `skv_${name}`;
-  let old: { ts: number; data: T } | undefined;
-  try {
-    old = JSON.parse(localStorage.getItem(key) ?? "null") ?? undefined;
-  } catch {
-    // Not ours, or broken. It's read again.
-  }
-  if (old && Date.now() - old.ts < WEEK_MS) return old.data;
-  try {
-    const data = await read();
-    if (Object.keys(data as object).length === 0) return data; // not out yet
-    try {
-      localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }));
-    } catch {
-      // No space left. It works without.
-    }
-    return data;
-  } catch (err) {
-    if (old) return old.data; // better than nothing while offline
-    throw err;
-  }
-}
-
-async function readAll(url: string, params: Record<string, string>): Promise<Record<string, string>[]> {
-  const all: Record<string, string>[] = [];
-  for (;;) {
-    const query = new URLSearchParams({ ...params, _limit: `${PAGE}`, _offset: `${all.length}` });
-    const res = await fetch(`${url}?${query}`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(30_000) });
-    if (!res.ok) throw new Error(`Skatteverket: ${res.status}`);
-    const { results, resultCount } = (await res.json()) as { results: Record<string, string>[]; resultCount: number };
-    all.push(...results);
-    if (all.length >= resultCount || results.length < PAGE) return all;
-  }
-}
-
-async function readRates(year: number): Promise<Rates> {
-  const rates: Rates = {};
-  for (const r of await readAll(RATES, { år: `${year}` })) {
-    (rates[r["kommun"]!] ??= []).push({
-      forsamling: r["församling"]!,
-      inkl: parseFloat(r["summa, inkl. kyrkoavgift"]!),
-      exkl: parseFloat(r["summa, exkl. kyrkoavgift"]!),
-    });
-  }
-  return rates;
-}
-
 async function readTable(year: number, number: number): Promise<TaxTable> {
-  const rows = await readAll(TABLES, { år: `${year}`, tabellnr: `${number}` });
+  const rows = await tableRows({ år: `${year}`, tabellnr: `${number}` });
   const whole = (text: string | undefined, otherwise: number) => {
     const n = parseInt(text ?? "", 10);
     return Number.isNaN(n) ? otherwise : n;

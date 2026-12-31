@@ -1,0 +1,98 @@
+import { expect, test, type Page } from "@playwright/test";
+import { places, startEmpty } from "./helpers.ts";
+
+const names = ["Overview", "Balances", "Money", "Future", "More"];
+
+/** Goes to each of the five places and back to the first. */
+async function visitAll(page: Page): Promise<void> {
+  await expect(places(page).getByRole("link")).toHaveText(names);
+  for (const name of [...names, "Overview"]) {
+    await places(page).getByRole("link", { name }).click();
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(places(page).locator("[aria-current]")).toHaveText(name);
+  }
+}
+
+test("someone new starts empty, without an account, and gets the five places", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Import from pefigo" })).toBeVisible();
+  await expect(places(page)).toBeHidden();
+  await startEmpty(page);
+  await visitAll(page);
+
+  // On a phone they are a bar along the bottom.
+  const bar = (await places(page).boundingBox())!;
+  const { width, height } = page.viewportSize()!;
+  expect(bar.width).toBe(width);
+  expect(Math.round(bar.y + bar.height)).toBe(height);
+  expect(bar.height).toBeLessThan(90);
+
+  // It is still there after loading the page again, and offline.
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready));
+  await page.context().setOffline(true);
+  await page.reload();
+  await visitAll(page);
+});
+
+test.describe("in a wide window", () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+  test("the five places are a rail at the side", async ({ page }) => {
+    await startEmpty(page);
+    await visitAll(page);
+    const rail = (await places(page).boundingBox())!;
+    expect(rail.x).toBe(0);
+    expect(rail.height).toBe(800);
+    expect(rail.width).toBeLessThan(120);
+    // Nothing of the screen is under it.
+    const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+    expect(title.x).toBeGreaterThan(rail.width);
+  });
+});
+
+test("More leads to sharing, the account, the import and the economies", async ({ page }) => {
+  await startEmpty(page);
+  await places(page).getByRole("link", { name: "More" }).click();
+  for (const [link, heading] of [
+    ["Sharing", "Sharing"],
+    ["Economies", "Economies"],
+    ["Import from pefigo", "Import from pefigo"],
+    ["Account", "Account"],
+  ] as const) {
+    await page.getByRole("link", { name: new RegExp(`^${link}`) }).click();
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    // What is under More still counts as More.
+    await expect(places(page).locator("[aria-current]")).toHaveText("More");
+    await page.getByRole("link", { name: "Back" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "More" })).toBeVisible();
+  }
+  // What isn't built yet says so, and leads nowhere.
+  for (const name of ["Account types", "Categories", "Yearly parameters", "Currency", "Forecast settings", "Export"]) {
+    await expect(page.getByRole("listitem").filter({ hasText: name }).filter({ hasText: "Not built yet" })).toBeVisible();
+  }
+});
+
+test("someone with two economies switches between them", async ({ page }) => {
+  await startEmpty(page);
+  await page.goto("/more/sharing");
+  await page.getByLabel("Name of the economy").fill("Home");
+  await page.getByLabel("Name of the economy").blur();
+  await page.goto("/more/economies");
+  await page.getByRole("button", { name: "New economy" }).click();
+  await page.getByLabel("Name").fill("Company");
+  await page.getByRole("button", { name: "Create economy" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+  await page.goto("/more");
+  await expect(page.getByRole("heading", { name: "Company" })).toBeVisible();
+
+  await page.getByRole("link", { name: /^Economies/ }).click();
+  await expect(page.getByRole("button", { name: /^Company/ })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: /^Home/ }).click();
+  await page.goto("/more");
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+  // The device remembers which one was open.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+});

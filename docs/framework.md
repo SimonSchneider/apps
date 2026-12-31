@@ -5,9 +5,9 @@ What every app here is built on. An app adds its data, its rules, its screens an
 | Shared | |
 | --- | --- |
 | `internal/platform` | Go: how types are declared (`schema`), users, sharing and sync (`store`), sign-in (`auth`, `passkey`), the HTTP API (`server`), settings (`config`), the main program with its command line (`run`), the database on a server and on Cloudflare (`database`), requests to other websites (`outbound`) |
-| `web/platform` | TypeScript: the on-device database, merging and syncing (`sync`), addresses and unstyled parts of screens, such as dialogs, messages with a way to undo, and the banner for being offline (`ui`), starting the app (`start.tsx`) with someone's data (`session.ts`), signing in, passkeys, invitations and backup tokens (`ui/signin.tsx`, `ui/account.tsx`), new versions (`updates.ts`, `sw.ts`), the build (`build.mjs`), what browser tests need (`e2e`) |
+| `web/platform` | TypeScript: the on-device database, merging and syncing (`sync`), addresses and unstyled parts of screens, such as dialogs, messages with a way to undo, and the banner for being offline (`ui`), starting the app (`start.tsx`) with someone's data (`session.ts`), signing in, passkeys, invitations and backup tokens (`ui/signin.tsx`, `ui/account.tsx`), new versions (`updates.ts`, `sw.ts`), work off the page in a Web Worker (`worker.ts`), the build (`build.mjs`), what browser tests need (`e2e`), Skatteverket's tax rates and tables (`swe`) |
 | `cloudflare/app.js` | Runs an app in a Durable Object |
-| `tests/server` | Tests of the shared server over HTTP, written in TypeScript, with a small app, a login provider and passkeys of their own |
+| `tests/server` | Tests of the shared server over HTTP, written in TypeScript, with a small app, a login provider and passkeys of their own, and a small web app (`page`) for what a browser does with what it serves |
 | `tools`, `.github`, `Dockerfile` | Building, testing and deploying. An app's Makefile only includes `tools/app.mk`. `tools/new-app` makes a new app from `tools/_template`, which CI tests whenever something shared changes. |
 
 | In an app | |
@@ -100,6 +100,27 @@ Each user has a separate on-device database. The device names its user in every 
 ## The app shell
 
 [sw.ts](../web/platform/sw.ts) caches the app's own files, never data. A new version is fetched in the background. [updates.ts](../web/platform/updates.ts) then loads the page again as soon as that disturbs nobody: on a screen where nothing has been done yet, such as right after opening the app or going to another screen, and only after pending edits are saved locally, timers stop and messages close. So a screen has to keep whatever should survive that in the store, the address or the history.
+
+### A Web Worker
+
+Work that would keep the page waiting, such as a long calculation, goes in `web/src/worker.ts`. An app that has that file gets it built as a second script, with a hash in its name like the first, which the service worker keeps for offline as well. An app without it is built as before.
+
+[worker.ts](../web/platform/worker.ts) is both ends of it. In the worker, `work` takes the input and sends what it likes, such as progress and results. On the page, `startWork` starts a worker for one piece of work and passes on what it sends, and `cancel` ends it at once. Say what the two send each other with types that both import:
+
+```ts
+// web/src/worker.ts
+work<Input, Update>((input, send) => {
+  for (const part of parts(input)) send({ done: calculate(part) });
+});
+
+// on the page
+const work = startWork<Input, Update>(input, (update) => show(update));
+work.cancel(); // or: await work.finished
+```
+
+- **A page runs its own version's worker.** The page takes a copy of the script when it starts, and every worker runs from that copy. A page that stays open while a new version arrives would otherwise have no worker, as the server and the service worker only have the newest one, which may not understand it.
+- **The server's policy has to allow it**: `worker-src 'self' blob:`, where `'self'` is for the service worker. `tests/server/web.test.ts` has a browser start a worker online, offline and across a new version, with the binary and in Cloudflare's runtime.
+- **A worker has no address of its own**, so if it fetches, it needs the whole address: `self.origin + "/api/…"`. It can read the on-device database, but it shouldn't write there: the page's store wouldn't know.
 
 ## On Cloudflare Workers
 
