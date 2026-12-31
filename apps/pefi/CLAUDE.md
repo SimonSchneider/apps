@@ -1,0 +1,61 @@
+# Pefi
+
+What's special about this app. The top of the repository says how to work on every app, and docs/framework.md what they're built on.
+
+Pefi replaces pefigo, an older app that keeps running next to it until its owner switches. **Until the owner decides otherwise, pefigo's numbers are the truth**: pefi works out the same, quirks included. A difference is a bug here, or a decision for the owner, and never something to fix quietly.
+
+## How it's put together
+
+- Everything belongs to an `economy`, which is also what is shared. Nearly everyone has one. Which one is open is kept per device (`web/src/ui/chosen.ts`).
+- It works without an account.
+- `web/src/model` reads the data: `book.ts` is everything in one economy, as the calculations and the screens want it. Screens get it with `useBook()`.
+- `web/src/calc` has the calculations, without UI. `web/src/ui/charts` draws.
+- The five places (Overview, Balances, Money, Future, More) are one file each in `web/src/screens`, and `Screen` in `ui/widgets.tsx` puts the bar or the rail around them. What a screen is built from is in `style.css`: use its steps and classes before adding new ones.
+- The types in `internal/schema` follow pefigo's tables one to one. Its comment at the top says how dates, offsets, amounts and patterns are written.
+
+## The words
+
+They are pefigo's, and the app says them as pefigo did.
+
+| Word | What it is | Type |
+| --- | --- | --- |
+| Snapshot, shown as a balance | What an account held at the start of a day, before that day's transfers | `balance` |
+| Account Type | Groups accounts. Without one, an account is Uncategorized. | `accountType` |
+| Startup Share Account | An account of shares in a startup. It has no balances: its value follows from investment rounds and Share Changes. | `account` with `startup` |
+| Transfer Template | Money that moves on a recurrence. Without `from` it is income, without `to` an expense. | `transfer` |
+| Salary, Salary Amount | Income on a recurrence, and what it pays from a day on. A Gross Salary is before tax. | `salary`, `salaryAmount` |
+| Bill account, Bill, Bill Amount | Bills that leave one account on the same days | `billAccount`, `bill`, `billAmount` |
+| End | A day from which a transfer, a salary or a bill no longer applies. The earliest one counts. An End Date is the first day something no longer applies. | `transferEnd`, `salaryEnd`, `billEnd` |
+| Event | A group of entries around one date, such as buying an apartment. An entry in an Event has no dates: each is a number of days after the Event's, in the field ending in `Offset`. | `event` |
+| Baseline | The plans as they are stored: everything outside an Event, and the planned Events | |
+| Special Date | A day to see in the charts. The last one ends the forecast on the overview. | `specialDate` |
+| Net Worth, Assets, Liabilities | The sum of every account's current balance, and its positive and its other part | |
+| Forecast, Forecast Start | The projection of every balance, and its first day: on or after the latest Snapshot of any account | |
+
+## Ids
+
+`web/src/model/ids.ts` has the rules, which can't change once real data is in: an id is forever, and two devices have to make the same one.
+
+- What came from pefigo has `<economy>-<pefigo's id>`, where the first part is the economy's id in 22 characters. pefigo breaks ties between entries of the same day by their ids, and the old id at the end keeps that order.
+- A `balance` has `b<day>-<account>`, so that there is one per account and day.
+- A `rate` has `<economy>_<currency>`.
+- Everything else has a random id.
+- An economy isn't made with the store's `createRoot`, but with `createEconomy` (`model/economy.ts`): the edit that makes it has the lowest stamp there is, so that it reaches the server before imported entries, whose stamps are in the past.
+
+## The import
+
+`model/pefigo.ts` turns an export of pefigo into entities and back, and says where every column goes. `model/import.ts` writes them, and `screens/Import.tsx` asks first and shows the check afterwards.
+
+- **Files that people exported must stay importable.** Both pefigo's own export and the file of `tools/export-pefigo.py`, at schema 0034 or later.
+- Every imported value has the time of the export as its stamp (`model/stamps.ts`), and the last write of a field wins. So a newer export replaces what an older one said, and leaves alone what was changed here after it was made. What an earlier export brought and a newer one no longer has is deleted, unless it was changed here since.
+- The same file gives the same edits on every device, to the stamp. Importing twice, or on two devices, changes nothing.
+- `importedAt` is the time of the export that something last came from. Without it, it was made here.
+- `toPefigo` writes an economy back as an export. `web/test/roundtrip.test.ts` sends every reference export through both. A new column of pefigo needs a home in `tables`, or a reason there.
+
+## The reference
+
+`testdata/reference` holds what pefigo answers for made-up data: 476 cases of an export and the numbers that pefigo works out from it. Its README says how it was recorded. The tests named `calc-*` hold the calculations against it. Don't edit it by hand.
+
+## Privacy
+
+Finances are personal. No export, balance or name of a real account goes into a test, a screenshot or a commit. Tests build their exports in code (`web/test/made.ts`).

@@ -1,0 +1,58 @@
+import type { Row } from "platform/sync/store.ts";
+import { economies } from "../model/economy.ts";
+import { useApp, useStore } from "../ui/context.tsx";
+import { Card, count, RowLink, Screen } from "../ui/widgets.tsx";
+
+/**
+ * What an economy is set up with, each on a screen of its own. One without an
+ * address isn't built yet, and says so.
+ */
+const settings: { name: string; text: string; href?: string }[] = [
+  { name: "Account types", text: "The groups that accounts are in, and their colors" },
+  { name: "Categories", text: "What the budget is divided into" },
+  { name: "Yearly parameters", text: "Prisbasbelopp, inkomstbasbelopp and the ISK rates of each year" },
+  { name: "Currency", text: "The currency of the economy, and exchange rates for bills in others" },
+  { name: "Forecast settings", text: "How many samples, and which days are worked out" },
+  { name: "Export", text: "Everything in this economy as a file" },
+];
+
+/** Everything that isn't looked at every day: who takes part, the account, moving data in, and the settings. */
+export function More({ economy }: { economy: Row<"economy"> }) {
+  const store = useStore();
+  const { user, status } = useApp();
+  const all = economies(store).length;
+  const members = store.scope(economy.id)?.members ?? 1;
+  return (
+    <Screen title="More">
+      <Card title={economy.name}>
+        <ul class="rows">
+          <RowLink href="/more/sharing" name="Sharing" text={status === "local" ? "Only on this device" : members > 1 ? `${count(members, "person", "people")} take part` : "Only you"} />
+          <RowLink href="/more/economies" name="Economies" text={all > 1 ? `Switch between your ${all} economies, or start another` : "Start another one"} />
+          {store.can("editor", economy.id) && <RowLink href="/more/import" name="Import from pefigo" text="Bring over an export, or a newer one" />}
+        </ul>
+      </Card>
+      <Card title="You">
+        <ul class="rows">
+          <RowLink href="/account" name="Account" text={status === "local" || !user ? "Sign in to sync and to share" : user.name} />
+        </ul>
+      </Card>
+      <Card title="Settings">
+        <ul class="rows">
+          {settings.map((s) =>
+            s.href ? (
+              <RowLink key={s.name} href={s.href} name={s.name} text={s.text} />
+            ) : (
+              <li key={s.name}>
+                <span>
+                  {s.name}
+                  <small>{s.text}</small>
+                </span>
+                <span class="hint">Not built yet</span>
+              </li>
+            ),
+          )}
+        </ul>
+      </Card>
+    </Screen>
+  );
+}

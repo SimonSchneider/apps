@@ -30,6 +30,7 @@ let nextPort = 10000 + (process.pid % 2000) * 10;
 async function freePort(): Promise<number> {
   for (;;) {
     const port = nextPort++;
+    if (port === 10080) continue; // fetch refuses it, as browsers do
     const probe = createServer().listen(port, "localhost");
     const free = await once(probe, "listening").then(() => true, () => false);
     if (!free) continue;

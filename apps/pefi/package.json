@@ -1,0 +1,8 @@
+{
+  "name": "pefi",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "platform": "*"
+  }
+}

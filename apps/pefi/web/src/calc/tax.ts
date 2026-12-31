@@ -1,0 +1,128 @@
+/**
+ * Tax Tables: the tax a month on a monthly income, by column 1 of
+ * Skatteverket's table for a kommun and församling. Where the tables come from
+ * is not decided here: rows and answers are arguments.
+ *
+ * Every function here throws where pefigo gives an error.
+ */
+import { parseFloat64, round, toInt64 } from "./gonum.ts";
+
+/** One row of a Tax Table: the tax on the incomes from `from` up to and including `to`. */
+export interface TaxRow {
+  from: number;
+  /** 0 in the last row, which has no end. */
+  to: number;
+  /** Whether `tax` is a percentage of the whole income, as above the table's limit, and not kronor. */
+  percent: boolean;
+  tax: number;
+}
+
+/** The tax a month on a monthly income. */
+export type TaxLookup = (monthlyIncome: number) => number;
+
+/**
+ * The tax on every income by a table's rows, in any order: the amount of the
+ * income's row, or the row's percentage of the whole income, and 0 on an income
+ * of 0 or less. An income between two rows has the tax of the row before it.
+ * Throws for a table without rows, and for one whose rows end at an income.
+ */
+export function taxLookup(rows: readonly TaxRow[]): TaxLookup {
+  if (rows.length === 0) throw new Error("no rows found");
+  const sorted = [...rows].sort((a, b) => compare(a.from, b.from));
+  const last = sorted.at(-1)!;
+  if (last.to !== 0) throw new Error(`no row for incomes above ${last.to}`);
+  return (monthlyIncome) => {
+    // The income's row is the last one starting at or below it, found as Go's sort.Search does.
+    let i = 0;
+    let j = sorted.length;
+    while (i < j) {
+      const h = (i + j) >>> 1;
+      if (sorted[h]!.from > monthlyIncome) j = h;
+      else i = h + 1;
+    }
+    const row = sorted[i - 1];
+    if (monthlyIncome <= 0 || !row) return 0;
+    return row.percent ? (monthlyIncome * row.tax) / 100 : row.tax;
+  };
+}
+
+/** Go's cmp.Compare, which puts what isn't a number first. */
+function compare(a: number, b: number): number {
+  if (Number.isNaN(a)) return Number.isNaN(b) ? 0 : -1;
+  if (Number.isNaN(b)) return 1;
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** A row as Skatteverket's open data gives it, with its texts. */
+export type SkatteverketRow = Readonly<Record<string, string>>;
+
+/** A row of Skatteverket's Tax Tables as a TaxRow. "antal dgr" is 30B for a month's amounts and 30% for percentages. */
+export function taxRowFromSkatteverket(row: SkatteverketRow): TaxRow {
+  const number = (text: string, what: string) => {
+    const n = parseFloat64(text);
+    if (n === null) throw new Error(`parsing ${what} "${text}"`);
+    return n;
+  };
+  const to = row["inkomst t.o.m."] ?? "";
+  return {
+    from: number(row["inkomst fr.o.m."] ?? "", "the income from"),
+    to: to === "" ? 0 : number(to, "the income to"),
+    percent: row["antal dgr"] === "30%",
+    tax: number(row["kolumn 1"] ?? "", `the tax of income ${row["inkomst fr.o.m."]}`),
+  };
+}
+
+/** The rows of a month's Tax Table among Skatteverket's: the amounts first, then the percentages. Tables for other periods, such as 14 days, are left out. */
+export function taxRowsFromSkatteverket(rows: readonly SkatteverketRow[]): TaxRow[] {
+  return ["30B", "30%"].flatMap((days) => rows.filter((r) => r["antal dgr"] === days).map(taxRowFromSkatteverket));
+}
+
+/**
+ * The number of the Tax Table of a kommun and församling, from the row of
+ * Skatteverket's tax rates for them: the total rate with or without the church
+ * fee, to the nearest whole number, and a half up. Skatteverket writes 32,25
+ * or 32.25.
+ */
+export function taxTableNumber(row: SkatteverketRow | undefined, churchMember: boolean): number {
+  if (!row) throw new Error("no tax rate found");
+  const field = churchMember ? "summa, inkl. kyrkoavgift" : "summa, exkl. kyrkoavgift";
+  const text = row[field];
+  if (text === undefined) throw new Error(`field "${field}" not found`);
+  const rate = parseFloat64(text.replaceAll(",", "."));
+  if (rate === null) throw new Error(`parsing rate "${text}"`);
+  return Number(toInt64(round(rate)));
+}
+
+/** Where someone is taxed. */
+export interface TaxHome {
+  kommun: string;
+  forsamling: string;
+  churchMember: boolean;
+}
+
+/** What is known of Skatteverket's tax data. */
+export interface TaxData {
+  /** The number of the Tax Table of a home in a year. Throws when it isn't known. */
+  tableNumber(home: TaxHome, year: number): number;
+  /** The rows of a Tax Table of a year, none when there is no such table. */
+  table(number: number, year: number): readonly TaxRow[];
+}
+
+/**
+ * The tax on every income for a home in a year. The table is that of the
+ * year, but no later than this year, as later tables aren't out, and of the
+ * year before when that year has none. Throws when neither has.
+ */
+export function taxLookupFor(home: TaxHome, year: number, thisYear: number, data: TaxData): TaxLookup {
+  const effective = Math.min(year, thisYear);
+  const errors: string[] = [];
+  for (const tryYear of [effective, effective - 1]) {
+    try {
+      const number = data.tableNumber(home, tryYear);
+      return taxLookup(data.table(number, tryYear));
+    } catch (err) {
+      errors.push(err instanceof Error ? err.message : String(err));
+    }
+  }
+  throw new Error(`no tax data for ${home.kommun}, ${home.forsamling} in ${effective} or ${effective - 1}: ${errors.join("\n")}`);
+}

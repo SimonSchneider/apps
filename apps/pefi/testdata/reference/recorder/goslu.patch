@@ -1,0 +1,45 @@
+diff --git a/date/date.go b/date/date.go
+index 7f3c7c8..bbf50c5 100644
+--- a/date/date.go
++++ b/date/date.go
+@@ -3,6 +3,8 @@ package date
+ import (
+ 	"encoding/json"
+ 	"time"
++
++	"github.com/SimonSchneider/goslu/clock"
+ )
+ 
+ const timeFrac = 24 * 60 * 60
+@@ -50,7 +52,7 @@ func (d Date) After(d2 Date) bool {
+ }
+ 
+ func Today() Date {
+-	return FromTime(time.Now())
++	return FromTime(clock.Read())
+ }
+ 
+ func (d Date) MarshalJSON() ([]byte, error) {
+diff --git a/sid/id.go b/sid/id.go
+index e5d6a59..5b96a9d 100644
+--- a/sid/id.go
++++ b/sid/id.go
+@@ -2,6 +2,7 @@ package sid
+ 
+ import (
+ 	"crypto/rand"
++	"github.com/SimonSchneider/goslu/clock"
+ 	"github.com/SimonSchneider/goslu/syncu"
+ 	"math/big"
+ 	"slices"
+@@ -25,6 +26,10 @@ func bufWithLen(n int) []byte {
+ func NewString(n int) (string, error) {
+ 	buf := bufWithLen(n)
+ 	for i := 0; i < n; i++ {
++		if clock.Fixed() {
++			buf[i] = letters[clock.Intn(len(letters))]
++			continue
++		}
+ 		num, err := rand.Int(rand.Reader, lettersBigLen)
+ 		if err != nil {
+ 			return "", err

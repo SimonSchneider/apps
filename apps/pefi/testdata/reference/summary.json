@@ -1,0 +1,217 @@
+{
+  "pefigo_commit": "dba9ec1520646ba56c932e9c414397eca4a5a96b",
+  "today": "2026-12-31",
+  "pefigo_tests": {
+    "passed": 895,
+    "failed": [],
+    "skipped": [
+      "internal/model: TestPlainEntryPointReproducesEveryRecordedCase"
+    ]
+  },
+  "from_tests": {
+    "recorded": 505,
+    "cases": 380,
+    "repeated": 69,
+    "empty": [
+      "TestABlankForecastSettingSavesItsDefault/Forecast_Interval",
+      "TestABlankForecastSettingSavesItsDefault/Forecast_Start_Days",
+      "TestABlankForecastSettingSavesItsDefault/samples",
+      "TestANewAccountShowsTheDefaultTaxRateAndValuationDiscount",
+      "TestATaxRateOrValuationDiscountOutside0To100PercentIsInvalid/UpsertAccountWithStartupShares:_Tax_Rate_above_100%",
+      "TestATaxRateOrValuationDiscountOutside0To100PercentIsInvalid/UpsertAccountWithStartupShares:_Tax_Rate_below_0%",
+      "TestATaxRateOrValuationDiscountOutside0To100PercentIsInvalid/UpsertAccountWithStartupShares:_Valuation_Discount_above_100%",
+      "TestATaxRateOrValuationDiscountOutside0To100PercentIsInvalid/UpsertAccountWithStartupShares:_Valuation_Discount_below_0%",
+      "TestAccountTypeCRUD",
+      "TestAnAccountWithAnInvalidTaxRateIsNotSaved",
+      "TestAnInvalidForecastIntervalOnTheChartIsABadRequest",
+      "TestBillCascadeDelete",
+      "TestCategoryCRUD",
+      "TestChartWithoutAForecastEndsOnItsLastDateLine/without_Special_Dates",
+      "TestDashboardForecastRunWithoutSpecialDatesClearsTheForecast",
+      "TestDashboardForecastSchedulesNothingAfterStop",
+      "TestDeletingWithoutNextRedirectsToAPageThatExists",
+      "TestExportHoldsEmptyTablesAsEmptyLists",
+      "TestExportTabLinksToTheExport",
+      "TestFaviconCacheDeduplication",
+      "TestFaviconCacheRoundtrip",
+      "TestFaviconCacheWriteLeavesForecastInputGenerationUnchanged",
+      "TestForecastSettingsHaveNoConfidenceInterval",
+      "TestForecastStartDaysMustBeADatePattern",
+      "TestGetOrFetchFavicon_CacheHit",
+      "TestMigratingTheDashboardForecastToDaysClearsItAndTheConfidenceSetting",
+      "TestSQLiteCacheGetSetRoundtrip",
+      "TestSalaryAmountCascadeDelete",
+      "TestSavedForecastSettingsAreReadBack",
+      "TestSavingAGrossSalaryWithoutAKommunIsABadRequest",
+      "TestSavingAnInvalidForecastIntervalOrForecastStartDaysIsInvalidInput",
+      "TestSavingAnUnsupportedDefaultCurrencyIsABadRequest",
+      "TestSavingAnUnsupportedDefaultCurrencyIsInvalidInput",
+      "TestSavingBlankForecastSettingsSavesTheirDefaults",
+      "TestSavingForecastSettingsWithOneInvalidSettingIsABadRequest/samples",
+      "TestSavingForecastSettingsWithOneInvalidSettingIsABadRequest/snapshot_interval",
+      "TestSavingForecastSettingsWithOneInvalidSettingIsABadRequest/start_days",
+      "TestSavingForecastSettingsWithOneInvalidSettingSavesNone/Forecast_Interval_\"28\"",
+      "TestSavingForecastSettingsWithOneInvalidSettingSavesNone/Forecast_Start_Days_\"*-*\"",
+      "TestSavingForecastSettingsWithOneInvalidSettingSavesNone/samples_100001",
+      "TestSavingForecastSettingsWithOneInvalidSettingSavesNone/samples_99",
+      "TestSavingTheForecastSettings",
+      "TestSettingsGetAndSet",
+      "TestSpecialDateCRUD",
+      "TestStoredInvalidForecastSettingsAreReadAsStored",
+      "TestStoredSamplesThatAreNotANumberFailGettingTheForecastSettings",
+      "TestSweYearlyParamsCRUD",
+      "TestTheChartPageShowsTheDefaultPredictionParameters",
+      "TestTheForecastIntervalIsLabelledForecastInterval",
+      "TestTheForecastSettingsAreAtTheirDefaultsWhenNoneAreStored",
+      "TestTheForecastSettingsAreSavedInOneTransaction",
+      "TestTheForecastSettingsShowAStoredInvalidForecastIntervalToBeFixed",
+      "TestTheForecastSettingsShowTheForecastStartDaysAsForecastStartsOn",
+      "TestTheTransferTemplatePercentageHasNoRange",
+      "TestUpsertingWithoutARequiredNameIsABadRequest"
+    ],
+    "missing_tables": [
+      "TestAFailedDefaultCurrencyReadFailsTheBills"
+    ],
+    "not_recorded": [
+      {
+        "name": "TestDashboardForecastStreamEndsWhenTheSetupCannotBeRefreshed",
+        "reason": "the test closed its database before it ended: sql: database is closed"
+      },
+      {
+        "name": "TestMigratingEndDatesToEndsKeepsTheDaysATransferTemplateTransfersOn",
+        "reason": "a migration makes its Transfer Template End IDs with randomblob() in SQLite, so they differ in every run"
+      },
+      {
+        "name": "TestMigratingToExclusiveEndDatesKeepsChargingOnTheOldEndDate",
+        "reason": "a migration makes its Transfer Template End IDs with randomblob() in SQLite, so they differ in every run"
+      },
+      {
+        "name": "TestSalaryFormsPutASalaryAndItsPartsInAnEventInDaysAfterItsDate",
+        "reason": "the test saves its data in the order of a Go map, so the IDs are not the same in every run"
+      },
+      {
+        "name": "TestTheDashboardAndTheAccountsPageShowTheSameNetWorth",
+        "reason": "the test saves its data in the order of a Go map, so the IDs are not the same in every run"
+      }
+    ]
+  },
+  "generated_households": 78,
+  "uncertain_households": 18,
+  "cases": {
+    "cases/generated-1.jsonl": {
+      "cases": 73,
+      "uncertain": 0,
+      "with_forecast_points": 67,
+      "bytes": 1843614
+    },
+    "cases/generated-2.jsonl": {
+      "cases": 5,
+      "uncertain": 0,
+      "with_forecast_points": 5,
+      "bytes": 540305
+    },
+    "cases/tests-1.jsonl": {
+      "cases": 272,
+      "uncertain": 5,
+      "with_forecast_points": 95,
+      "bytes": 1898964
+    },
+    "cases/tests-2.jsonl": {
+      "cases": 108,
+      "uncertain": 5,
+      "with_forecast_points": 13,
+      "bytes": 592065
+    },
+    "cases/uncertain.jsonl": {
+      "cases": 18,
+      "uncertain": 18,
+      "with_forecast_points": 0,
+      "bytes": 359728
+    }
+  },
+  "vectors": {
+    "vectors/amounts.json": {
+      "parse_amount": 241,
+      "parse_uncertain_value": 37
+    },
+    "vectors/currency.json": {
+      "convert": 13,
+      "format": 84,
+      "parse_rates_response": 12,
+      "supported": 8
+    },
+    "vectors/date_patterns.json": {
+      "matches": 62,
+      "valid": 62
+    },
+    "vectors/dates.json": {
+      "days": 608,
+      "parse": 27
+    },
+    "vectors/durations.json": {
+      "format": 34,
+      "format_days": 7,
+      "parse": 39,
+      "parse_days": 19
+    },
+    "vectors/growth.json": {
+      "applies_on": 12,
+      "combined": 12,
+      "fixed_compounded": 8,
+      "fixed_daily": 156,
+      "lognormal_without_volatility": 30
+    },
+    "vectors/human_numbers.json": {
+      "format_with_thousands": 34,
+      "parse_samples": 33
+    },
+    "vectors/isk_tax.json": {
+      "scenarios": 7
+    },
+    "vectors/itp1_pension.json": {
+      "itp1": 130
+    },
+    "vectors/parental_leave.json": {
+      "full_breakdown": 36,
+      "full_compensation": 90,
+      "partial_deduction": 66
+    },
+    "vectors/percent.json": {
+      "format_percent": 229,
+      "parse_percent": 208
+    },
+    "vectors/salary_adjustments.json": {
+      "sick_pay_deduction": 57,
+      "vab_deduction": 54,
+      "vacation_supplement": 47
+    },
+    "vectors/salary_breakdown.json": {
+      "breakdown": 124
+    },
+    "vectors/startup_share_state.json": {
+      "derive_share_state": 110,
+      "post_money": 9
+    },
+    "vectors/startup_shares.json": {
+      "scenarios": 20
+    },
+    "vectors/tax_tables.json": {
+      "lookup": 7,
+      "lookup_table_31_2025": 1706,
+      "skatteverket_row": 10,
+      "table_number": 30
+    },
+    "vectors/uncertain_values.json": {
+      "decode": 69,
+      "empirical_mean": 23,
+      "encode": 115,
+      "fixed_arithmetic": 115,
+      "mapped_mean": 75,
+      "quantiles": 10
+    }
+  },
+  "refdata_bytes": {
+    "refdata/tax_table_31_2025.json": 11877
+  },
+  "bytes_of_cases_vectors_and_refdata": 5631139
+}

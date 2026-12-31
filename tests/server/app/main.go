@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"io/fs"
 	"net/http"
 	"sync/atomic"
 	"testing/fstest"
@@ -19,11 +20,22 @@ import (
 
 var env = config.Env{App: "test", Example: "https://test.example.com"}
 
-var webApp = fstest.MapFS{
-	"index.html":           {Data: []byte("<title>app</title>")},
-	"assets/app-1.js":      {Data: []byte("js")},
-	"manifest.webmanifest": {Data: []byte("{}")},
+// webApp is the web app that it serves: three files, until a test of what
+// browsers do with a real one puts that in their place.
+var webApp atomic.Pointer[fstest.MapFS]
+
+func init() {
+	webApp.Store(&fstest.MapFS{
+		"index.html":           {Data: []byte("<title>app</title>")},
+		"assets/app-1.js":      {Data: []byte("js")},
+		"manifest.webmanifest": {Data: []byte("{}")},
+	})
 }
+
+// served is the web app of the moment, as a new one can come at any time.
+type served struct{}
+
+func (served) Open(name string) (fs.File, error) { return webApp.Load().Open(name) }
 
 func main() { run.Main(run.App{Env: env, Start: start}) }
 
@@ -53,6 +65,22 @@ func start(done context.Context, _ func()) (*run.Running, error) {
 		w.WriteHeader(http.StatusNoContent)
 	})
 
-	handler, err := s.Handler(cfg.Auth.PublicURL, webApp, "img-src 'self'")
+	// A new version of the web app, as text by file name.
+	s.Mux.HandleFunc("PUT /test/web", func(w http.ResponseWriter, r *http.Request) {
+		var texts map[string]string
+		if err := server.ReadJSON(w, r, &texts); err != nil {
+			server.WriteError(w, err)
+			return
+		}
+		files := fstest.MapFS{}
+		for name, text := range texts {
+			files[name] = &fstest.MapFile{Data: []byte(text)}
+		}
+		webApp.Store(&files)
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+	// The policy of an app with a Web Worker, which runs from the page's copy of its script.
+	handler, err := s.Handler(cfg.Auth.PublicURL, served{}, "img-src 'self'; worker-src 'self' blob:")
 	return &run.Running{Config: cfg, Store: st, Handler: handler}, err
 }
