@@ -147,8 +147,12 @@ export class Server {
   async login(name: string): Promise<Browser> {
     const browser = this.browser();
     const res = await browser.visit("/auth/login?return=/welcome", name);
-    // The page only says that it failed. The server's log says why.
-    if (res.status !== 200) assert.fail(`signing in was answered with ${res.status}:\n${await res.text()}\nThe server's log:\n${this.#log}`);
+    if (res.status !== 200) {
+      // The page only says that it failed. The server's log says why, a moment later.
+      const page = await res.text();
+      await sleep(500);
+      assert.fail(`signing in was answered with ${res.status}:\n${page}\nThe server's log:\n${this.#log}`);
+    }
     assert.equal(res.url, `${this.url}/welcome`);
     browser.user = await browser.call("GET", "/api/me", 200);
     return browser;

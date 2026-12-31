@@ -21,6 +21,12 @@ export interface Answer {
   userInfo: Record<string, unknown>;
 }
 
+// Not "localhost", which is two addresses where there is IPv6. The system
+// hands out a port per address, so another process, such as another test
+// file's server, can get the same number on the other one. A server that
+// looks up "localhost" may then reach that process instead of the provider.
+const ADDRESS = "127.0.0.1";
+
 /** An OpenID Connect provider that lets in anyone, as `?user=` of its address. */
 export class Provider {
   readonly url: string;
@@ -32,7 +38,7 @@ export class Provider {
 
   private constructor(server: Server) {
     this.#server = server;
-    this.url = `http://localhost:${(server.address() as AddressInfo).port}`;
+    this.url = `http://${ADDRESS}:${(server.address() as AddressInfo).port}`;
   }
 
   static async start(): Promise<Provider> {
@@ -45,7 +51,7 @@ export class Provider {
         res.writeHead(status, headers).end(body);
       });
     });
-    await new Promise<void>((ready) => server.listen(0, "localhost", ready));
+    await new Promise<void>((ready) => server.listen(0, ADDRESS, ready));
     provider = new Provider(server);
     return provider;
   }
