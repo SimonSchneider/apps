@@ -1,0 +1,128 @@
+/*
+ * What every screen with a forecast shares: the line that says how it is
+ * doing, and the list of the chart's dates.
+ */
+
+.forecast-status {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 1.5rem;
+  margin-top: var(--s2);
+  font-size: var(--small);
+  color: var(--muted);
+}
+
+.forecast-status progress {
+  flex: none;
+  width: 4.5rem;
+  height: 0.375rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0.1875rem;
+  appearance: none;
+  background: var(--track);
+  accent-color: var(--accent);
+}
+
+.forecast-status progress::-webkit-progress-bar {
+  background: var(--track);
+}
+
+.forecast-status progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
+.forecast-status progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+.forecast-note {
+  margin: var(--s3) 0 0;
+}
+
+.forecast-note .text-button {
+  min-height: 0;
+  color: inherit;
+  text-decoration: underline;
+}
+
+.forecast-note a {
+  font-weight: 600;
+  color: inherit;
+}
+
+/* A chart whose forecast is of earlier data steps back until the new one is there. */
+.forecast-again .chart-plot {
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+
+/* The dates of the chart, which opens as a list. */
+.forecast-dates {
+  margin-top: var(--s2);
+  border-top: 1px solid var(--line);
+  font-size: var(--small);
+}
+
+.forecast-dates summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s2);
+  min-height: 2.75rem;
+  padding-top: var(--s2);
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.forecast-dates summary small {
+  font-weight: 400;
+}
+
+.forecast-dates li {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 2.75rem;
+  padding: var(--s1) 0;
+  border-top: 1px solid var(--line);
+}
+
+.forecast-dates small {
+  font-size: var(--tiny);
+}
+
+.forecast-date-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.forecast-date-when {
+  flex: none;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One that the chart has no room to draw. */
+.forecast-date-quiet .swatch {
+  opacity: 0.45;
+}
+
+.forecast-dates .hint {
+  padding: var(--s2) 0;
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 60rem) {
+  .forecast-dates ul {
+    columns: 2;
+    column-gap: var(--s5);
+  }
+
+  .forecast-dates li {
+    break-inside: avoid;
+  }
+}

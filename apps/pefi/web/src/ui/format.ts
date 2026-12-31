@@ -152,6 +152,9 @@ function ymd(date: string): Ymd | undefined {
 }
 
 /** The name of a month, 1 to 12: `December`, or `Dec`. */
+/** 1st, 2nd, 3rd, 11th, 22nd. */
+export const nth = (n: number): string => `${n}${n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"}`;
+
 export function monthName(month: number, short = false): string {
   const name = MONTHS[month - 1] ?? "";
   return short ? name.slice(0, 3) : name;

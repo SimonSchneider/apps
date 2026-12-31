@@ -1,6 +1,7 @@
 // Where the accounts and the flows between them go in the cashflow diagram:
 // columns from left to right, from where money comes from to where it ends up,
 // with each flow as wide as its amount. Nothing here draws.
+import type { Paint } from "./colors.ts";
 
 /** An account or an account type, or the world outside: Income and Expenses. */
 export interface FlowNode {
@@ -8,6 +9,12 @@ export interface FlowNode {
   name: string;
   /** As #rrggbb: its account type's color in pefigo. */
   color?: string | null;
+  /**
+   * The paint it has everywhere else, in place of `color`: `paintOf` of
+   * ui/fields for an Account Type, so that its bar and its flows have the
+   * color of its dot in a list also when none was chosen for it.
+   */
+  paint?: Paint | undefined;
 }
 
 /** What goes from one node to another in a month. */
@@ -23,6 +30,7 @@ export interface PlacedNode {
   id: string;
   name: string;
   color?: string | null;
+  paint?: Paint | undefined;
   /** Its column, from 0 on the left. */
   layer: number;
   /** The room it has, which fits its name. */
@@ -138,7 +146,7 @@ export function arrangeFlows(nodes: readonly FlowNode[], flows: readonly Flow[],
     for (const id of column) {
       const [h, bar] = [Math.max(amountOf.get(id)! * k, slot), Math.max(amountOf.get(id)! * k, 2)];
       const n = byId.get(id)!;
-      placed.set(id, { id, name: n.name, color: n.color, layer: l, top, height: h, barTop: top + (h - bar) / 2, barHeight: bar, in: value(id, ins), out: value(id, outs) });
+      placed.set(id, { id, name: n.name, color: n.color, ...(n.paint !== undefined && { paint: n.paint }), layer: l, top, height: h, barTop: top + (h - bar) / 2, barHeight: bar, in: value(id, ins), out: value(id, outs) });
       top += h + gap;
     }
   });
@@ -188,6 +196,18 @@ function untangle(columns: string[][], flows: readonly { from: string; to: strin
     for (let l = 1; l < columns.length; l++) sort(columns[l]!, "from");
     for (let l = columns.length - 2; l >= 0; l--) sort(columns[l]!, "to");
   }
+}
+
+/** Where an arrow key leads from a node: along its column, or to the node of the next column that is nearest in height. */
+export function neighbour(nodes: readonly PlacedNode[], from: PlacedNode, key: string): PlacedNode | undefined {
+  const middle = (n: PlacedNode) => n.top + n.height / 2;
+  if (key === "ArrowUp" || key === "ArrowDown") {
+    const column = nodes.filter((n) => n.layer === from.layer).sort((a, b) => a.top - b.top);
+    return column[column.indexOf(from) + (key === "ArrowDown" ? 1 : -1)];
+  }
+  if (key !== "ArrowLeft" && key !== "ArrowRight") return undefined;
+  const next = nodes.filter((n) => n.layer === from.layer + (key === "ArrowRight" ? 1 : -1));
+  return next.sort((a, b) => Math.abs(middle(a) - middle(from)) - Math.abs(middle(b) - middle(from)))[0];
 }
 
 export const BAR = 8;

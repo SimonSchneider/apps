@@ -143,6 +143,8 @@ export interface BillShown {
   name: string;
   /** false for a Bill of an unplanned Event. */
   inBaseline: boolean;
+  /** Whether the Baseline charges it: it and its Bill account are switched on, and it is of no Event that isn't planned. Only these are in a total. */
+  counted: boolean;
   /** The period of the Bill Amount it is charged by today: "monthly" or "yearly". "monthly" without one. */
   currentPeriod: string;
   /** The mean of today's Bill Amount a month, in the Default Currency. */
@@ -160,6 +162,9 @@ export interface BillAccountShown {
   name: string;
   /** By what they charge a month today, the most first. */
   bills: BillShown[];
+  /** What its counted Bills charge a month today, and a year. */
+  monthly: number;
+  yearly: number;
 }
 
 /** The Bill Amount a Bill is charged by on a day: of those that apply, the one that starts last. */
@@ -181,6 +186,7 @@ function currentAmount(bill: PlanBill, day: Day): BillAmount | undefined {
 export function billAccounts(h: Household): BillAccountShown[] {
   const today = h.today;
   const byAccount = new Map<string, BillShown[]>();
+  const off = new Set(h.stored.billAccounts.filter((account) => account.disabled).map((account) => account.id));
   for (const own of h.ownDates().bills) {
     const shown = h.shownBy(own.eventId);
     let charged = shown.plans.bills.find((b) => b.id === own.id)!;
@@ -198,6 +204,7 @@ export function billAccounts(h: Household): BillAccountShown[] {
       id: own.id,
       name: own.name,
       inBaseline: shown.inBaseline,
+      counted: shown.inBaseline && own.enabled && !off.has(own.billAccountId),
       currentPeriod: current?.period ?? "monthly",
       monthly: mean(current ? monthlyAmount(current) : fixed(0)),
       yearly: mean(current ? yearlyAmount(current) : fixed(0)),
@@ -208,9 +215,15 @@ export function billAccounts(h: Household): BillAccountShown[] {
     if (list === undefined) byAccount.set(own.billAccountId, [bill]);
     else list.push(bill);
   }
-  return h.stored.billAccounts.map((account) => ({
-    id: account.id,
-    name: account.name,
-    bills: (byAccount.get(account.id) ?? []).sort((a, b) => (a.monthly > b.monthly ? -1 : b.monthly > a.monthly ? 1 : 0)),
-  }));
+  return h.stored.billAccounts.map((account) => {
+    const bills = (byAccount.get(account.id) ?? []).sort((a, b) => (a.monthly > b.monthly ? -1 : b.monthly > a.monthly ? 1 : 0));
+    const counted = bills.filter((bill) => bill.counted);
+    return { id: account.id, name: account.name, bills, monthly: counted.reduce((sum, bill) => sum + bill.monthly, 0), yearly: counted.reduce((sum, bill) => sum + bill.yearly, 0) };
+  });
+}
+
+/** What every counted Bill charges a month today, and a year: the Bill accounts' totals added up. It throws as `billAccounts` does. */
+export function billTotals(h: Household): { monthly: number; yearly: number } {
+  const accounts = billAccounts(h);
+  return { monthly: accounts.reduce((sum, account) => sum + account.monthly, 0), yearly: accounts.reduce((sum, account) => sum + account.yearly, 0) };
 }

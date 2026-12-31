@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { amount, signedAmount } from "../web/src/ui/format.ts";
 import { importMade } from "./balances.made.ts";
-import { goOffline, places, signIn, synced, unique, written } from "./helpers.ts";
+import { goOffline, places, signIn, sizes, synced, unique, written } from "./helpers.ts";
 
 /** Figures are grouped with spaces that don't break, which nobody types in a test. */
 const pattern = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s");
@@ -13,11 +13,6 @@ const total = (page: Page) => page.getByRole("complementary", { name: "The dayâ€
 const tab = (page: Page, name: string) => page.getByRole("navigation", { name: "Balances" }).getByRole("link", { name });
 /** What the edits since `from` stored as balances. */
 const stored = async (page: Page, from: number) => (await written(page)).slice(from).map((edit) => [edit.type, edit.fields["amount"]]);
-
-const sizes = {
-  phone: {},
-  wide: { viewport: { width: 1280, height: 860 }, isMobile: false, hasTouch: false },
-};
 
 for (const [size, device] of Object.entries(sizes)) {
   test.describe(`in a ${size} window`, () => {
@@ -63,7 +58,7 @@ for (const [size, device] of Object.entries(sizes)) {
       await field(page, "Checking").focus();
       await page.keyboard.press("Backspace");
       await page.keyboard.press("Enter");
-      await expect(page.getByText(/^Removed the balance of Checking on /)).toBeVisible();
+      await expect(page.getByText(/^The balance of Checking on .* is deleted$/)).toBeVisible();
       await expect(total(page)).toContainText("Recorded 1 of 3");
       await expect(field(page, "Checking")).toHaveValue("");
       await page.getByRole("button", { name: "Undo" }).click();
@@ -123,13 +118,13 @@ for (const [size, device] of Object.entries(sizes)) {
       await page.getByRole("button", { name: /^Mortgage, 1 Feb 2026: / }).click();
       await page.keyboard.press("Backspace");
       await page.keyboard.press("Tab");
-      await expect(page.getByText("Removed the balance of Mortgage on 1 Feb 2026")).toBeVisible();
+      await expect(page.getByText("The balance of Mortgage on 1 Feb 2026 is deleted")).toBeVisible();
       await page.getByRole("button", { name: "Undo" }).click();
       await expect(page.getByRole("button", { name: /^Mortgage, 1 Feb 2026: âˆ’2\s000\s000/ })).toBeVisible();
 
       // A date's balances go at once, and come back.
-      await page.getByRole("button", { name: "Remove the balances of 1 Jan 2026" }).click();
-      await expect(page.getByText("Removed 3 balances of 1 Jan 2026")).toBeVisible();
+      await page.getByRole("button", { name: "Delete the balances of 1 Jan 2026" }).click();
+      await expect(page.getByText("3 balances of 1 Jan 2026 are deleted")).toBeVisible();
       await expect(table.getByRole("row")).toHaveCount(2 + 2);
       await page.getByRole("button", { name: "Undo" }).click();
       await expect(table.getByRole("row")).toHaveCount(2 + 3);
@@ -152,7 +147,7 @@ for (const [size, device] of Object.entries(sizes)) {
       await page.goto("/balances/table");
       const table = page.getByRole("table");
       await expect(table.getByRole("row")).toHaveCount(2 + 2);
-      await page.getByRole("button", { name: "New date" }).click();
+      await page.getByRole("button", { name: "Add a date" }).click();
       await expect(table.getByRole("row")).toHaveCount(2 + 3);
       // It starts in the first account's cell.
       await expect(page.getByRole("textbox", { name: /^Checking, / })).toBeFocused();
@@ -285,7 +280,7 @@ test("someone who may only look sees every balance and changes none", async ({ b
 
   await tab(bert, "Table").click();
   await expect(bert.getByRole("table").getByRole("row", { name: /^1 Feb 2026/ })).toContainText(has("12 500,5"));
-  await expect(bert.getByRole("button", { name: "New date" })).toBeHidden();
+  await expect(bert.getByRole("button", { name: "Add a date" })).toBeHidden();
   await expect(bert.getByRole("table").getByRole("button")).toHaveCount(0);
 
   await tab(bert, "Accounts").click();

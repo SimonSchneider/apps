@@ -1,6 +1,6 @@
 /*
  * The fields that every editing screen is made of, and the lists they are
- * edited in. The app's style.css imports this file, and has the look of an
+ * edited in. ui/base.css, which comes before this file, has the look of an
  * input, a select and a button, which these only arrange.
  */
 
@@ -32,8 +32,7 @@
   min-width: 0;
 }
 
-/* Twice the class, to come before the app's rule for every input. */
-.field-box.field-box input {
+.field-box input {
   padding-right: 2.75rem;
   font-variant-numeric: tabular-nums;
 }
@@ -135,14 +134,13 @@ a.field-more {
 /* An amount in a row or a cell: no label, and its number at the end as in a column of figures. */
 
 /* While someone types, a sum such as -2501000+65 has to fit. */
-.field-cell.field-cell:focus {
+.field-cell:focus {
   padding-inline: var(--s2);
   font-size: 1rem;
   letter-spacing: 0;
 }
 
-/* Twice the class, to come before the app's rule for every input. */
-.field-cell.field-cell {
+.field-cell {
   min-height: 3rem;
   font-size: 1.125rem;
   font-variant-numeric: tabular-nums;
@@ -239,7 +237,7 @@ a.field-more {
   color: var(--muted);
 }
 
-.field-pair.field-pair input {
+.field-pair input {
   color: var(--text);
 }
 
@@ -259,7 +257,7 @@ a.field-more {
 }
 
 /* On or off: the words, and the switch after them. */
-.field.field-switch {
+.field-switch {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -267,6 +265,7 @@ a.field-more {
   min-height: 2.75rem;
 }
 
+/* With .field, to weigh more than the shell's rule for a field's first span. */
 .field.field-switch > .field-switch-text {
   flex: 1;
   font-size: inherit;
@@ -413,7 +412,7 @@ a.field-more {
   border-radius: 50%;
 }
 
-.field-swatch.field-swatch input {
+.field-swatch input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -557,6 +556,12 @@ a.field-more {
 .mark.now {
   color: var(--on-accent);
   background: var(--accent);
+}
+
+/* A planned Event, which is in the Baseline. */
+.mark.planned {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 /* It has the name of an Event in it, which can be long: it takes up to half the line, and as many lines as it needs. */

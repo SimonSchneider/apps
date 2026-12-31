@@ -47,6 +47,23 @@ Results are in pefi's terms: pefi's IDs, dates as `YYYY-MM-DD`, `null` for what 
 | `dashboardForecast(h): DashboardForecast` | What the overview's forecast chart starts from: `series` with their Balance History, and `marklines` |
 | `dashboardForecastParams(h): ForecastParams \| undefined` | The Dashboard Forecast's parameters, from the Forecast Settings. `undefined` without a Special Date. Throws for settings it can't run with. |
 
+### What pefigo's pages don't have
+
+The screens show more than pefigo's pages did. These are worked out here too, from the same placings and schedules, so that no screen adds, divides or compares for itself. pefigo has nothing to hold them against: `web/test` has them with numbers worked out by hand.
+
+| Function | What it gives |
+| --- | --- |
+| `payday(h, day?, entered?): Payday` | A day's transfers in the order they are charged, each with its `kind` (`fixed`, `percent` or `typed`), what is `expected` and what was `entered`, what the day does to every account (`accounts`), and the `moves`. It is the Transfer Calculator's day with **one difference from pefigo**: an amount that nobody typed counts as what is expected, where `transferCalculator` has no moves until one is entered. |
+| `chargedDay(h, from, step?): Day \| undefined` | The nearest day after `from`, or before it, on which something is charged |
+| `salaries(h)` | A segment also says `taxedBy`: the Tax Table and its year (`TaxedBy` and `taxTableFor` in `tax.ts`), and whether it is another year's because Skatteverket has none for its own |
+| `billAccounts(h)`, `billTotals(h)` | A Bill says whether it is `counted`: in the Baseline, enabled, and of an enabled Bill account. An account's `monthly` and `yearly` add up the counted ones, and `billTotals` adds up the accounts. |
+| `budget(h)` | An item also says what it is made `from` (the Transfer Template, with its Salary or Bill, or the account of an interest), and a category its `share` of the total |
+| `accounts(h)` | `byRound` says that a Startup Share account's value is its rounds', not a recorded balance. `worthOf(balances)` is the Net Worth of any list of balances. |
+| `startupValued(h, accountId)`, `afterRound(round)` | A Startup Share account's value today in steps, from the price of a share to what is left after the discount and the tax. And what follows from one round: the valuation and the shares after it, and the price of one. |
+| `leaving(links)` | What leaves every node of the cashflows |
+| `recorded.ts` | The recorded balances of an account by day, for the check-in, the table and an account's page: `recordedOn`, `asOf`, `before`, what a day's balances come to (`heldOn`, `dayTotal`), how one differs from the one before (`changeOf`, `markAgainst`), and an account's line (`accountHistory`, `accountSpark`) |
+| `growths.ts` | A growth model with its days placed (`placedGrowth`), and a stored rate as a number (`rateOf`) |
+
 Measured on a made-up household of the owner's size (25 accounts, 1,713 balances, 55 Transfer Templates, 2 Salaries, 26 Bills, 7 Events; `web/test/calc-cases-speed.test.ts`): each takes 0.5 to 3 ms from a new Household, and all of them on one Household 11 ms, where the tests run.
 
 ### A forecast
@@ -89,6 +106,7 @@ In `plans/`, in the order the work flows:
 | `startups.ts` | Startup Share accounts: what they hold and are worth on a day |
 | `forecast.ts` | `loadForecast`: the accounts and the schedule of a forecast, and the engine's input |
 | `accounts.ts`, `history.ts`, `budget.ts`, `dashboard.ts`, `calculator.ts`, `cashflows.ts`, `templates.ts`, `baseline.ts` | One page's numbers each |
+| `recorded.ts`, `growths.ts` | The recorded balances and the growth models as the screens list them |
 | `chart.ts`, `worker.ts` | A forecast's chart and its run |
 
 ## The proof

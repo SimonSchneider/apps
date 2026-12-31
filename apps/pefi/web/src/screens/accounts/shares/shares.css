@@ -1,0 +1,18 @@
+/* A Startup Share account's rounds, share changes and options. */
+
+/* A half of a line, such as "+1 000 shares" or "for 4 000 kr": it breaks between words when the mark beside it leaves little room, never inside a number. */
+.share-part {
+  overflow-wrap: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The three lists of pefigo's account page, under one heading. */
+.shares-lists h3 {
+  margin: var(--s4) 0 var(--s2);
+  font-size: var(--small);
+  color: var(--muted);
+}
+
+.shares-lists h3:first-child {
+  margin-top: var(--s2);
+}

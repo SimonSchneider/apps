@@ -1,0 +1,224 @@
+/*
+ * Money: the Salaries, and what a Salary's and a Bill's pages share.
+ * ui/base.css has the steps and the colors used here.
+ */
+
+/* One Salary, one Bill account or one Bill: in a wide window, what it comes to and its parts beside what it is. */
+@media (min-width: 64rem) {
+  .salary-page,
+  .bill-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--s4);
+  }
+}
+
+/* A list of dated parts, under what its kind means. */
+.parts > .parts-hint,
+.salary-timeline > .parts-hint {
+  margin-bottom: var(--s3);
+}
+
+.parts .edit-list > :last-child {
+  margin-bottom: 0;
+}
+
+/* The list */
+
+.salary-list {
+  display: grid;
+  gap: var(--s3);
+}
+
+.salary-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "who next" "pays pays";
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius);
+  text-decoration: none;
+  color: var(--text);
+}
+
+.salary-row > .icon {
+  grid-area: next;
+  color: var(--muted);
+}
+
+.salary-who {
+  display: grid;
+  grid-area: who;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.salary-name {
+  font-size: var(--large);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.salary-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  margin-top: var(--s1);
+}
+
+/* What it pays this month: the net first, and for a gross one what it comes from. */
+.salary-pays {
+  display: grid;
+  grid-area: pays;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s2) var(--s3);
+  margin: 0;
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.salary-pays dt {
+  font-size: var(--tiny);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.salary-pays dd {
+  font-size: var(--small);
+}
+
+.salary-pays .salary-net {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.salary-net dt {
+  font-size: var(--small);
+  font-weight: 400;
+}
+
+.salary-net dd {
+  font-size: var(--large);
+  font-weight: 650;
+}
+
+.salary-problem {
+  grid-area: pays;
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+  font-size: var(--small);
+  color: var(--warn);
+}
+
+@media (min-width: 48rem) {
+  .salary-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 32rem) auto;
+    grid-template-areas: "who pays next";
+  }
+
+  .salary-pays {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-top: 0;
+    border-top: 0;
+    text-align: end;
+  }
+
+  /* The net is the last column, and the one that is read down the list. */
+  .salary-pays .salary-net {
+    display: block;
+    grid-column: 4;
+    grid-row: 1;
+  }
+
+  .salary-net dt {
+    font-size: var(--tiny);
+    font-weight: 600;
+  }
+
+  .salary-net dd {
+    font-size: var(--small);
+  }
+
+  .salary-problem {
+    padding-top: 0;
+    border-top: 0;
+    text-align: end;
+  }
+}
+
+/* A statement: a month from the gross to what is paid out, to hold against a payslip. */
+.statement {
+  margin-top: var(--s3);
+}
+
+.statement th small {
+  font-size: var(--tiny);
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.statement tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+
+/* A sum so far, and what is paid out: a line above, as on paper. */
+.statement .statement-sum :is(th, td),
+.statement .statement-paid :is(th, td) {
+  border-top: 1px solid var(--text);
+}
+
+.statement .statement-paid :is(th, td) {
+  font-weight: 650;
+}
+
+.statement .statement-paid th small {
+  font-weight: 400;
+}
+
+/* Beside the pay, and no part of it. */
+.statement .statement-beside :is(th, td) {
+  color: var(--muted);
+}
+
+.edit-body > .statement {
+  margin-top: 0;
+}
+
+.salary-now .figure + .hint {
+  margin-top: var(--s1);
+}
+
+/* While the tax table isn't on the device. */
+.tax-notice {
+  margin: var(--s2) 0 0;
+}
+
+.salary-list ~ .tax-notice,
+main > .tax-notice {
+  margin: 0 0 var(--s3);
+}
+
+.tax-retry {
+  display: flex;
+  margin-top: var(--s2);
+}
+
+.tax-reason {
+  margin-top: var(--s1);
+  font-size: var(--tiny);
+  color: inherit;
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+
+.salary-end,
+.bill-end {
+  display: grid;
+  gap: var(--s3);
+}

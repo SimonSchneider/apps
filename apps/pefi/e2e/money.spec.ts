@@ -1,0 +1,238 @@
+// Money's own page, the Budget, Payday and the Cashflows, held against what
+// pefigo answered for a reference case, phone-sized and wide.
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { amount, signedAmount } from "../web/src/ui/format.ts";
+import { places, sizes, written } from "./helpers.ts";
+import { type Case, accountName, exactly, has, importCase, reference } from "./reference.ts";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+/** 13 accounts, 23 rows of transfers, 2 Salaries, 3 Bill accounts with Bills in four currencies, 4 categories. */
+const CASE = "generated/78";
+
+const money = async (page: Page) => {
+  await places(page).getByRole("link", { name: "Money" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Money" })).toBeVisible();
+};
+const ways = (page: Page) => page.getByRole("navigation", { name: "Money" });
+const back = (page: Page) => page.getByRole("link", { name: "Back", exact: true });
+
+/** An amount to the öre where it has any, as Payday writes one. */
+const decimal = (value: number): string => (Math.round(value * 100) % 100 === 0 ? amount(value) : `${value.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, " ")} kr`);
+
+/** The moves pefigo answered, as Payday lists them: from, to and the amount. */
+const movesOf = (c: Case, calculator: any): RegExp[] => calculator.transfers.map((t: any) => has(`${accountName(c, t.from_account_id)} → to ${accountName(c, t.to_account_id)}${decimal(t.amount)}`));
+
+async function typeAmount(input: Locator, text: string): Promise<void> {
+  await input.fill(text);
+  await input.blur();
+}
+
+for (const [size, device] of Object.entries(sizes)) {
+  test.describe(`in a ${size} window`, () => {
+    test.use(device);
+
+    test("Money has a month's sums and leads to Payday, the transfers, the budget and the cashflows", async ({ page }) => {
+      const c = reference(CASE);
+      const schedule = c.expect["schedule"];
+      await importCase(page, c);
+      await money(page);
+      const month = page.getByRole("region", { name: "A month" });
+      await expect(month.locator(".figure")).toHaveText(exactly(amount(schedule.monthly_income + schedule.monthly_expenses)));
+      await expect(month.getByRole("definition")).toHaveText([exactly(signedAmount(schedule.monthly_income)), exactly(signedAmount(schedule.monthly_expenses))]);
+
+      // Payday is first, and says what today has: the move pefigo works out once the day's amounts are typed.
+      const payday = page.getByRole("link", { name: /^Payday/ });
+      await expect(payday).toContainText(has("Today, 28 February 2026: 1 move between your accounts, of 6 transfers"));
+      expect(await page.getByRole("main").getByRole("link").first().textContent()).toMatch(/^Payday/);
+
+      await expect(ways(page).getByRole("link")).toHaveText([/^Transfers.*29 transfers$/, /^Salaries.*2 salaries$/, /^Bills/, has(`${amount(c.expect["budget"].grand_total)}a month`), /^Cashflows/]);
+      for (const [name, path] of [
+        ["Transfers", "/money/transfers"],
+        ["Salaries", "/money/salaries"],
+        ["Bills", "/money/bills"],
+        ["Budget", "/money/budget"],
+        ["Cashflows", "/money/cashflows"],
+      ] as const) {
+        await ways(page).getByRole("link", { name: new RegExp(`^${name}`) }).click();
+        await expect(page).toHaveURL(new RegExp(`${path}$`));
+        await expect(places(page).locator("[aria-current]")).toHaveText("Money");
+        await page.goBack();
+        await expect(page.getByRole("heading", { level: 1, name: "Money" })).toBeVisible();
+      }
+      await payday.click();
+      await expect(page.getByRole("heading", { level: 1, name: "Payday" })).toBeVisible();
+      await back(page).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Money" })).toBeVisible();
+
+      // A wide window has room for the budget's ring.
+      const ring = page.getByRole("region", { name: "Budget" });
+      if (size === "wide") await expect(ring.getByRole("list", { name: "Budget" }).getByRole("button")).toHaveCount(c.expect["budget"].categories.length);
+      else await expect(ring).toBeHidden();
+    });
+
+    test("the Budget has pefigo's categories, totals and entries", async ({ page }) => {
+      const c = reference(CASE);
+      const { categories, grand_total: grandTotal } = c.expect["budget"];
+      await importCase(page, c);
+      await page.goto("/money/budget");
+      const total = page.getByRole("region", { name: "Monthly budget" });
+      await expect(total.locator(".figure")).toHaveText(exactly(amount(grandTotal)));
+      await expect(total).toContainText(`In ${categories.length} categories`);
+      // The ring's list has every category, the largest first.
+      await expect(total.getByRole("list", { name: "Budget" }).getByRole("button")).toHaveText(categories.map((category: any) => has(category.name)));
+
+      const cards = page.locator(".budget-category");
+      await expect(cards.locator("h2 > span:nth-child(2)")).toHaveText(categories.map((category: any) => category.name));
+      await expect(cards.locator("h2 > .amount")).toHaveText(categories.map((category: any) => exactly(amount(category.total))));
+      for (const [i, category] of categories.entries()) {
+        const entries = cards.nth(i).getByRole("listitem");
+        await expect(entries.locator(".budget-what > span:first-child")).toHaveText(category.items.map((item: any) => item.name));
+        await expect(entries.locator(".amount")).toHaveText(category.items.map((item: any) => exactly(amount(item.amount))));
+      }
+      // An entry says what it is, and leads to what is behind it.
+      const housing = page.getByRole("region", { name: "Boende" });
+      await expect(housing.getByRole("link")).toHaveText([/^HyraBill/, /^Lön ASalary/, /^Gåva 6Transfer/]);
+      await housing.getByRole("link", { name: /^Gåva 6/ }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Gåva 6" })).toBeVisible();
+      await page.goBack();
+      await page.getByRole("region", { name: "Boende" }).getByRole("link", { name: /^Hyra/ }).click();
+      await expect(page).toHaveURL(/\/money\/bills\/item\/[^/]+$/);
+      await page.goBack();
+      await page.getByRole("region", { name: "Boende" }).getByRole("link", { name: /^Lön A/ }).click();
+      await expect(page).toHaveURL(/\/money\/salaries\/[^/]+$/);
+      await page.goBack();
+
+      // Picking a category in the ring leaves only that one.
+      await total.getByRole("list", { name: "Budget" }).getByRole("button", { name: /Nöje/ }).click();
+      await expect(cards).toHaveCount(1);
+      await expect(cards).toContainText("Lön B");
+      await page.getByRole("button", { name: "Show every category" }).click();
+      await expect(cards).toHaveCount(categories.length);
+
+      // As in pefigo, it ends with the cashflows by Account Type.
+      await expect(page.getByRole("heading", { name: "Transfers, by account type" })).toBeVisible();
+      await page.getByRole("link", { name: "Cashflows" }).click();
+      await expect(page).toHaveURL(/\/money\/cashflows\?by=type$/);
+      await expect(page.getByRole("button", { name: "By account type" })).toHaveAttribute("aria-pressed", "true");
+    });
+
+    test("Payday shows pefigo's moves for the day, takes the amounts that are typed and keeps what is done", async ({ page, context }) => {
+      const c = reference(CASE);
+      // What pefigo answered for today once the day's three amounts were entered, and for the 28th of the month after.
+      const [entered, later] = [c.expect["transfer_calculator_entered"], c.expect["transfer_calculator_days"][0]];
+      expect(entered.transfers).toHaveLength(1);
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      await importCase(page, c);
+      await money(page);
+      await page.getByRole("link", { name: /^Payday/ }).click();
+      await expect(page.getByLabel("Day", { exact: true })).toHaveValue(c.today);
+
+      // The result is there before anything is typed, counted with what is expected.
+      const toMove = page.getByRole("region", { name: "To move" });
+      const moves = toMove.getByRole("listitem");
+      await expect(moves).toHaveText(movesOf(c, entered));
+      await expect(toMove).toContainText("0 of 1 done");
+      await expect(toMove).toContainText("Worked out with what is expected for 3 amounts that aren’t typed in yet.");
+      const typed = page.getByRole("region", { name: "Amounts to type in" });
+      // The names of pefigo's Transfer Templates, also of those inside a group.
+      const names = new Map<string, string>();
+      const named = (rows: any[]) => rows.forEach((r) => (names.set(r.id, r.name), named(r.members ?? [])));
+      named(c.expect["schedule"].rows);
+      expect(entered.needs_amount).toHaveLength(3);
+      // Every transfer of the day, in the order pefigo charges them.
+      const day = page.getByRole("region", { name: "Transfers of the day" }).getByRole("listitem");
+      await expect(day).toHaveCount(entered.charged.length + entered.needs_amount.length);
+      for (const known of entered.charged) await expect(day.filter({ hasText: names.get(known.id)! }).filter({ hasText: has(decimal(known.amount)) }).first()).toBeVisible();
+      // And what it does to each account.
+      const accounts = page.getByRole("region", { name: "Each account" }).getByRole("row");
+      await expect(accounts.filter({ hasText: "Renovering" })).toContainText(has("+20 100 kr"));
+
+      // Typing what the amounts really were: here, what pefigo was given.
+      const before = (await written(page)).length;
+      for (const need of entered.needs_amount) {
+        const input = typed.getByLabel(names.get(need.id)!, { exact: true });
+        await expect(input).toHaveAttribute("placeholder", /expected$/);
+        await typeAmount(input, String(need.amount).replace(".", ","));
+      }
+      await expect(toMove).not.toContainText("Worked out with what is expected");
+      await expect(moves).toHaveText(movesOf(c, entered));
+      for (const need of entered.needs_amount) await expect(day.filter({ hasText: names.get(need.id)! }).filter({ hasText: "typed in" }).filter({ hasText: has(decimal(need.amount)) }).first()).toBeVisible();
+
+      // The amount is copied as a bank takes it, and the move ticked off.
+      await moves.first().getByRole("button", { name: "Copy 20100" }).click();
+      await expect(page.locator(".toast")).toContainText("Copied 20100");
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("20100");
+      await moves.first().getByLabel("Done").check();
+      await expect(toMove).toContainText("All done");
+
+      // It is kept on the device for the day, and nothing of it is stored in the economy.
+      await page.reload();
+      await expect(toMove).toContainText("All done");
+      await expect(moves.first().getByLabel("Done")).toBeChecked();
+      await expect(typed.getByRole("textbox").first()).not.toHaveValue("");
+      expect((await written(page)).length).toBe(before);
+
+      // Another day has its own: the 28th of next month, with pefigo's moves for it.
+      await page.getByLabel("Day", { exact: true }).fill(later.day);
+      await expect(page).toHaveURL(new RegExp(`\\?day=${later.day}$`));
+      await expect(moves).toHaveText(movesOf(c, later));
+      await expect(toMove).toContainText("0 of 1 done");
+      await expect(typed.getByRole("textbox").first()).toHaveValue("");
+      // The arrows go to the nearest days that have transfers.
+      await page.getByRole("button", { name: "The day with transfers after" }).click();
+      await expect(page.getByLabel("Day", { exact: true })).not.toHaveValue(later.day);
+      await page.getByRole("button", { name: "Back to today" }).click();
+      await expect(page.getByLabel("Day", { exact: true })).toHaveValue(c.today);
+      await expect(page).toHaveURL(/\/money\/payday$/);
+      await expect(toMove).toContainText("All done");
+    });
+
+    test("the Cashflows are drawn and listed, by account and by account type", async ({ page }) => {
+      const c = reference(CASE);
+      await importCase(page, c);
+      await page.goto("/money/cashflows");
+      const by = page.getByRole("group", { name: "Group by" });
+      await expect(by.getByRole("button", { name: "By account", exact: true })).toHaveAttribute("aria-pressed", "true");
+
+      for (const [button, recorded] of [
+        ["By account", c.expect["cashflows"].by_account],
+        ["By account type", c.expect["cashflows"].by_account_type],
+      ] as const) {
+        await by.getByRole("button", { name: button, exact: true }).click();
+        await expect(by.getByRole("button", { name: button, exact: true })).toHaveAttribute("aria-pressed", "true");
+        const links: any[] = recorded.links;
+        const used = new Set(links.flatMap((l) => [l.source, l.target]));
+        // The diagram has a node for everything that money comes from or goes to, and a band for every flow.
+        const nodes = page.locator(".chart-flow-node");
+        await expect(nodes).toHaveCount(used.size);
+        await expect(page.locator(".chart-flow-link")).toHaveCount(links.length);
+        await expect(page.locator(".chart-flow-bar")).toHaveCount(used.size);
+        // And the list has every flow, with its amount and its transfers.
+        const list = page.getByRole("region", { name: "Every flow" });
+        await expect(list.getByRole("listitem")).toHaveCount(links.length);
+        for (const link of links) {
+          const from = list.getByRole("group", { name: `From ${link.source}`, exact: true });
+          await expect(from.getByRole("listitem").filter({ hasText: `to ${link.target}` }).filter({ hasText: has(amount(link.value)) }).filter({ hasText: link.label })).toHaveCount(1);
+        }
+        // Tapping a node says what goes in and out of it.
+        const income = nodes.filter({ hasText: /^Income/ });
+        await income.click();
+        await expect(page.locator(".chart-readout")).toContainText(has(`Out ${amount(links.filter((l) => l.source === "Income").reduce((sum, l) => sum + l.value, 0))}`));
+        // The arrow keys go from node to node.
+        await income.focus();
+        await page.keyboard.press("ArrowRight");
+        const focused = () => page.evaluate(() => document.activeElement?.querySelector("span")?.textContent ?? "");
+        const reached = await focused();
+        expect(reached).not.toBe("Income");
+        expect(used.has(reached)).toBe(true);
+        await page.keyboard.press("ArrowLeft");
+        expect(await focused()).not.toBe(reached);
+      }
+      await expect(page).toHaveURL(/\?by=type$/);
+      // The grouping is in the address, and stays.
+      await page.reload();
+      await expect(by.getByRole("button", { name: "By account type", exact: true })).toHaveAttribute("aria-pressed", "true");
+    });
+  });
+}

@@ -2,8 +2,7 @@
 import type { Row } from "platform/sync/store.ts";
 import type { Book } from "../../model/book.ts";
 import { type Paint, paint, painted } from "../../ui/charts/colors.ts";
-import { paintOf } from "../../ui/fields/palette.ts";
-import { UNCATEGORIZED } from "../../ui/fields/said.ts";
+import { paintOf, UNCATEGORIZED } from "../../ui/fields/plain.ts";
 
 /** pefigo's color of the accounts without an Account Type. */
 export const UNCATEGORIZED_COLOR = "#999999";

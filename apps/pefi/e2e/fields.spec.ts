@@ -83,7 +83,7 @@ function kit(): void {
     await type(field(transfer, "Priority"), "3");
     await lastWritten(page, "transfer", { priority: 3 });
     await expect(field(transfer, "From").locator("optgroup")).toHaveAttribute("label", "Sample type");
-    await field(transfer, "From").selectOption({ label: "None (income)" });
+    await field(transfer, "From").selectOption({ label: "External (income)" });
     await lastWritten(page, "transfer", { from: null });
     await field(transfer, "Category").selectOption({ label: "None" });
     await lastWritten(page, "transfer", { category: null });

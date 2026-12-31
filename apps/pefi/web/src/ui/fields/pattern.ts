@@ -2,7 +2,7 @@
 // think in, or the pattern typed out. Reading and matching patterns is
 // calc/pattern.ts: this only says which choice a stored pattern is, writes the
 // pattern of a choice, and finds the next days a pattern gives.
-import { dateOf, fromParts, parts, type Day } from "../../calc/day.ts";
+import { dateOf, dayOf, fromParts, parts, type Day } from "../../calc/day.ts";
 import { compile, validPattern } from "../../calc/pattern.ts";
 import { monthName } from "../format.ts";
 
@@ -135,4 +135,14 @@ export function readTyped(text: string): string {
   const pattern = text.trim();
   if (!validPattern(pattern)) throw new Error("A pattern is year-month-day, each of them a number, * or */n: *-*-25 is the 25th of every month.");
   return pattern;
+}
+
+/**
+ * The date that something happens once on, for whoever lists it. In an Event
+ * that is days after the Event's date, with the recurrence empty.
+ */
+export function onceDate(recurrence: string, onceOffset: number | null, event: { date: string } | undefined): string | undefined {
+  if (event) return recurrence === "" && onceOffset !== null && event.date !== "" ? dateOf(dayOf(event.date) + onceOffset) : undefined;
+  const choice = readPattern(recurrence);
+  return choice.kind === "once" ? choice.date : undefined;
 }

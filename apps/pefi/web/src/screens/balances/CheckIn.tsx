@@ -6,15 +6,15 @@ import type { Row } from "platform/sync/store.ts";
 import { Link, navigate, useSearch } from "platform/ui/router.tsx";
 import { dateOf, dayOf, today as todayIs } from "../../calc/day.ts";
 import { useBook } from "../../model/useBook.ts";
-import { useApp } from "../../ui/context.tsx";
+import { useApp, useCurrency } from "../../ui/context.tsx";
+import { DayPicker } from "../../ui/DayPicker.tsx";
 import { AmountCell, useCellKeys, useKeyboardHeight } from "../../ui/fields/index.ts";
 import { amount, amountRange, dayMonth, num, shortDate, signedAmount } from "../../ui/format.ts";
 import { count, Sheet } from "../../ui/widgets.tsx";
 import { type CheckInRow, type Counted, checkIn, sameAsLast } from "./checkin.ts";
-import { DayPicker } from "./DayPicker.tsx";
 import { useHidden } from "./hidden.ts";
 import { swatchOf, groupsOf, unplannedEvents, withBalances } from "./order.ts";
-import type { Recorded } from "./recorded.ts";
+import type { Recorded } from "../../calc/plans/index.ts";
 import { clear, record, recordAll } from "./write.ts";
 
 const DATE = /^[1-9]\d{3}-\d\d-\d\d$/;
@@ -28,20 +28,21 @@ function dayIn(search: string): string | undefined {
 }
 
 /** An amount with a sign that it is a mean: ≈ 150 000 kr. */
-const about = (counted: Counted): string => `${counted.uncertain ? "≈ " : ""}${amount(counted.mean)}`;
+const about = (counted: Counted, currency: string | undefined): string => `${counted.uncertain ? "≈ " : ""}${amount(counted.mean, currency)}`;
 
 /** The same date without its year when that is the year of the day looked at. */
 const near = (date: string, day: string): string => (date.slice(0, 4) === day.slice(0, 4) ? dayMonth(date) : shortDate(date));
 
 /** How wide an uncertain balance is, in words. */
-export function spread(recorded: Pick<Recorded, "value">): string | undefined {
+export function spread(recorded: Pick<Recorded, "value">, currency: string | undefined): string | undefined {
   const { value } = recorded;
-  if (value?.kind === "uniform") return `between ${amountRange(value.min, value.max)}`;
-  if (value?.kind === "normal") return `give or take ${amount(value.stddev)}`;
+  if (value?.kind === "uniform") return `between ${amountRange(value.min, value.max, currency)}`;
+  if (value?.kind === "normal") return `give or take ${amount(value.stddev, currency)}`;
   return undefined;
 }
 
 export function CheckIn({ economy }: { economy: Row<"economy"> }) {
+  const currency = useCurrency();
   const book = useBook();
   const { store, toast } = useApp();
   const today = dateOf(todayIs());
@@ -83,7 +84,7 @@ export function CheckIn({ economy }: { economy: Row<"economy"> }) {
     <li key={row.account.id} class="checkin-row">
       <Link href={`/balances/accounts/${row.account.id}?from=checkin`} class="checkin-who">
         <span class="checkin-name">{row.account.name}</span>
-        <small>{said(row, date)}</small>
+        <small>{said(row, date, currency)}</small>
       </Link>
       <div class="checkin-entry">
         {/* Enter and the keyboard's Next go from account to account, and put the keyboard away after the last. */}
@@ -123,7 +124,7 @@ export function CheckIn({ economy }: { economy: Row<"economy"> }) {
               <h2>
                 <span {...swatchOf(group)} />
                 <span>{group.name}</span>
-                <span class="amount">{amount(group.held)}</span>
+                <span class="amount">{amount(group.held, currency)}</span>
               </h2>
               <ul>{group.rows.map(rowOf)}</ul>
             </section>
@@ -162,11 +163,11 @@ export function CheckIn({ economy }: { economy: Row<"economy"> }) {
             <dt>
               Recorded {day.total.count} of {day.total.of}
             </dt>
-            <dd class="amount">{amount(day.total.recorded)}</dd>
+            <dd class="amount">{amount(day.total.recorded, currency)}</dd>
           </div>
           <div>
             <dt>Change in net worth</dt>
-            <dd class={`amount${day.total.change > 0 ? " up" : day.total.change < 0 ? " down" : ""}`}>{day.total.count === 0 && day.total.change === 0 ? "–" : signedAmount(day.total.change)}</dd>
+            <dd class={`amount${day.total.change > 0 ? " up" : day.total.change < 0 ? " down" : ""}`}>{day.total.count === 0 && day.total.change === 0 ? "–" : signedAmount(day.total.change, currency)}</dd>
           </div>
         </dl>
       </aside>
@@ -176,24 +177,25 @@ export function CheckIn({ economy }: { economy: Row<"economy"> }) {
 }
 
 /** What stands under an account's name: what it held before, and since when. For an uncertain balance of the day, how wide it is. */
-function said(row: CheckInRow, day: string): string {
+function said(row: CheckInRow, day: string, currency: string | undefined): string {
   const { last, now } = row;
-  const wide = row.entered && spread(row.entered);
+  const wide = row.entered && spread(row.entered, currency);
   if (wide) return `Uncertain: ${wide}`;
   if (!last) return now ? "Its first balance" : "No balance yet";
   if (!now) return `Since ${near(last.date, day)}`;
-  return `${near(last.date, day)}: ${about(last)}`;
+  return `${near(last.date, day)}: ${about(last, currency)}`;
 }
 
 /** What the day's balance changed, under its field. The line is there without one too, so that typing moves nothing. */
 function Change({ row }: { row: CheckInRow }) {
+  const currency = useCurrency();
   const { now, change } = row;
   if (!now || change === undefined) return <small class="checkin-change">&nbsp;</small>;
   if (change === 0) return <small class="checkin-change">No change</small>;
   return (
     <small class={`checkin-change ${change > 0 ? "up" : "down"}`}>
       {now.uncertain ? "≈ " : ""}
-      {signedAmount(change)}
+      {signedAmount(change, currency)}
     </small>
   );
 }

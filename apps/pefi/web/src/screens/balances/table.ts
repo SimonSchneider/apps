@@ -3,11 +3,10 @@
 import type { Row } from "platform/sync/store.ts";
 import { type Day, parseDate } from "../../calc/day.ts";
 import type { Book } from "../../model/book.ts";
+import { type Mark, type Recorded, heldOn, markAgainst, onDay, recordedOn } from "../../calc/plans/index.ts";
 import { groupsOf, type Group } from "./order.ts";
-import { type Recorded, asOf, onDay, recordedOn } from "./recorded.ts";
 
-/** How a cell compares with the row beneath it. */
-export type Mark = "up" | "down" | "same";
+export type { Mark };
 
 export interface TableRow {
   date: string;
@@ -44,18 +43,8 @@ export function tableOf(book: Book, accounts: readonly Row<"account">[] = column
   const cells = days.map((day) => lists.map((list) => onDay(list, day)));
   const rows = days.map((day, at): TableRow => {
     const beneath = cells[at + 1];
-    const marks = cells[at]!.map((cell, column): Mark => {
-      if (!cell) return "same";
-      // As in pefigo, a cell is held against the row beneath, where no balance counts as 0, and not against the account's last balance.
-      const was = beneath?.[column]?.mean ?? 0;
-      return cell.mean > was ? "up" : cell.mean < was ? "down" : "same";
-    });
-    let held = 0;
-    for (const list of lists) {
-      const mean = asOf(list, day)?.mean ?? 0;
-      if (!Number.isNaN(mean)) held += mean;
-    }
-    return { date: dates.get(day)!, day, cells: cells[at]!, marks, held };
+    const marks = cells[at]!.map((cell, column) => markAgainst(cell, beneath?.[column]));
+    return { date: dates.get(day)!, day, cells: cells[at]!, marks, held: heldOn(lists, day) };
   });
   return { groups, accounts: columns, rows };
 }
@@ -81,7 +70,7 @@ export function moveDate(book: Book, from: string, to: string): { moved: Row<"ba
   const both = moved.filter((balance) => taken.has(balance.account));
   if (from !== to && both.length > 0) {
     const names = both.map((balance) => book.account.find((account) => account.id === balance.account)?.name ?? "An account");
-    return { error: `${names[0]}${names.length > 1 ? ` and ${names.length - 1} more` : ""} already ${names.length > 1 ? "have" : "has"} a balance on ${to}. Remove one of the two first.` };
+    return { error: `${names[0]}${names.length > 1 ? ` and ${names.length - 1} more` : ""} already ${names.length > 1 ? "have" : "has"} a balance on ${to}. Delete one of the two first.` };
   }
   return { moved };
 }

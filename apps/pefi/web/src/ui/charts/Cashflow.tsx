@@ -8,11 +8,12 @@
 // someone looks for. What can't be read off a thin line is read by tapping: a
 // node or a flow lights up with what it's connected to, the readout above says
 // its amounts, and a node's flows are listed below with theirs. The table has
-// all of them.
-import { useMemo, useState } from "preact/hooks";
+// all of them. With a keyboard, the arrow keys go from node to node: up and
+// down a column, and left and right to the nearest node of the next one.
+import { useMemo, useRef, useState } from "preact/hooks";
 import { amount, compactAmount } from "../format.ts";
-import { ownColor } from "./colors.ts";
-import { BAR, type Flow, type FlowNode, type PlacedFlow, type PlacedNode, across, arrangeFlows, flowPath } from "./flow.ts";
+import { type Paint, ownColor } from "./colors.ts";
+import { BAR, type Flow, type FlowNode, type PlacedFlow, type PlacedNode, across, arrangeFlows, flowPath, neighbour } from "./flow.ts";
 import { TableView, useSize } from "./parts.tsx";
 
 export type { Flow, FlowNode } from "./flow.ts";
@@ -26,6 +27,13 @@ export interface CashflowProps {
   flows: readonly Flow[];
   /** SEK without one. */
   currency?: string;
+  /** false leaves out the table of all flows, for a screen that lists them itself. */
+  table?: boolean;
+}
+
+/** The class and the style of a node's bar and of the flows into it: its paint, or else the color chosen for it, if any. */
+function markOf(node: { color?: string | null; paint?: Paint | undefined }): { class: string; style: Record<string, string> | undefined } {
+  return node.paint ? { class: ` chart-c${node.paint.own ? " chart-own" : ""}`, style: { "--c": node.paint.color } } : ownColor(node.color);
 }
 
 type Picked = { node: string } | { flow: number } | null;
@@ -34,6 +42,7 @@ export function Cashflow(props: CashflowProps) {
   const { currency } = props;
   const [box, size] = useSize<HTMLDivElement>();
   const [picked, setPicked] = useState<Picked>(null);
+  const buttons = useRef(new Map<string, HTMLButtonElement>());
   const arranged = useMemo(() => arrangeFlows(props.nodes, props.flows), [props.nodes, props.flows]);
   const nodes = useMemo(() => new Map(arranged.nodes.map((n) => [n.id, n])), [arranged]);
   const { x, room, width } = across(arranged.layers, size.width);
@@ -79,7 +88,7 @@ export function Cashflow(props: CashflowProps) {
               {drawn.map((f) => {
                 const [from, to] = [nodes.get(f.from)!, nodes.get(f.to)!];
                 const d = flowPath(x(from.layer) + BAR, f.y0, x(to.layer), f.y1, Math.max(1.25, f.width));
-                const paint = ownColor(to.color);
+                const paint = markOf(to);
                 return (
                   <g key={f.index} class={`chart-flow-link${paint.class}${litFlow(f) ? "" : " chart-dim"}${f === flow ? " chart-on" : ""}`} style={paint.style} onClick={() => pickFlow(f.index)}>
                     <path d={d} />
@@ -88,7 +97,7 @@ export function Cashflow(props: CashflowProps) {
                 );
               })}
               {arranged.nodes.map((n) => {
-                const paint = ownColor(n.color);
+                const paint = markOf(n);
                 return <rect key={n.id} class={`chart-flow-bar${paint.class}${litNode(n) ? "" : " chart-dim"}`} style={paint.style} x={x(n.layer)} y={n.barTop} width={BAR} height={n.barHeight} rx={2} />;
               })}
             </svg>
@@ -99,6 +108,13 @@ export function Cashflow(props: CashflowProps) {
                 class={`chart-button chart-flow-node${litNode(n) ? "" : " chart-dim"}`}
                 style={{ left: `${x(n.layer) + BAR + 4}px`, top: `${n.top + n.height / 2}px`, maxWidth: `${room(n.layer)}px` }}
                 aria-pressed={n === node}
+                ref={(el) => void (el ? buttons.current.set(n.id, el) : buttons.current.delete(n.id))}
+                onKeyDown={(e) => {
+                  const to = neighbour(arranged.nodes, n, e.key);
+                  if (!to) return;
+                  e.preventDefault();
+                  buttons.current.get(to.id)?.focus();
+                }}
                 onClick={() => pickNode(n.id)}
               >
                 <span>{n.name}</span>
@@ -121,33 +137,35 @@ export function Cashflow(props: CashflowProps) {
           ))}
         </ul>
       )}
-      <TableView summary="Show all flows as a table">
-        {() => (
-          <table aria-label={props.label}>
-            <thead>
-              <tr>
-                <th scope="col">From</th>
-                <th scope="col">To</th>
-                <th scope="col">Amount</th>
-                <th scope="col">What</th>
-              </tr>
-            </thead>
-            <tbody>
-              {arranged.flows
-                .map((f) => ({ f, from: nodes.get(f.from)!, to: nodes.get(f.to)! }))
-                .sort((a, b) => a.from.layer - b.from.layer || a.from.top - b.from.top || b.f.amount - a.f.amount)
-                .map(({ f, from, to }) => (
-                  <tr key={f.index}>
-                    <th scope="row">{from.name}</th>
-                    <td>{to.name}</td>
-                    <td>{amount(f.amount, currency)}</td>
-                    <td>{f.label}</td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        )}
-      </TableView>
+      {props.table !== false && (
+        <TableView summary="Show all flows as a table">
+          {() => (
+            <table aria-label={props.label}>
+              <thead>
+                <tr>
+                  <th scope="col">From</th>
+                  <th scope="col">To</th>
+                  <th scope="col">Amount</th>
+                  <th scope="col">What</th>
+                </tr>
+              </thead>
+              <tbody>
+                {arranged.flows
+                  .map((f) => ({ f, from: nodes.get(f.from)!, to: nodes.get(f.to)! }))
+                  .sort((a, b) => a.from.layer - b.from.layer || a.from.top - b.from.top || b.f.amount - a.f.amount)
+                  .map(({ f, from, to }) => (
+                    <tr key={f.index}>
+                      <th scope="row">{from.name}</th>
+                      <td>{to.name}</td>
+                      <td>{amount(f.amount, currency)}</td>
+                      <td>{f.label}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          )}
+        </TableView>
+      )}
     </figure>
   );
 }

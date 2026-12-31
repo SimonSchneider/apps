@@ -21,3 +21,11 @@ export interface App {
 }
 
 export const { AppContext, useApp, useStore } = appContext<App>();
+
+/**
+ * The Default Currency of the economy that is open, which every amount on a
+ * screen is in. Nothing for kronor, which is what an amount is without one.
+ */
+export function useCurrency(): string | undefined {
+  return useApp().economy?.currency || undefined;
+}

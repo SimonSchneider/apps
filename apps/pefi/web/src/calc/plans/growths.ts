@@ -1,13 +1,16 @@
-// An account's growth models on the days they are at, each at its own Event's
-// date, as its page lists them (pefigo's internal/model/growth_model.go).
+/**
+ * An account's growth models on the days they are at, each at its own Event's
+ * date, as its page lists them (pefigo's internal/model/growth_model.go), and
+ * what a stored rate counts as. These read a Book alone, and never throw.
+ */
 import type { Row } from "platform/sync/store.ts";
-import { type Day, dayOf } from "../../calc/day.ts";
+import { type Day, dayOf } from "../day.ts";
+import { mean } from "../uncertain.ts";
 import type { Book } from "../../model/book.ts";
-import { valueOf } from "../balances/recorded.ts";
-import { mean } from "../../calc/uncertain.ts";
+import { valueOf } from "./recorded.ts";
 
 /** A growth model with its dates as days: in an Event they are days after the Event's date. */
-export interface Placed {
+export interface PlacedGrowth {
   growth: Row<"growth">;
   start: Day;
   /** The first day it no longer applies on, or null for none. */
@@ -22,7 +25,7 @@ export function eventDay(book: Book, eventId: string | null): Day {
   return event && isDate(event.date) ? dayOf(event.date) : 0;
 }
 
-export function placed(book: Book, growth: Row<"growth">): Placed {
+export function placedGrowth(book: Book, growth: Row<"growth">): PlacedGrowth {
   if (growth.event !== null) {
     const at = eventDay(book, growth.event);
     return { growth, start: at + (growth.startOffset ?? 0), end: growth.endOffset === null ? null : at + growth.endOffset };

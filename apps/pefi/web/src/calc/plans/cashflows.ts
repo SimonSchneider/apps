@@ -28,6 +28,13 @@ export interface FlowLink {
   label: string;
 }
 
+/** Everything that leaves each node in a month, by the node's name. */
+export function leaving(links: readonly FlowLink[]): Map<string, number> {
+  const totals = new Map<string, number>();
+  for (const link of links) totals.set(link.source, (totals.get(link.source) ?? 0) + link.value);
+  return totals;
+}
+
 export interface Cashflows {
   /** Only those a link uses: the accounts by name and ID, or the Account Types by name and color, then Income and Expenses. */
   nodes: FlowNode[];

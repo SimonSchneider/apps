@@ -7,7 +7,7 @@ import { type Day, dateOf, parts } from "../day.ts";
 import { fullLeaveBreakdown } from "../leave.ts";
 import { itp1Pension } from "../pension.ts";
 import { type Adjustments, type Breakdown, salaryBreakdown } from "../salary.ts";
-import { type TaxLookup, taxLookupFor } from "../tax.ts";
+import { type TaxedBy, type TaxLookup, taxTableFor } from "../tax.ts";
 import { type Value, mapped, mean } from "../uncertain.ts";
 import type { Given } from "./given.ts";
 import type { Household } from "./household.ts";
@@ -50,6 +50,8 @@ export interface Segment {
   readonly pension: Value | undefined;
   /** Of the mean Salary Amount. */
   readonly breakdown: SegmentBreakdown;
+  /** The Tax Table it is taxed by. */
+  readonly taxedBy: TaxedBy;
 }
 
 /** The first day a Salary pays nothing, or null. */
@@ -123,13 +125,13 @@ export function segmentsOf(salary: PlanSalary, params: readonly YearlyParams[], 
   if (starts.length === 0) return [];
   if (salary.kommun === "" || salary.forsamling === "") throw new Error("no kommun and församling to look up its tax in");
   const thisYear = parts(given.today).year;
-  const lookups = new Map<number, TaxLookup>();
+  const taxes = new Map<number, { lookup: TaxLookup; taxedBy: TaxedBy }>();
   const end = salaryEnd(salary);
   return starts.map((day, i) => {
     const year = parts(day).year;
-    let tax = lookups.get(year);
-    if (tax === undefined) lookups.set(year, (tax = taxLookupFor({ kommun: salary.kommun, forsamling: salary.forsamling, churchMember: salary.church }, year, thisYear, given.tax)));
-    const breakdown = breakdownOn(salary, day, params, tax);
+    let tax = taxes.get(year);
+    if (tax === undefined) taxes.set(year, (tax = taxTableFor({ kommun: salary.kommun, forsamling: salary.forsamling, churchMember: salary.church }, year, thisYear, given.tax)));
+    const breakdown = breakdownOn(salary, day, params, tax.lookup);
     // The Salary Amount of the day: the last of those that have started.
     let gross!: Value;
     for (const amount of salary.amounts) if (amount.start <= day) gross = amount.value;
@@ -141,6 +143,7 @@ export function segmentsOf(salary: PlanSalary, params: readonly YearlyParams[], 
       net: mapped([gross], (s) => breakdown(s.sample(gross)).netMonthly),
       pension: inkomstbasbelopp === 0 ? undefined : mapped([gross], (s) => itp1Pension(s.sample(gross), inkomstbasbelopp)),
       breakdown: { ...breakdown(grossMean), pensionContribution: inkomstbasbelopp === 0 ? null : itp1Pension(grossMean, inkomstbasbelopp) },
+      taxedBy: tax.taxedBy,
     };
   });
 }
@@ -211,6 +214,8 @@ export interface SalarySegment {
   /** The mean Pension Contribution a month. null where there's no inkomstbasbelopp. */
   pensionContribution: number | null;
   breakdown: SegmentBreakdown;
+  /** Which Tax Table it is taxed by, and of which year. */
+  taxedBy: TaxedBy;
 }
 
 /** A Salary as its pages show it: paid as the Baseline pays it, or for a Salary of an unplanned Event, as it would be with that Event planned. */
@@ -264,6 +269,7 @@ export function salaries(h: Household): SalaryShown[] {
           netSalary: mean(s.net),
           pensionContribution: s.pension === undefined ? null : mean(s.pension),
           breakdown: s.breakdown,
+          taxedBy: s.taxedBy,
         })) ?? null,
       segmentsError: result !== undefined && "error" in result ? result.error : null,
       currentSegment: currentSegment < 0 ? null : currentSegment,

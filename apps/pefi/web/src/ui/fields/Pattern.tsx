@@ -1,8 +1,8 @@
 import { useId, useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
-import { dateOf, dayOf, today as deviceToday, type Day } from "../../calc/day.ts";
+import { today as deviceToday, type Day } from "../../calc/day.ts";
 import { validPattern } from "../../calc/pattern.ts";
-import { monthName, shortDate } from "../format.ts";
+import { monthName, nth, shortDate } from "../format.ts";
 import { Shell, useReport, type FieldProps } from "./base.tsx";
 import { EventDateField } from "./Dates.tsx";
 import { listed, monthsOf, nextDates, readPattern, readTyped, switchTo, writePattern, type Choice, type ChoiceKind } from "./pattern.ts";
@@ -19,9 +19,6 @@ const kinds: { kind: ChoiceKind; name: string }[] = [
 
 const days = Array.from({ length: 31 }, (_, i) => i + 1);
 const months = Array.from({ length: 12 }, (_, i) => i + 1);
-
-/** 1st, 2nd, 3rd, 25th. */
-const nth = (n: number): string => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;
 
 export interface PatternProps extends FieldProps<string> {
   /** Leaves out "Once", for what has to come again, such as the days a forecast reports. */
@@ -240,11 +237,4 @@ export function RecurrenceField(props: RecurrenceProps) {
   const refuse = (fields: Written) =>
     check?.({ recurrence: fields.recurrence ?? props.recurrence, onceOffset: fields.onceOffset !== undefined ? fields.onceOffset : props.onceOffset });
   return <Picker {...props} value={props.recurrence} write={props.onSave} refuse={refuse} once={event && { event, offset: props.onceOffset }} />;
-}
-
-/** The date that something in an Event happens once on, for whoever lists it. */
-export function onceDate(recurrence: string, onceOffset: number | null, event: { date: string } | undefined): string | undefined {
-  if (event) return recurrence === "" && onceOffset !== null && event.date !== "" ? dateOf(dayOf(event.date) + onceOffset) : undefined;
-  const choice = readPattern(recurrence);
-  return choice.kind === "once" ? choice.date : undefined;
 }

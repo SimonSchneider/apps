@@ -37,6 +37,8 @@ export interface TimeChartProps {
   /** The first and the last day to show. Without them, all there is. */
   from?: Day;
   to?: Day;
+  /** In a chart of lines: the amounts shown start at the lowest one instead of at zero. */
+  close?: boolean;
   /** The ids of the series that aren't shown, if the screen keeps them. Otherwise the chart does. */
   hidden?: ReadonlySet<string>;
   onToggle?: (id: string) => void;
@@ -61,8 +63,8 @@ export function TimeChart(props: TimeChartProps) {
   const measure = useMemo(() => (box.current ? measureIn(box.current) : estimate), [ready]);
   const all = useMemo(() => prepare(props.series), [props.series]);
   const layout = useMemo(
-    () => layoutTime({ series: props.series, hidden, mode, total, markers: props.markers, today, from: props.from, to: props.to, width: size.width, height: size.height, currency, measure }, all),
-    [all, hidden, mode, total, props.markers, today, props.from, props.to, size.width, size.height, currency, measure],
+    () => layoutTime({ series: props.series, hidden, mode, total, markers: props.markers, today, from: props.from, to: props.to, close: props.close, width: size.width, height: size.height, currency, measure }, all),
+    [all, hidden, mode, total, props.markers, today, props.from, props.to, props.close, size.width, size.height, currency, measure],
   );
   const complete = layout.drawn.length === all.length;
 
@@ -253,6 +255,16 @@ function Plot(props: { layout: TimeLayout; ids: string; mode: TimeMode; focus: s
             <path d={layout.band} />
             <path d={layout.band} fill={`url(#${hatch}-ink)`} />
           </g>
+        )}
+        {layout.lines.map(
+          (l) =>
+            l.others.length > 0 && (
+              <g key={l.series.id} {...painted(l.series.paint, `chart-line chart-others${dim(l.series.id)}`)}>
+                {l.others.map((d, i) => (
+                  <path key={i} d={d} />
+                ))}
+              </g>
+            ),
         )}
         {layout.lines.map((l) => (
           <g key={l.series.id} {...painted(l.series.paint, `chart-line${dim(l.series.id)}`)}>

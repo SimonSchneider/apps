@@ -17,7 +17,9 @@ const texts = {
   accountType: {
     title: "Account types",
     lead: "Account types group your accounts, on the overview, in the forecast and in the cashflows. An account without one is Uncategorized.",
-    add: "New account type",
+    add: "Add an account type",
+    fresh: "New account type",
+    made: "Add the account type",
     empty: "No account types yet.",
     used: (n: number) => count(n, "account"),
     after: (n: number) => (n === 0 ? "" : `, and ${count(n, "account")} ${n === 1 ? "is" : "are"} now ${UNCATEGORIZED}`),
@@ -25,7 +27,9 @@ const texts = {
   category: {
     title: "Categories",
     lead: "Categories divide the budget. A transfer, a salary, a bill and an account’s interest can each have one.",
-    add: "New category",
+    add: "Add a category",
+    fresh: "New category",
+    made: "Add the category",
     empty: "No categories yet.",
     used: (n: number) => count(n, "entry", "entries"),
     after: (n: number) => (n === 0 ? "" : `, and ${count(n, "entry", "entries")} ${n === 1 ? "has" : "have"} no category now`),
@@ -78,7 +82,8 @@ function Groups({ kind, economy }: { kind: Group; economy: Row<"economy"> }) {
       </EditList>
       {adding && (
         <NewGroup
-          title={text.add}
+          title={text.fresh}
+          action={text.made}
           automatic={automaticOf(all)}
           onClose={() => setAdding(false)}
           onCreate={(fields) => {
@@ -101,10 +106,10 @@ function GroupFields({ row, automatic }: { row: Row<Group>; automatic: string })
   );
 }
 
-function NewGroup(props: { title: string; automatic: string; onClose: () => void; onCreate: (fields: { name: string; color: string }) => void }) {
+function NewGroup(props: { title: string; action: string; automatic: string; onClose: () => void; onCreate: (fields: { name: string; color: string }) => void }) {
   const draft = useDraft({ name: "", color: "" });
   return (
-    <NewSheet title={props.title} ready={draft.values.name.trim() !== ""} onClose={props.onClose} onCreate={() => props.onCreate(draft.values)}>
+    <NewSheet title={props.title} action={props.action} ready={draft.values.name.trim() !== ""} onClose={props.onClose} onCreate={() => props.onCreate(draft.values)}>
       <TextField label="Name" {...draft.field("name")} maxLength={maxLength.accountType.name} required />
       <ColorField label="Color" {...draft.field("color")} automatic={props.automatic} />
     </NewSheet>
