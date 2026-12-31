@@ -42,12 +42,24 @@ export function progressSaid(forecast: Forecast): string | undefined {
   return forecast.kept && forecast.at !== undefined ? `${made}, kept from ${when(forecast.at)}` : made;
 }
 
-/** What Skatteverket's data lacks, in a few words: "the tax rate of 2026 and tax table 32 of 2027". */
+/**
+ * What Skatteverket's data lacks, in a few words: "the tax rate of 2026 and
+ * tax table 32 of 2027". A table that is here without its column 5, which
+ * föräldrapenning is taxed by, is "tax table 32 of 2027 for föräldrapenning
+ * (column 5)". Each is said once, and a table that is missing as a whole not
+ * for its column too.
+ */
 export function missingSaid(missing: readonly TaxQuestion[]): string {
   const rates = [...new Set(missing.flatMap((q) => ("home" in q ? [q.year] : [])))].sort();
-  const tables = missing.flatMap((q) => ("table" in q ? [q] : [])).sort((a, b) => a.year - b.year || a.table - b.table);
-  const parts = [...(rates.length ? [`the tax rate of ${list(rates.map(String))}`] : []), ...tables.map((t) => `tax table ${t.table} of ${t.year}`)];
-  return list(parts);
+  const asked = missing.flatMap((q) => ("table" in q ? [q] : []));
+  const whole = new Set(asked.filter((t) => t.column === undefined).map((t) => `${t.table} of ${t.year}`));
+  const tables = new Set<string>();
+  for (const t of [...asked].sort((a, b) => a.year - b.year || a.table - b.table || (a.column ?? 0) - (b.column ?? 0))) {
+    const table = `${t.table} of ${t.year}`;
+    if (t.column === undefined) tables.add(`tax table ${table}`);
+    else if (!whole.has(table)) tables.add(`tax table ${table} for föräldrapenning (column ${t.column})`);
+  }
+  return list([...(rates.length ? [`the tax rate of ${list(rates.map(String))}`] : []), ...tables]);
 }
 
 function list(parts: readonly string[]): string {

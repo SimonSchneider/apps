@@ -2,7 +2,7 @@
 
 What's special about this app. The top of the repository says how to work on every app, and docs/framework.md what they're built on.
 
-Pefi replaces pefigo, an older app that keeps running next to it until its owner switches. **Until the owner decides otherwise, pefigo's numbers are the truth**: pefi works out the same, quirks included. A difference is a bug here, or a decision for the owner, and never something to fix quietly.
+Pefi replaces pefigo, an older app. It was first made to give pefigo's numbers exactly, and its owner compared the two on his own data before anything was changed. Since then **pefi counts differently only where its owner decided so, one switch for each** (`web/src/calc/ways.ts`): the app counts with `PEFI`, and the tests against the reference with `PEFIGO`, which must keep matching every recorded number. Any other difference from pefigo is a bug here, or a decision for the owner, and never something to fix quietly. To change one more of pefigo's ways, add a switch as `ways.ts` says, and prove the new way with numbers worked out by hand.
 
 ## How it's put together
 
@@ -56,11 +56,13 @@ They are pefigo's, and the app says them as pefigo did.
 - Every imported value has the time of the export as its stamp (`model/stamps.ts`), and the last write of a field wins. So a newer export replaces what an older one said, and leaves alone what was changed here after it was made. What an earlier export brought and a newer one no longer has is deleted, unless it was changed here since.
 - The same file gives the same edits on every device, to the stamp. Importing twice, or on two devices, changes nothing.
 - `importedAt` is the time of the export that something last came from. Without it, it was made here.
+- What pefigo has no column for and an import takes to be so (`assumed`: a transfer with Matkort in its name is left out of Cashflows) is an edit of its own with the earliest stamp there is after the economy's (`assumedStamp`). So it is written only where nobody has written the field here, and a later export never brings it back.
 - `toPefigo` writes an economy back as an export. `web/test/roundtrip.test.ts` sends every reference export through both. A new column of pefigo needs a home in `tables`, or a reason there.
+- `model/export.ts` is the file that More saves: `toPefigo` at that moment, with what pefigo has no place for under `pefi` (the economy that wrote it, the exchange rates, and which transfers are left out of Cashflows). What was made here is `pefi-<its id in 22 characters>` in it. These files must stay importable too. Imported into the economy that wrote it, one says nothing about pefigo: what was made here keeps its id, nothing is marked as imported, and nothing is deleted for not being in it.
 
 ## The reference
 
-`testdata/reference` holds what pefigo answers for made-up data: 476 cases of an export and the numbers that pefigo works out from it. Its README says how it was recorded. The tests named `calc-*` hold the calculations against it. Don't edit it by hand.
+`testdata/reference` holds what pefigo answers for made-up data: 476 cases of an export and the numbers that pefigo works out from it. Its README says how it was recorded. The tests named `calc-*` hold the calculations against it, counting pefigo's way. Don't edit it by hand. The tests named `ways-*` prove what pefi counts differently.
 
 ## Privacy
 

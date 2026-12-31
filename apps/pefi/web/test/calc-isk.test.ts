@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { type Day, dayOf, parts } from "../src/calc/day.ts";
 import { type IskParams, IskTax, iskParamsOn } from "../src/calc/isk.ts";
 import * as u from "../src/calc/uncertain.ts";
+import { PEFIGO } from "../src/calc/ways.ts";
 
 const vectors = JSON.parse(readFileSync(new URL("../../testdata/reference/vectors/isk_tax.json", import.meta.url), "utf8")) as {
   scenarios: {
@@ -17,7 +18,7 @@ const meanOf = (v: u.Value | undefined) => (v === undefined ? 0 : u.mean(v));
 test("the tax on an ISK is pefigo's, day by day over years", () => {
   for (const scenario of vectors.scenarios.vectors) {
     const config = u.goConfig(0, 100);
-    const tax = new IskTax(iskParamsOn(scenario.params.map((p) => ({ from: dayOf(p.from), schablonRanta: p.schablon_ranta, fribelopp: p.fribelopp }))));
+    const tax = new IskTax(iskParamsOn(scenario.params.map((p) => ({ from: dayOf(p.from), schablonRanta: p.schablon_ranta, fribelopp: p.fribelopp }))), PEFIGO);
     let taxed = 0;
     for (const [day, balance, deposits, sample, mean] of scenario.days) {
       const got = tax.apply(config, dayOf(day), u.fixed(balance), u.fixed(deposits));
@@ -38,7 +39,7 @@ test("the tax on an ISK is pefigo's, day by day over years", () => {
 /** The tax over every day from start up to, but not on, end. */
 function totalTax(start: string, end: string, paramsOn: (day: Day) => IskParams, balanceOn: (day: Day) => number, depositOn: (day: Day) => number = () => 0): number {
   const config = u.goConfig(1, 1);
-  const isk = new IskTax(paramsOn);
+  const isk = new IskTax(paramsOn, PEFIGO);
   let total = 0;
   for (let day = dayOf(start); day < dayOf(end); day++) {
     total += meanOf(isk.apply(config, day, u.fixed(balanceOn(day)), u.fixed(depositOn(day))));

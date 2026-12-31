@@ -1,1 +1,13 @@
 /* The settings screens under More. */
+
+/* A row that does something where it is, instead of leading somewhere. */
+button.row-link {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-weight: inherit;
+  text-align: start;
+  white-space: normal;
+  background: none;
+}

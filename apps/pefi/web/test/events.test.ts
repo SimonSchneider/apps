@@ -10,7 +10,7 @@ import { kinds, readBook, type Book, type Kind } from "../src/model/book.ts";
 import { createEconomy } from "../src/model/economy.ts";
 import { dateError, nameError } from "../src/screens/future/events/checks.ts";
 import { datesIn, daysSaid, entriesIn, entryKinds, eventDay, glance, groupsOf, kindSaid, labels, offsetSaid } from "../src/screens/future/events/entries.ts";
-import { deleting, keeping, keepingRefusal, movingTo, refusal, takingOut } from "../src/screens/future/events/steps.ts";
+import { deleting, keeping, movingTo, refusal, takingOut } from "../src/screens/future/events/steps.ts";
 import { askedWith, differenceOf, endOf } from "../src/screens/future/events/would.ts";
 import { alsoRemoved, eventDates, make, unmake } from "../src/ui/edit.ts";
 import { bookOf, cases, givenOf } from "./calc-cases-read.ts";
@@ -70,21 +70,21 @@ const at = (offset: number) => ({ day: dayOf("2028-03-01") + offset, offset });
 test("the kinds of entry are pefigo's fifteen, and each has its dates in the kit's table", () => {
   assert.deepEqual(entryKinds, Object.keys(eventDates));
   assert.equal(entryKinds.length, 15);
-  // pefigo's EventEntryKind.Label, in its order.
+  // The short words of the lists on each thing's own page, in pefigo's order of kinds.
   assert.deepEqual(Object.values(labels), [
     "Account",
     "Growth model",
-    "Transfer Template",
-    "Transfer Template end",
+    "Transfer",
+    "End",
     "Salary",
-    "Salary Amount",
-    "Salary adjustment",
+    "Amount",
+    "Adjustment",
     "Partial parental leave",
     "Full parental leave",
-    "Salary end",
+    "End",
     "Bill",
-    "Bill Amount",
-    "Bill end",
+    "Amount",
+    "End",
     "Investment round",
     "Share change",
   ]);
@@ -112,25 +112,25 @@ test("an Event's page lists what is in it by kind, each on the days it comes out
   ]);
   // The End of Rent, which is outside the Event, the single transfer on its day, the recurring one from its start, and its End.
   assert.deepEqual(listed["transfers"], [
-    ["Transfer Template end", "Rent", at(0), null],
-    ["Transfer Template", "Deposit", at(20), null],
-    ["Transfer Template", "Interest", at(31), null],
-    ["Transfer Template end", "Interest", at(3650), null],
+    ["End", "Rent", at(0), null],
+    ["Transfer", "Deposit", at(20), null],
+    ["Transfer", "Interest", at(31), null],
+    ["End", "Interest", at(3650), null],
   ]);
   // pefigo's order: by first day, where a Salary's none counts as day 0, then by kind, then by name.
   assert.deepEqual(listed["salaries"], [
     ["Salary", "New job", null, null],
-    ["Salary end", "Acme", at(-1), null],
-    ["Salary Amount", "New job", at(0), null],
-    ["Salary adjustment", "Acme", at(0), null],
-    ["Salary Amount", "Acme", at(10), null],
+    ["End", "Acme", at(-1), null],
+    ["Amount", "New job", at(0), null],
+    ["Adjustment", "Acme", at(0), null],
+    ["Amount", "Acme", at(10), null],
     ["Partial parental leave", "Acme", at(30), at(200)],
     ["Full parental leave", "Acme", at(200), at(380)],
   ]);
   assert.deepEqual(listed["bills"], [
     ["Bill", "Fee", null, null],
-    ["Bill Amount", "Fee", at(0), at(365)],
-    ["Bill end", "Power", at(0), null],
+    ["Amount", "Fee", at(0), at(365)],
+    ["End", "Power", at(0), null],
   ]);
   assert.deepEqual(listed["shares"], [
     ["Investment round", "Acme shares", at(100), null],
@@ -162,16 +162,16 @@ test("each entry leads to the page it is edited on, and says what it is", async 
   assert.equal(entry(ids.change).href, `/balances/accounts/${ids.startup}`);
 
   // A part of something that is elsewhere is shown as what it is.
-  assert.equal(kindSaid(entry(ids.rentEnd)), "Transfer Template end, of one in the Baseline");
-  assert.equal(kindSaid(entry(ids.interestEnd)), "Transfer Template end");
-  assert.equal(kindSaid(entry(ids.raise)), "Salary Amount, of one in the Baseline");
-  assert.equal(kindSaid(entry(ids.jobAmount)), "Salary Amount");
-  assert.equal(kindSaid(entry(ids.rate)), "Growth model, Fixed 2\u00a0%, of one in the Baseline");
+  assert.equal(kindSaid(entry(ids.rentEnd)), "End, of a transfer in the Baseline");
+  assert.equal(kindSaid(entry(ids.interestEnd)), "End");
+  assert.equal(kindSaid(entry(ids.raise)), "Amount, of a salary in the Baseline");
+  assert.equal(kindSaid(entry(ids.jobAmount)), "Amount");
+  assert.equal(kindSaid(entry(ids.rate)), "Growth model, Fixed 2\u00a0%, of an account in the Baseline");
   assert.equal(kindSaid(entry(ids.growth)), "Growth model, Lognormal about 7\u00a0%");
-  assert.equal(kindSaid(entry(ids.interest)), "Transfer Template, Every 3rd month on the 1st");
-  assert.equal(kindSaid(entry(ids.deposit)), "Transfer Template, Once");
+  assert.equal(kindSaid(entry(ids.interest)), "Transfer, Every 3rd month on the 1st");
+  assert.equal(kindSaid(entry(ids.deposit)), "Transfer, Once");
   const maybe = entriesIn(b, of(b, "event", ids.maybe));
-  assert.deepEqual(maybe.map(kindSaid), ["Transfer Template end, of one in Apartment"]);
+  assert.deepEqual(maybe.map(kindSaid), ["End, of a transfer in Apartment"]);
 
   assert.equal(daysSaid(entry(ids.flat)), undefined);
   assert.equal(daysSaid(entry(ids.deposit)), "On 21\u00a0Mar\u00a02028 (+20\u00a0days)");
@@ -277,7 +277,7 @@ test("taking an entry out keeps its days, brings its own parts along, and is und
   );
 });
 
-test("a round that leaves its Event counts as saved then, and an End and a clashing share change stay", async () => {
+test("a round that leaves its Event counts as saved then, an End stays, and a share change may come to a day that has one", async () => {
   const { store, book, ids } = await economy();
   const before = book();
   const round = takingOut(before, of(before, "round", ids.round), undefined, 7777);
@@ -288,18 +288,18 @@ test("a round that leaves its Event counts as saved then, and an End and a clash
   // Nothing else is stamped.
   assert.equal("savedAt" in takingOut(before, of(before, "shareChange", ids.change), undefined, 7777).changed[0]!.fields, false);
 
-  assert.equal(refusal(before, of(before, "transferEnd", ids.rentEnd), undefined), "An End is changed on the page of what it ends.");
-  assert.equal(refusal(before, of(before, "salaryEnd", ids.acmeEnd), undefined), "An End is changed on the page of what it ends.");
-  assert.equal(refusal(before, of(before, "billEnd", ids.powerEnd), of(before, "event", ids.maybe)), "An End is changed on the page of what it ends.");
-  assert.equal(refusal(before, of(before, "transfer", ids.deposit), undefined), undefined);
-  assert.equal(refusal(before, of(before, "shareChange", ids.change), undefined), undefined);
+  assert.equal(refusal(of(before, "transferEnd", ids.rentEnd)), "An End is changed on the page of what it ends.");
+  assert.equal(refusal(of(before, "salaryEnd", ids.acmeEnd)), "An End is changed on the page of what it ends.");
+  assert.equal(refusal(of(before, "billEnd", ids.powerEnd)), "An End is changed on the page of what it ends.");
+  assert.equal(refusal(of(before, "transfer", ids.deposit)), undefined);
+  assert.equal(refusal(of(before, "shareChange", ids.change)), undefined);
 
-  // pefigo keeps one share change per account and stored day: one on the day this one would come to is in the way.
-  store.create("shareChange", before.economy.id, { account: ids.startup, date: "2028-06-10", shares: 5, price: 50 });
-  const clashing = book();
-  assert.match(refusal(clashing, of(clashing, "shareChange", ids.change), undefined)!, /already has a share change on that day/);
-  assert.match(keepingRefusal(clashing, of(clashing, "event", ids.event))!, /pefigo keeps one a day/);
-  assert.equal(keepingRefusal(before, of(before, "event", ids.event)), undefined);
+  // An account can have several share changes on a day: one on the day this one comes to is not in the way, as it was in pefigo.
+  const other = store.create("shareChange", before.economy.id, { account: ids.startup, date: "2028-06-10", shares: 5, price: 50 });
+  const both = book();
+  assert.equal(refusal(of(both, "shareChange", ids.change)), undefined);
+  make(store, takingOut(both, of(both, "shareChange", ids.change), undefined, 7777));
+  assert.deepEqual([of(book(), "shareChange", ids.change).date, of(book(), "shareChange", other).date], ["2028-06-10", "2028-06-10"]);
 });
 
 test("an Event is deleted with what is in it, or without, and one Undo brings back either", async () => {

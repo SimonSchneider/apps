@@ -8,7 +8,7 @@ import { useStore } from "../../../ui/context.tsx";
 import { recurrenceSaid } from "../../../ui/fields/index.ts";
 import { amount } from "../../../ui/format.ts";
 import { Icon, Screen, count } from "../../../ui/widgets.tsx";
-import { BillRows, Costs } from "./BillRows.tsx";
+import { BillRows, Costs, YearlyOffNote } from "./BillRows.tsx";
 import { type AccountLine, type BillList, billList } from "./list.ts";
 import { NewBill } from "./NewBill.tsx";
 import { NewBillAccount } from "./NewBillAccount.tsx";
@@ -99,6 +99,7 @@ function Account({ line, currency, can, known }: { line: AccountLine; currency: 
         <Costs monthly={known ? line.monthly : undefined} yearly={known ? line.yearly : undefined} currency={currency} total />
         <Icon name="next" />
       </Link>
+      <YearlyOffNote text={line.yearlyOff} />
       {line.bills.length === 0 ? <p class="hint bill-none">No bills yet.</p> : <BillRows bills={line.bills} currency={currency} label={`Bills of ${account.name || "the bill account"}`} />}
       {can && (
         <Link href={`${NEW_BILL}?account=${encodeURIComponent(account.id)}`} class="button wide bill-add">

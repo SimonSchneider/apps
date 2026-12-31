@@ -12,11 +12,12 @@ import type { Day } from "../day.ts";
 import { type GrowthModel, activeOn, byStart, fixedGrowthOfDay, logNormalGrowthOfDay } from "../growth.ts";
 import { IskTax, iskParamsOn } from "../isk.ts";
 import { type Config, type Value, add, constant, fixed, isZero, mapped, mean, sub, valid } from "../uncertain.ts";
+import { type Ways, waysOf } from "../ways.ts";
 import { Kernels } from "./kernels.ts";
 import { drawn } from "./paths.ts";
 import type { Plan } from "./plan.ts";
 import { type OtherAccounts, StartupGrowth } from "./startup.ts";
-import type { AccountInput, Mode, TaxModel, TransferInput } from "./types.ts";
+import type { AccountInput, Mode, SnapshotInput, TaxModel, TransferInput } from "./types.ts";
 
 const ZERO = fixed(0);
 
@@ -67,6 +68,7 @@ export class Chunk {
   private readonly config: Config;
   private readonly mode: Mode;
   private readonly sink: Sink;
+  private readonly ways: Ways;
   readonly accounts: Account[];
   private readonly byId = new Map<string, Account>();
   private moved: Move[] = [];
@@ -81,6 +83,7 @@ export class Chunk {
     this.config = config;
     this.mode = mode;
     this.sink = sink;
+    this.ways = waysOf(plan.input);
     this.kernels = mode === "paths" && config.paired === true && speed !== "plain" ? new Kernels(config) : undefined;
     this.leaps = this.kernels !== undefined && speed === "leaps";
     this.day = plan.input.start;
@@ -103,8 +106,20 @@ export class Chunk {
       balance = snapshot.balance;
     }
     // A future starts from one number. pefigo keeps an uncertain balance as it is, and draws from it anew in every operation.
+    const recorded = balance;
     if (this.mode === "paths") balance = drawn(this.config, balance);
     const growth = input.growth;
+    const start = this.plan.input.start;
+    let tax: TaxModel | undefined;
+    // The Starting Balance is what the account holds when the first day starts, which a tax may count.
+    if (input.tax?.kind === "isk") {
+      const isk = new IskTax(iskParamsOn(input.tax.params), this.ways);
+      isk.open(start, balance, this.ways.iskByQuarterEnd ? [] : this.quarterStarts(input.tax.quarterStarts ?? [], recorded, balance));
+      tax = isk;
+    } else if (input.tax !== undefined) {
+      tax = input.tax.create();
+      tax.open?.(start, balance);
+    }
     return {
       input,
       balance,
@@ -112,11 +127,27 @@ export class Chunk {
       dayDeposits: ZERO,
       models: growth?.kind === "models" ? byStart(growth.models) : undefined,
       startup: growth?.kind === "startup" ? new StartupGrowth(growth) : undefined,
-      tax: input.tax === undefined ? undefined : input.tax.kind === "isk" ? new IskTax(iskParamsOn(input.tax.params)) : input.tax.create(),
+      tax,
       own: undefined,
       spare: undefined,
       pending: 0,
     };
+  }
+
+  /**
+   * What an ISK held at the start of earlier quarters, as the Starting Balance
+   * is: one number in every future. A recorded balance that is uncertain is
+   * drawn once, so the quarters it stands for, and the start of the forecast
+   * if that is the same balance, have the same number in a future.
+   */
+  private quarterStarts(given: readonly SnapshotInput[], recorded: Value, starting: Value): SnapshotInput[] {
+    if (this.mode !== "paths") return [...given];
+    const drawnOf = new Map<Value, Value>([[recorded, starting]]);
+    return given.map(({ day, balance }) => {
+      let one = drawnOf.get(balance);
+      if (one === undefined) drawnOf.set(balance, (one = drawn(this.config, balance)));
+      return { day, balance: one };
+    });
   }
 
   get done(): boolean {
@@ -176,9 +207,9 @@ export class Chunk {
       const wanted = this.amount(transfer, from, held);
       let amount = wanted;
       if (to !== undefined && valid(to.input.upperLimit)) {
-        // No more than what is missing up to the limit. Above the limit that is negative, and money flows back.
+        // No more than what is missing up to the limit. Above the limit nothing is missing: pefigo has less than nothing there, so that money flows back.
         const room = sub(config, to.input.upperLimit!, to.balance);
-        amount = mapped([room, wanted], (s) => Math.min(s.sample(room), s.sample(wanted)));
+        amount = this.ways.overLimitFlowsBack ? mapped([room, wanted], (s) => Math.min(s.sample(room), s.sample(wanted))) : mapped([room, wanted], (s) => Math.min(Math.max(s.sample(room), 0), s.sample(wanted)));
         if (this.mode === "paths") amount = drawn(config, amount);
       }
       this.sink.transfer?.(transfer.fromAccountId, transfer.toAccountId, day, amount);

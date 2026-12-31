@@ -6,6 +6,7 @@ import { amount, num, shortDate } from "../web/src/ui/format.ts";
 import { household, row } from "../web/test/made.ts";
 import { importMade } from "./balances.made.ts";
 import { places, sizes, startEmpty } from "./helpers.ts";
+import { TIMES_78, budgetOf } from "./budgeted.ts";
 import { has, importCase, reference } from "./reference.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -41,7 +42,9 @@ for (const [size, device] of Object.entries(sizes)) {
       await expect(sums(page)).toContainText(has(`Net worth${amount(worth.total)}`));
       await expect(sums(page)).toContainText(has(`Assets${amount(worth.assets)}`));
       await expect(sums(page)).toContainText(has(`Liabilities${amount(worth.liabilities)}`));
-      await expect(sums(page)).toContainText(has(`Monthly budget${amount(c.expect["budget"].grand_total)}`));
+      // The budget is pefigo's with two entries that aren't charged once a month at their share of a month (budgeted.ts).
+      const budgeted = budgetOf(c, TIMES_78);
+      await expect(sums(page)).toContainText(has(`Monthly budget${amount(budgeted.grandTotal)}`));
       // And what one comes here to do.
       await expect(sums(page).getByRole("link", { name: "Record balances" })).toHaveAttribute("href", "/balances");
       await expect(sums(page).getByRole("link", { name: "Payday" })).toHaveAttribute("href", "/money/payday");
@@ -80,7 +83,7 @@ for (const [size, device] of Object.entries(sizes)) {
 
       // The budget of a month by category, and the way to the Budget.
       const budget = page.getByRole("region", { name: "Monthly budget" });
-      for (const category of c.expect["budget"].categories) await expect(budget.getByRole("listitem").filter({ hasText: category.name }).first()).toContainText(has(amount(category.total)));
+      for (const category of budgeted.categories) await expect(budget.getByRole("listitem").filter({ hasText: category.name }).first()).toContainText(has(amount(category.total)));
       await budget.getByRole("link", { name: "Open the Budget" }).click();
       await expect(page).toHaveURL(/\/money\/budget$/);
     });
@@ -152,12 +155,12 @@ test("without a Special Date the history is there, and the chart says what the f
 
 test("a gross Salary whose tax table isn't on the device, offline: the forecast says so and is worked out when it has come", async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
-  // Skatteverket can't be reached, and then it can: a rate that is table 32 in Nordvik, which takes 30 % of everything.
+  // Skatteverket can't be reached, and then it can: a rate that is table 32 in Nordvik, which takes 30 % of a salary and 34 % of the föräldrapenning of a full parental leave.
   let down = true;
   await page.route("https://skatteverket.entryscape.net/**", async (route) => {
     if (down) return route.abort();
     const rates = new URL(route.request().url()).pathname.endsWith("/c67b320b-ffee-4876-b073-dd9236cd2a99");
-    const results = rates ? [{ kommun: "NORDVIK", församling: "NORDVIKS", "summa, inkl. kyrkoavgift": "33.10", "summa, exkl. kyrkoavgift": "32.05" }] : [{ tabellnr: "32", "antal dgr": "30%", "inkomst fr.o.m.": "1", "inkomst t.o.m.": "", "kolumn 1": "30" }];
+    const results = rates ? [{ kommun: "NORDVIK", församling: "NORDVIKS", "summa, inkl. kyrkoavgift": "33.10", "summa, exkl. kyrkoavgift": "32.05" }] : [{ tabellnr: "32", "antal dgr": "30%", "inkomst fr.o.m.": "1", "inkomst t.o.m.": "", "kolumn 1": "30", "kolumn 5": "34" }];
     return route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ results, resultCount: results.length }) });
   });
   const gross = "salary-acme-0123456789abcdef0123";

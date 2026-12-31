@@ -5,12 +5,12 @@ import type { Row } from "platform/sync/store.ts";
 import { dateOf, today as todayIs } from "../../../calc/day.ts";
 import type { Book } from "../../../model/book.ts";
 import { useApp } from "../../../ui/context.tsx";
-import { deleteWithUndo, make, movedDates } from "../../../ui/edit.ts";
+import { deleteWithUndo, make } from "../../../ui/edit.ts";
 import { AccountPicker, AmountField, EditList, EventDateField, EventPicker, NewSheet, NumberField, eventOf, shownDay, useDraft, useFields } from "../../../ui/fields/index.ts";
 import { shortDate } from "../../../ui/format.ts";
 import { takingOut } from "../../future/events/steps.ts";
 import { eventError } from "../checks.ts";
-import { cashError, clashError, dateError, priceError } from "./checks.ts";
+import { cashError, dateError, priceError } from "./checks.ts";
 import { Mark, leftOutBy } from "./Mark.tsx";
 import { changeSaid, changesOf, dayOfPart, firstDay } from "./list.ts";
 
@@ -50,7 +50,7 @@ export function Changes({ book, account, can }: { book: Book; account: Row<"acco
       >
         {(change) => <ChangeFields book={book} account={account} change={change} />}
       </EditList>
-      <p class="hint">A sale after the Forecast Start is paid into its cash account at the valuation on its day, less the tax on the gain.</p>
+      <p class="hint">A sale after the Forecast Start is paid into its cash account at the valuation on its day, less the tax on the gain. Of several on one day, the one added first counts first.</p>
       {adding && (
         <NewChange
           book={book}
@@ -72,11 +72,7 @@ function ChangeFields({ book, account, change }: { book: Book; account: Row<"acc
   const event = eventOf(book.event, change);
   return (
     <>
-      <EventDateField
-        label="Date"
-        {...f.day("date")}
-        check={(dated) => dateError(shownDay(dated, event)) ?? clashError(book, change, { ...dated, event: change.event })}
-      />
+      <EventDateField label="Date" {...f.day("date")} check={(dated) => dateError(shownDay(dated, event))} />
       <NumberField label="Shares" {...f.field("shares")} unit="shares" hint="Bought, or sold with a minus before the number." />
       <AmountField label="Total price" {...f.field("price")} check={priceError} hint="What was paid for all of them, or received." />
       <AccountPicker
@@ -91,13 +87,7 @@ function ChangeFields({ book, account, change }: { book: Book; account: Row<"acc
         label="Event"
         value={change.event}
         disabled={!f.can}
-        check={(to) => {
-          const known = eventError(to, (id) => book.event.some((e) => e.id === id));
-          if (known !== undefined) return known;
-          const target = book.event.find((e) => e.id === to);
-          const moved = movedDates(change, event, target) as { date?: string; offset?: number | null };
-          return clashError(book, change, { date: moved.date ?? "", offset: moved.offset ?? null, event: target?.id ?? null });
-        }}
+        check={(to) => eventError(to, (id) => book.event.some((e) => e.id === id))}
         onSave={(id) => make(store, takingOut(book, change, book.event.find((e) => e.id === id), Date.now()))}
         hint="In an Event, it happens only if the Event does, on a day counted from the Event’s date."
       />
@@ -119,8 +109,7 @@ function NewChange(props: { book: Book; account: Row<"account">; onClose: () => 
   const draft = useDraft<NewFields>({ ...firstDay(book, account.event), shares: null, price: null, cash: null });
   const { date, offset, event: eventId, price, cash } = draft.values;
   const event = book.event.find((e) => e.id === eventId);
-  const fresh = { id: "", account: account.id };
-  const dayError = (dated: { date: string; offset: number | null }) => dateError(shownDay(dated, event)) ?? clashError(book, fresh, { ...dated, event: eventId });
+  const dayError = (dated: { date: string; offset: number | null }) => dateError(shownDay(dated, event));
   return (
     <NewSheet
       title="New share change"

@@ -7,8 +7,9 @@ import { type Day, dateOf, parts } from "../day.ts";
 import { fullLeaveBreakdown } from "../leave.ts";
 import { itp1Pension } from "../pension.ts";
 import { type Adjustments, type Breakdown, salaryBreakdown } from "../salary.ts";
-import { type TaxedBy, type TaxLookup, taxTableFor } from "../tax.ts";
+import { type TaxedBy, type TaxTable, taxTableFor } from "../tax.ts";
 import { type Value, mapped, mean } from "../uncertain.ts";
+import { type Ways, waysOf } from "../ways.ts";
 import type { Given } from "./given.ts";
 import type { Household } from "./household.ts";
 import type { PlanSalary } from "./place.ts";
@@ -83,12 +84,20 @@ function segmentStarts(salary: PlanSalary, params: readonly YearlyParams[]): Day
   return [...days].sort((a, b) => a - b);
 }
 
-/** pefigo's breakdownOn: the breakdown of a monthly gross in the segment that starts on a day. */
-function breakdownOn(salary: PlanSalary, day: Day, params: readonly YearlyParams[], tax: TaxLookup): (gross: number) => Breakdown {
+/**
+ * pefigo's breakdownOn: the breakdown of a monthly gross in the segment that
+ * starts on a day. It throws for a month of full parental leave whose tax
+ * isn't known: the table has no column 5.
+ */
+function breakdownOn(salary: PlanSalary, day: Day, params: readonly YearlyParams[], tax: TaxTable, ways: Ways): (gross: number) => Breakdown {
   const prisbasbelopp = activeOn(params, day, (p) => p.prisbasbelopp);
   const full = salary.fullLeaves.find((l) => l.start <= day && day < l.end);
-  // A month of full parental leave has what Försäkringskassan pays, and no tax.
-  if (full !== undefined) return (gross) => fullLeaveBreakdown(gross, full.sjukDaysPerWeek, prisbasbelopp);
+  if (full !== undefined) {
+    // A month of full parental leave has what Försäkringskassan pays. pefigo takes no tax off it. Here it is taxed as föräldrapenning is,
+    // by column 5 of the table that the Salary's other months of the year are taxed by.
+    const benefit = ways.fullLeaveUntaxed ? undefined : tax.benefit();
+    return (gross) => fullLeaveBreakdown(gross, full.sjukDaysPerWeek, prisbasbelopp, benefit);
+  }
   let vacationDays = 0;
   let sickDaysPerOccasion = 0;
   let sickOccasions = 0;
@@ -112,26 +121,28 @@ function breakdownOn(salary: PlanSalary, day: Day, params: readonly YearlyParams
     parentalSkippedWorkDays: partial?.skippedDays ?? 0,
     prisbasbelopp,
   };
-  return (gross) => salaryBreakdown(gross, adjustments, tax);
+  return (gross) => salaryBreakdown(gross, adjustments, tax.lookup);
 }
 
 /**
  * pefigo's segment: the Salary Segments of a Gross Salary. It throws without
- * a kommun and församling, and without tax data for a segment's year or the
- * year before.
+ * a kommun and församling, without tax data for a segment's year or the year
+ * before, and without the tax on föräldrapenning for a segment of full
+ * parental leave.
  */
 export function segmentsOf(salary: PlanSalary, params: readonly YearlyParams[], given: Given): Segment[] {
   const starts = segmentStarts(salary, params);
   if (starts.length === 0) return [];
   if (salary.kommun === "" || salary.forsamling === "") throw new Error("no kommun and församling to look up its tax in");
   const thisYear = parts(given.today).year;
-  const taxes = new Map<number, { lookup: TaxLookup; taxedBy: TaxedBy }>();
+  const taxes = new Map<number, TaxTable>();
+  const ways = waysOf(given);
   const end = salaryEnd(salary);
   return starts.map((day, i) => {
     const year = parts(day).year;
     let tax = taxes.get(year);
     if (tax === undefined) taxes.set(year, (tax = taxTableFor({ kommun: salary.kommun, forsamling: salary.forsamling, churchMember: salary.church }, year, thisYear, given.tax)));
-    const breakdown = breakdownOn(salary, day, params, tax.lookup);
+    const breakdown = breakdownOn(salary, day, params, tax, ways);
     // The Salary Amount of the day: the last of those that have started.
     let gross!: Value;
     for (const amount of salary.amounts) if (amount.start <= day) gross = amount.value;

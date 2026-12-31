@@ -8,18 +8,27 @@
  *
  * A table or a rate that Skatteverket has is kept for good, as pefigo keeps
  * it. That it has none is forgotten after a day, until the year is over.
+ *
+ * A table that was kept before föräldrapenning was taxed has column 1 only.
+ * It stays, as a salary needs no more, and is read again with column 5 when a
+ * calculation asks for that.
  */
 import { rateRows, tableRows, type Row } from "platform/swe/skatteverket.ts";
 import { finished, result } from "platform/sync/storage.ts";
 import { taxTableNumber } from "../calc/tax.ts";
-import { questionKey, rateKey, tableKey, type TaxAnswers, type TaxQuestion } from "./answers.ts";
+import { PEFI } from "../calc/ways.ts";
+import { hasColumn, questionKey, rateKey, tableKey, type TaxAnswers, type TaxQuestion } from "./answers.ts";
 
 const DATABASE = "skatteverket";
 const DAY_MS = 24 * 3600_000;
 /** After a request failed, as when offline, nothing is asked for this long. */
 const RETRY_MS = 60_000;
-/** What the calculations read of a table's row. The other five columns are for other kinds of income. */
-const COLUMNS = ["antal dgr", "inkomst fr.o.m.", "inkomst t.o.m.", "kolumn 1"];
+/**
+ * What the calculations read of a table's row: column 1 is the tax on a
+ * salary, and column 5 that on föräldrapenning. The other four columns are for
+ * other kinds of income.
+ */
+const COLUMNS = ["antal dgr", "inkomst fr.o.m.", "inkomst t.o.m.", "kolumn 1", "kolumn 5"];
 
 /** An answer as it's kept: when it was read, the year it's about, and the row of rates or the table's rows. */
 interface Kept<T> {
@@ -120,7 +129,7 @@ export class TaxTables {
   private async answer(question: TaxQuestion): Promise<boolean | undefined> {
     const key = questionKey(question);
     const { year } = question;
-    const here = "table" in question ? tableKey(question.table, year) in this.current.tables : rateKey(question.home, year) in this.current.rates;
+    const here = "table" in question ? this.hasTable(question) : rateKey(question.home, year) in this.current.rates;
     if (here) return void this.wanted.delete(key);
     if (this.reading.has(key)) return undefined;
     this.reading.add(key);
@@ -149,6 +158,12 @@ export class TaxTables {
     }
   }
 
+  /** Whether a table is here, with the column that the question is about. */
+  private hasTable(question: { table: number; year: number; column?: 5 }): boolean {
+    const rows = this.current.tables[tableKey(question.table, question.year)];
+    return rows !== undefined && (question.column === undefined || hasColumn(rows, question.column));
+  }
+
   private async keep(store: "rates" | "tables", key: string, year: number, answer: Row | null | Row[]): Promise<void> {
     this.current = { ...this.current, [store]: { ...this.current[store], [key]: answer } };
     if (!this.db) return;
@@ -171,21 +186,26 @@ export class TaxTables {
   }
 }
 
-/** The month's rows of a table, asked for as pefigo does: the amounts, then the percentages. */
+/**
+ * The month's rows of a table, asked for as pefigo does: the amounts, then
+ * the percentages. A row has every column that is kept, empty where
+ * Skatteverket's has none: so a table that was read lacks no column, and one
+ * without a column 5 is one that was kept before that was read.
+ */
 async function monthRows(number: number, year: number): Promise<Row[]> {
   const rows: Row[] = [];
   for (const days of ["30B", "30%"]) {
     for (const row of await tableRows({ tabellnr: `${number}`, år: `${year}`, "antal dgr": days })) {
-      rows.push(Object.fromEntries(COLUMNS.flatMap((column) => (column in row ? [[column, row[column]!]] : []))));
+      rows.push(Object.fromEntries(COLUMNS.map((column) => [column, row[column] ?? ""])));
     }
   }
   return rows;
 }
 
-/** The number of the table that goes with a row of rates, if it has one. */
+/** The number of the table that goes with a row of rates, if it has one: as pefi counts it. A calculation that counts another way asks for its table itself. */
 function numberOf(row: Row | null, churchMember: boolean): number | undefined {
   try {
-    return row ? taxTableNumber(row, churchMember) : undefined;
+    return row ? taxTableNumber(row, churchMember, PEFI.halfRateRoundsUp) : undefined;
   } catch {
     return undefined; // the calculation says what's wrong with the row
   }

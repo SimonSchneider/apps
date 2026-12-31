@@ -5,10 +5,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Row } from "platform/sync/store.ts";
 import { dayOf } from "../src/calc/day.ts";
-import { afterRound, givenOf, household, ratesOf, startupShares, startupValued } from "../src/calc/plans/index.ts";
+import { afterRound, givenOf, household, prepareForecast, ratesOf, runOf, startupShares, startupSharesHistory, startupValued } from "../src/calc/plans/index.ts";
 import { readBook, type Book, type Kind } from "../src/model/book.ts";
 import { createEconomy } from "../src/model/economy.ts";
-import { cashError, clashError, dateError, priceError, sourceError, storedDay } from "../src/screens/accounts/shares/checks.ts";
+import { cashError, dateError, priceError, sourceError } from "../src/screens/accounts/shares/checks.ts";
 import { changeSaid, changesOf, dayOfPart, firstDay, optionsOf, roundsOf } from "../src/screens/accounts/shares/list.ts";
 import { price, shares } from "../src/screens/accounts/shares/said.ts";
 import { bookOf, cases, givenOf as givenOfCase } from "./calc-cases-read.ts";
@@ -59,31 +59,81 @@ test("what pefigo checks of a share change and an option", () => {
   assert.equal(sourceError(null), "An option needs the account that pays the strike price.");
 });
 
-test("pefigo keeps one share change per account and stored day, which in an Event is the days after it", async () => {
-  const { add, startup, other, event, book } = await economy();
-  const first = add("shareChange", { account: startup, date: "2026-03-01", shares: 100, price: 1000 });
-  const inEvent = add("shareChange", { account: startup, offset: 0, shares: -10, price: 500, event });
-  const b = book();
-  const row = (id: string) => b.shareChange.find((c) => c.id === id)!;
-  assert.equal(storedDay(row(first)), dayOf("2026-03-01"));
-  assert.equal(storedDay(row(inEvent)), 0);
-  assert.equal(storedDay({ date: "", offset: null, event: null }), undefined);
-  assert.equal(storedDay({ date: "", offset: null, event }), 0);
+/**
+ * An account with 100 shares bought for 1 000, in a company of 1 000 000
+ * shares at 50 each, and a sale of 100 and a purchase of 100 for 3 000 on one
+ * later day. `madeFirst` says which of the two was made first. Their ids are
+ * the other way around from the order they were made in when the sale was.
+ */
+async function twoOnOneDay(day: string, madeFirst: "sale" | "purchase", cash = false) {
+  const made = await economy();
+  const { store, id, add, startup, checking } = made;
+  add("round", { account: startup, date: "2025-01-01", valuation: 50_000_000, shares: 1_000_000, investment: 0, savedAt: 1 });
+  add("shareChange", { account: startup, date: "2025-06-01", shares: 100, price: 1000, createdAt: 50 });
+  add("balance", { account: checking, date: "2026-05-01", amount: "10000" });
+  const cashId = cash ? checking : null;
+  store.put("shareChange", "change-b-sale-0001", id, { account: startup, date: day, shares: -100, price: 5000, cash: cashId, createdAt: madeFirst === "sale" ? 100 : 300 });
+  store.put("shareChange", "change-a-purchase-1", id, { account: startup, date: day, shares: 100, price: 3000, cash: cashId, createdAt: 200 });
+  return made;
+}
 
-  const fresh = { id: "new", account: startup };
-  // Another on the same real day is in the way, and one on another day or of another account isn't.
-  assert.equal(clashError(b, fresh, { date: "2026-03-01", offset: null, event: null }), "This account already has a share change on that day. pefigo keeps one a day.");
-  assert.equal(clashError(b, fresh, { date: "2026-03-02", offset: null, event: null }), undefined);
-  assert.equal(clashError(b, { id: "new", account: other }, { date: "2026-03-01", offset: null, event: null }), undefined);
-  // A row is never in its own way.
-  assert.equal(clashError(b, row(first), row(first)), undefined);
-  // The quirk: the same days after any Event's date collide, whatever day that comes to.
-  assert.equal(clashError(b, fresh, { date: "", offset: 0, event: "another-event" }), "This account already has a share change that many days after an Event’s date. pefigo keeps one for each.");
-  assert.equal(clashError(b, fresh, { date: "", offset: 1, event }), undefined);
-  // And one on the Event's own day outside it doesn't, though it is the same day.
-  assert.equal(clashError(b, fresh, { date: "2027-01-01", offset: null, event: null }), undefined);
-  // Without a date there is nothing to collide with yet.
-  assert.equal(clashError(b, fresh, { date: "", offset: null, event: null }), undefined);
+test("several share changes on one day add up in the order they were made, in the account's value today", async () => {
+  // 100 shares at 50 are 5 000, counted at half: 2 500. What they cost decides the tax, at 30 % of the gain.
+  // The sale first: it sells the 100 that cost 10 each, and the purchase starts again at 3 000 / 100 = 30 a share.
+  // They cost 3 000, more than 2 500, so there is no gain to tax.
+  let { startup, shown, book } = await twoOnOneDay("2026-03-01", "sale");
+  let summary = startupShares(shown()).find((s) => s.accountId === startup)!;
+  assert.deepEqual([summary.sharesOwned, summary.avgPurchasePricePerShare, summary.balance], [100, 30, 2500]);
+  assert.equal(startupValued(shown(), startup)!.afterTax, 2500);
+  // The list has them as they apply: the sale, though its id comes after the purchase's.
+  assert.deepEqual(changesOf(book(), startup).map((c) => c.shares), [100, -100, 100]);
+
+  // The purchase first: 200 shares that cost (1 000 + 3 000) / 200 = 20 each, of which 100 are sold.
+  // The 100 left cost 2 000, so 500 of the 2 500 are a gain: 2 500 − 30 % of 500 = 2 350.
+  ({ startup, shown, book } = await twoOnOneDay("2026-03-01", "purchase"));
+  summary = startupShares(shown()).find((s) => s.accountId === startup)!;
+  assert.deepEqual([summary.sharesOwned, summary.avgPurchasePricePerShare, summary.balance], [100, 20, 2350]);
+  assert.deepEqual(changesOf(book(), startup).map((c) => c.shares), [100, 100, -100]);
+  // What the account was worth on that day is after both, and the day is there once: 2 050 before it (2 500 − 30 % of the 1 500 over the 1 000 they cost).
+  assert.deepEqual(startupSharesHistory(shown(), startup), [
+    { date: "2025-06-01", balance: 2050 },
+    { date: "2026-03-01", balance: 2350 },
+    { date: "2026-05-01", balance: 2350 },
+  ]);
+});
+
+test("share changes made in the same moment apply by their ids, and three purchases on a day are one sum", async () => {
+  const { store, id, add, startup, shown } = await economy();
+  add("round", { account: startup, date: "2025-01-01", valuation: 50_000_000, shares: 1_000_000, investment: 0, savedAt: 1 });
+  // 100 for 1 000, 50 for 1 000 and 50 for 2 000: 200 shares for 4 000, 20 each.
+  for (const [n, shares, price] of [[1, 100, 1000], [2, 50, 1000], [3, 50, 2000]] as const) store.put("shareChange", `change-buy-000${n}`, id, { account: startup, date: "2026-03-01", shares, price, createdAt: 100 });
+  let summary = startupShares(shown()).find((s) => s.accountId === startup)!;
+  assert.deepEqual([summary.sharesOwned, summary.avgPurchasePricePerShare], [200, 20]);
+  // 200 at 50 are 10 000, counted at half: 5 000, a gain of 1 000 over the 4 000 they cost. Less 30 % of it.
+  assert.equal(summary.balance, 4700);
+  // A sale of all 200 in the same moment comes last by its id, and leaves nothing. With an id before theirs it would sell shares that aren't owned yet.
+  store.put("shareChange", "change-sell-0001", id, { account: startup, date: "2026-03-01", shares: -200, price: 10_000, createdAt: 100 });
+  summary = startupShares(shown()).find((s) => s.accountId === startup)!;
+  assert.deepEqual([summary.sharesOwned, summary.balance], [0, 0]);
+});
+
+test("several share changes on one day in a forecast: each moves its money, in the order they were made", async () => {
+  const run = async (madeFirst: "sale" | "purchase") => {
+    const { startup, checking, shown } = await twoOnOneDay("2026-09-01", madeFirst, true);
+    const prepared = prepareForecast(shown(), { duration: 160, interval: "*-*-01", groupBy: "none", quantiles: [], samples: 2 });
+    const forecast = runOf(prepared);
+    while (!forecast.done) forecast.step();
+    const result = forecast.result();
+    const on = (accountId: string, date: string) => result.series[prepared.setup.series.findIndex((series) => series.id === accountId)]!.mean[result.days.indexOf(dayOf(date))];
+    return { shares: [on(startup, "2026-08-01"), on(startup, "2026-10-01")], cash: [on(checking, "2026-08-01"), on(checking, "2026-10-01")] };
+  };
+  // Until the day: 100 shares that cost 1 000 are worth 2 500 − 30 % of 1 500 = 2 050, and Checking holds 10 000.
+  // The sale first: 100 shares at 50 bring in 5 000, less 30 % of the 4 000 over what they cost: 3 800.
+  // Then 3 000 buy 100 again, at 30 each. Checking: 10 000 + 3 800 − 3 000. The shares: 2 500, with no gain.
+  assert.deepEqual(await run("sale"), { shares: [2050, 2500], cash: [10000, 10800] });
+  // The purchase first: 200 shares at 20 each for 3 000 more, and the 100 sold cost 2 000: 5 000 − 30 % of 3 000 = 4 100.
+  // Checking: 10 000 − 3 000 + 4 100. The shares: 2 500 − 30 % of the 500 over the 2 000 they cost.
+  assert.deepEqual(await run("purchase"), { shares: [2050, 2350], cash: [10000, 11100] });
 });
 
 test("what follows from a round, by hand", () => {

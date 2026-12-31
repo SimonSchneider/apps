@@ -5,12 +5,16 @@
 // each field wins, as always. So a later export replaces what an earlier one
 // said and what was changed here before it was made. What was changed here
 // after it was made stays, and an older file changes nothing that is newer.
+//
+// What the export says nothing about and the import assumes (`assumed` in
+// pefigo.ts) is an edit of its own, from before every other: it counts only
+// where nobody here has written the field, at any time.
 import type { Entity, Fields, Json, Op } from "platform/sync/protocol.ts";
 import type { Store } from "platform/sync/store.ts";
 import { kinds, type Kind } from "./book.ts";
 import { creation } from "./economy.ts";
 import type { Converted } from "./pefigo.ts";
-import { importStamp } from "./stamps.ts";
+import { assumedStamp, importStamp } from "./stamps.ts";
 
 /** What an import would do to one kind of thing. */
 export interface Counts {
@@ -58,13 +62,14 @@ export function plan(store: Store, converted: Converted, now = Date.now()): Plan
 
   const ops: Op[] = [];
   const used = new Set<string>();
-  const stamp = (id: string, fields: Fields): string => {
-    const says = id + JSON.stringify(Object.entries(fields).sort(([a], [b]) => (a < b ? -1 : 1)));
-    let found = importStamp(exportedAt, says);
-    for (let salt = 1; used.has(found); salt++) found = importStamp(exportedAt, says, salt);
+  const unused = (make: (salt: number) => string): string => {
+    let found = make(0);
+    for (let salt = 1; used.has(found); salt++) found = make(salt);
     used.add(found);
     return found;
   };
+  const saysOf = (id: string, fields: Fields): string => id + JSON.stringify(Object.entries(fields).sort(([a], [b]) => (a < b ? -1 : 1)));
+  const stamp = (id: string, fields: Fields): string => unused((salt) => importStamp(exportedAt, saysOf(id, fields), salt));
   let kept = 0;
   /** Whether the edit is needed, and whether it changes more than the time of the import. */
   const compare = (id: string, fields: Fields, at: string): { needed: boolean; changes: boolean } => {
@@ -84,7 +89,7 @@ export function plan(store: Store, converted: Converted, now = Date.now()): Plan
 
   const counts = Object.fromEntries(kinds.map((kind) => [kind, { found: 0, added: 0, changed: 0, removed: 0 }])) as Record<Kind, Counts>;
   const inFile = new Set<string>();
-  for (const { type, id, fields: said } of converted.entities) {
+  for (const { type, id, fields: said, assumed } of converted.entities) {
     inFile.add(id);
     counts[type].found++;
     // It may have been deleted without this device knowing.
@@ -100,14 +105,18 @@ export function plan(store: Store, converted: Converted, now = Date.now()): Plan
       continue;
     }
     const { needed, changes } = compare(id, fields, at);
-    if (!needed) continue;
-    ops.push({ type, id, scope, fields, stamp: at });
+    // Needed only where the field was never written, as every edit made here has a later stamp. What was decided here isn't counted as kept: the file doesn't say otherwise.
+    const first = assumed && unused((salt) => assumedStamp(saysOf(id, assumed), salt));
+    const assumes = assumed !== undefined && Object.entries(assumed).some(([name, value]) => plain(now?.fields[name]) !== plain(value) && first! > (now?.stamps[name] ?? ""));
+    if (needed) ops.push({ type, id, scope, fields, stamp: at });
+    if (assumes) ops.push({ type, id, scope, fields: assumed, stamp: first! });
+    if (!needed && !assumes) continue;
     if (!now || gone) counts[type].added++;
-    else if (changes) counts[type].changed++;
+    else if (changes || assumes) counts[type].changed++;
   }
 
-  // What an earlier export brought and this one no longer has was deleted in pefigo.
-  for (const e of known.values()) {
+  // What an earlier export brought and this one no longer has was deleted in pefigo. The economy's own export says nothing about pefigo.
+  for (const e of converted.own ? [] : known.values()) {
     const importedAt = e.fields["importedAt"];
     if (e.id === scope || inFile.has(e.id) || e.fields["deleted"] === true || typeof importedAt !== "number" || importedAt >= exportedAt) continue;
     const fields = { deleted: true };

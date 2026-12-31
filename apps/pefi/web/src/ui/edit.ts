@@ -111,6 +111,19 @@ export function removing(book: Book, rows: readonly AnyRow[]): Step {
   return { removed: [...removed.values()], changed: [...losing.values()].filter((c) => !removed.has(c.row.id)) };
 }
 
+/**
+ * Making a Startup Share account an ordinary one, which holds money: it loses
+ * the settings of its shares, and its investment rounds, share changes and
+ * options go, as nothing shows or counts them without it. pefigo left them
+ * behind, unseen. It is one step, so that one Undo brings all of it back.
+ */
+export function toOrdinary(book: Book, account: Row<"account">): Step {
+  const parts = ([...book.round, ...book.shareChange, ...book.option] as AnyRow[]).filter((part) => field(part, "account") === account.id);
+  const step = removing(book, parts);
+  const settings = onlyChanges({ row: account, fields: { startup: false, taxRate: null, valuationDiscount: null } });
+  return { removed: step.removed, changed: [...step.changed, settings].filter((c) => Object.keys(c.fields).length > 0) };
+}
+
 // ---- Events -------------------------------------------------------------------
 
 /**

@@ -62,12 +62,12 @@ export const PEFIGO: Ways = {
 };
 
 export const PEFI: Ways = {
-  overLimitFlowsBack: true,
-  iskByQuarterEnd: true,
-  fullLeaveUntaxed: true,
-  halfRateRoundsUp: true,
-  budgetCountsEveryCharge: true,
-  cashflowsSkipMatkort: true,
+  overLimitFlowsBack: false,
+  iskByQuarterEnd: false,
+  fullLeaveUntaxed: false,
+  halfRateRoundsUp: false,
+  budgetCountsEveryCharge: false,
+  cashflowsSkipMatkort: false,
 };
 
 /** The ways to count by: pefi's, unless something says otherwise. */

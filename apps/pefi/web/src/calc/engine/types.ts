@@ -9,6 +9,7 @@ import type { Day } from "../day.ts";
 import type { GrowthModel } from "../growth.ts";
 import type { IskParamsFrom } from "../isk.ts";
 import type { Config, Value } from "../uncertain.ts";
+import type { Ways } from "../ways.ts";
 
 export interface ForecastInput {
   /** The Forecast Start: the first day that is run. */
@@ -21,6 +22,8 @@ export interface ForecastInput {
   readonly accounts: readonly AccountInput[];
   /** The Transfer Schedule, in its order. A day's transfers run by priority, and those of one priority in this order. */
   readonly transfers: readonly TransferInput[];
+  /** Whether to count as pefigo did. Without it, as pefi does. Read it with `waysOf`. */
+  readonly ways?: Ways | undefined;
 }
 
 /** pefigo's finance.Entity. */
@@ -28,7 +31,7 @@ export interface AccountInput {
   readonly id: string;
   /** Recorded balances, by day. The account starts at the last one on or before the Forecast Start, or at 0. */
   readonly snapshots: readonly SnapshotInput[];
-  /** A transfer into the account moves no more than what is missing up to this. */
+  /** A transfer into the account moves no more than what is missing up to this, and nothing when the account is above it. */
   readonly upperLimit?: Value;
   readonly growth?: GrowthInput;
   /** When the growth is paid out. Without it, it is added to the balance every day. */
@@ -101,12 +104,21 @@ export interface CashFlowInput {
 }
 
 export type TaxInput =
-  | { readonly kind: "isk"; readonly params: readonly IskParamsFrom[] }
+  /**
+   * quarterStarts: what the account held at the start of the quarters of the
+   * forecast's first year that began before the forecast, which only its
+   * recorded balances can say. Without one, such a quarter counts as 0. Only
+   * Skatteverket's rule asks for them.
+   */
+  | { readonly kind: "isk"; readonly params: readonly IskParamsFrom[]; readonly quarterStarts?: readonly SnapshotInput[] | undefined }
   /** Any other model. create is called once for every run of the account, since a model keeps state. */
   | { readonly kind: "custom"; readonly create: () => TaxModel };
 
 /** pefigo's finance.TaxModel: given every day's balance and deposits, it answers what to take from the balance, or undefined for nothing. */
 export interface TaxModel {
+  /** Told once, before the first day: what the account holds when that day starts. pefigo's models aren't told. */
+  open?(day: Day, balance: Value): void;
+  /** The balance is the day's last: after its transfers and growth. */
   apply(config: Config, day: Day, balance: Value, dayDeposits: Value): Value | undefined;
 }
 

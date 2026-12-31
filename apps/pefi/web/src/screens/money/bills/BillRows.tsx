@@ -52,6 +52,17 @@ function BillRow({ line, currency }: { line: BillLine; currency: string }) {
   );
 }
 
+/** The warning that a year of Bills by the year doesn't add up, where the Bill account doesn't pay once a month. Nothing without one. */
+export function YearlyOffNote({ text }: { text: string | undefined }) {
+  if (text === undefined) return null;
+  return (
+    <p class="note bill-yearly-off" role="note">
+      <Icon name="warning" />
+      <span>{text}</span>
+    </p>
+  );
+}
+
 export function BillRows({ bills, currency, label }: { bills: readonly BillLine[]; currency: string; label: string }) {
   return (
     <ul class="bill-rows" aria-label={label}>

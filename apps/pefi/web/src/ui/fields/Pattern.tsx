@@ -1,11 +1,11 @@
 import { useId, useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { today as deviceToday, type Day } from "../../calc/day.ts";
-import { validPattern } from "../../calc/pattern.ts";
+import { LAST_DAY, validPattern } from "../../calc/pattern.ts";
 import { monthName, nth, shortDate } from "../format.ts";
 import { Shell, useReport, type FieldProps } from "./base.tsx";
 import { EventDateField } from "./Dates.tsx";
-import { listed, monthsOf, nextDates, readPattern, readTyped, switchTo, writePattern, type Choice, type ChoiceKind } from "./pattern.ts";
+import { daySaid, listed, monthsOf, nextDates, readPattern, readTyped, switchTo, writePattern, type Choice, type ChoiceKind, type MonthDay } from "./pattern.ts";
 
 const kinds: { kind: ChoiceKind; name: string }[] = [
   { kind: "never", name: "Never" },
@@ -17,7 +17,9 @@ const kinds: { kind: ChoiceKind; name: string }[] = [
   { kind: "typed", name: "As a pattern" },
 ];
 
-const days = Array.from({ length: 31 }, (_, i) => i + 1);
+// The last day comes after the 31st: the one to choose for the end of every month.
+const days: MonthDay[] = [...Array.from({ length: 31 }, (_, i) => i + 1), LAST_DAY];
+const dayOfOption = (value: string): MonthDay => (value === LAST_DAY ? LAST_DAY : Number(value));
 const months = Array.from({ length: 12 }, (_, i) => i + 1);
 
 export interface PatternProps extends FieldProps<string> {
@@ -153,10 +155,10 @@ function Picker(
           </select>
         )}
         {(choice.kind === "monthly" || choice.kind === "everyN" || choice.kind === "yearly") && (
-          <select aria-label={`${props.label}: day`} value={choice.day} disabled={disabled} onChange={(e) => save({ ...choice, day: Number(e.currentTarget.value) })}>
+          <select aria-label={`${props.label}: day`} value={choice.day} disabled={disabled} onChange={(e) => save({ ...choice, day: dayOfOption(e.currentTarget.value) })}>
             {days.map((d) => (
               <option key={d} value={d}>
-                on the {nth(d)}
+                on {daySaid(d)}
               </option>
             ))}
           </select>
@@ -209,7 +211,8 @@ function said(choice: Choice, pattern: string, next: string[]): string {
   if (choice.kind === "once") return next.length > 0 ? `On ${shortDate(next[0]!)}.` : "That day has passed.";
   if (next.length === 0) return "No day in the next hundred years matches.";
   const dates = `Next: ${next.map(shortDate).join(", ")}.`;
-  const short = "day" in choice && choice.day > 28 ? ` Months without a ${choice.day}${choice.day === 31 ? "st" : "th"} are skipped.` : "";
+  // The last day is the way to have every month.
+  const short = "day" in choice && choice.day !== LAST_DAY && choice.day > 28 ? ` Months without a ${nth(choice.day)} are skipped. Choose the last day to have every month.` : "";
   if (choice.kind === "everyN") return `In ${listed(monthsOf(choice.n))}. ${dates}${short}`;
   return dates + short;
 }

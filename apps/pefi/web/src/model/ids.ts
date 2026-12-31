@@ -10,6 +10,10 @@
 //   - A balance is b<day>-<account id>, so an account has at most one a day, the
 //     same on every device. The day is days since 1970 in base 36.
 //   - A rate is <prefix>_<currency>, one per economy and currency.
+//   - In a file of pefigo's format, what was made here is pefi-<its id as the
+//     prefix writes one>: 27 characters, which pefigo's own ids never are. So
+//     another economy has it as <prefix>-pefi-<…>, and its own has it back as
+//     it is.
 import { dayOf, type Day } from "../calc/day.ts";
 import { hash32 } from "./hash.ts";
 
@@ -30,11 +34,15 @@ const PREFIX_LENGTH = 22;
  */
 export function prefixOf(economyId: string): string {
   if (economyId === last?.id) return last.prefix;
-  const bytes = UUID.test(economyId) ? economyId.replaceAll("-", "").match(/../g)!.map((hex) => parseInt(hex, 16)) : hashed(economyId);
-  const prefix = btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  const prefix = UUID.test(economyId) ? packed(economyId) : base64url(hashed(economyId));
   last = { id: economyId, prefix };
   return prefix;
 }
+
+const base64url = (bytes: number[]): string => btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+
+/** The 16 bytes of a UUID in base64url: 22 characters. */
+const packed = (uuid: string): string => base64url(uuid.replaceAll("-", "").match(/../g)!.map((hex) => parseInt(hex, 16)));
 
 /** An import asks for the same one thousands of times. */
 let last: { id: string; prefix: string } | undefined;
@@ -54,6 +62,32 @@ export function importedId(economyId: string, oldId: string): string | undefined
 /** The id in pefigo of something that came from there into this economy, or undefined if it was made here. */
 export function oldIdOf(economyId: string, id: string): string | undefined {
   return id.startsWith(`${prefixOf(economyId)}-`) ? id.slice(PREFIX_LENGTH + 1) : undefined;
+}
+
+const MADE = /^pefi-([A-Za-z0-9_-]{22})$/;
+
+/** What a file of pefigo's format calls something that was made here, or undefined if its id isn't the store's random one. */
+export function madeOldId(id: string): string | undefined {
+  return UUID.test(id) ? `pefi-${packed(id)}` : undefined;
+}
+
+/** What a file of pefigo's format calls something of an economy: its id in pefigo, or the one that says it was made here. */
+export function fileIdOf(economyId: string, id: string): string {
+  return oldIdOf(economyId, id) ?? madeOldId(id) ?? id;
+}
+
+/**
+ * The id that something was made with, from what a file calls it, or undefined
+ * if the file doesn't call it that way. Only the economy it was made in may
+ * have it under that id: everywhere else it is imported like any other.
+ */
+export function madeIdOf(oldId: string): string | undefined {
+  const text = MADE.exec(oldId)?.[1];
+  if (text === undefined) return undefined;
+  const hex = [...atob(text.replaceAll("-", "+").replaceAll("_", "/"))].map((byte) => byte.charCodeAt(0).toString(16).padStart(2, "0")).join("");
+  const id = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+  // One id has one name: the last character has bits to spare.
+  return madeOldId(id) === oldId ? id : undefined;
 }
 
 /**

@@ -8,7 +8,7 @@ import { kinds, readBook, type Book, type Kind } from "../src/model/book.ts";
 import { createEconomy } from "../src/model/economy.ts";
 import { tables } from "../src/model/pefigo.ts";
 import { defaults } from "../src/schema.gen.ts";
-import { alsoRemoved, deleteWithUndo, dissolving, eventDates, make, makeWithUndo, movedDates, moving, oneDate, references, removing, unmake, type Rule } from "../src/ui/edit.ts";
+import { alsoRemoved, deleteWithUndo, dissolving, eventDates, make, makeWithUndo, movedDates, moving, oneDate, references, removing, toOrdinary, unmake, type Rule } from "../src/ui/edit.ts";
 import { kindNouns } from "../src/ui/names.ts";
 import { device, FakeServer } from "./fake.ts";
 
@@ -260,6 +260,48 @@ test("undoing leaves alone what was changed again meanwhile", async () => {
   assert.equal(of(after, "salary", ids.salary).to, ids.savings);
   assert.equal(of(after, "billAccount", ids.bills).from, ids.checking);
   assert.deepEqual(counts(after), counts(before));
+});
+
+test("a Startup Share account becomes an ordinary one without its rounds, share changes and options, and one Undo brings all of it back", async () => {
+  const { store, book, ids, sync, server } = await economy();
+  store.update(of(book(), "account", ids.shares), { taxRate: 0.3, valuationDiscount: 0.4 });
+  // One more round, and what another account has, which stays.
+  store.create("round", book().economy.id, { account: ids.shares, date: "2026-09-01", valuation: 2e7, shares: 1e6 });
+  const others = store.create("account", book().economy.id, { name: "Other shares", startup: true });
+  store.create("round", book().economy.id, { account: others, date: "2026-06-01", valuation: 5e6, shares: 1e5 });
+  await sync();
+  const before = book();
+  const step = toOrdinary(before, of(before, "account", ids.shares));
+  assert.equal(alsoRemoved(step, []), "2 investment rounds, 1 share change and 1 option");
+  assert.deepEqual(step.changed.map((c) => [c.row.id, c.fields]), [[ids.shares, { startup: false, taxRate: null, valuationDiscount: null }]]);
+
+  const said: { text: string; undo: () => void }[] = [];
+  const app = { store, toast: (t: { text: string; action?: { run: () => void } | undefined }) => void said.push({ text: t.text, undo: t.action!.run }) };
+  const versions = store.version;
+  makeWithUndo(app, step, "Shares holds money now");
+  assert.equal(store.version, versions + 1, "one change");
+  const after = book();
+  const shares = of(after, "account", ids.shares);
+  assert.deepEqual([shares.startup, shares.taxRate, shares.valuationDiscount], [false, null, null]);
+  assert.deepEqual([after.round.length, after.shareChange.length, after.option.length], [1, 0, 0]);
+  assert.equal(after.round[0]!.account, others);
+  // Nothing else is touched: the account that paid for the shares, and every other row.
+  assert.equal(after.account.length, before.account.length);
+  assert.equal(after.balance.length, before.balance.length);
+  await sync();
+  assert.equal(server.rejected.length, 0);
+
+  said[0]!.undo();
+  assert.equal(snapshot(book()), snapshot(before));
+  await sync();
+  assert.equal(server.rejected.length, 0);
+  assert.equal(server.fields(ids.shares)!["taxRate"], 0.3);
+
+  // One without any of them only changes: there is nothing to ask about. One that holds money already has nothing to change.
+  const none = toOrdinary({ ...before, round: [] }, of(before, "account", others));
+  assert.equal(alsoRemoved(none, []), "");
+  assert.deepEqual(none.changed.map((c) => c.fields), [{ startup: false }]);
+  assert.deepEqual(toOrdinary(before, of(before, "account", ids.checking)), { removed: [], changed: [] });
 });
 
 // ---- Events -----------------------------------------------------------------------

@@ -43,10 +43,12 @@ export function Statement({ lines, label }: { lines: readonly Line[]; label: str
 /** What is said in place of a Gross Salary's numbers, with a way to try again where that helps. */
 export function TaxNotice({ problem, salary }: { problem: TaxProblem; salary: Row<"salary"> }) {
   const [trying, setTrying] = useState(false);
+  // The table may be here for the salary, and only its column for föräldrapenning be missing.
+  const leave = "leave" in problem && problem.leave;
   if (problem.kind === "fetching" || trying) {
     return (
       <p class="note tax-notice" role="status">
-        <span>Fetching the tax table from Skatteverket. The numbers come when it is here.</span>
+        <span>{leave ? "Fetching the tax on föräldrapenning from Skatteverket, which is column 5 of the tax table. The numbers come when it is here." : "Fetching the tax table from Skatteverket. The numbers come when it is here."}</span>
       </p>
     );
   }
@@ -67,7 +69,7 @@ export function TaxNotice({ problem, salary }: { problem: TaxProblem; salary: Ro
       <div class="note tax-notice" role="alert">
         <Icon name="warning" />
         <span>
-          The tax table isn’t on this device yet, and Skatteverket can’t be reached now. It is fetched once and then kept here, so this needs a connection only the first time.
+          {leave ? "The tax on föräldrapenning, which is column 5 of the tax table, isn’t on this device yet" : "The tax table isn’t on this device yet"}, and Skatteverket can’t be reached now. It is fetched once and then kept here, so this needs a connection only the first time.
           <button type="button" class="tax-retry" onClick={retry}>
             Try again
           </button>

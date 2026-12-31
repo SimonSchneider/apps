@@ -6,9 +6,10 @@
 import type { Day } from "../day.ts";
 import type { AccountInput, ForecastInput, TransferInput } from "../engine/types.ts";
 import type { GrowthModel } from "../growth.ts";
-import type { IskParamsFrom } from "../isk.ts";
+import { type IskParamsFrom, quartersBefore } from "../isk.ts";
 import { patternError } from "../pattern.ts";
 import { type Value, fixed } from "../uncertain.ts";
+import { type Ways, waysOf } from "../ways.ts";
 import type { Household } from "./household.ts";
 import type { PlanAccount, Placements, Plans } from "./place.ts";
 import { yearlyParamsOf } from "./salaries.ts";
@@ -28,6 +29,8 @@ export interface Loaded {
   /** Every placed account's growth models, by account, in the order they apply in. */
   readonly growth: Map<string, GrowthModel[]>;
   readonly isk: IskParamsFrom[];
+  /** How the Household counts, for the engine. */
+  readonly ways: Ways;
 }
 
 /** Why a forecast can't pay out an account's interest, or undefined when it can. */
@@ -71,7 +74,7 @@ export function loadForecast(h: Household, placements?: Placements): Loaded {
     else throw new Error(`loading the growth models: growth model ${g.id} has unknown type ${JSON.stringify(g.type)}`);
   }
   const isk = yearlyParamsOf(h.stored).map((p) => ({ from: p.from, schablonRanta: p.schablonRanta, fribelopp: p.fribelopp }));
-  return { plans, schedule, start, balances, growth, isk };
+  return { plans, schedule, start, balances, growth, isk, ways: waysOf(h.given) };
 }
 
 /** The balance of the latest of an account's balances on or before a day as it was recorded, or 0 without one. */
@@ -82,6 +85,18 @@ function latestBalance(balances: readonly { day: Day; balance: Value }[] | undef
     balance = b.balance;
   }
   return balance;
+}
+
+/**
+ * What an ISK held at the start of the quarters of a forecast's first year
+ * that began before the forecast, for the year's tax: its recorded balance as
+ * of 1 January, 1 April and so on, which is the latest one on or before that
+ * day, as a Snapshot is what an account held when its day started. 0 without
+ * one. What was paid in before the forecast isn't recorded anywhere, so the
+ * first year's deposits are only the forecast's own.
+ */
+function quarterStarts(balances: readonly { day: Day; balance: Value }[] | undefined, start: Day): { day: Day; balance: Value }[] {
+  return quartersBefore(start).map((day) => ({ day, balance: latestBalance(balances, day) }));
 }
 
 /** The Starting Balance of every placed account in a forecast that starts on a day, by account. */
@@ -105,7 +120,7 @@ export function accountInputs(f: Loaded, day: Day): AccountInput[] {
       upperLimit: account.upperLimit === null ? undefined : fixed(account.upperLimit),
       growth: startup === undefined ? { kind: "models", models: f.growth.get(account.id) ?? [] } : growthOn(startup, day),
       cashFlow: account.payoutPattern !== "" || account.payoutTo !== "" ? { frequency: account.payoutPattern, destinationId: account.payoutTo } : undefined,
-      tax: account.isk ? { kind: "isk", params: f.isk } : undefined,
+      tax: account.isk ? { kind: "isk", params: f.isk, quarterStarts: f.ways.iskByQuarterEnd || startup !== undefined ? undefined : quarterStarts(f.balances.get(account.id), day) } : undefined,
     };
   });
 }
@@ -128,5 +143,5 @@ export function transferInput(t: Template, amount: Value | undefined = t.amount)
 
 /** The engine's input for a forecast from the Forecast Start up to, but not on, end. */
 export function forecastInput(f: Loaded, start: Day, end: Day, interval: string): ForecastInput {
-  return { start, end, interval, accounts: accountInputs(f, start), transfers: f.schedule.templates.map((t) => transferInput(t)) };
+  return { start, end, interval, accounts: accountInputs(f, start), transfers: f.schedule.templates.map((t) => transferInput(t)), ways: f.ways };
 }

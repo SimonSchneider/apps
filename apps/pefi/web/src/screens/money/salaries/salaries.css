@@ -73,7 +73,8 @@
 .salary-pays {
   display: grid;
   grid-area: pays;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* The first has room for its name, which is Föräldrapenning in a month of leave. */
+  grid-template-columns: auto repeat(2, minmax(0, 1fr));
   gap: var(--s2) var(--s3);
   margin: 0;
   padding-top: var(--s3);

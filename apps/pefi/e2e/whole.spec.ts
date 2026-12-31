@@ -35,7 +35,7 @@ async function world(page: Page, c: Case): Promise<void> {
     return route.fulfill({ contentType: "application/json", headers, body: JSON.stringify({ amount: 1, base, date: c.today, rates: { [to]: rate } }) });
   });
   const rates = [{ kommun: "NORDVIK", församling: "NORDVIKS", "summa, inkl. kyrkoavgift": "33.10", "summa, exkl. kyrkoavgift": "32.05" }];
-  const tax = [32, 33].map((n) => ({ tabellnr: `${n}`, "antal dgr": "30%", "inkomst fr.o.m.": "1", "inkomst t.o.m.": "", "kolumn 1": `${n - 2}` }));
+  const tax = [32, 33].map((n) => ({ tabellnr: `${n}`, "antal dgr": "30%", "inkomst fr.o.m.": "1", "inkomst t.o.m.": "", "kolumn 1": `${n - 2}`, "kolumn 5": `${n + 2}` }));
   await page.route("https://skatteverket.entryscape.net/**", (route) => {
     const url = new URL(route.request().url());
     const where = [...url.searchParams].filter(([name]) => !name.startsWith("_"));

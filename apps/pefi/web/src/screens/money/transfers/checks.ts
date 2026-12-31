@@ -31,7 +31,7 @@ export function endError(day: Day | undefined): string | undefined {
  */
 export function recurrenceError(next: { recurrence: string; onceOffset: number | null }, inEvent: boolean): string | undefined {
   if (inEvent && next.recurrence === "" && next.onceOffset !== null) return undefined;
-  return validPattern(next.recurrence) ? undefined : "Not a date pattern: year-month-day, each *, */n or a number, such as *-*-25.";
+  return validPattern(next.recurrence) ? undefined : "Not a date pattern: year-month-day, each *, */n or a number, such as *-*-25. The day may be last.";
 }
 
 // ---- charged once -------------------------------------------------------------

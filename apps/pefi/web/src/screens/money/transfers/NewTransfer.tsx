@@ -44,8 +44,8 @@ export function NewTransfer({ economy, book, onClose }: { economy: Row<"economy"
     amountType: "fixed",
     amount: "",
     percent: null,
-    // As in pefigo, a new transfer does nothing until it is turned on.
-    enabled: false,
+    // It counts from the start, as a new Salary and a new Bill account do. In pefigo a new one did nothing until it was turned on.
+    enabled: true,
     ...startingIn(known(book.event, asked.get("event"))),
   });
   const v = draft.values;

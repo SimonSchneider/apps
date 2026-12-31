@@ -1,14 +1,15 @@
 // One account: what it is, how it grows, what it held, and what uses it.
+import { useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { goBack, Link, match, usePath, useSearch } from "platform/ui/router.tsx";
 import type { Household } from "../../calc/plans/index.ts";
 import { useHousehold } from "../../model/useHousehold.ts";
 import { maxLength } from "../../schema.gen.ts";
 import { useApp, useCurrency } from "../../ui/context.tsx";
-import { deleteWithUndo, make, moving } from "../../ui/edit.ts";
+import { alsoRemoved, deleteWithUndo, make, makeWithUndo, moving, toOrdinary } from "../../ui/edit.ts";
 import { AccountPicker, AccountTypePicker, AmountField, CategoryPicker, ChoiceField, EventPicker, PatternField, Switch, TextField, UNCATEGORIZED, useFields } from "../../ui/fields/index.ts";
 import { amount, percent, shortDate } from "../../ui/format.ts";
-import { Card, Icon, Screen } from "../../ui/widgets.tsx";
+import { Card, Confirm, Icon, Screen } from "../../ui/widgets.tsx";
 import { useHidden } from "../balances/hidden.ts";
 import { unplannedEvents } from "../balances/order.ts";
 import { STARTUP_DEFAULTS, eventError, payoutError } from "./checks.ts";
@@ -60,6 +61,15 @@ function Page({ economy, household, account, back }: { economy: Row<"economy">; 
   const remove = () => {
     deleteWithUndo(app, book, account, account.name || "The account");
     goBack(back);
+  };
+  // Shares that become money lose their rounds, share changes and options: with any of them, that is asked first.
+  const [asking, setAsking] = useState(false);
+  const goes = account.startup ? alsoRemoved(toOrdinary(book, account), []) : "";
+  const holdMoney = () => {
+    const step = toOrdinary(book, account);
+    if (goes === "") make(app.store, step);
+    else makeWithUndo(app, step, `${account.name || "The account"} holds money now, without its ${goes}`);
+    setAsking(false);
   };
   return (
     <Screen title={account.name || "Account"} back={back} roomy>
@@ -119,7 +129,7 @@ function Page({ economy, household, account, back }: { economy: Row<"economy">; 
               disabled={!f.can}
               options={kinds}
               // As pefigo: an account that stops being Startup Shares loses their settings, and one that becomes it starts from the usual ones.
-              onSave={(holds) => f.save(holds === "shares" ? { startup: true, ...STARTUP_DEFAULTS } : { startup: false, taxRate: null, valuationDiscount: null })}
+              onSave={(holds) => (holds === "shares" ? f.save({ startup: true, ...STARTUP_DEFAULTS }) : goes === "" ? holdMoney() : setAsking(true))}
             />
             {account.startup ? (
               <StartupSettings account={account} />
@@ -193,6 +203,15 @@ function Page({ economy, household, account, back }: { economy: Row<"economy">; 
           </section>
         </div>
       </div>
+      {asking && (
+        <Confirm
+          title={`Change ${account.name || "the account"} to one that holds money?`}
+          text={`Its ${goes} will be removed: only a Startup Share account has them. You can undo it right after.`}
+          action="Change and remove them"
+          onConfirm={holdMoney}
+          onClose={() => setAsking(false)}
+        />
+      )}
     </Screen>
   );
 }

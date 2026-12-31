@@ -168,6 +168,7 @@ function Page({ household, transfer }: { household: Household; transfer: Row<"tr
               onSave={(to) => make(app.store, moving(book, transfer, book.event.find((e) => e.id === to)))}
               hint="In an Event, it happens only if the Event does, on days counted from the Event’s date. Its Ends in the same Event come along."
             />
+            <Switch label="Leave out of Cashflows" {...f.field("noCashflow")} hint="For money that only passes through, such as a meal card. It counts everywhere else." />
           </Card>
 
           {f.can && (

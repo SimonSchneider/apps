@@ -2,7 +2,11 @@
 // pefigo answered for a reference case, phone-sized and wide.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { amount, signedAmount } from "../web/src/ui/format.ts";
-import { places, sizes, written } from "./helpers.ts";
+import { file, row } from "../web/test/made.ts";
+import { tables } from "../web/test/money-made.ts";
+import { importMade } from "./balances.made.ts";
+import { lastWritten, places, sizes, written } from "./helpers.ts";
+import { TIMES_78, budgetOf } from "./budgeted.ts";
 import { type Case, accountName, exactly, has, importCase, reference } from "./reference.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -46,7 +50,7 @@ for (const [size, device] of Object.entries(sizes)) {
       await expect(payday).toContainText(has("Today, 28 February 2026: 1 move between your accounts, of 6 transfers"));
       expect(await page.getByRole("main").getByRole("link").first().textContent()).toMatch(/^Payday/);
 
-      await expect(ways(page).getByRole("link")).toHaveText([/^Transfers.*29 transfers$/, /^Salaries.*2 salaries$/, /^Bills/, has(`${amount(c.expect["budget"].grand_total)}a month`), /^Cashflows/]);
+      await expect(ways(page).getByRole("link")).toHaveText([/^Transfers.*29 transfers$/, /^Salaries.*2 salaries$/, /^Bills/, has(`${amount(budgetOf(c, TIMES_78).grandTotal)}a month`), /^Cashflows/]);
       for (const [name, path] of [
         ["Transfers", "/money/transfers"],
         ["Salaries", "/money/salaries"],
@@ -71,25 +75,37 @@ for (const [size, device] of Object.entries(sizes)) {
       else await expect(ring).toBeHidden();
     });
 
-    test("the Budget has pefigo's categories, totals and entries", async ({ page }) => {
+    test("the Budget has pefigo's categories and entries, each by its share of a month", async ({ page }) => {
       const c = reference(CASE);
-      const { categories, grand_total: grandTotal } = c.expect["budget"];
+      // pefigo has every entry in full. Two of them aren't charged once a month, and count by what they are charged in twelve.
+      const { categories, grandTotal } = budgetOf(c, TIMES_78);
+      // 296 906,22 in pefigo. "Buffert 16" is 20 100 four times a month, 80 400, and "Ränta 14" is 23 300 once a year, 1 941,67.
+      expect(c.expect["budget"].grand_total).toBeCloseTo(296906.2167, 3);
+      expect(grandTotal).toBeCloseTo(296906.2167 - 20100 + 80400 - 23300 + 23300 / 12, 3);
+      expect(categories.map((category) => category.name)).toEqual(["Boende", "Transport", "Nöje", "Mat"]);
       await importCase(page, c);
       await page.goto("/money/budget");
       const total = page.getByRole("region", { name: "Monthly budget" });
       await expect(total.locator(".figure")).toHaveText(exactly(amount(grandTotal)));
       await expect(total).toContainText(`In ${categories.length} categories`);
       // The ring's list has every category, the largest first.
-      await expect(total.getByRole("list", { name: "Budget" }).getByRole("button")).toHaveText(categories.map((category: any) => has(category.name)));
+      await expect(total.getByRole("list", { name: "Budget" }).getByRole("button")).toHaveText(categories.map((category) => has(category.name)));
 
       const cards = page.locator(".budget-category");
-      await expect(cards.locator("h2 > span:nth-child(2)")).toHaveText(categories.map((category: any) => category.name));
-      await expect(cards.locator("h2 > .amount")).toHaveText(categories.map((category: any) => exactly(amount(category.total))));
+      await expect(cards.locator("h2 > span:nth-child(2)")).toHaveText(categories.map((category) => category.name));
+      await expect(cards.locator("h2 > .amount")).toHaveText(categories.map((category) => exactly(amount(category.total))));
       for (const [i, category] of categories.entries()) {
         const entries = cards.nth(i).getByRole("listitem");
-        await expect(entries.locator(".budget-what > span:first-child")).toHaveText(category.items.map((item: any) => item.name));
-        await expect(entries.locator(".amount")).toHaveText(category.items.map((item: any) => exactly(amount(item.amount))));
+        await expect(entries.locator(".budget-what > span:first-child")).toHaveText(category.items.map((item) => item.name));
+        await expect(entries.locator(".amount")).toHaveText(category.items.map((item) => exactly(amount(item.amount))));
       }
+      // An entry that isn't charged once a month says how its amount comes about, and the others say nothing more.
+      await expect(total).toContainText("What isn’t charged once a month counts by its share of a month");
+      const why = page.locator(".budget-what > small");
+      await expect(why).toHaveText([has(`${amount(20100)} on the days of *-*-*/7: 48 times in twelve months`), has(`${amount(23300)} every year on 30 June: once in twelve months`)]);
+      await expect(page.getByRole("region", { name: "Transport" }).getByRole("listitem").first()).toContainText(has(`Buffert 16Transfer${amount(20100)} on the days`));
+      await expect(page.getByRole("region", { name: "Transport" }).getByRole("listitem").first().locator(".amount")).toHaveText(exactly(amount(80400)));
+
       // An entry says what it is, and leads to what is behind it.
       const housing = page.getByRole("region", { name: "Boende" });
       await expect(housing.getByRole("link")).toHaveText([/^HyraBill/, /^Lön ASalary/, /^Gåva 6Transfer/]);
@@ -236,3 +252,46 @@ for (const [size, device] of Object.entries(sizes)) {
     });
   });
 }
+
+test("a transfer with Matkort in its name is left out of the Cashflows until its own switch says otherwise", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
+  // A meal card that an employer fills: pefigo left it out for its name.
+  const made = tables();
+  made["transfer_template"]!.push(row.transfer("transfer-card-0123456789abcdef01", { name: "Matkort", to_account_id: "acc-savings-002", amount_fixed: "fixed(2000)", recurrence: "*-*-25", start_date: 20089 }));
+  await importMade(page, made);
+  await page.goto("/money/cashflows");
+  const list = page.getByRole("region", { name: "Every flow" });
+  const picture = page.locator(".cashflow-picture");
+  await expect(list.getByRole("group", { name: "From Income" })).toContainText("Acme, Pay");
+  await expect(list).not.toContainText("Matkort");
+  // The screen says that it is, and leads to where that is decided.
+  await expect(picture).toContainText("1 transfer is left out, as its page says: Matkort.");
+  await picture.getByRole("link", { name: "Matkort" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Matkort" })).toBeVisible();
+  const leaveOut = page.getByLabel("Leave out of Cashflows", { exact: true });
+  await expect(leaveOut).toBeChecked();
+  await leaveOut.uncheck();
+  await lastWritten(page, "transfer", { noCashflow: false });
+  await page.goBack();
+  await expect(list.getByRole("group", { name: "From Income" })).toContainText("to Savings");
+  await expect(list.getByRole("group", { name: "From Income" })).toContainText("Matkort");
+  await expect(picture).not.toContainText("left out");
+
+  // Any other transfer can say the same, whatever its name: without the rent, less leaves Checking.
+  const fromChecking = list.getByRole("group", { name: "From Checking" });
+  await expect(fromChecking).toContainText("Rent");
+  await page.goto("/money/transfers");
+  await page.locator(".transfer-row", { hasText: "Rent" }).first().click();
+  await expect(page.getByLabel("Leave out of Cashflows", { exact: true })).not.toBeChecked();
+  await page.getByLabel("Leave out of Cashflows", { exact: true }).check();
+  await lastWritten(page, "transfer", { noCashflow: true });
+  await page.goto("/money/cashflows");
+  await expect(picture).toContainText("1 transfer is left out, as its page says: Rent.");
+  await expect(fromChecking).not.toContainText("Rent");
+
+  // Importing the file again changes neither: the file says nothing about the switch.
+  await page.goto("/more/import");
+  await page.getByLabel("Export of pefigo").setInputFiles({ name: "pefigo-export.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file(made))) });
+  await expect(page.getByRole("heading", { name: "What importing it does" })).toBeVisible();
+  await expect(page.getByText("Nothing: everything in this file is here already.")).toBeVisible();
+});

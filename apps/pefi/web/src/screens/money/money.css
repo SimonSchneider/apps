@@ -304,6 +304,11 @@ div.transfer-row > .icon {
   overflow-wrap: anywhere;
 }
 
+/* Why an entry isn't what it is charged, under its name. */
+.budget-what > small {
+  flex-basis: 100%;
+}
+
 .budget-flows .row-link {
   margin-top: var(--s2);
   border-top: 1px solid var(--line);

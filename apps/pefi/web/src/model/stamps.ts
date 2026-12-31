@@ -30,6 +30,22 @@ export function importStamp(exportedAt: number, says: string, salt = 0): string 
 }
 
 /**
+ * The stamp of what an import takes to be so although the export says nothing
+ * about it (`assumed` in model/pefigo.ts), such as that a Transfer Template
+ * with Matkort in its name is left out of the Cashflows.
+ *
+ * Its time is the very first, so it is written only where nobody has decided:
+ * every edit that was made here, at any time, is later and wins, and no later
+ * import brings the assumption back. Like importStamp, the rest follows from
+ * what the edit says, so that every device makes the very same edit. Its
+ * counter is never 0, which keeps it after the edit that makes the economy.
+ */
+export function assumedStamp(says: string, salt = 0): string {
+  const counter = 1 + (hash32(says, 5 + 3 * salt) % 0xffff);
+  return `${"0".repeat(12)}${counter.toString(16).padStart(4, "0")}-${hash36(says, 6 + 3 * salt)}`;
+}
+
+/**
  * The stamp of the edit that makes an economy. It is before every other time,
  * because edits are sent in the order of their stamps and the server has to
  * know an economy before anything in it, also what was imported with the time

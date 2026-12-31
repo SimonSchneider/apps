@@ -1,10 +1,10 @@
 // How a list says a stored value that may be uncertain or a recurrence, where
 // there is no room for the field's own words, and what it calls having no
 // Account Type.
-import { validPattern } from "../../calc/pattern.ts";
+import { LAST_DAY, validPattern } from "../../calc/pattern.ts";
 import { mean } from "../../calc/uncertain.ts";
 import { amount, amountRange, monthName, nth, num, percent, shortDate } from "../format.ts";
-import { onceDate, readPattern } from "./pattern.ts";
+import { type MonthDay, daySaid, onceDate, readPattern } from "./pattern.ts";
 import { showAmount, storedValue } from "./stored.ts";
 
 /** What an account without an Account Type is under, as in pefigo. */
@@ -39,10 +39,13 @@ export function percentSaid(stored: string): string {
   return stored;
 }
 
+/** A date of every year: "1 January", "the last day of February". */
+const dateSaid = (day: MonthDay, month: number): string => (day === LAST_DAY ? `the last day of ${monthName(month)}` : `${day} ${monthName(month)}`);
+
 /**
  * When something comes again, in the words of the picker: "Every month on the
- * 25th", "Every 3rd month on the 15th", "Every year on 1 January", "Every
- * day", "Once, on 1 Mar 2028", and "Never" for none. A pattern that fits no
+ * 25th", "Every month on the last day", "Every 3rd month on the 15th", "Every
+ * year on 1 January", "Every day", "Once, on 1 Mar 2028", and "Never" for none. A pattern that fits no
  * such words is said as it is written. In an Event, once is days after the
  * Event's date instead of a pattern, so give those where the row has them.
  * Every list says a recurrence with this.
@@ -56,12 +59,12 @@ export function recurrenceSaid(recurrence: string, onceOffset: number | null = n
     case "daily":
       return "Every day";
     case "monthly":
-      return `Every month on the ${nth(choice.day)}`;
+      return `Every month on ${daySaid(choice.day)}`;
     case "everyN":
       // Every 12th month is December alone.
-      return choice.n === 12 ? `Every year on ${choice.day} ${monthName(12)}` : `Every ${nth(choice.n)} month on the ${nth(choice.day)}`;
+      return choice.n === 12 ? `Every year on ${dateSaid(choice.day, 12)}` : `Every ${nth(choice.n)} month on ${daySaid(choice.day)}`;
     case "yearly":
-      return `Every year on ${choice.day} ${monthName(choice.month)}`;
+      return `Every year on ${dateSaid(choice.day, choice.month)}`;
     default:
       return validPattern(recurrence) ? `On the days of ${recurrence}` : `${recurrence}, which isn’t a date pattern`;
   }

@@ -8,7 +8,7 @@ import { type AnsweredTaxData, type TaxAnswers, taxDataFrom } from "../../tax/an
 import type { Day } from "../day.ts";
 import { patternError } from "../pattern.ts";
 import type { TaxData } from "../tax.ts";
-import type { Ways } from "../ways.ts";
+import { type Ways, waysOf } from "../ways.ts";
 
 export interface Given {
   /** The day it is. Never read from a clock here. */
@@ -34,7 +34,7 @@ export interface AnsweredGiven extends Given {
 }
 
 export function givenOf(plain: PlainGiven): AnsweredGiven {
-  return { today: plain.today, tax: taxDataFrom(plain.tax), rates: plain.rates, ways: plain.ways };
+  return { today: plain.today, tax: taxDataFrom(plain.tax, waysOf(plain)), rates: plain.rates, ways: plain.ways };
 }
 
 /** The exchange rates that are stored in a Book, by currency. */

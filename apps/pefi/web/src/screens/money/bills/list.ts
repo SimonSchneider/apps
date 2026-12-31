@@ -4,7 +4,9 @@
 // nothing is added up here.
 import type { Row } from "platform/sync/store.ts";
 import { dayOf } from "../../../calc/day.ts";
-import { type BillAccountShown, type BillShown, type Household, billAccounts, billTotals, defaultCurrency } from "../../../calc/plans/index.ts";
+import { type BillAccountShown, type BillShown, type Household, type YearlyOff, billAccounts, billTotals, defaultCurrency } from "../../../calc/plans/index.ts";
+import { inSentence, recurrenceSaid } from "../../../ui/fields/plain.ts";
+import { timesSaid } from "../budget/entries.ts";
 
 /**
  * Whether a Bill is charged today: it is switched off, its first End has
@@ -25,6 +27,8 @@ export interface BillLine {
   event: Row<"event"> | undefined;
   /** Who it is paid to, from its link: "Example" for https://www.example.com/pay. */
   company: string;
+  /** For a Bill by the year whose Bill account doesn't pay once a month: the warning that its year doesn't add up. */
+  yearlyOff: string | undefined;
 }
 
 export interface AccountLine {
@@ -36,6 +40,8 @@ export interface AccountLine {
   /** What its counted Bills cost a month today, and a year. 0 while nothing can be worked out. */
   monthly: number;
   yearly: number;
+  /** The warning that its Bills by the year don't add up over a year, as it doesn't pay once a month. */
+  yearlyOff: string | undefined;
 }
 
 export interface BillList {
@@ -84,6 +90,24 @@ export function missingSaid(missing: readonly string[], own: string): string {
   return `There is no exchange rate from ${listed(missing)} to ${own}, so bills in ${missing.length === 1 ? "it" : "them"} can’t be counted.`;
 }
 
+/** "Boat", "Boat and Road", "Boat, Chimney and Road". */
+const named = (names: readonly string[]): string => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
+/**
+ * The warning for a Bill account that has Bills by the year and doesn't pay
+ * once a month: what is counted, a twelfth of the yearly amount every time it
+ * pays, and that a year then doesn't come to the yearly amount. `bills` are
+ * the names of the Bills it is about.
+ */
+export function yearlyOffSaid(off: YearlyOff, recurrence: string, bills: readonly string[]): string {
+  const who = named(bills);
+  const [is, its] = bills.length === 1 ? ["is", "its"] : ["are", "their"];
+  const rule = `A bill by the year is charged a twelfth of its yearly amount every time its bill account pays. This one pays ${inSentence(recurrenceSaid(recurrence))}`;
+  // Twelve times that aren't one in each month, such as a day that February has only in a leap year.
+  if (off.times === 12) return `${rule}, which isn’t once in every month, so over a year ${who} ${is}n’t always charged ${its} yearly amount.`;
+  return `${rule}, ${timesSaid(off.times)} in twelve months, so ${who} ${is} charged ${off.times} twelfths of ${its} yearly amount in them.`;
+}
+
 function stateOf(h: Household, bill: Row<"bill">, shown: BillShown | undefined): BillState {
   if (bill.disabled) return "disabled";
   if (shown && shown.end !== null && dayOf(shown.end) <= h.today) return "ended";
@@ -116,6 +140,8 @@ export function billList(h: Household): BillList {
   const events = new Map(book.event.map((event) => [event.id, event]));
   const froms = new Map(book.account.map((account) => [account.id, account.name]));
   const accounts = h.stored.billAccounts.map((account): AccountLine => {
+    const off = worked.get(account.id)?.yearlyOff ?? undefined;
+    const names = new Map(book.bill.map((bill) => [bill.id, bill.name || "No name"]));
     const bills = book.bill
       .filter((bill) => bill.billAccount === account.id)
       .sort((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0))
@@ -130,9 +156,17 @@ export function billList(h: Household): BillList {
           category: bill.category === null ? undefined : categories.get(bill.category),
           event: bill.event === null ? undefined : events.get(bill.event),
           company: company(bill.url),
+          yearlyOff: off?.bills.includes(bill.id) ? yearlyOffSaid(off, account.recurrence, [names.get(bill.id)!]) : undefined,
         };
       });
-    return { account, from: account.from === null ? undefined : froms.get(account.from), bills, monthly: worked.get(account.id)?.monthly ?? 0, yearly: worked.get(account.id)?.yearly ?? 0 };
+    return {
+      account,
+      from: account.from === null ? undefined : froms.get(account.from),
+      bills,
+      monthly: worked.get(account.id)?.monthly ?? 0,
+      yearly: worked.get(account.id)?.yearly ?? 0,
+      yearlyOff: off && yearlyOffSaid(off, account.recurrence, off.bills.map((id) => names.get(id) ?? "No name")),
+    };
   });
   return { accounts, ...totals, missing: missingRates(h), error };
 }

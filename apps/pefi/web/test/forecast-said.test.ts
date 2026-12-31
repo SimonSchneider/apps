@@ -45,6 +45,15 @@ test("what is missing of Skatteverket's data is named in a few words", () => {
   assert.equal(missingSaid([{ home, year: 2026 }]), "the tax rate of 2026");
   assert.equal(missingSaid([{ home, year: 2027 }, { home, year: 2026 }, { home: { kommun: "A", forsamling: "B", churchMember: true }, year: 2026 }]), "the tax rate of 2026 and 2027");
   assert.equal(missingSaid([{ table: 32, year: 2027 }, { home, year: 2026 }, { table: 31, year: 2026 }]), "the tax rate of 2026, tax table 31 of 2026 and tax table 32 of 2027");
+  // A table that is here without the column that föräldrapenning is taxed by, as the Salary's own page says it.
+  assert.equal(missingSaid([{ table: 32, year: 2026, column: 5 }]), "tax table 32 of 2026 for föräldrapenning (column 5)");
+  assert.equal(missingSaid([{ table: 32, year: 2027, column: 5 }, { table: 31, year: 2026 }]), "tax table 31 of 2026 and tax table 32 of 2027 for föräldrapenning (column 5)");
+  // Asked for twice it is said once, and a table that is missing as a whole comes with every column.
+  assert.equal(missingSaid([{ table: 32, year: 2026, column: 5 }, { table: 32, year: 2026, column: 5 }]), "tax table 32 of 2026 for föräldrapenning (column 5)");
+  assert.equal(missingSaid([{ table: 32, year: 2026, column: 5 }, { table: 32, year: 2026 }, { table: 32, year: 2026 }]), "tax table 32 of 2026");
+  assert.deepEqual(problemOf("loading the Forecast: kolumn 5 of tax table 32 of 2026, which föräldrapenning is taxed by, isn't on this device yet", [{ table: 32, year: 2026, column: 5 }], false), {
+    text: "Fetching tax table 32 of 2026 for föräldrapenning (column 5) from Skatteverket, which a gross Salary needs. The forecast is worked out when it is here.",
+  });
 });
 
 test("a forecast that can't be worked out says what to do about it", () => {

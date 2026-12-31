@@ -245,10 +245,13 @@ test("a copy has everything of the transfer and of its Ends but the order pefigo
     start: "2025-01-01",
     startOffset: null,
     disabled: false,
+    noCashflow: false,
     category: id(ids.housing),
     event: null,
     createdAt: 1234567,
   });
+  // Whether it is left out of the Cashflows is the transfer's own, and the copy's too.
+  assert.equal(copyOf({ ...stored, noCashflow: true }, [], 1).transfer.noCashflow, true);
   assert.equal("order" in copy.transfer, false);
   assert.equal("importedAt" in copy.transfer, false);
   assert.equal("id" in copy.transfer, false);

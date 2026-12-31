@@ -27,7 +27,7 @@ export type GroupId = "accounts" | "growth" | "transfers" | "salaries" | "bills"
 export interface Entry {
   row: AnyRow;
   kind: Kind;
-  /** What kind of entry it is, as pefigo names it: "Transfer Template end". */
+  /** What kind of entry it is, in the words of the lists on its own page: "End". */
   label: string;
   /** The name it is listed by: its own, or that of what it is a part of. */
   name: string;
@@ -56,21 +56,25 @@ export interface Group {
   entries: Entry[];
 }
 
-/** pefigo's EventEntryKind.Label, by pefi's type, in pefigo's order of kinds. */
+/**
+ * What each kind is called in its list on the page, in the short words of the
+ * lists on its own page: under Salaries, an "Amount" is a salary's. In
+ * pefigo's order of kinds (EventEntryKind), which the page lists them in.
+ */
 export const labels: { [K in Kind]?: string } = {
   account: "Account",
   growth: "Growth model",
-  transfer: "Transfer Template",
-  transferEnd: "Transfer Template end",
+  transfer: "Transfer",
+  transferEnd: "End",
   salary: "Salary",
-  salaryAmount: "Salary Amount",
-  salaryAdjustment: "Salary adjustment",
+  salaryAmount: "Amount",
+  salaryAdjustment: "Adjustment",
   partialLeave: "Partial parental leave",
   fullLeave: "Full parental leave",
-  salaryEnd: "Salary end",
+  salaryEnd: "End",
   bill: "Bill",
-  billAmount: "Bill Amount",
-  billEnd: "Bill end",
+  billAmount: "Amount",
+  billEnd: "End",
   round: "Investment round",
   shareChange: "Share change",
 };
@@ -263,9 +267,15 @@ export function daysSaid(entry: Entry): string | undefined {
   return `${once ? "On" : "From"} ${at(entry.start)}`;
 }
 
+/** "a salary", "an account": what a part is a part of. */
+function ownerSaid(kind: Kind): string {
+  const noun = kindNouns[owners[kind]?.of ?? kind][0];
+  return `${/^[aeiou]/.test(noun) ? "an" : "a"} ${noun}`;
+}
+
 /** What kind of entry it is, and where what it is a part of is when that is elsewhere. */
 export function kindSaid(entry: Entry): string {
   const said = [entry.label, entry.detail].filter((part) => part !== undefined).join(", ");
   if (entry.ownerIn === undefined) return said;
-  return `${said}, of one ${entry.ownerIn === "" ? "in the Baseline" : `in ${entry.ownerIn}`}`;
+  return `${said}, of ${ownerSaid(entry.kind)} ${entry.ownerIn === "" ? "in the Baseline" : `in ${entry.ownerIn}`}`;
 }

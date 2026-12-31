@@ -54,7 +54,7 @@ function MoveOut({ book, event, entry, onClose }: { book: Book; event: Row<"even
     onClose();
   };
   const choice = (to: Row<"event"> | undefined, name: string, text: string) => {
-    const why = refusal(book, entry.row, to);
+    const why = refusal(entry.row);
     return (
       <li key={to?.id ?? ""}>
         <button type="button" class="choice" disabled={why !== undefined} onClick={() => move(to)}>

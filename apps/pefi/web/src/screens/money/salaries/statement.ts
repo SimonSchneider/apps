@@ -30,6 +30,15 @@ export interface Said {
   pensionTo?: string | undefined;
 }
 
+/** Why a month of full parental leave is taxed by another column than a month of salary. */
+const LEAVE_TAX = "The tax on föräldrapenning: more than on a salary of the same size, as it gives no jobbskatteavdrag.";
+
+function leaveTaxSaid(taxed: TaxedBy | undefined): string {
+  if (taxed === undefined) return LEAVE_TAX;
+  const table = taxedBySaid(taxed, 5);
+  return `${table}${table.endsWith(".") ? "" : "."} ${LEAVE_TAX}`;
+}
+
 function pension(b: SegmentBreakdown, said: Said): Line {
   if (b.pensionContribution === null) {
     return { id: "pension", label: "Pension (ITP1)", note: "No inkomstbasbelopp for this time under More, Yearly parameters, so none is worked out.", amount: null, kind: "beside" };
@@ -41,13 +50,14 @@ function pension(b: SegmentBreakdown, said: Said): Line {
 /**
  * The statement of a month of a Gross Salary. Like pefigo's, it leaves out
  * the lines that are zero. A month of full parental leave has only what
- * Försäkringskassan pays.
+ * Försäkringskassan pays, and the tax on that.
  */
 export function statementOf(b: SegmentBreakdown, said: Said = {}): Line[] {
   if (b.isFullParentalLeave) {
     return [
       { id: "gross", label: "Gross salary", note: "Not paid while on leave. The föräldrapenning is counted from it.", amount: b.grossMonthly, kind: "beside" },
-      { id: "fk", label: "Föräldrapenning", note: "From Försäkringskassan, for the days a week at sjukpenningnivå.", amount: b.fkSjukCompensation, kind: "from" },
+      { id: "fk", label: "Föräldrapenning", note: "From Försäkringskassan, for the days a week at sjukpenningnivå, before tax.", amount: b.fkSjukCompensation, kind: "from" },
+      { id: "tax", label: "Tax", note: leaveTaxSaid(said.taxed), amount: -b.tax, kind: "change" },
       { id: "net", label: "Paid out", amount: b.netMonthly, kind: "paid" },
       pension(b, said),
     ];

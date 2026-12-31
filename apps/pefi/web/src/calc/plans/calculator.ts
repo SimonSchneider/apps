@@ -85,7 +85,7 @@ function chargeDay(f: Loaded, day: Day, transfers: TransferInput[], onCharged: (
   order.sort((a, b) => a.input.priority - b.input.priority);
   let next = 0;
   runForecast(
-    { start: day, end: day + 1, interval: dateOf(day), accounts: accountInputs(f, day), transfers },
+    { start: day, end: day + 1, interval: dateOf(day), accounts: accountInputs(f, day), transfers, ways: f.ways },
     { mode: "redraw", samples: 1, seed: 0, onTransfer: (from, to, _day, amount) => onCharged(order[next++]!.index, from, to, amount) },
     { literal: true, random: () => new GoRand(0) },
   );

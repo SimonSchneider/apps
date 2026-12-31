@@ -2,6 +2,7 @@ import type { Row } from "platform/sync/store.ts";
 import { economies } from "../model/economy.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { Card, count, RowLink, Screen } from "../ui/widgets.tsx";
+import { ExportFileRow } from "./settings/ExportFile.tsx";
 
 /**
  * What an economy is set up with, each on a screen of its own. One without an
@@ -17,7 +18,7 @@ const settings: { name: string; text: string; href?: string }[] = [
   { name: "Export", text: "How a program fetches everything as a file", href: "/more/export" },
 ];
 
-/** Everything that isn't looked at every day: who takes part, the account, moving data in, and the settings. */
+/** Everything that isn't looked at every day: who takes part, the account, moving data in and out, and the settings. */
 export function More({ economy }: { economy: Row<"economy"> }) {
   const store = useStore();
   const { user, status } = useApp();
@@ -30,6 +31,7 @@ export function More({ economy }: { economy: Row<"economy"> }) {
           <RowLink href="/more/sharing" name="Sharing" text={status === "local" ? "Only on this device" : members > 1 ? `${count(members, "person", "people")} take part` : "Only you"} />
           <RowLink href="/more/economies" name="Economies" text={all > 1 ? `Switch between your ${all} economies, or start another` : "Start another one"} />
           {store.can("editor", economy.id) && <RowLink href="/more/import" name="Import from pefigo" text="Bring over an export, or a newer one" />}
+          <ExportFileRow economy={economy} />
         </ul>
       </Card>
       <Card title="You">

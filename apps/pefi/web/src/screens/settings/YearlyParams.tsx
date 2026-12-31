@@ -12,8 +12,8 @@ import { Screen } from "../../ui/widgets.tsx";
 const hints = {
   inkomstbasbelopp: "The ITP1 pension of a gross salary is 4,5\u00a0% of the salary up to 7,5 inkomstbasbelopp a year, and 30\u00a0% of what is above.",
   prisbasbelopp: "Föräldrapenning, sick pay and VAB count a salary up to 10 prisbasbelopp a year.",
-  schablonranta: "The tax on an ISK is 30\u00a0% of this rate, on what the account holds above the fribelopp.",
-  iskFribelopp: "What an ISK may hold before it is taxed.",
+  schablonranta: "The tax on an ISK is 30\u00a0% of this rate, on its kapitalunderlag: a fourth of what the account is worth at the start of each quarter and of what is paid in during the year.",
+  iskFribelopp: "The skattefri grundnivå: what comes off an ISK’s kapitalunderlag before the tax, once a year. Each ISK gets all of it.",
 };
 
 type Values = Pick<Row<"yearlyParams">, "start" | "inkomstbasbelopp" | "prisbasbelopp" | "schablonranta" | "iskFribelopp">;

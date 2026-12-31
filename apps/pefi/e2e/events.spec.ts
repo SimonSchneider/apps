@@ -36,10 +36,10 @@ for (const [size, device] of Object.entries(sizes)) {
 
       // 367 days before 14 February 2028, and so on: each is the Event's date and its days.
       await expect(entries(page, "Transfers")).toHaveCount(1);
-      await expect(entries(page, "Transfers")).toContainText([has("Fickpengar 5Transfer Template, Every dayFrom 12 Feb 2027 (−367 days)")]);
-      await expect(entries(page, "Salaries")).toContainText([has("Lön ASalary Amount, of one in the BaselineFrom 5 Feb 2027 (−374 days)"), has("Lön BSalary Amount, of one in the BaselineFrom 29 Dec 2028 (+319 days)")]);
+      await expect(entries(page, "Transfers")).toContainText([has("Fickpengar 5Transfer, Every dayFrom 12 Feb 2027 (−367 days)")]);
+      await expect(entries(page, "Salaries")).toContainText([has("Lön AAmount, of a salary in the BaselineFrom 5 Feb 2027 (−374 days)"), has("Lön BAmount, of a salary in the BaselineFrom 29 Dec 2028 (+319 days)")]);
       // A part of a Bill that is in another Event is shown as what it is.
-      await expect(entries(page, "Bills")).toContainText([has("MobilBill Amount, of one in BarnFrom 11 Nov 2025 (−825 days)")]);
+      await expect(entries(page, "Bills")).toContainText([has("MobilAmount, of a bill in BarnFrom 11 Nov 2025 (−825 days)")]);
       await expect(page.getByRole("region", { name: "What it adds" }).getByRole("region")).toHaveCount(3);
 
       // Moving the Event is one change, of its date.
@@ -87,7 +87,7 @@ for (const [size, device] of Object.entries(sizes)) {
       await expect(toast(page)).toContainText("Fickpengar 5 is now in Exit");
       await expect(group(page, "Transfers")).toBeHidden();
       await openEvent(page, "Exit");
-      await expect(entries(page, "Transfers")).toContainText([has("Ends on 6 Oct 2025 (−193 days)"), has("Fickpengar 5Transfer Template, Every dayFrom 12 Feb 2027 (+301 days)")]);
+      await expect(entries(page, "Transfers")).toContainText([has("Ends on 6 Oct 2025 (−193 days)"), has("Fickpengar 5Transfer, Every dayFrom 12 Feb 2027 (+301 days)")]);
       // An End leaves its Event on the page of what it ends, as in pefigo.
       await expect(entries(page, "Transfers").first().getByRole("button")).toHaveCount(0);
       await expect(entries(page, "Transfers").last().getByRole("button", { name: "Move Fickpengar 5 out of Exit" })).toBeVisible();
@@ -110,7 +110,7 @@ for (const [size, device] of Object.entries(sizes)) {
       await page.getByRole("button", { name: "Undo" }).click();
       await moment(page, "Flytt").click();
       await expect(page.getByRole("region", { name: "What it adds" }).getByRole("listitem")).toHaveCount(4);
-      await expect(entries(page, "Bills")).toContainText([/^GymBill/, /^HemförsäkringBill/, has("GymBill endEnds on 12 Dec 2027 (+775 days)")]);
+      await expect(entries(page, "Bills")).toContainText([/^GymBill/, /^HemförsäkringBill/, has("GymEndEnds on 12 Dec 2027 (+775 days)")]);
 
       // Keeping what is in it: it joins the Baseline on the same days.
       await page.getByRole("button", { name: "Delete the Event" }).click();
@@ -121,7 +121,7 @@ for (const [size, device] of Object.entries(sizes)) {
       expect(kept.filter((w) => w.type === "billEnd").at(-1)!.fields).toEqual({ event: null, date: "2027-12-12", offset: null });
       await page.getByRole("button", { name: "Undo" }).click();
       await moment(page, "Flytt").click();
-      await expect(entries(page, "Bills")).toContainText([/^GymBill/, /^HemförsäkringBill/, has("GymBill endEnds on 12 Dec 2027 (+775 days)")]);
+      await expect(entries(page, "Bills")).toContainText([/^GymBill/, /^HemförsäkringBill/, has("GymEndEnds on 12 Dec 2027 (+775 days)")]);
 
       // Kept for good: its account is still there, and deleted with its Event, the account of another is gone.
       await page.getByRole("button", { name: "Delete the Event" }).click();
@@ -187,7 +187,7 @@ test("the Net Worth counts the account of an Event whether it is planned or not,
   await openEvent(page, "Barn");
   const old = c.expect.baseline.left_out_events.find((e: { name: string }) => e.name === "Barn")!.id;
   await expect(page.getByRole("link", { name: /^See the forecast with it/ })).toHaveAttribute("href", new RegExp(`^/future/forecast\\?with=.*-${old}$`));
-  await expect(entries(page, "Startup shares")).toContainText([has("Aktier i ProvbolagetShare change, of one in the BaselineOn 9 Dec 2031 (+1835 days)")]);
+  await expect(entries(page, "Startup shares")).toContainText([has("Aktier i ProvbolagetShare change, of an account in the BaselineOn 9 Dec 2031 (+1835 days)")]);
 });
 
 test("an unplanned Event shows what it would do to the Net Worth at the end of the Overview's forecast", async ({ page }) => {
@@ -290,7 +290,7 @@ test("someone who may only look sees an Event and what is in it, and changes not
   await moment(bert, "Event event-apartment").click();
   await expect(bert.getByRole("heading", { level: 1, name: "Event event-apartment" })).toBeVisible();
   await expect(entries(bert, "Accounts")).toContainText([/^MortgageAccount/]);
-  await expect(entries(bert, "Transfers")).toContainText([has("DepositTransfer Template, OnceOn 21 Mar 2028 (+20 days)")]);
+  await expect(entries(bert, "Transfers")).toContainText([has("DepositTransfer, OnceOn 21 Mar 2028 (+20 days)")]);
   const controls = bert.locator("main").locator("input, select, textarea");
   expect(await controls.count()).toBeGreaterThanOrEqual(3);
   expect(await controls.evaluateAll((all) => all.filter((control) => !(control as HTMLInputElement).disabled).length)).toBe(0);

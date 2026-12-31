@@ -3,8 +3,7 @@
 // and moving it. Each is a Step of ui/edit.ts, made and undone as one.
 import type { Row } from "platform/sync/store.ts";
 import type { Book, Kind } from "../../../model/book.ts";
-import { type Step, dissolving, movedDates, moving, removing } from "../../../ui/edit.ts";
-import { clashError } from "../../accounts/shares/checks.ts";
+import { type Step, dissolving, moving, removing } from "../../../ui/edit.ts";
 
 type AnyRow = Row<Kind>;
 
@@ -19,17 +18,12 @@ function stamped(step: Step, now: number): Step {
 
 /**
  * Why the Event's page doesn't take an entry out to another Event or to the
- * Baseline (undefined), or nothing when it does. An End leaves its Event from
- * its own page only, as in pefigo (ADR 0009, 0010).
+ * Baseline, or nothing when it does. An End leaves its Event from its own
+ * page only, as in pefigo (ADR 0009, 0010). A share change may come to a day
+ * that the account has one on already.
  */
-export function refusal(book: Book, row: AnyRow, to: Row<"event"> | undefined): string | undefined {
+export function refusal(row: AnyRow): string | undefined {
   if (row.type === "transferEnd" || row.type === "salaryEnd" || row.type === "billEnd") return "An End is changed on the page of what it ends.";
-  if (row.type === "shareChange") {
-    const change = row as Row<"shareChange">;
-    const from = book.event.find((e) => e.id === change.event);
-    const moved = movedDates(change, from, to) as { date?: string; offset?: number | null };
-    return clashError(book, change, { date: moved.date ?? "", offset: moved.offset ?? null, event: to?.id ?? null });
-  }
   return undefined;
 }
 
@@ -45,18 +39,6 @@ export function takingOut(book: Book, row: AnyRow, to: Row<"event"> | undefined,
 /** Deleting an Event and keeping what is in it: every entry joins the Baseline on the days it applies on now. */
 export function keeping(book: Book, event: Row<"event">, now: number): Step {
   return stamped(dissolving(book, event), now);
-}
-
-/** Why what is in an Event can't all join the Baseline, or nothing when it can. */
-export function keepingRefusal(book: Book, event: Row<"event">): string | undefined {
-  // As every share change would be where it is going by then.
-  const after = { shareChange: book.shareChange.map((c) => (c.event === event.id ? { ...c, ...(movedDates(c, event, undefined) as object) } : c)) } as Pick<Book, "shareChange">;
-  for (const change of after.shareChange) {
-    if (book.shareChange.find((c) => c.id === change.id)?.event !== event.id) continue;
-    const clash = clashError(after, change, change);
-    if (clash !== undefined) return "Two share changes of one account would be on the same day, and pefigo keeps one a day. Move or delete one of them first.";
-  }
-  return undefined;
 }
 
 /** Deleting an Event with what is in it, and with its accounts everything that can't be without them, as pefigo's database did. */

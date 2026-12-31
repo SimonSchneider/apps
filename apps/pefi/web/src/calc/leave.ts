@@ -6,6 +6,7 @@
  */
 import { min } from "./gonum.ts";
 import type { Breakdown } from "./salary.ts";
+import type { TaxLookup } from "./tax.ts";
 
 export const LAGSTANIVA_PER_DAY = 180;
 
@@ -37,9 +38,15 @@ export function fullLeaveCompensation(monthlyGross: number, sjukDaysPerWeek: num
   return (daysPerYear * dailyRate) / 12;
 }
 
-/** The breakdown of a month of full parental leave: no salary, only the compensation. */
-export function fullLeaveBreakdown(monthlyGross: number, sjukDaysPerWeek: number, prisbasbelopp: number): Breakdown {
+/**
+ * The breakdown of a month of full parental leave: no salary, only the
+ * compensation, less the tax on it. `tax` is the tax on föräldrapenning, which
+ * is column 5 of the Salary's Tax Table. Without it, the compensation is the
+ * net pay as it is, which is how pefigo counts.
+ */
+export function fullLeaveBreakdown(monthlyGross: number, sjukDaysPerWeek: number, prisbasbelopp: number, tax?: TaxLookup): Breakdown {
   const compensation = fullLeaveCompensation(monthlyGross, sjukDaysPerWeek, prisbasbelopp);
+  const taxed = tax === undefined ? 0 : tax(compensation);
   return {
     grossMonthly: monthlyGross,
     vacationSupplement: 0,
@@ -47,9 +54,8 @@ export function fullLeaveBreakdown(monthlyGross: number, sjukDaysPerWeek: number
     vabDeduction: 0,
     partialParentalDeduction: 0,
     adjustedGross: 0,
-    tax: 0,
-    // Not taxed, as in pefigo: the compensation is the net pay as it is. pefi is to tax it once the numbers agree.
-    netMonthly: compensation,
+    tax: taxed,
+    netMonthly: compensation - taxed,
     isFullParentalLeave: true,
     fkSjukCompensation: compensation,
   };

@@ -9,7 +9,7 @@ export { type TransferTemplates, type TemplateShown, type RowShown, type LeftOut
 export type { TransferState } from "./schedule.ts";
 export { type SalaryShown, type SalarySegment, type SegmentBreakdown, salaries } from "./salaries.ts";
 export type { TaxedBy } from "../tax.ts";
-export { type BillAccountShown, type BillShown, billAccounts, billTotals } from "./bills.ts";
+export { type BillAccountShown, type BillShown, type YearlyOff, billAccounts, billTotals, oncePerMonth } from "./bills.ts";
 export { type Dashboard, type AccountTypeGroup, type HistoryChart, dashboard, accountTypeGroups, balanceHistoryChart } from "./dashboard.ts";
 export { type BalanceHistory, balanceHistory } from "./history.ts";
 export { type Recorded, type Counted, type DayTotal, type DayValue, type Mark, recordedBy, recordedOn, valueOf, latest, onDay, asOf, before, counted, changeOf, heldTogether, heldOn, dayTotal, markAgainst, accountHistory, accountSpark } from "./recorded.ts";
