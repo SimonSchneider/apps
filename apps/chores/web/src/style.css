@@ -316,6 +316,10 @@ select:disabled {
   margin-bottom: 0.875rem;
 }
 
+.pair + .rows {
+  margin-top: 1rem;
+}
+
 .rows li {
   display: flex;
   align-items: center;

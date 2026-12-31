@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
-import { goBack } from "platform/ui/router.tsx";
+import { goBack, Link } from "platform/ui/router.tsx";
 import { address, chores } from "../chores.ts";
-import { near, show } from "../days.ts";
+import { near } from "../days.ts";
 import { describe } from "../due.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { ChoreForm } from "../ui/form.tsx";
@@ -10,17 +10,13 @@ import { useToday } from "../ui/today.ts";
 import { count, Icon, Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
 
-/** How many times that it was done to show at first. */
-const SOME = 10;
-
-/** One chore: what to do with it, how it repeats, and when it was done. */
+/** One chore: what to do with it, and how it repeats. */
 export function Chore({ id }: { id: string }) {
   const store = useStore();
   const { toast } = useApp();
   const now = useToday();
   const actions = useActions(store);
   const [choosing, setChoosing] = useState<"done" | "move">();
-  const [all, setAll] = useState(false);
   const chore = chores(store).get(id);
   if (!chore) return <Missing chore />;
   const { row, dones, due } = chore;
@@ -53,36 +49,17 @@ export function Chore({ id }: { id: string }) {
         </div>
       )}
 
-      <h2>History</h2>
-      {dones.length === 0 && <p class="hint">Not done yet</p>}
       <ul class="rows">
-        {(all ? dones : dones.slice(0, SOME)).map((d) => (
-          <li key={d.id}>
+        <li>
+          <Link href={`/chores/${id}/history`} class="row-link">
             <span>
-              {show(d.day, { weekday: "short", day: "numeric", month: "long", year: "numeric" })}
-              {d.name && <small>{d.name}</small>}
+              History
+              <small>{dones[0] ? `Done ${count(dones.length, "time")}, last ${lower(near(dones[0].day, now))}` : "Not done yet"}</small>
             </span>
-            {canEdit && (
-              <button
-                type="button"
-                class="icon-button quiet"
-                aria-label={`Remove ${show(d.day)}`}
-                onClick={() => {
-                  store.remove(d);
-                  toast({ text: `${show(d.day)} is removed`, action: { label: "Undo", run: () => store.restore(d) } });
-                }}
-              >
-                <Icon name="close" />
-              </button>
-            )}
-          </li>
-        ))}
+            <Icon name="next" />
+          </Link>
+        </li>
       </ul>
-      {!all && dones.length > SOME && (
-        <button type="button" class="wide" onClick={() => setAll(true)}>
-          Show all {count(dones.length, "time")}
-        </button>
-      )}
 
       <h2>Change it</h2>
       <ChoreForm
