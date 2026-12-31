@@ -106,6 +106,11 @@ test("two people share a list, also when one is offline", async ({ browser }) =>
   await expect(tick(anna, "Vacuum")).toBeVisible();
   // Both did it on the same day, which is once.
   await anna.getByRole("link", { name: /^Bins/ }).click();
+  await anna.getByRole("link", { name: /^History Done 1 time, last today/ }).click();
+  await expect(anna.getByText("Done 1 time.")).toBeVisible();
+  await anna.getByRole("button", { name: /^Remove / }).click();
+  await expect(anna.getByText("Not done yet.")).toBeVisible();
+  await anna.getByRole("button", { name: "Undo" }).click();
   await expect(anna.getByRole("button", { name: /^Remove / })).toHaveCount(1);
 
   // Someone who is removed no longer sees the list.

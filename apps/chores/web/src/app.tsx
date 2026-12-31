@@ -6,6 +6,7 @@ import { Invite } from "platform/ui/signin.tsx";
 import { showToast, Toasts } from "platform/ui/toast.tsx";
 import { Account } from "./screens/Account.tsx";
 import { Chore } from "./screens/Chore.tsx";
+import { ChoreHistory } from "./screens/ChoreHistory.tsx";
 import { Chores } from "./screens/Chores.tsx";
 import { History } from "./screens/History.tsx";
 import { Import } from "./screens/Import.tsx";
@@ -38,6 +39,7 @@ function CurrentScreen(props: { onJoined: () => void }) {
   if ((params = match("/lists/:id/history", path))) return <History key={path} list={params["id"]!} />;
   if ((params = match("/lists/:id/settings", path))) return <Settings key={path} id={params["id"]!} />;
   if ((params = match("/chores/:id", path))) return <Chore key={path} id={params["id"]!} />;
+  if ((params = match("/chores/:id/history", path))) return <ChoreHistory key={path} id={params["id"]!} />;
   if (path === "/account") return <Account />;
   if (path === "/account/passkeys") return <Passkeys />;
   if ((params = match("/invite/:token", path))) return <Invite token={params["token"]!} onAccepted={props.onJoined} />;
