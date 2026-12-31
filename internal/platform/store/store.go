@@ -127,7 +127,15 @@ func (s *Store) Tx(ctx context.Context, f func(*sql.Tx) error) error {
 	if err := f(tx); err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		// A request that was called off rolls its transaction back by itself, and
+		// the commit only finds it gone. Say why, so that it isn't taken for a fault.
+		if errors.Is(err, sql.ErrTxDone) && ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return err
+	}
+	return nil
 }
 
 // Collect runs a query and scans every row.
