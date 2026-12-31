@@ -6,6 +6,7 @@ import { exportFile, importFile, isHere, isRoot, NotAnExport, previewReplacement
 import { useApp, useStore } from "../ui/context.tsx";
 import { Backups } from "platform/ui/account.tsx";
 import { navigate } from "platform/ui/router.tsx";
+import { saveFile } from "platform/ui/save.ts";
 import { count, Screen, Sheet } from "../ui/widgets.tsx";
 
 /** Takes everything to another Butterbean, by way of a file. */
@@ -63,11 +64,7 @@ function Export() {
     setBusy(true);
     try {
       const { file, missing } = await exportFile(store, photos, wanted);
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(file);
-      link.download = `butterbean-${today()}.butterbean`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+      saveFile(`butterbean-${today()}.butterbean`, file);
       toast({ text: missing > 0 ? `Exported without ${count(missing, "photo")} that couldn’t be loaded` : "Exported" });
     } catch (err) {
       console.error(err);

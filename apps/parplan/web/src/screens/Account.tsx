@@ -4,6 +4,7 @@ import { exportPlans, importPlans, readPlans } from "../plan/transfer.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { Backups, usePasskeysOffered } from "platform/ui/account.tsx";
 import { Link, navigate } from "platform/ui/router.tsx";
+import { saveJson } from "platform/ui/save.ts";
 import { Confirm, count, Icon, Screen } from "../ui/widgets.tsx";
 
 export function Account() {
@@ -77,13 +78,7 @@ export function Account() {
 function InFile() {
   const store = useStore();
   const { toast } = useApp();
-  const save = () => {
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(exportPlans(store))], { type: "application/json" }));
-    link.download = `parplan-${new Date().toLocaleDateString("sv-SE")}.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-  };
+  const save = () => saveJson(`parplan-${new Date().toLocaleDateString("sv-SE")}.json`, exportPlans(store));
   const read = async (file: File | undefined) => {
     if (!file) return;
     const saved = readPlans(await file.text().catch(() => ""));
