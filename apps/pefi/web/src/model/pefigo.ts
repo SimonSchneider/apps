@@ -368,6 +368,15 @@ const settings: Record<string, { field: string; number?: true }> = {
   forecast_start_days: { field: "forecastStartDays" },
 };
 
+/**
+ * The columns of a table that pefigo requires a number in, where pefi may
+ * have none. The time a row was made isn't one: it only orders things, and a
+ * row needn't have it.
+ */
+export function requiredNumbers(table: string): string[] {
+  return Object.entries(tables[table]?.columns ?? {}).flatMap(([column, c]) => (c.is === "number" && !c.nullable && c !== createdAt ? [column] : []));
+}
+
 /** Every table an export has to have. One without a table would look as if everything in it had been deleted. */
 export const exported = [...Object.keys(tables), "account_snapshot", "startup_share_account", "app_setting"].sort();
 
@@ -395,6 +404,11 @@ export function convert(file: unknown, economyId: string): Converted {
   const { version, exportedAt, raw, checks, added } = opened(file);
   const own = added?.["economy"] === economyId;
   const idOf = (oldId: string): string | undefined => (own ? madeIdOf(oldId) : undefined) ?? importedId(economyId, oldId);
+  // Where the file has 0 for a number that the economy it is of doesn't have (`empty` in model/export.ts).
+  const emptied = new Set<string>();
+  for (const [table, columns] of Object.entries(isObject(added?.["empty"]) ? added["empty"] : {})) {
+    for (const [column, ids] of Object.entries(isObject(columns) ? columns : {})) for (const id of Array.isArray(ids) ? ids : []) emptied.add(JSON.stringify([table, column, id]));
+  }
   // Which transfers have the switch on, where the file says so. One of pefigo says nothing, and the name decides.
   const leftOutOfCashflows = Array.isArray(added?.["left_out_of_cashflows"]) ? new Set<unknown>(added["left_out_of_cashflows"]) : undefined;
   const found = new Map<string, Problem>();
@@ -485,10 +499,11 @@ export function convert(file: unknown, economyId: string): Converted {
           fields[c.field] = typeof value === "string" ? read.fit(column, c.field, value) : "";
           if (typeof value !== "string" || !isDate(value)) read.unreadable(column, value);
         } else if (c.is === "number") {
-          const ok = typeof value === "number" && Number.isFinite(value);
+          const left = emptied.size > 0 && emptied.has(JSON.stringify([table, column, row["id"]]));
+          const ok = !left && typeof value === "number" && Number.isFinite(value);
           fields[c.field] = ok ? value : null;
           // Nothing is fine where pefigo allows it, and for the time a row was made, which only orders things.
-          const empty = (value === null || value === undefined) && (c.nullable || c === createdAt);
+          const empty = left || ((value === null || value === undefined) && (c.nullable || c === createdAt));
           if (!ok && !empty) read.unreadable(column, value);
         } else if (c.is === "bool") {
           const on = value === true || value === 1 ? true : value === false || value === 0 ? false : undefined;

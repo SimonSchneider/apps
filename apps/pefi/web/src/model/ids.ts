@@ -10,10 +10,11 @@
 //   - A balance is b<day>-<account id>, so an account has at most one a day, the
 //     same on every device. The day is days since 1970 in base 36.
 //   - A rate is <prefix>_<currency>, one per economy and currency.
-//   - In a file of pefigo's format, what was made here is pefi-<its id as the
-//     prefix writes one>: 27 characters, which pefigo's own ids never are. So
-//     another economy has it as <prefix>-pefi-<…>, and its own has it back as
-//     it is.
+//   - In a file of pefigo's format, what was made here is pefi-<its id in 22
+//     characters>: 27 in all, which pefigo's own ids never are. The 22 sort as
+//     the ids do, so that where the order of two ids decides something, it
+//     decides the same in a copy. Another economy has it as <prefix>-pefi-<…>,
+//     and its own has it back as it is.
 import { dayOf, type Day } from "../calc/day.ts";
 import { hash32 } from "./hash.ts";
 
@@ -68,7 +69,20 @@ const MADE = /^pefi-([A-Za-z0-9_-]{22})$/;
 
 /** What a file of pefigo's format calls something that was made here, or undefined if its id isn't the store's random one. */
 export function madeOldId(id: string): string | undefined {
-  return UUID.test(id) ? `pefi-${packed(id)}` : undefined;
+  return UUID.test(id) ? `pefi-${inOrder(id)}` : undefined;
+}
+
+/** The 64 characters that an id can have, in the order that texts are compared in. */
+const SORTED = "-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz";
+
+/**
+ * The 128 bits of a UUID, six to a character and the first ones first: 22
+ * characters, which sort as the UUIDs do. This is not the prefix's base64url,
+ * whose characters are in another order.
+ */
+function inOrder(uuid: string): string {
+  const bits = [...uuid.replaceAll("-", "")].map((hex) => parseInt(hex, 16).toString(2).padStart(4, "0")).join("") + "0000";
+  return bits.match(/.{6}/g)!.map((six) => SORTED[parseInt(six, 2)]).join("");
 }
 
 /** What a file of pefigo's format calls something of an economy: its id in pefigo, or the one that says it was made here. */
@@ -84,7 +98,8 @@ export function fileIdOf(economyId: string, id: string): string {
 export function madeIdOf(oldId: string): string | undefined {
   const text = MADE.exec(oldId)?.[1];
   if (text === undefined) return undefined;
-  const hex = [...atob(text.replaceAll("-", "+").replaceAll("_", "/"))].map((byte) => byte.charCodeAt(0).toString(16).padStart(2, "0")).join("");
+  const bits = [...text].map((character) => SORTED.indexOf(character).toString(2).padStart(6, "0")).join("");
+  const hex = bits.slice(0, 128).match(/.{4}/g)!.map((four) => parseInt(four, 2).toString(16)).join("");
   const id = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
   // One id has one name: the last character has bits to spare.
   return madeOldId(id) === oldId ? id : undefined;

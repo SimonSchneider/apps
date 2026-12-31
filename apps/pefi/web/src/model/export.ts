@@ -11,29 +11,45 @@
 //   - rates: the exchange rates, which pefigo fetches and never stores.
 //   - left_out_of_cashflows: the ids, as the file has them, of the transfers
 //     that are left out of Cashflows. pefigo decides that by their names.
+//   - empty: by table and column, the ids of the rows that have no number
+//     where pefigo requires one, such as an investment round whose valuation
+//     was never typed. The table has 0 there, which is what nothing counts as,
+//     so that the row is one that pefigo can hold, and an import here has
+//     nothing again.
 //
 // The economy's name, who takes part in it, and what was deleted aren't in the
 // file.
 import type { Book } from "./book.ts";
 import { fileIdOf } from "./ids.ts";
-import { sameDayShareChanges, toPefigo } from "./pefigo.ts";
+import { requiredNumbers, sameDayShareChanges, toPefigo } from "./pefigo.ts";
 
 export interface Added {
   economy: string;
   rates: { currency: string; rate: number; date: string }[];
   left_out_of_cashflows: string[];
+  empty: Record<string, Record<string, string[]>>;
 }
 
 export type ExportFile = ReturnType<typeof toPefigo> & { pefi: Added };
 
 /** An economy as a file, made at a moment, which is written to the second as pefigo writes it. */
 export function exportFile(book: Book, at: number): ExportFile {
+  const file = toPefigo(book, Math.floor(at / 1000) * 1000);
+  const empty: Added["empty"] = {};
+  for (const [table, rows] of Object.entries(file.tables)) {
+    for (const column of requiredNumbers(table)) {
+      const without = rows.filter((row) => row[column] === null);
+      for (const row of without) row[column] = 0;
+      if (without.length > 0) (empty[table] ??= {})[column] = without.map((row) => row["id"] as string);
+    }
+  }
   return {
-    ...toPefigo(book, Math.floor(at / 1000) * 1000),
+    ...file,
     pefi: {
       economy: book.economy.id,
       rates: book.rate.flatMap((r) => (r.rate !== null && r.rate > 0 ? [{ currency: r.currency, rate: r.rate, date: r.date }] : [])),
       left_out_of_cashflows: book.transfer.filter((t) => t.noCashflow).map((t) => fileIdOf(book.economy.id, t.id)),
+      empty,
     },
   };
 }

@@ -46,20 +46,27 @@ async function economy() {
 }
 
 test("what was made here has a name in a file, which only says so", () => {
-  // The 16 bytes, three at a time: 00 00 00 is AAAA, 40 00 80 is QACA, and the last, 01, is AQ.
+  // Its 128 bits, six to a character, in the characters' own order: "-" is 0, "1" is 2 and "F" is 16. The 4 of the
+  // 13th digit is bit 49, so the 9th character is 010000. The 8 of the 17th is bit 64, so the 11th is 000010. And the
+  // last 1 is bit 127, with four bits to spare after it: 010000.
   const id = "00000000-0000-4000-8000-000000000001";
-  assert.equal(madeOldId(id), "pefi-AAAAAAAAQACAAAAAAAAAAQ");
-  assert.equal(madeIdOf("pefi-AAAAAAAAQACAAAAAAAAAAQ"), id);
-  // One id has one name: R ends in bits that no id has.
-  assert.equal(madeIdOf("pefi-AAAAAAAAQACAAAAAAAAAAR"), undefined);
+  assert.equal(madeOldId(id), "pefi---------F-1----------F");
+  assert.equal(madeIdOf("pefi---------F-1----------F"), id);
+  // One id has one name: G ends in bits that no id has.
+  assert.equal(madeIdOf("pefi---------F-1----------G"), undefined);
+  // They sort as the ids do, whatever the ids are.
+  const some = ["00000000-0000-4000-8000-000000000001", "0fffffff-ffff-4fff-bfff-ffffffffffff", "10000000-0000-4000-8000-000000000000", "9abcdef0-1234-4567-89ab-cdef01234567", "a0000000-0000-4000-8000-000000000000", "ffffffff-ffff-4fff-bfff-fffffffffffe", "ffffffff-ffff-4fff-bfff-ffffffffffff"];
+  assert.deepEqual([...some].sort(), some);
+  assert.deepEqual(some.map((one) => madeOldId(one)!).sort(), some.map((one) => madeOldId(one)!));
+  for (const one of some) assert.equal(madeIdOf(madeOldId(one)!), one);
   assert.equal(madeIdOf("acc-checking-01"), undefined);
   assert.equal(madeIdOf("pefi-short"), undefined);
   // What pefigo made, and what a test made, isn't called that.
   assert.equal(madeOldId("acc-checking-01"), undefined);
   // In another economy it is imported like anything else, and its balance has room for an id.
   const other = "11111111-1111-4111-8111-111111111111";
-  const there = importedId(other, "pefi-AAAAAAAAQACAAAAAAAAAAQ")!;
-  assert.equal(there, `${prefixOf(other)}-pefi-AAAAAAAAQACAAAAAAAAAAQ`);
+  const there = importedId(other, "pefi---------F-1----------F")!;
+  assert.equal(there, `${prefixOf(other)}-pefi---------F-1----------F`);
   assert.ok(VALID_ID.test(balanceId(there, "2026-03-01")));
 });
 
@@ -77,7 +84,7 @@ test("the file is an export of pefigo with pefi's own things beside it", async (
   assert.deepEqual([moved["id"], moved["from_account_id"], moved["to_account_id"]], [madeOldId(transfer), "acc-checking-01", madeOldId(account)]);
   assert.deepEqual(made.tables["account_snapshot"]!.filter((b) => b["account_id"] === madeOldId(account)), [{ account_id: madeOldId(account), date: 20513, balance: "fixed(1200)" }]);
   // What pefigo has no place for.
-  assert.deepEqual(made.pefi, { economy: id, rates: [{ currency: "EUR", rate: 11.5, date: "" }], left_out_of_cashflows: [madeOldId(transfer)] });
+  assert.deepEqual(made.pefi, { economy: id, rates: [{ currency: "EUR", rate: 11.5, date: "" }], left_out_of_cashflows: [madeOldId(transfer)], empty: {} });
   // No row has a column that pefigo doesn't have.
   for (const t of made.tables["transfer_template"]!) assert.equal("noCashflow" in t || "no_cashflow" in t, false);
 });
