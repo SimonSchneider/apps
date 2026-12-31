@@ -27,3 +27,31 @@ export const kindNames: Record<Kind, string> = {
   rate: "Exchange rates",
   yearlyParams: "Yearly parameters",
 };
+
+/** What one of each kind is called in a sentence, and several of them. */
+export const kindNouns: Record<Kind, readonly [string, string]> = {
+  accountType: ["account type", "account types"],
+  category: ["category", "categories"],
+  account: ["account", "accounts"],
+  balance: ["balance", "balances"],
+  growth: ["growth model", "growth models"],
+  transfer: ["transfer", "transfers"],
+  transferEnd: ["end of a transfer", "ends of transfers"],
+  salary: ["salary", "salaries"],
+  salaryAmount: ["salary amount", "salary amounts"],
+  salaryAdjustment: ["salary adjustment", "salary adjustments"],
+  partialLeave: ["parental leave while working", "parental leaves while working"],
+  fullLeave: ["parental leave without salary", "parental leaves without salary"],
+  salaryEnd: ["end of a salary", "ends of salaries"],
+  billAccount: ["bill account", "bill accounts"],
+  bill: ["bill", "bills"],
+  billAmount: ["bill amount", "bill amounts"],
+  billEnd: ["end of a bill", "ends of bills"],
+  round: ["investment round", "investment rounds"],
+  shareChange: ["share change", "share changes"],
+  option: ["option", "options"],
+  event: ["Event", "Events"],
+  specialDate: ["Special Date", "Special Dates"],
+  rate: ["exchange rate", "exchange rates"],
+  yearlyParams: ["year of parameters", "years of parameters"],
+};

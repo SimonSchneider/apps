@@ -422,6 +422,7 @@ export function convert(file: unknown, economyId: string): Converted {
     return { fit, unreadable, refTo, amountOf };
   };
 
+  const stored = storedOrder(raw["transfer_template"]!);
   for (const [table, { type, columns }] of Object.entries(tables)) {
     const read = reader(table, type);
     for (const row of raw[table]!) {
@@ -489,6 +490,7 @@ export function convert(file: unknown, economyId: string): Converted {
         if (column !== "id" && !(column in columns) && value !== null) problem(`${table}.${column}`, "is a column that pefi doesn’t know, and is left out");
       }
       if (type === "account") Object.assign(fields, { startup: false, taxRate: null, valuationDiscount: null });
+      if (type === "transfer") fields["order"] = stored.get(row)!;
       fields["importedAt"] = exportedAt;
       add(`${table}.id`, { type, id, fields });
     }
@@ -622,11 +624,36 @@ function isPattern(value: string): boolean {
 }
 
 /**
+ * The place of every Transfer Template among those made in the same moment,
+ * from 0, in the order the file has them. Both exports list a table's rows as
+ * pefigo stored them, and pefigo lists templates in that order when they are
+ * alike in everything it sorts them by, the last of which is created_at. The
+ * place counts only among rows of one created_at, so that a later export gives
+ * the same again when other rows are gone.
+ */
+function storedOrder(rows: RawRow[]): Map<RawRow, number> {
+  const made = new Map<number, number>();
+  const places = new Map<RawRow, number>();
+  for (const row of rows) {
+    const at = madeAt(row["created_at"]);
+    const place = made.get(at) ?? 0;
+    places.set(row, place);
+    made.set(at, place + 1);
+  }
+  return places;
+}
+
+/** When a row was made as the calculations order by it: a time that can't be read counts as 0. */
+const madeAt = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) ? value : 0);
+
+/**
  * An economy as an export of pefigo. convert and then this gives back every
  * row of every table, except that:
  *
  *   - the rows of a table are in the order of their ids, not in the order they
- *     were made, which no query of pefigo reads,
+ *     were stored in, which no query of pefigo reads. Except for the Transfer
+ *     Templates: they are by created_at, and those of one moment in the order
+ *     they were stored in (`order`), which decides where pefigo lists them,
  *   - updated_at is left out, except for investment rounds,
  *   - a column that can be NULL has NULL where the export had an empty text,
  *   - one date in an Event's recurrence is written with zeros (1970-01-21),
@@ -642,7 +669,7 @@ export function toPefigo(book: Book): { schema_version: string; exported_at: str
   const old = (id: string): string => oldIdOf(economy, id) ?? id;
   const out: Record<string, Record<string, Json>[]> = {};
   for (const [table, { type, columns }] of Object.entries(tables)) {
-    out[table] = (book[type] as unknown as (Record<string, Json> & { id: string })[]).map((row) => {
+    out[table] = (type === "transfer" ? asStored(book.transfer) : (book[type] as unknown as (Record<string, Json> & { id: string })[])).map((row) => {
       const inEvent = "event_id" in columns && row["event"] !== null;
       const back: Record<string, Json> = { id: old(row.id) };
       for (const [column, c] of Object.entries(columns)) {
@@ -672,6 +699,17 @@ export function toPefigo(book: Book): { schema_version: string; exported_at: str
   // A moment in UTC, as pefigo writes it, and not a day.
   const at = new Date(book.economy.importedAt ?? book.economy.createdAt ?? 0).toISOString().replace(".000Z", "Z");
   return { schema_version: SCHEMA, exported_at: at, tables: out };
+}
+
+/**
+ * Transfer Templates by the moment they were made, and those of one moment in
+ * the order pefigo stored them. One made here has no place, and comes after
+ * those that have one, by id.
+ */
+function asStored(transfers: Book["transfer"]): (Record<string, Json> & { id: string })[] {
+  const place = (row: Book["transfer"][number]) => row.order ?? Infinity;
+  // The sort keeps the order of the ids where nothing else decides.
+  return [...transfers].sort((a, b) => madeAt(a.createdAt) - madeAt(b.createdAt) || (place(a) === place(b) ? 0 : place(a) < place(b) ? -1 : 1)) as unknown as (Record<string, Json> & { id: string })[];
 }
 
 /** An amount as pefigo stores it: a number alone is fixed(…) there. */

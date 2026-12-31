@@ -6,8 +6,14 @@ export interface RingPart {
   id: string;
   name: string;
   value: number;
-  /** The color chosen for it, as #rrggbb. */
+  /** The color chosen for it, as #rrggbb. Without one it has the charts' color of its place among the parts. */
   color?: string | null;
+  /**
+   * The paint it has everywhere else, in place of `color`: `paintOf` of
+   * ui/fields for an Account Type or a category, so that its arc has the color
+   * of its dot in a list also when none was chosen for it.
+   */
+  paint?: Paint;
   /** What it consists of, which is listed when it's picked: the accounts of a type, the entries of a category. */
   items?: readonly { name: string; value: number }[];
 }
@@ -28,6 +34,11 @@ export interface Arc {
 
 export const OTHER = "other";
 
+/** The paint of a part: its own, or the one of its color and its place among the parts. */
+export function partPaint(part: RingPart, index: number): Paint {
+  return part.paint ?? paint(index, part.color);
+}
+
 /**
  * The arcs of the parts that are above zero, in their order. Parts below
  * `small` of the whole would be slivers that nobody can tap or tell apart, so
@@ -46,7 +57,7 @@ export function ringArcs(parts: readonly RingPart[], small = 0.02): { total: num
     arcs.push({ id, parts: ids, value, share: value / total, start: at, end: at + value / total, paint: p });
     at += value / total;
   };
-  for (const { part, index } of positive) if (!folded.has(part.id)) add(part.id, [part.id], part.value, paint(index, part.color));
+  for (const { part, index } of positive) if (!folded.has(part.id)) add(part.id, [part.id], part.value, partPaint(part, index));
   if (folded.size) add(OTHER, [...folded], tiny.reduce((sum, { part }) => sum + part.value, 0), undefined);
   return { total, arcs };
 }
