@@ -1,4 +1,5 @@
 /** Everything the screens use of the plans. ../README.md says what each is. */
+export { type Ways, PEFI, PEFIGO, waysOf } from "../ways.ts";
 export { type Given, type PlainGiven, type AnsweredGiven, type ForecastSettings, givenOf, ratesOf, defaultCurrency, forecastSettings, settingsError } from "./given.ts";
 export { type Household, household } from "./household.ts";
 export { type Baseline, type EventShown, baseline, forecastStart } from "./baseline.ts";

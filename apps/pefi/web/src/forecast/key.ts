@@ -38,6 +38,6 @@ export function canonical(value: unknown): string {
  * version of the engine doesn't answer with an old one's forecast.
  */
 export function forecastKey(made: { book: Book; given: PlainGiven }, asked: Asked, version: string): string {
-  const parts = [version, digestOf(made.book), digestOf(made.given.tax), String(made.given.today), canonical({ rates: made.given.rates, params: asked.params, band: asked.band })];
+  const parts = [version, digestOf(made.book), digestOf(made.given.tax), String(made.given.today), canonical({ rates: made.given.rates, ways: made.given.ways, params: asked.params, band: asked.band })];
   return digest(parts.join("\n"));
 }
