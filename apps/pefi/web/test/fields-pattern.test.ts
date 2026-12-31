@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dayOf } from "../src/calc/day.ts";
 import { validPattern } from "../src/calc/pattern.ts";
-import { listed, monthsOf, nextDates, readPattern, readTyped, switchTo, writePattern, type Choice } from "../src/ui/fields/pattern.ts";
+import { listed, monthsOf, nextDates, onceDate, readPattern, readTyped, switchTo, writePattern, type Choice } from "../src/ui/fields/pattern.ts";
+import { inSentence, recurrenceSaid } from "../src/ui/fields/said.ts";
+import { nth } from "../src/ui/format.ts";
 
 const read: [string, Choice][] = [
   ["*-*-*", { kind: "daily" }],
@@ -129,4 +131,31 @@ test("a pattern that may be left out is never while it is empty", () => {
   assert.deepEqual(switchTo("yearly", { kind: "never" }, today), { kind: "yearly", month: 12, day: 31 });
   assert.deepEqual(switchTo("monthly", { kind: "never" }, today), { kind: "monthly", day: 31 });
   assert.deepEqual(switchTo("never", { kind: "monthly", day: 25 }, today), { kind: "never" });
+});
+
+test("a recurrence is said in the same words by every list", () => {
+  const plain = (text: string): string => text.replaceAll("\u00a0", " ");
+  assert.equal(recurrenceSaid("*-*-25"), "Every month on the 25th");
+  assert.equal(recurrenceSaid("*-*-01"), "Every month on the 1st");
+  assert.equal(recurrenceSaid("*-*-22"), "Every month on the 22nd");
+  assert.equal(recurrenceSaid("*-*-11"), "Every month on the 11th");
+  assert.equal(recurrenceSaid("*-01-01"), "Every year on 1 January");
+  assert.equal(recurrenceSaid("*-*/3-15"), "Every 3rd month on the 15th");
+  // Every 12th month is December alone.
+  assert.equal(recurrenceSaid("*-*/12-24"), "Every year on 24 December");
+  assert.equal(recurrenceSaid("*-*-*"), "Every day");
+  assert.equal(plain(recurrenceSaid("2028-03-01")), "Once, on 1 Mar 2028");
+  assert.equal(recurrenceSaid(""), "Never");
+  assert.equal(recurrenceSaid("*/2-*-15"), "On the days of */2-*-15");
+  assert.equal(recurrenceSaid("soon"), "soon, which isn’t a date pattern");
+  // In an Event, once is days after the Event's date.
+  assert.equal(plain(recurrenceSaid("", 10, { date: "2027-03-01" })), "Once, on 11 Mar 2027");
+  assert.equal(recurrenceSaid("", 10, { date: "" }), "Once");
+  assert.equal(recurrenceSaid("", null, { date: "2027-03-01" }), "Never");
+  assert.equal(recurrenceSaid("*-*-25", null, { date: "2027-03-01" }), "Every month on the 25th");
+  assert.equal(onceDate("2028-03-01", null, undefined), "2028-03-01");
+  assert.equal(onceDate("", 10, { date: "2027-03-01" }), "2027-03-11");
+  assert.equal(onceDate("*-*-25", null, undefined), undefined);
+  assert.equal(inSentence("Every month on the 25th"), "every month on the 25th");
+  assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31, 111].map(nth), ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "31st", "111th"]);
 });

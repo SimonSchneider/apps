@@ -2,21 +2,19 @@
 // every account with what it holds and how it went over the last year.
 import { useMemo, useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
-import { Link, navigate, usePath } from "platform/ui/router.tsx";
+import { goBack, Link, usePath } from "platform/ui/router.tsx";
 import { dateOf, today as todayIs } from "../../calc/day.ts";
-import type { Household } from "../../calc/plans/index.ts";
 import { useHousehold } from "../../model/useHousehold.ts";
 import { Ring, type RingPart } from "../../ui/charts/Ring.tsx";
 import { Sparkline } from "../../ui/charts/Sparkline.tsx";
-import { useStore } from "../../ui/context.tsx";
+import { useCurrency, useStore } from "../../ui/context.tsx";
 import { amount, dayMonth, percent, shortDate } from "../../ui/format.ts";
 import { Icon, Screen } from "../../ui/widgets.tsx";
 import { type Group, groupsOf, swatchOf, unplannedEvents } from "../balances/order.ts";
-import { recordedOn } from "../balances/recorded.ts";
+import { type Household, accountSpark, recordedOn, worthOf } from "../../calc/plans/index.ts";
 import { Tabs } from "../balances/Tabs.tsx";
 import { type Current, currentOf } from "./current.ts";
 import { NewAccount } from "./NewAccount.tsx";
-import { sparkOf } from "./spark.ts";
 
 const NEW = "/balances/accounts/new";
 
@@ -24,6 +22,7 @@ const NEW = "/balances/accounts/new";
 const partId = (group: Group): string => group.id || "none";
 
 export function Accounts({ economy }: { economy: Row<"economy"> }) {
+  const currency = useCurrency();
   const h = useHousehold();
   const store = useStore();
   const adding = usePath() === NEW;
@@ -58,12 +57,12 @@ export function Accounts({ economy }: { economy: Row<"economy"> }) {
           <section class="card accounts-worth" aria-label="Net worth">
             <div class="accounts-sums">
               <h2>Net worth</h2>
-              <p class="figure amount">{amount(now.worth.total)}</p>
+              <p class="figure amount">{amount(now.worth.total, currency)}</p>
               <dl class="facts">
                 <dt>Assets</dt>
-                <dd class="amount">{amount(now.worth.assets)}</dd>
+                <dd class="amount">{amount(now.worth.assets, currency)}</dd>
                 <dt>Liabilities</dt>
-                <dd class="amount">{amount(now.worth.liabilities)}</dd>
+                <dd class="amount">{amount(now.worth.liabilities, currency)}</dd>
               </dl>
               {now.error !== undefined && (
                 <p class="field-error" role="alert">
@@ -71,11 +70,11 @@ export function Accounts({ economy }: { economy: Row<"economy"> }) {
                 </p>
               )}
             </div>
-            {parts.length > 0 && <Ring label="Assets" parts={parts} selected={picked} onSelect={setPicked} />}
+            {parts.length > 0 && <Ring label="Assets" parts={parts} selected={picked} onSelect={setPicked} currency={currency} />}
           </section>
           <div class="accounts-list">
             {only && (
-              <p class="accounts-only">
+              <p class="only">
                 Only {only.group.name}.{" "}
                 <button type="button" class="text-button" onClick={() => setPicked(null)}>
                   Show every account
@@ -86,7 +85,7 @@ export function Accounts({ economy }: { economy: Row<"economy"> }) {
               <section key={group.id} class="card account-group" aria-label={group.name}>
                 <h2>
                   <span {...swatchOf(group)} /> {group.name}
-                  <span class="amount">{amount(total)}</span>
+                  <span class="amount">{amount(total, currency)}</span>
                 </h2>
                 <ul>
                   {rows.map((row) => (
@@ -98,7 +97,7 @@ export function Accounts({ economy }: { economy: Row<"economy"> }) {
           </div>
         </div>
       )}
-      {adding && can && <NewAccount economy={economy} onClose={() => navigate("/balances/accounts", { replace: true })} />}
+      {adding && can && <NewAccount economy={economy} onClose={() => goBack("/balances/accounts")} />}
     </Screen>
   );
 }
@@ -107,7 +106,7 @@ interface Listed {
   current: Current;
   /** What says more about it under its name. */
   facts: string[];
-  spark: ReturnType<typeof sparkOf>;
+  spark: ReturnType<typeof accountSpark>;
 }
 
 interface ListedGroup {
@@ -125,16 +124,16 @@ function listOf(h: Household): { now: ReturnType<typeof currentOf>; groups: List
   const events = new Map(book.event.map((event) => [event.id, event]));
   const groups = groupsOf(book).map((group): ListedGroup => {
     const rows = group.accounts.map((account): Listed => {
-      const c = current.get(account.id) ?? { account, balance: undefined, date: undefined, growth: undefined };
+      const c = current.get(account.id) ?? { account, balance: undefined, date: undefined, byRound: false, growth: undefined };
       const facts: string[] = [];
       if (account.startup) facts.push("Startup shares");
       if (account.isk) facts.push("ISK");
       if (c.growth) facts.push(`${c.growth.uncertain ? "about " : ""}${percent(c.growth.rate, 1)} a year`);
       if (account.event !== null && unplanned.has(account.event)) facts.push(`if ${events.get(account.event)?.name || "an Event"} happens`);
-      return { current: c, facts, spark: sparkOf(recordedOn(book, account.id), today) };
+      return { current: c, facts, spark: accountSpark(recordedOn(book, account.id), today) };
     });
-    const held = rows.map((row) => row.current.balance ?? 0);
-    return { group, rows, total: held.reduce((sum, v) => sum + v, 0), assets: held.reduce((sum, v) => sum + Math.max(v, 0), 0) };
+    const { total, assets } = worthOf(rows.map((row) => row.current.balance));
+    return { group, rows, total, assets };
   });
   return { now, groups };
 }
@@ -143,6 +142,7 @@ function listOf(h: Household): { now: ReturnType<typeof currentOf>; groups: List
 const when = (date: string): string => (date.slice(0, 4) === dateOf(todayIs()).slice(0, 4) ? dayMonth(date) : shortDate(date));
 
 function AccountRow({ row }: { row: Listed }) {
+  const currency = useCurrency();
   const { account, balance, date } = row.current;
   return (
     <li>
@@ -153,7 +153,7 @@ function AccountRow({ row }: { row: Listed }) {
         </span>
         <Sparkline points={row.spark} width={64} height={28} />
         <span class="account-holds">
-          <span class="amount">{balance === undefined ? "–" : amount(balance)}</span>
+          <span class="amount">{balance === undefined ? "–" : amount(balance, currency)}</span>
           <small>{date === undefined ? (account.startup ? "No round yet" : "No balance yet") : when(date)}</small>
         </span>
       </Link>

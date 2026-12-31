@@ -132,8 +132,8 @@ function Transfer({ row, book, title }: { row: Row<"transfer">; book: Book; titl
     <Group title={title}>
       <div class="columns">
         <TextField label="Name" {...f.field("name")} maxLength={maxLength.transfer.name} required />
-        <AccountPicker label="From" {...f.field("from")} none="None (income)" only={(a) => a.id !== row.to} />
-        <AccountPicker label="To" {...f.field("to")} none="None (expense)" only={(a) => a.id !== row.from} />
+        <AccountPicker label="From" {...f.field("from")} none="External (income)" only={(a) => a.id !== row.to} />
+        <AccountPicker label="To" {...f.field("to")} none="External (expense)" only={(a) => a.id !== row.from} />
         <ChoiceField label="Amount is" {...f.field("amountType")} options={[{ value: "fixed", name: "An amount" }, { value: "percent", name: "A percentage of the from account" }]} />
         {row.amountType === "percent" ? <PercentField label="Percentage" {...f.field("percent")} /> : <AmountField label="Amount" {...f.field("amount")} />}
         <WholeField label="Priority" {...f.field("priority")} hint="Of several transfers on one day, the lowest goes first." />

@@ -44,3 +44,14 @@ The secrets can be read from files instead, with `_FILE` after the name.
 ## Develop
 
 `make dev` runs it on http://localhost:8080, with `make dev-login` next to it. [The README at the top](../../README.md#work-on-it) has the rest.
+
+| | |
+| --- | --- |
+| `internal/schema` | The synced types, one for each of pefigo's tables |
+| `web/src/model` | Reads an economy as a Book, and imports pefigo's exports |
+| `web/src/calc` | Every number, without UI. Its README lists them. |
+| `web/src/forecast`, `web/src/worker.ts` | The forecast, worked out on the device in a Web Worker, and kept there |
+| `web/src/ui` | What screens are built from: `base.css`, the form kit in `fields`, the charts in `charts` |
+| `web/src/screens` | The five places, and a folder for what belongs to each: `overview`, `balances`, `accounts`, `money`, `future`, `settings` |
+| `e2e` | Browser tests. They reach nothing but the app: the rate server and Skatteverket are served by the tests, and the browser refuses every other address (`playwright.config.ts`). `whole.spec.ts` imports an export with every kind of entry and follows every link. |
+| `testdata/reference` | What pefigo answers for 476 made-up households |

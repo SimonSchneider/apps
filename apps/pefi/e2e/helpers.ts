@@ -16,6 +16,12 @@ export async function signIn(on: Browser | BrowserContext, name: string, path = 
   return page;
 }
 
+/** The two windows a screen is tested in: the phone of the config, and a wide one with a mouse. */
+export const sizes = {
+  phone: {},
+  wide: { viewport: { width: 1280, height: 860 }, isMobile: false, hasTouch: false },
+};
+
 /** The five places, which are there once an economy is open. */
 export const places = (page: Page) => page.getByRole("navigation", { name: "Main" });
 

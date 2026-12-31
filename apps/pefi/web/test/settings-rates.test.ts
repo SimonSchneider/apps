@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { createEconomy } from "../src/model/economy.ts";
 import { rateId } from "../src/model/ids.ts";
 import { countIn, fetchRate, foreign, putRate, rateUrl, RateError, readAnswer, refreshRates, stale, storedRate } from "../src/screens/settings/rates.ts";
-import { amountSaid, percentSaid } from "../src/ui/fields/said.ts";
+import { amountSaid, percentSaid } from "../src/ui/fields/plain.ts";
 import { device, FakeServer } from "./fake.ts";
 
 const answer = (base: string, to: string, rate: number, date = "2026-12-30") => JSON.stringify({ amount: 1, base, date, rates: { [to]: rate } });

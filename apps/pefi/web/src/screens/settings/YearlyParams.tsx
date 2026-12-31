@@ -50,7 +50,7 @@ export function YearlyParams({ economy }: { economy: Row<"economy"> }) {
             <span class="amount">IBB {amount(row.inkomstbasbelopp ?? 0, "SEK")}</span>
           </>
         )}
-        add={{ label: "New year", run: () => setAdding(true) }}
+        add={{ label: "Add a year", run: () => setAdding(true) }}
         onDelete={(row) => deleteWithUndo(app, book, row, row.start === "" ? "The year" : `The year from ${shortDate(row.start)}`)}
       >
         {(row) => <ParamFields row={row} />}
@@ -92,7 +92,7 @@ function ParamFields({ row }: { row: Row<"yearlyParams"> }) {
 function NewYear(props: { initial: Values; copied: boolean; onClose: () => void; onCreate: (values: Values) => void }) {
   const draft = useDraft<Values>(props.initial);
   return (
-    <NewSheet title="New year" ready={draft.values.start !== ""} onClose={props.onClose} onCreate={() => props.onCreate(draft.values)}>
+    <NewSheet title="New year" action="Add the year" ready={draft.values.start !== ""} onClose={props.onClose} onCreate={() => props.onCreate(draft.values)}>
       {props.copied && <p class="hint">The numbers are those of the latest year. Change the ones that are new.</p>}
       <DateField label="From" {...draft.field("start")} />
       <AmountField label="Inkomstbasbelopp" {...draft.field("inkomstbasbelopp")} currency="SEK" />

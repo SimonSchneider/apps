@@ -63,7 +63,8 @@ export function Ring(props: RingProps) {
           return (
             <li key={part.id} class={lit(part.id) ? undefined : "chart-dim"}>
               <button type="button" class="chart-button chart-ring-row" aria-pressed={selected === part.id} aria-expanded={part.items?.length ? open : undefined} onClick={() => select(part.id)}>
-                {arcs.some((a) => a.id === part.id) ? <Swatch paint={partPaint(part, index)} /> : <span class={`chart-swatch ${part.value > 0 ? "chart-arc-other" : "chart-swatch-none"}`} aria-hidden="true" />}
+                {/* A part keeps its own color here, also when the ring has it in the grey arc of the small ones. */}
+                {part.value > 0 ? <Swatch paint={partPaint(part, index)} /> : <span class="chart-swatch chart-swatch-none" aria-hidden="true" />}
                 <span class="chart-ring-name">{part.name}</span>
                 <span class="chart-ring-amount">{amount(part.value, currency)}</span>
                 <span class="chart-ring-share">{part.value > 0 && total > 0 ? share(part.value / total) : ""}</span>

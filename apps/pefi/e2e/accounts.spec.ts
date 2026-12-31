@@ -1,9 +1,9 @@
-import { readFileSync, readdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { amount } from "../web/src/ui/format.ts";
 import { row as made } from "../web/test/made.ts";
 import { importMade, made as household } from "./balances.made.ts";
-import { places, written } from "./helpers.ts";
+import { places, sizes, written } from "./helpers.ts";
+import { reference } from "./reference.ts";
 
 /** Figures are grouped with spaces that don't break, which nobody types in a test. */
 const has = (text: string) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s"));
@@ -11,11 +11,6 @@ const has = (text: string) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\
 const accounts = (page: Page) => page.goto("/balances/accounts");
 const row = (page: Page, name: string) => page.getByRole("link", { name: new RegExp(`^${name}`) });
 const worth = (page: Page) => page.getByRole("region", { name: "Net worth" });
-
-const sizes = {
-  phone: {},
-  wide: { viewport: { width: 1280, height: 860 }, isMobile: false, hasTouch: false },
-};
 
 for (const [size, device] of Object.entries(sizes)) {
   test.describe(`in a ${size} window`, () => {
@@ -242,21 +237,9 @@ interface Case {
   expect: { accounts: { id: string; current_balance: number | null }[]; net_worth?: { total: number; assets: number; liabilities: number }; dashboard?: { net_worth: { total: number; assets: number; liabilities: number } } };
 }
 
-/** One of pefigo's reference cases, which are made up: its export, and what pefigo answered for it. */
-function reference(name: string): Case {
-  const folder = new URL("../testdata/reference/cases/", import.meta.url);
-  for (const file of readdirSync(folder).sort()) {
-    for (const line of readFileSync(new URL(file, folder), "utf8").split("\n")) {
-      const found = line === "" ? undefined : (JSON.parse(line) as Case);
-      if (found?.name === name) return found;
-    }
-  }
-  throw new Error(`no reference case ${name}`);
-}
-
 test("a reference case of pefigo is imported, and the accounts hold what pefigo said", async ({ page }) => {
   // Six accounts, one of them Startup Shares that are worth what their rounds say.
-  const c = reference("generated/60");
+  const c = reference<Case>("generated/60");
   const names = new Map((c.export as { tables: { account: { id: string; name: string }[] } }).tables.account.map((a) => [a.id, a.name]));
   // The day pefigo answered on.
   await page.clock.install({ time: new Date(`${c.today}T12:00:00`) });

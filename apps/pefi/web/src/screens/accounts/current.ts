@@ -1,10 +1,9 @@
 // What every account holds now, its growth model of today and the Net Worth,
 // from the shared calculations (calc/README.md), by the Book's own rows.
 import type { Row } from "platform/sync/store.ts";
-import { type Household, type NetWorth, type StartupShown, accounts, netWorth, startupShares } from "../../calc/plans/index.ts";
+import { type Household, type NetWorth, type StartupShown, accounts, netWorth, rateOf, startupShares } from "../../calc/plans/index.ts";
 import { answer } from "../../model/households.ts";
 import { byName } from "../balances/order.ts";
-import { rateOf } from "./growth.ts";
 
 export type { NetWorth };
 
@@ -14,6 +13,8 @@ export interface Current {
   balance: number | undefined;
   /** The date of that balance, or of the round that values the shares. */
   date: string | undefined;
+  /** Whether the number is what the rounds value the shares at, and not a recorded balance. */
+  byRound: boolean;
   /** The growth model the Baseline applies today, with its mean rate a year. */
   growth: { id: string; rate: number; uncertain: boolean } | undefined;
 }
@@ -38,12 +39,12 @@ function work(h: Household): Now {
       if (!account) return [];
       const model = shown.growthId === null ? undefined : growths.get(shown.growthId);
       const growth = model && shown.annualRate !== null ? { id: model.id, rate: shown.annualRate, uncertain: rateOf(model.rate).uncertain } : undefined;
-      return [{ account, balance: shown.balance ?? undefined, date: shown.balanceDate ?? undefined, growth }];
+      return [{ account, balance: shown.balance ?? undefined, date: shown.balanceDate ?? undefined, byRound: shown.byRound, growth }];
     });
     return { accounts: listed, worth: netWorth(h), shares: new Map(startupShares(h).map((shown) => [shown.accountId, shown])) };
   });
   if (worked.error === undefined) return { ...worked.value, error: undefined };
-  const listed = [...book.account].sort(byName).map((account): Current => ({ account, balance: undefined, date: undefined, growth: undefined }));
+  const listed = [...book.account].sort(byName).map((account): Current => ({ account, balance: undefined, date: undefined, byRound: false, growth: undefined }));
   return { accounts: listed, worth: { total: 0, assets: 0, liabilities: 0 }, shares: new Map(), error: worked.error };
 }
 

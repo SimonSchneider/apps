@@ -40,7 +40,7 @@ export function SpecialDates({ economy, back = "/more" }: { economy: Row<"econom
             <small>{row.date === "" ? "No date" : `${shortDate(row.date)}, ${fromToday(now, row.date)}`}</small>
           </>
         )}
-        add={{ label: "New Special Date", run: () => setAdding(true) }}
+        add={{ label: "Add a Special Date", run: () => setAdding(true) }}
         onDelete={(row) => deleteWithUndo(app, book, row, row.name)}
       >
         {(row) => <SpecialDateFields row={row} automatic={automaticOf(all, row)} />}
@@ -74,7 +74,7 @@ function NewSpecialDate(props: { automatic: string; onClose: () => void; onCreat
   const draft = useDraft({ name: "", date: "", color: "" });
   const { name, date } = draft.values;
   return (
-    <NewSheet title="New Special Date" ready={name.trim() !== "" && date !== ""} onClose={props.onClose} onCreate={() => props.onCreate(draft.values)}>
+    <NewSheet title="New Special Date" action="Add the Special Date" ready={name.trim() !== "" && date !== ""} onClose={props.onClose} onCreate={() => props.onCreate(draft.values)}>
       <TextField label="Name" {...draft.field("name")} maxLength={maxLength.specialDate.name} required />
       <DateField label="Date" {...draft.field("date")} />
       <ColorField label="Color" {...draft.field("color")} automatic={props.automatic} />

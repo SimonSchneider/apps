@@ -108,21 +108,37 @@ export interface TaxData {
   table(number: number, year: number): readonly TaxRow[];
 }
 
+/** The Tax Table that an income of a year is taxed by. */
+export interface TaxedBy {
+  table: number;
+  year: number;
+  /** The year whose table was looked for first, when it is another one: Skatteverket has none for it. */
+  insteadOf: number | undefined;
+  /** Whether the income is of a later year than this one, whose table isn't out: it is taxed by this year's. */
+  later: boolean;
+}
+
 /**
- * The tax on every income for a home in a year. The table is that of the
- * year, but no later than this year, as later tables aren't out, and of the
- * year before when that year has none. Throws when neither has.
+ * The tax on every income for a home in a year, and the table it is by. The
+ * table is that of the year, but no later than this year, as later tables
+ * aren't out, and of the year before when that year has none. Throws when
+ * neither has.
  */
-export function taxLookupFor(home: TaxHome, year: number, thisYear: number, data: TaxData): TaxLookup {
+export function taxTableFor(home: TaxHome, year: number, thisYear: number, data: TaxData): { lookup: TaxLookup; taxedBy: TaxedBy } {
   const effective = Math.min(year, thisYear);
   const errors: string[] = [];
   for (const tryYear of [effective, effective - 1]) {
     try {
-      const number = data.tableNumber(home, tryYear);
-      return taxLookup(data.table(number, tryYear));
+      const table = data.tableNumber(home, tryYear);
+      return { lookup: taxLookup(data.table(table, tryYear)), taxedBy: { table, year: tryYear, insteadOf: tryYear === effective ? undefined : effective, later: year > thisYear } };
     } catch (err) {
       errors.push(err instanceof Error ? err.message : String(err));
     }
   }
   throw new Error(`no tax data for ${home.kommun}, ${home.forsamling} in ${effective} or ${effective - 1}: ${errors.join("\n")}`);
+}
+
+/** The tax on every income for a home in a year: taxTableFor's lookup. */
+export function taxLookupFor(home: TaxHome, year: number, thisYear: number, data: TaxData): TaxLookup {
+  return taxTableFor(home, year, thisYear, data).lookup;
 }

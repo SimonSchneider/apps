@@ -8,6 +8,7 @@ import { mean } from "../uncertain.ts";
 import { growthAppliedOn, latestBalances } from "./accounts.ts";
 import type { Household } from "./household.ts";
 import { monthly } from "./schedule.ts";
+import { type SourceShown, sourceShown } from "./templates.ts";
 import { compareNumber, compareText } from "./text.ts";
 
 /** A number as a chart shows it: to two decimals, a half away from zero. */
@@ -21,6 +22,8 @@ export interface BudgetItem {
   /** "transfer", or "interest" for what an account's balance grows by in a month. */
   source: "transfer" | "interest";
   chartValue: number;
+  /** What it is made from, which pefigo's budget doesn't say: the Transfer Template of a transfer, with the Salary or the Bill that one is made from, or the account of an interest. */
+  from: { templateId: string; made: SourceShown | null } | { accountId: string };
 }
 
 export interface BudgetCategory {
@@ -29,6 +32,8 @@ export interface BudgetCategory {
   name: string;
   color: string;
   total: number;
+  /** Its part of the grand total, 0 to 1. */
+  share: number;
   chartValue: number;
   /** By amount, the largest first. */
   items: BudgetItem[];
@@ -52,19 +57,19 @@ export function budget(h: Household): Budget {
     }
     const known = new Map(h.stored.categories.map((c) => [c.id, c]));
     const groups = new Map<string, BudgetCategory>();
-    const add = (categoryId: string, name: string, amount: number, source: BudgetItem["source"]) => {
+    const add = (categoryId: string, name: string, amount: number, source: BudgetItem["source"], from: BudgetItem["from"]) => {
       let group = groups.get(categoryId);
       if (group === undefined) {
         const category = known.get(categoryId);
-        groups.set(categoryId, (group = { categoryId: category?.id ?? "", name: category?.name ?? "", color: category === undefined || category.color === "" ? NO_COLOR : category.color, total: 0, chartValue: 0, items: [] }));
+        groups.set(categoryId, (group = { categoryId: category?.id ?? "", name: category?.name ?? "", color: category === undefined || category.color === "" ? NO_COLOR : category.color, total: 0, share: 0, chartValue: 0, items: [] }));
       }
-      group.items.push({ name, amount, source, chartValue: rounded(amount) });
+      group.items.push({ name, amount, source, chartValue: rounded(amount), from });
       group.total += amount;
     };
     for (const t of monthly(on)) {
       const amount = Math.abs(t.amount);
       if (t.template.categoryId === null || amount === 0) continue;
-      add(t.template.categoryId, t.template.name, amount, "transfer");
+      add(t.template.categoryId, t.template.name, amount, "transfer", { templateId: t.template.id, made: t.template.source === undefined ? null : sourceShown(t.template.source) });
     }
     const baseline = h.baseline();
     if (baseline.accounts.some((a) => a.categoryId !== null)) {
@@ -75,7 +80,7 @@ export function budget(h: Household): Budget {
         const applied = growth.get(account.id);
         if (account.categoryId === null || applied === undefined) continue;
         const interest = Math.abs(((latest.get(account.id)?.balance ?? 0) * mean(applied.rate)) / 12.0);
-        if (interest !== 0) add(account.categoryId, `${account.name} (interest)`, interest, "interest");
+        if (interest !== 0) add(account.categoryId, `${account.name} (interest)`, interest, "interest", { accountId: account.id });
       }
     }
     // pefigo leaves the order of equal totals and amounts to chance. Here equal categories are by ID, and equal items by name and source.
@@ -86,6 +91,7 @@ export function budget(h: Household): Budget {
       category.chartValue = rounded(category.total);
       grandTotal += category.total;
     }
+    for (const category of categories) category.share = grandTotal > 0 ? category.total / grandTotal : 0;
     return { categories, grandTotal };
   });
 }

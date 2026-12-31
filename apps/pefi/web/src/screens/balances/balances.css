@@ -1,6 +1,6 @@
 /*
- * Balances: the check-in, the table of every day, and the accounts. The app's
- * style.css imports this file, and has the steps and the colors used here.
+ * Balances: the check-in, the table of every day, and the accounts.
+ * ui/base.css has the steps and the colors used here.
  */
 
 /* The three views of the place. */
@@ -31,16 +31,6 @@
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.14);
 }
 
-/* A button that reads as a line of text. */
-.text-button {
-  min-height: 2.75rem;
-  padding: 0;
-  border: 0;
-  font-weight: 600;
-  color: var(--accent);
-  background: none;
-}
-
 /* The check-in */
 
 .checkin {
@@ -48,55 +38,10 @@
   padding-bottom: 5rem;
 }
 
-.day-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  margin-bottom: var(--s3);
-}
-
-.day-pick {
-  position: relative;
-  display: grid;
-  flex: 1;
-  justify-items: center;
-  min-width: 0;
-  min-height: 2.75rem;
-  border-radius: var(--radius);
-  text-align: center;
-}
-
-.day-pick strong {
-  font-size: var(--large);
-  line-height: 1.25;
-}
-
-/* The device's own picker is over all of it, unseen. */
-.day-bar .day-pick input {
-  position: absolute;
-  inset: 0;
-  height: 100%;
-  padding: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.day-pick:has(:focus-visible) {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.day-bar .icon-button {
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--card);
-}
-
 .checkin-group > h2 {
   display: flex;
   align-items: center;
   gap: var(--s2);
-  margin-bottom: 0;
 }
 
 .checkin-group > h2 .amount {
@@ -174,7 +119,6 @@
 
 .checkin-quiet {
   width: 100%;
-  margin-bottom: 0;
 }
 
 .checkin-quiet > h2 {
@@ -281,7 +225,7 @@
     break-inside: avoid;
   }
 
-  .day-bar {
+  .checkin .day-bar {
     max-width: 26rem;
   }
 
@@ -448,7 +392,6 @@
   height: 1rem;
 }
 
-.date-cell input.date-cell-input,
 .table-wrap .date-cell input {
   width: 9.5rem;
   min-height: 2.25rem;
@@ -494,7 +437,7 @@ button.cell:hover {
   font-size: var(--small);
 }
 
-.table-wrap td .field-cell.field-cell {
+.table-wrap td .field-cell {
   width: 7.5rem;
   min-height: 2.5rem;
   padding: 0 var(--s2);
@@ -540,17 +483,10 @@ button.cell:hover {
   margin-top: var(--s2);
 }
 
-.accounts-only {
-  margin-bottom: var(--s2);
-  font-size: var(--small);
-  color: var(--muted);
-}
-
 .account-group > h2 {
   display: flex;
   align-items: center;
   gap: var(--s2);
-  margin-bottom: 0;
 }
 
 .account-group > h2 .amount {

@@ -75,7 +75,7 @@ function Options(props: { options: readonly Option[] }) {
 }
 
 export interface RefProps extends FieldProps<string | null> {
-  /** What choosing nothing is called, such as "None (income)". Without it, something has to be chosen. */
+  /** What choosing nothing is called, such as "External (income)". Without it, something has to be chosen. */
   none?: string | undefined;
 }
 
@@ -103,8 +103,6 @@ function RefField(props: RefProps & { options: readonly Option[]; gone: string }
 }
 
 const byName = (a: { name: string; id: string }, b: { name: string; id: string }): number => a.name.localeCompare(b.name, "sv") || (a.id < b.id ? -1 : 1);
-
-export { UNCATEGORIZED };
 
 /** The accounts of an economy as options, grouped by Account Type, with those without one last. */
 export function accountOptions(accounts: readonly Row<"account">[], types: readonly Row<"accountType">[]): Option[] {

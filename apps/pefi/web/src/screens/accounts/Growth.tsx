@@ -9,7 +9,7 @@ import { deleteWithUndo, make, moving } from "../../ui/edit.ts";
 import { ChoiceField, DatedParts, EventDateField, EventPicker, PercentField, eventOf, shownDay, useFields } from "../../ui/fields/index.ts";
 import { percent } from "../../ui/format.ts";
 import { eventError, modelError, periodError } from "./checks.ts";
-import { placed, rateOf } from "./growth.ts";
+import { placedGrowth, rateOf } from "../../calc/plans/index.ts";
 
 const models = [
   { value: "fixed", name: "Fixed: the same every year" },
@@ -44,8 +44,8 @@ export function Growth({ book, account, can }: { book: Book; account: Row<"accou
       fresh={fresh}
       disabled={!can}
       empty="No growth model: it holds what it holds, and nothing is added."
-      start={(growth) => placed(book, growth).start}
-      end={(growth) => placed(book, growth).end ?? undefined}
+      start={(growth) => placedGrowth(book, growth).start}
+      end={(growth) => placedGrowth(book, growth).end ?? undefined}
       // The Baseline leaves out what is in an Event that isn't planned (calc/plans/place.ts).
       onlyIf={(growth) => {
         const event = eventOf(book.event, growth);
@@ -67,7 +67,7 @@ function GrowthFields({ book, growth }: { book: Book; growth: Row<"growth"> }) {
   const event = eventOf(book.event, growth);
   const [start, end] = [f.day("start"), f.day("end")];
   const dayOf = (dated: { date: string; offset: number | null }) => shownDay(dated, event);
-  const at = placed(book, growth);
+  const at = placedGrowth(book, growth);
   return (
     <>
       <ChoiceField label="How it grows" {...f.field("model")} options={models} check={modelError} />

@@ -8,9 +8,9 @@ import { balanceId, importedId } from "../src/model/ids.ts";
 import { bookOfExport, convert } from "../src/model/pefigo.ts";
 import { checkIn, sameAsLast } from "../src/screens/balances/checkin.ts";
 import { byName, groupsOf } from "../src/screens/balances/order.ts";
-import { asOf, before, latest, onDay, recordedOn, valueOf } from "../src/screens/balances/recorded.ts";
+import { asOf, before, latest, onDay, recordedOn, valueOf } from "../src/calc/plans/index.ts";
 import { balancesOf, columnsOf, moveDate, tableOf } from "../src/screens/balances/table.ts";
-import { readAmount } from "../src/ui/fields/stored.ts";
+import { readAmount } from "../src/ui/fields/plain.ts";
 import { file, row, type Tables } from "./made.ts";
 
 const ECONOMY = "00000000-0000-4000-8000-000000000001";
@@ -166,8 +166,8 @@ test("a date's balances are those of every account, and move together unless one
   const free = moveDate(book, "2026-03-01", "2026-03-15");
   assert.equal("moved" in free && free.moved.length, 3);
   // Checking and the mortgage have a balance on both days.
-  assert.deepEqual(moveDate(book, "2026-03-01", "2026-02-01"), { error: "Checking and 1 more already have a balance on 2026-02-01. Remove one of the two first." });
-  assert.deepEqual(moveDate(book, "2026-01-01", "2026-02-01"), { error: "Checking already has a balance on 2026-02-01. Remove one of the two first." });
+  assert.deepEqual(moveDate(book, "2026-03-01", "2026-02-01"), { error: "Checking and 1 more already have a balance on 2026-02-01. Delete one of the two first." });
+  assert.deepEqual(moveDate(book, "2026-01-01", "2026-02-01"), { error: "Checking already has a balance on 2026-02-01. Delete one of the two first." });
   assert.deepEqual(moveDate(book, "2026-03-01", "1 March"), { error: "Not a date. Write it as 2026-03-25." });
   assert.deepEqual(moveDate(book, "2026-03-01", "2026-02-30"), { error: "Not a date. Write it as 2026-03-25." });
   // The same date moves nothing, and is no error.

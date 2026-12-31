@@ -1,0 +1,140 @@
+/*
+ * The Overview. ui/base.css has the steps and the colors used here.
+ */
+
+.overview-sums dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--s1) var(--s4);
+  font-size: var(--small);
+}
+
+.overview-sums dl > div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.overview-sums dt {
+  color: var(--muted);
+}
+
+.overview-sums dd {
+  text-align: end;
+}
+
+/* The Net Worth is the number the screen is about: on a line of its own, at the start. */
+.overview-sums .overview-worth {
+  display: block;
+  margin-bottom: var(--s2);
+}
+
+.overview-sums .overview-worth dt {
+  font-weight: 600;
+}
+
+.overview-sums .overview-worth dd {
+  text-align: start;
+}
+
+.overview-actions {
+  display: flex;
+  gap: var(--s2);
+  margin-top: var(--s4);
+}
+
+.overview-actions .button {
+  flex: 1;
+}
+
+.overview-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-bottom: var(--s2);
+}
+
+.overview-chart-head h2 {
+  margin: 0;
+  font-size: var(--small);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.overview-ring > .hint {
+  margin-top: var(--s2);
+}
+
+.overview-unrecorded {
+  display: grid;
+  justify-items: center;
+  gap: var(--s4);
+  padding-block: var(--s6);
+  text-align: center;
+  text-wrap: balance;
+  color: var(--muted);
+}
+
+.overview-more {
+  margin-top: var(--s2);
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+
+/* A wide window: the four numbers in a row, the chart across, and the two breakdowns side by side. */
+@media (min-width: 60rem) {
+  .overview {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--s3);
+  }
+
+  .overview > .card {
+    margin: 0;
+  }
+
+  .overview-sums,
+  .overview-chart {
+    grid-column: 1 / -1;
+  }
+
+  .overview-sums {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--s5);
+  }
+
+  .overview-sums dl {
+    display: flex;
+    flex: 1;
+    align-items: end;
+    gap: var(--s6);
+  }
+
+  .overview-sums dl > div {
+    display: block;
+  }
+
+  .overview-sums .overview-worth {
+    margin: 0;
+  }
+
+  .overview-sums dd {
+    font-size: var(--large);
+    font-weight: 600;
+    text-align: start;
+  }
+
+  .overview-actions {
+    flex: none;
+    margin: 0;
+  }
+
+  .overview-chart .chart-plot {
+    aspect-ratio: 3 / 1;
+    max-height: 26rem;
+  }
+}

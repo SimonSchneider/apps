@@ -8,7 +8,7 @@ import type { Row } from "platform/sync/store.ts";
 import { Link } from "platform/ui/router.tsx";
 import { dateOf, dayOf, today as todayIs } from "../../calc/day.ts";
 import { useBook } from "../../model/useBook.ts";
-import { useApp } from "../../ui/context.tsx";
+import { useApp, useCurrency } from "../../ui/context.tsx";
 import { AmountCell, restingAmount } from "../../ui/fields/index.ts";
 import { amount, shortDate } from "../../ui/format.ts";
 import { Icon } from "../../ui/widgets.tsx";
@@ -32,6 +32,7 @@ interface Actions {
 export function BalanceTable({ economy }: { economy: Row<"economy"> }) {
   const book = useBook();
   const { store, toast } = useApp();
+  const currency = useCurrency();
   const [hidden] = useHidden(economy.id);
   const [all, setAll] = useState(false);
   // A date that has no balance yet: the row for a new date.
@@ -112,7 +113,7 @@ export function BalanceTable({ economy }: { economy: Row<"economy"> }) {
         {editable && (
           <button type="button" onClick={() => setFresh(dateOf(todayIs()))}>
             <Icon name="plus" />
-            New date
+            Add a date
           </button>
         )}
         {quiet > 0 && (
@@ -151,7 +152,7 @@ export function BalanceTable({ economy }: { economy: Row<"economy"> }) {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <RowView key={row.date} row={row} accounts={table.accounts} editable={editable} fresh={row.date === fresh} actions={actions} />
+              <RowView key={row.date} row={row} accounts={table.accounts} editable={editable} fresh={row.date === fresh} actions={actions} currency={currency} />
             ))}
           </tbody>
         </table>
@@ -167,6 +168,7 @@ interface RowProps {
   editable: boolean;
   fresh: boolean;
   actions: Actions;
+  currency: string | undefined;
 }
 
 /** Whether two rows show the same. A Book has the same balance for as long as nothing about it changed. */
@@ -176,6 +178,7 @@ function sameRow(a: RowProps, b: RowProps): boolean {
     Object.is(a.row.held, b.row.held) &&
     a.editable === b.editable &&
     a.fresh === b.fresh &&
+    a.currency === b.currency &&
     a.accounts.length === b.accounts.length &&
     a.accounts.every((account, i) => account === b.accounts[i]) &&
     a.row.cells.every((cell, i) => cell?.balance === b.row.cells[i]?.balance && a.row.marks[i] === b.row.marks[i])
@@ -188,13 +191,13 @@ class RowView extends Component<RowProps> {
   }
 
   render() {
-    const { row, accounts, editable, fresh, actions } = this.props;
+    const { row, accounts, editable, fresh, actions, currency } = this.props;
     return (
       <tr data-date={row.date} class={fresh ? "fresh" : undefined}>
         <th scope="row">
           <DateCell row={row} editable={editable} actions={actions} />
         </th>
-        <td class="held">{Number.isNaN(row.held) ? "" : amount(row.held)}</td>
+        <td class="held">{Number.isNaN(row.held) ? "" : amount(row.held, currency)}</td>
         {accounts.map((account, i) => (
           <td key={account.id}>
             <Cell
@@ -238,7 +241,7 @@ function Cell(props: { label: string; stored: string; mark: Mark; editable: bool
   );
 }
 
-/** The date of a row. Changing it moves every balance of the date, and the button next to it removes them. */
+/** The date of a row. Changing it moves every balance of the date, and the button next to it deletes them. */
 function DateCell({ row, editable, actions }: { row: TableRow; editable: boolean; actions: Actions }) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string>();
@@ -271,7 +274,7 @@ function DateCell({ row, editable, actions }: { row: TableRow; editable: boolean
           {shortDate(row.date)}
         </button>
       )}
-      <button type="button" class="icon-button quiet" aria-label={`Remove the balances of ${shortDate(row.date)}`} onClick={() => actions.remove(row)}>
+      <button type="button" class="icon-button quiet" aria-label={`Delete the balances of ${shortDate(row.date)}`} onClick={() => actions.remove(row)}>
         <Icon name="close" />
       </button>
       {error !== undefined && (

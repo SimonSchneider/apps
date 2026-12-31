@@ -1,10 +1,10 @@
 // One account: what it is, how it grows, what it held, and what uses it.
 import type { Row } from "platform/sync/store.ts";
-import { Link, match, navigate, usePath, useSearch } from "platform/ui/router.tsx";
+import { goBack, Link, match, usePath, useSearch } from "platform/ui/router.tsx";
 import type { Household } from "../../calc/plans/index.ts";
 import { useHousehold } from "../../model/useHousehold.ts";
 import { maxLength } from "../../schema.gen.ts";
-import { useApp } from "../../ui/context.tsx";
+import { useApp, useCurrency } from "../../ui/context.tsx";
 import { deleteWithUndo, make, moving } from "../../ui/edit.ts";
 import { AccountPicker, AccountTypePicker, AmountField, CategoryPicker, ChoiceField, EventPicker, PatternField, Switch, TextField, UNCATEGORIZED, useFields } from "../../ui/fields/index.ts";
 import { amount, percent, shortDate } from "../../ui/format.ts";
@@ -46,6 +46,7 @@ export function AccountPage({ economy }: { economy: Row<"economy"> }) {
 function Page({ economy, household, account, back }: { economy: Row<"economy">; household: Household; account: Row<"account">; back: string }) {
   const { book } = household;
   const app = useApp();
+  const currency = useCurrency();
   const f = useFields(account);
   const [hidden, hide] = useHidden(economy.id);
   const now = currentOf(household);
@@ -53,20 +54,28 @@ function Page({ economy, household, account, back }: { economy: Row<"economy">; 
   const type = book.accountType.find((t) => t.id === account.accountType);
   const event = book.event.find((e) => e.id === account.event);
   const unplanned = account.event !== null && unplannedEvents(book).has(account.event);
+  // Shares with a balance of their own are worth that balance, as in pefigo, and not what their rounds say.
+  const recorded = account.startup && current?.date !== undefined && !current.byRound;
   const uses = usesOf(book, account.id);
   const remove = () => {
     deleteWithUndo(app, book, account, account.name || "The account");
-    navigate(back, { replace: true });
+    goBack(back);
   };
   return (
     <Screen title={account.name || "Account"} back={back} roomy>
       <div class="account-page">
         <div class="account-main">
           <section class="card account-now" aria-label="Now">
-            <h2>{account.startup ? "Worth today" : "Latest balance"}</h2>
-            <p class="figure amount">{current?.balance === undefined ? "–" : amount(current.balance)}</p>
+            <h2>{account.startup && !recorded ? "Worth today" : "Latest balance"}</h2>
+            <p class="figure amount">{current?.balance === undefined ? "–" : amount(current.balance, currency)}</p>
             <p class="hint">
-              {current?.date === undefined ? (account.startup ? "No investment round values it yet." : "No balance yet.") : account.startup ? `By the round of ${shortDate(current.date)}` : `On ${shortDate(current.date)}`}
+              {current?.date === undefined
+                ? account.startup
+                  ? "No investment round values it yet."
+                  : "No balance yet."
+                : current.byRound
+                  ? `By the round of ${shortDate(current.date)}`
+                  : `On ${shortDate(current.date)}${recorded ? " · a recorded balance, which counts instead of the rounds" : ""}`}
               {current?.growth && ` · grows by ${current.growth.uncertain ? "about " : ""}${percent(current.growth.rate, 1)} a year`}
               {unplanned && ` · counts only if ${event?.name || "its Event"} happens`}
             </p>

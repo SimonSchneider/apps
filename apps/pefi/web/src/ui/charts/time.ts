@@ -16,10 +16,22 @@ export interface TimeSeries {
   name: string;
   /** The color chosen for it, as #rrggbb. Without one it gets one of the chart's own. */
   color?: string | null;
+  /**
+   * The paint it has everywhere else, in place of `color`: `paintOf` of
+   * ui/fields for an Account Type, so that its line has the color of its dot
+   * in a list also when none was chosen for it.
+   */
+  paint?: Paint;
   /** What was, oldest first. */
   history: readonly Point[];
   /** What is expected, oldest first: the mean or the median, with `lo` and `hi` where there is a band. */
   forecast?: readonly Point[];
+  /**
+   * Other runs of the same forecast, each oldest first: drawn as faint lines
+   * in its color, in a chart of lines, to show how much a result moves from
+   * one run to the next.
+   */
+  others?: readonly (readonly Point[])[];
 }
 
 /** A date with a line down the chart: a Special Date or an Event. */
@@ -45,6 +57,8 @@ export interface TimeInput {
   today?: Day;
   from?: Day;
   to?: Day;
+  /** In a chart of lines: the amounts shown start at the lowest one instead of at zero, to tell lines apart that are close together far from it. */
+  close?: boolean;
   width: number;
   height: number;
   currency?: string;
@@ -59,6 +73,7 @@ export interface Drawn {
   index: number;
   paint: Paint;
   joined: Joined;
+  others: readonly (readonly Point[])[];
 }
 
 export interface TimeLine {
@@ -66,6 +81,8 @@ export interface TimeLine {
   past: string;
   future: string;
   band: string;
+  /** The other runs, one path each. */
+  others: string[];
 }
 
 export interface TimeArea {
@@ -122,7 +139,7 @@ const WIDE = 560;
 
 /** The series with their history and forecast joined, which doesn't depend on the size. */
 export function prepare(series: readonly TimeSeries[]): Drawn[] {
-  return series.map((s, index) => ({ id: s.id, name: s.name, index, paint: paint(index, s.color), joined: join(s.history, s.forecast) }));
+  return series.map((s, index) => ({ id: s.id, name: s.name, index, paint: s.paint ?? paint(index, s.color), joined: join(s.history, s.forecast), others: s.others ?? [] }));
 }
 
 /** The time that the series cover, unless the screen says from when to when. */
@@ -162,21 +179,29 @@ export function layoutTime(input: TimeInput, all: readonly Drawn[] = prepare(inp
   let stacked: { days: number[]; rows: Float64Array[] } = { days: [], rows: [] };
   let [low, high] = [0, 0];
   if (mode === "stacked") {
-    const keep = Number.isFinite(start) ? [start] : [];
+    // A series that goes on outside the range is drawn up to the edge, not only to its last point inside.
+    const beyond = (edge: Day) => drawn.some((s) => s.joined.points.length > 1 && s.joined.points[0]!.day < edge && s.joined.points.at(-1)!.day > edge);
+    const keep = [...(Number.isFinite(start) ? [start] : []), ...[from, to].filter(beyond)];
     const on = columns(mergeDay(days, keep), from, to, Math.max(2, Math.floor(width / 1.5)), keep);
     stacked = withCrossings(on, drawn.map((s) => sample(s.joined.points, on)));
     const { top, bottom } = stack(stacked.rows);
     [low, high] = [Math.min(0, ...bottom), Math.max(0, ...top)];
     for (const p of totalBand) [low, high] = [Math.min(low, p.lo ?? p.value), Math.max(high, p.hi ?? p.value)];
   } else {
+    if (input.close) [low, high] = [Infinity, -Infinity];
     for (const s of drawn) {
       const { points } = s.joined;
       for (let i = Math.max(0, indexAt(points, from)); i < points.length && points[i]!.day <= to; i++) {
         const p = points[i]!;
         [low, high] = [Math.min(low, p.lo ?? p.value, p.value), Math.max(high, p.hi ?? p.value, p.value)];
       }
+      for (const other of s.others) {
+        for (let i = Math.max(0, indexAt(other, from)); i < other.length && other[i]!.day <= to; i++) [low, high] = [Math.min(low, other[i]!.value), Math.max(high, other[i]!.value)];
+      }
     }
   }
+
+  if (low > high) [low, high] = [0, 0];
 
   // The room around the plot: names of dates above and below, amounts on the left, names of series on the right.
   const tops = markers.filter((m) => m.row !== "bottom").length + (today === undefined ? 0 : 1);
@@ -249,7 +274,10 @@ export function layoutTime(input: TimeInput, all: readonly Drawn[] = prepare(inp
       const past = thin(points.slice(0, split + 1), from, to, count);
       const future = split + 1 < points.length ? thin(points.slice(Math.max(0, split)), from, to, count) : [];
       const path = (ps: Point[]) => linePath(ps.map((p) => x(p.day)), ps.map((p) => y(p.value)));
-      layout.lines.push({ series, past: path(past), future: path(future), band: future.some((p) => p.lo !== undefined) ? bandPath(future, x, y) : "" });
+      // Another run starts where the history ends, as the forecast does.
+      const from0 = split >= 0 ? [points[split]!] : [];
+      const others = series.others.map((other) => path(thin([...from0, ...other], from, to, count)));
+      layout.lines.push({ series, past: path(past), future: path(future), band: future.some((p) => p.lo !== undefined) ? bandPath(future, x, y) : "", others });
       const end = pointAt(points, Math.min(to, points.at(-1)?.day ?? to));
       if (end && end.day >= to - (to - from) * 0.02) endAt.push({ series, y: y(end.value), room: LABEL_LINE });
     }

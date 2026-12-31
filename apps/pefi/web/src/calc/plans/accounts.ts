@@ -15,7 +15,7 @@ import { storedValue } from "./stored.ts";
 export interface Detailed {
   readonly account: PlanAccount;
   /** Its latest balance, as its mean, or for a Startup Share account without balances what it is worth today. */
-  readonly latest: { readonly day: Day; readonly balance: number } | undefined;
+  readonly latest: { readonly day: Day; readonly balance: number; readonly byRound?: true } | undefined;
   /** The growth model the Baseline applies today. */
   readonly growth: PlanGrowth | undefined;
   readonly startup: boolean;
@@ -47,13 +47,13 @@ export function growthAppliedOn(plans: Plans, day: Day): Map<string, PlanGrowth>
 export function detailed(h: Household): Detailed[] {
   return h.once("detailed", () => {
     const today = h.today;
-    const latest = latestBalances(h);
+    const latest: Map<string, NonNullable<Detailed["latest"]>> = latestBalances(h);
     const baseline = h.baseline();
     for (const [id, startup] of baseline.startups) {
       if (latest.has(id)) continue;
       const round = latestRoundOn(startup, today);
       // Dated on the round that values it.
-      if (round !== undefined) latest.set(id, { day: round.day, balance: startingBalance(startup, today) });
+      if (round !== undefined) latest.set(id, { day: round.day, balance: startingBalance(startup, today), byRound: true });
     }
     const growth = growthAppliedOn(baseline, today);
     return everyAccount(h.stored).map((account) => ({ account, latest: latest.get(account.id), growth: growth.get(account.id), startup: baseline.startupAccounts.has(account.id) }));
@@ -86,6 +86,8 @@ export interface AccountShown {
   /** The mean of its latest balance, or for a Startup Share account without balances what it is worth today. null without either. */
   balance: number | null;
   balanceDate: string | null;
+  /** Whether that is what the rounds of a Startup Share account value it at, dated on the round. With a recorded balance it is the balance, as for any account. */
+  byRound: boolean;
   /** The growth model the Baseline applies today. */
   growthId: string | null;
   /** That model's mean rate a year. */
@@ -108,6 +110,7 @@ export function accounts(h: Household): AccountShown[] {
       startup: d.startup,
       balance: d.latest?.balance ?? null,
       balanceDate: d.latest === undefined ? null : dateOf(d.latest.day),
+      byRound: d.latest?.byRound === true,
       growthId: d.growth?.id ?? null,
       annualRate: d.growth === undefined ? null : mean(d.growth.rate),
       startingBalance: start === undefined ? null : mean(start),
@@ -122,16 +125,20 @@ export interface NetWorth {
   liabilities: number;
 }
 
-export function netWorthOf(accounts: readonly Detailed[]): NetWorth {
+/** The sum of what some accounts hold, such as those of one Account Type. An account without a balance holds nothing. */
+export function worthOf(balances: readonly (number | undefined)[]): NetWorth {
   const worth = { total: 0, assets: 0, liabilities: 0 };
-  for (const a of accounts) {
-    if (a.latest === undefined) continue;
-    const balance = a.latest.balance;
+  for (const balance of balances) {
+    if (balance === undefined) continue;
     worth.total += balance;
     if (balance > 0) worth.assets += balance;
     else worth.liabilities -= balance;
   }
   return worth;
+}
+
+export function netWorthOf(accounts: readonly Detailed[]): NetWorth {
+  return worthOf(accounts.map((a) => a.latest?.balance));
 }
 
 export function netWorth(h: Household): NetWorth {

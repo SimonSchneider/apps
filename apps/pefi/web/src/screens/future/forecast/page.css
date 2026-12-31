@@ -1,0 +1,74 @@
+/*
+ * The Forecast page. ui/base.css has the steps and the colors used here.
+ */
+
+.forecast-page .card > h2 {
+  margin-bottom: var(--s2);
+}
+
+.forecast-chart .empty {
+  padding-block: var(--s5);
+}
+
+.forecast-wait {
+  min-height: 16rem;
+}
+
+.forecast-parameters .field:first-of-type,
+.forecast-event:first-of-type .field {
+  margin-top: var(--s2);
+}
+
+.forecast-event + .forecast-event {
+  border-top: 1px solid var(--line);
+}
+
+.forecast-event .field + .field {
+  margin-top: 0;
+}
+
+.forecast-facts {
+  margin-top: var(--s3);
+}
+
+.forecast-compare > p {
+  font-size: var(--small);
+}
+
+.forecast-compare > .hint {
+  margin-top: var(--s3);
+}
+
+.forecast-compare-table {
+  margin-top: var(--s3);
+  overflow-x: auto;
+}
+
+.forecast-compare-table th small {
+  font-size: var(--tiny);
+  font-weight: 400;
+}
+
+/* A wide window: the charts in the wide column, and what they are asked for next to them. */
+@media (min-width: 60rem) {
+  .forecast-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 21rem;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    column-gap: var(--s3);
+  }
+
+  .forecast-side {
+    grid-area: 1 / 2 / span 2;
+  }
+
+  .forecast-compare {
+    grid-column: 1;
+  }
+
+  .forecast-chart .chart-plot {
+    aspect-ratio: 2 / 1;
+    max-height: 28rem;
+  }
+}

@@ -6,20 +6,20 @@ import { dateOf, dayOf, today as todayIs } from "../../calc/day.ts";
 import type { Book } from "../../model/book.ts";
 import { balanceId } from "../../model/ids.ts";
 import { TimeChart } from "../../ui/charts/TimeChart.tsx";
-import { useApp } from "../../ui/context.tsx";
+import { useApp, useCurrency } from "../../ui/context.tsx";
 import { AmountField, DateField, EditList, NewSheet, useDraft } from "../../ui/fields/index.ts";
 import { amount, shortDate } from "../../ui/format.ts";
 import { count } from "../../ui/widgets.tsx";
 import { spread } from "../balances/CheckIn.tsx";
-import { type Recorded, recordedOn } from "../balances/recorded.ts";
+import { type Recorded, accountHistory, recordedOn } from "../../calc/plans/index.ts";
 import { clear, record } from "../balances/write.ts";
 import { balanceError } from "./checks.ts";
-import { historyOf } from "./spark.ts";
 
 /** How many balances are listed before the rest is asked for. */
 const FIRST = 6;
 
 export function History({ book, account, can, color }: { book: Book; account: Row<"account">; can: boolean; color: string | null }) {
+  const currency = useCurrency();
   const app = useApp();
   const [all, setAll] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -28,10 +28,10 @@ export function History({ book, account, can, color }: { book: Book; account: Ro
   const list = recordedOn(book, account.id);
   const newest = [...list].reverse();
   const shown = all ? newest : newest.slice(0, FIRST);
-  const history = historyOf(list, today);
+  const history = accountHistory(list, today);
   return (
     <>
-      {history.length > 1 && <TimeChart label={`What ${account.name} held`} mode="lines" today={today} series={[{ id: account.id, name: account.name, color, history }]} />}
+      {history.length > 1 && <TimeChart label={`What ${account.name} held`} mode="lines" today={today} series={[{ id: account.id, name: account.name, color, history }]} currency={currency} />}
       <EditList
         label="Balances"
         rows={shown.map((r) => ({ ...r, id: r.balance.id }))}
@@ -41,12 +41,12 @@ export function History({ book, account, can, color }: { book: Book; account: Ro
         summary={(r) => (
           <>
             <small>{shortDate(r.date)}</small>
-            {Number.isNaN(r.mean) ? r.balance.amount : `${r.uncertain ? "≈ " : ""}${amount(r.mean)}`}
+            {Number.isNaN(r.mean) ? r.balance.amount : `${r.uncertain ? "≈ " : ""}${amount(r.mean, currency)}`}
           </>
         )}
-        note={(r) => (r.uncertain ? <span class="mark">{spread(r)}</span> : r.day > today ? <span class="mark">Later</span> : undefined)}
+        note={(r) => (r.uncertain ? <span class="mark">{spread(r, currency)}</span> : r.day > today ? <span class="mark">Later</span> : undefined)}
         add={{ label: "Add a balance", run: () => setAdding(true) }}
-        deleteLabel="Remove this balance"
+        deleteLabel="Delete this balance"
         onDelete={(r) => clear(app, r.balance, account.name)}
       >
         {(r) => <BalanceFields book={book} account={account} recorded={r} onMoved={setFresh} />}
@@ -97,7 +97,7 @@ function BalanceFields(props: { book: Book; account: Row<"account">; recorded: R
       },
     });
   };
-  const taken = (to: string) => (recordedOn(props.book, account.id).some((r) => r.date === to) ? `There is already a balance on ${shortDate(to)}. Change that one, or remove it first.` : undefined);
+  const taken = (to: string) => (recordedOn(props.book, account.id).some((r) => r.date === to) ? `There is already a balance on ${shortDate(to)}. Change that one, or delete it first.` : undefined);
   return (
     <>
       <DateField label="Day" value={balance.date} disabled={!can} check={taken} onSave={move} />

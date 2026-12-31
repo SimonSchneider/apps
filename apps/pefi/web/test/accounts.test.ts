@@ -5,16 +5,13 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { type Day, dayOf } from "../src/calc/day.ts";
-import { givenOf, household, ratesOf } from "../src/calc/plans/index.ts";
+import { accountHistory, accountSpark, givenOf, household, placedGrowth, rateOf, ratesOf, recordedOn } from "../src/calc/plans/index.ts";
 import type { Book } from "../src/model/book.ts";
 import { importedId, oldIdOf } from "../src/model/ids.ts";
 import { bookOfExport, convert } from "../src/model/pefigo.ts";
 import { balanceError, eventError, fractionError, modelError, nameError, payoutError, periodError } from "../src/screens/accounts/checks.ts";
 import { currentOf } from "../src/screens/accounts/current.ts";
-import { placed, rateOf } from "../src/screens/accounts/growth.ts";
-import { historyOf, sparkOf } from "../src/screens/accounts/spark.ts";
 import { usesOf } from "../src/screens/accounts/uses.ts";
-import { recordedOn } from "../src/screens/balances/recorded.ts";
 import { file, row } from "./made.ts";
 
 const ECONOMY = "00000000-0000-4000-8000-000000000001";
@@ -96,7 +93,7 @@ test("a growth model in an Event is at days after the Event's date, and the one 
     ),
   );
   const savings = book.account.find((a) => a.id === id("acc-savings-002"))!;
-  const days = book.growth.filter((g) => g.account === savings.id).map((g) => placed(book, g)).map((p) => [oldIdOf(ECONOMY, p.growth.id), p.start, p.end]);
+  const days = book.growth.filter((g) => g.account === savings.id).map((g) => placedGrowth(book, g)).map((p) => [oldIdOf(ECONOMY, p.growth.id), p.start, p.end]);
   assert.deepEqual(days.sort(), [["growth-a", 20454, 20700], ["growth-b", 20620, 20650], ["growth-c", 20500, null]]);
   const applied = (day: number, account = savings) => oldIdOf(ECONOMY, currentOf(on(book, day)).accounts.find((a) => a.account.id === account.id)?.growth?.id ?? "");
   assert.equal(applied(20453), undefined);
@@ -111,7 +108,7 @@ test("a growth model in an Event is at days after the Event's date, and the one 
   assert.equal(applied(20500, book.account.find((a) => a.id === id("acc-cabin-00005"))!), undefined);
   assert.deepEqual(rateOf("normal(0.07,0.015)"), { mean: 0.07, uncertain: true });
   assert.deepEqual(rateOf("0.05"), { mean: 0.05, uncertain: false });
-  assert.equal(placed(book, book.growth.find((g) => g.id === id("growth-c"))!).start, 20500);
+  assert.equal(placedGrowth(book, book.growth.find((g) => g.id === id("growth-c"))!).start, 20500);
 });
 
 test("an account needs a name", () => {
@@ -177,13 +174,13 @@ test("an account's spark line is its last year: what it held when the year began
   );
   const list = recordedOn(book, id("acc-savings-002"));
   // Today is 20500: the year began on 20135, when it held the 100 of 20000. The balance of 20600 is yet to come.
-  assert.deepEqual(sparkOf(list, 20500), [{ day: 20135, value: 100 }, { day: 20300, value: 200 }, { day: 20400, value: 300 }, { day: 20500, value: 300 }]);
-  assert.deepEqual(historyOf(list, 20500), [{ day: 20000, value: 100 }, { day: 20300, value: 200 }, { day: 20400, value: 300 }]);
+  assert.deepEqual(accountSpark(list, 20500), [{ day: 20135, value: 100 }, { day: 20300, value: 200 }, { day: 20400, value: 300 }, { day: 20500, value: 300 }]);
+  assert.deepEqual(accountHistory(list, 20500), [{ day: 20000, value: 100 }, { day: 20300, value: 200 }, { day: 20400, value: 300 }]);
   // On the day of a balance, there is nothing to add for today.
-  assert.deepEqual(sparkOf(list, 20400).at(-1), { day: 20400, value: 300 });
+  assert.deepEqual(accountSpark(list, 20400).at(-1), { day: 20400, value: 300 });
   // Before the first balance, and without any, there is no line.
-  assert.deepEqual(sparkOf(list, 19999), []);
-  assert.deepEqual(sparkOf(recordedOn(book, id("acc-wallet-0003")), 20500), []);
+  assert.deepEqual(accountSpark(list, 19999), []);
+  assert.deepEqual(accountSpark(recordedOn(book, id("acc-wallet-0003")), 20500), []);
 });
 
 test("what uses an account: transfers, salaries, bills, accounts that pay out to it and Startup Shares paid from it", () => {

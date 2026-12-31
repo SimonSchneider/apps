@@ -1,0 +1,548 @@
+/*
+ * Money: its own page, the transfers, the budget, Payday and the cashflows.
+ * ui/base.css has the steps and the colors used here. Salaries and Bills
+ * have stylesheets of their own, which come after this one.
+ */
+
+/* The place itself */
+
+/* Payday is what someone comes for most: first, and the one thing in the accent color. */
+.money-payday {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  min-height: 4.75rem;
+  border-color: transparent;
+  text-decoration: none;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.money-payday strong {
+  display: block;
+  font-size: var(--large);
+  line-height: 1.3;
+}
+
+.money-payday small {
+  color: inherit;
+  opacity: 0.92;
+}
+
+.money-month .facts {
+  max-width: 22rem;
+  margin-top: var(--s2);
+}
+
+.money-ways li + li {
+  border-top: 1px solid var(--line);
+}
+
+.money-way {
+  min-height: 3.75rem;
+  padding: var(--s2) 0;
+}
+
+.money-way > .amount {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.money-way > span:first-child {
+  display: grid;
+  flex: 1;
+  font-weight: 600;
+}
+
+.money-way small {
+  font-weight: 400;
+}
+
+/* The transfers */
+
+.transfer-section > .hint {
+  margin-top: var(--s1);
+}
+
+/* A whole row leads to the transfer, or opens its group: who and where, and what it moves. */
+.transfer-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "name moves icon"
+    "route route icon"
+    "facts facts icon";
+  align-items: center;
+  column-gap: var(--s3);
+  width: 100%;
+  min-height: 3.5rem;
+  padding: var(--s2) 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  white-space: normal;
+  color: var(--text);
+  background: none;
+}
+
+.transfer-section > ul > li:last-child > .transfer-row:not([aria-expanded="true"]),
+.transfer-members > li:last-child > .transfer-row:not([aria-expanded="true"]) {
+  border-bottom: 0;
+}
+
+.transfer-row > .icon {
+  color: var(--muted);
+  transition: rotate 0.15s;
+}
+
+.transfer-row[aria-expanded="true"] > .icon {
+  rotate: 90deg;
+}
+
+div.transfer-row > .icon {
+  visibility: hidden;
+}
+
+.transfer-row > .icon {
+  grid-area: icon;
+}
+
+/* Its parts are placed by the row: the name with the amount, and the rest below at the row's width. */
+.transfer-who {
+  display: contents;
+}
+
+.transfer-moves {
+  display: grid;
+  grid-area: moves;
+  justify-items: end;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.transfer-route {
+  grid-area: route;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.transfer-moves small {
+  font-weight: 400;
+}
+
+.transfer-name {
+  display: flex;
+  grid-area: name;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* Its state as a dot, which always has the word with it: on the dot for an active one, next to the name for the others. */
+/* A long name stays next to its dot, and its state goes below it. */
+.transfer-name > span:nth-child(2) {
+  max-width: calc(100% - 1rem);
+}
+
+.transfer-name > .mark {
+  flex: none;
+}
+
+.transfer-state {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--good);
+}
+
+.transfer-state.inactive {
+  background: var(--warn);
+}
+
+.transfer-state.disabled {
+  border: 1.5px solid var(--muted);
+  background: none;
+}
+
+.transfer-row:has(.transfer-state:not(.active)) .transfer-name > span:nth-child(2) {
+  color: var(--muted);
+}
+
+.transfer-facts {
+  display: flex;
+  grid-area: facts;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  min-width: 0;
+  margin-top: 0.125rem;
+}
+
+.transfer-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.transfer-category .swatch {
+  width: 0.625rem;
+  height: 0.625rem;
+}
+
+/* A group's members, a step in. */
+.transfer-members {
+  margin-left: var(--s2);
+  padding-left: var(--s3);
+  border-left: 2px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.transfer-section > ul > li:last-child > .transfer-members {
+  border-bottom: 0;
+}
+
+.transfer-source {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: 2.75rem;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--small);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.transfer-left-out .transfer-moves small {
+  max-width: 11rem;
+  text-align: end;
+}
+
+/* One transfer */
+
+.transfer-now .hint {
+  margin-top: var(--s2);
+}
+
+.transfer-does {
+  margin-top: var(--s2);
+}
+
+.transfer-end {
+  display: grid;
+  gap: var(--s3);
+}
+
+/* The budget */
+
+.budget-total {
+  display: grid;
+  gap: var(--s4);
+}
+
+.budget-sums > h2,
+.payday-moves > h2,
+.cashflow-list > h2 {
+  margin: 0 0 var(--s1);
+  font-size: var(--small);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.budget-category > h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.budget-category > h2 small {
+  font-weight: 400;
+}
+
+.budget-category > h2 .amount {
+  margin-left: auto;
+}
+
+.budget-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 1.375rem;
+  align-items: center;
+  column-gap: var(--s3);
+  min-height: 3rem;
+  padding: var(--s1) 0;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+  color: var(--text);
+}
+
+.budget-category li:last-child > .budget-entry {
+  border-bottom: 0;
+}
+
+.budget-entry .icon {
+  color: var(--muted);
+}
+
+.budget-what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.budget-flows .row-link {
+  margin-top: var(--s2);
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+
+/* Payday */
+
+/* The day and the way back to today are one column, also where the page is wide. */
+.payday-day,
+.payday-today {
+  max-width: 26rem;
+}
+
+.payday-today {
+  margin-top: calc(-1 * var(--s2));
+  text-align: center;
+}
+
+.payday-moves > h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.payday-moves > h2 small {
+  flex: none;
+  font-weight: 400;
+}
+
+/* One move: between which accounts, the amount to type into the bank, and the two things to do with it. */
+.payday-moves li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s1) var(--s4);
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.payday-moves li:last-child {
+  border-bottom: 0;
+}
+
+.payday-route {
+  flex: 0 0 100%;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.payday-route [aria-hidden] {
+  color: var(--muted);
+}
+
+.payday-amount {
+  font-size: var(--title);
+  font-weight: 650;
+  line-height: 1.2;
+  /* Selecting it takes the whole amount, where copying isn't allowed. */
+  user-select: all;
+}
+
+.payday-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-left: auto;
+}
+
+.payday-done {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+
+.payday-done input {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+/* A move that is made steps back, and stays where it was. */
+.payday-moves li.done :is(.payday-route, .payday-amount) {
+  color: var(--muted);
+}
+
+.payday-moves li.done .payday-amount {
+  text-decoration: line-through;
+}
+
+.payday-moves .note {
+  margin: var(--s3) 0 0;
+}
+
+.payday-typed .field:last-child {
+  margin-bottom: var(--s1);
+}
+
+.payday-transfer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 1.375rem;
+  align-items: center;
+  column-gap: var(--s3);
+  min-height: 3.25rem;
+  padding: var(--s1) 0;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+  color: var(--text);
+}
+
+.payday-charged ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payday-charged li:last-child > .payday-transfer {
+  border-bottom: 0;
+}
+
+.payday-transfer .icon {
+  color: var(--muted);
+}
+
+.payday-what {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The cashflows */
+
+.cashflow-by {
+  max-width: 26rem;
+  margin-bottom: var(--s3);
+}
+
+.cashflow-from + .cashflow-from {
+  margin-top: var(--s3);
+}
+
+.cashflow-from h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.cashflow-from h3 .amount {
+  margin-left: auto;
+}
+
+.cashflow-from li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s2) 0 var(--s2) 1.25rem;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--small);
+}
+
+.cashflow-from:last-child li:last-child {
+  border-bottom: 0;
+}
+
+.cashflow-to {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cashflow-to small {
+  font-size: var(--tiny);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transfer-row > .icon {
+    transition: none;
+  }
+}
+
+/* In a wide window, what a screen is about stands next to its list. */
+@media (min-width: 64rem) {
+  .money,
+  .transfer-page,
+  .payday {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--s4);
+  }
+
+  .transfers {
+    display: grid;
+    grid-template-columns: 18rem minmax(0, 1fr);
+    align-items: start;
+    gap: 0 var(--s4);
+  }
+
+  .budget {
+    display: grid;
+    grid-template-columns: 22rem minmax(0, 1fr);
+    align-items: start;
+    gap: 0 var(--s4);
+  }
+
+  .transfers > .money-month,
+  .budget-total {
+    position: sticky;
+    top: var(--s4);
+  }
+
+  .budget-flows {
+    grid-column: 1 / -1;
+  }
+
+  .cashflows {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    gap: var(--s4);
+  }
+
+  /* With the room, a row is one line: its name, where the money goes, what else there is to say, and the amount. */
+  .transfer-row {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr) minmax(0, 5fr) minmax(6.5rem, auto) auto;
+    grid-template-areas: "name route facts moves icon";
+    min-height: 3rem;
+  }
+
+  .transfer-facts {
+    margin-top: 0;
+  }
+}

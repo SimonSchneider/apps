@@ -3,12 +3,13 @@ import { useEffect } from "preact/hooks";
 import { useApp, useStore } from "./context.tsx";
 import { Banner, type BannerTexts } from "platform/ui/banner.tsx";
 import { Dialog } from "platform/ui/dialog.tsx";
-import { Link, usePath } from "platform/ui/router.tsx";
+import { goBack, Link, usePath } from "platform/ui/router.tsx";
 
 /**
  * What every screen is in: its title, the notice about syncing, and the five
  * places to go to once an economy is open. roomy is for a screen that has more
- * to show in a wide window than one column of text.
+ * to show in a wide window than one column of text. Back returns to the
+ * screen it was opened from, and leads to `back` when the app was opened here.
  */
 export function Screen(props: { title: string; back?: string; action?: ComponentChildren; roomy?: boolean; children: ComponentChildren }) {
   const { economy } = useApp();
@@ -20,7 +21,7 @@ export function Screen(props: { title: string; back?: string; action?: Component
       {economy && <Places />}
       <header class="top">
         {props.back && (
-          <Link href={props.back} class="icon-button back" aria-label="Back">
+          <Link href={props.back} class="icon-button back" aria-label="Back" onFollow={(href) => goBack(href)}>
             <Icon name="back" />
           </Link>
         )}

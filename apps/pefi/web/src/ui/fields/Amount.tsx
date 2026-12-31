@@ -57,6 +57,15 @@ export function AmountField<T extends Stored>(props: NumberProps<T> & { /** Othe
 }
 
 /**
+ * A number that counts something other than money, with what it counts after
+ * it: 25 days, 1 200,5 shares. It may have decimals, and is read, saved and
+ * refused as an amount that is one number, a sum included.
+ */
+export function NumberField(props: NumberProps<number | null> & { /** What it counts, after the number: days, shares. */ unit: string }) {
+  return <Quantity {...props} read={(text) => readNumber(text, props.optional)} show={(value) => showNumber(value as number | null)} inWords={(n) => `${showNumber(n)} ${props.unit}`} keys />;
+}
+
+/**
  * A rate, typed as percent and stored as a fraction: 5,5 is 0.055. A value
  * that is text may be uncertain, as a growth rate, and is then typed the same
  * way: normal(7; 15).

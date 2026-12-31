@@ -1,0 +1,189 @@
+/* The Future: the time line of Events and Special Dates, and an Event's page. */
+
+.future-ways .rows {
+  margin-bottom: 0;
+}
+
+.future-ways small {
+  font-weight: 400;
+}
+
+/* The strip: what is ahead along a line from today, each at its distance. */
+.strip {
+  padding: var(--s3) var(--s4) 0 var(--s3);
+}
+
+.strip-line {
+  position: relative;
+  height: 3rem;
+  border-top: 2px solid var(--line);
+}
+
+.strip-tick {
+  position: absolute;
+  top: 0;
+  height: 0.5rem;
+  border-left: 1px solid var(--line);
+  font-size: var(--tiny);
+  color: var(--muted);
+}
+
+.strip-tick > span {
+  position: absolute;
+  top: 0.875rem;
+  translate: -50%;
+  white-space: nowrap;
+}
+
+/* Today is where the line starts, so its name stands from there on. */
+.strip-tick.today > span {
+  translate: 0;
+  left: -0.375rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--card);
+  padding-right: var(--s1);
+}
+
+.strip-mark {
+  position: absolute;
+  top: -1px;
+  translate: -50% -50%;
+  display: flex;
+}
+
+/* The sign of a moment: a dot for an Event, filled when it is planned, and a diamond in its color for a Special Date. */
+.glyph {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: none;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--card);
+}
+
+.glyph.unplanned {
+  background: var(--card);
+}
+
+.glyph.special {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 0;
+  border-radius: 0.125rem;
+  rotate: 45deg;
+  background: var(--c, var(--muted));
+}
+
+.moments h3 {
+  margin-top: var(--s3);
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.moments li + li,
+.event-entries li + li {
+  border-top: 1px solid var(--line);
+}
+
+.moment {
+  padding: var(--s2) 0;
+}
+
+.moment .moment-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Whether it is planned stands next to its name, so that what it adds has the whole width. */
+.moment-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+}
+
+.moment small,
+.event-entries small,
+.would-do small {
+  font-weight: 400;
+}
+
+.future .card > .button.wide {
+  margin-top: var(--s3);
+}
+
+.future .empty {
+  padding: var(--s4) 0;
+}
+
+/* An Event's page */
+
+.event-when .would {
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.event-when .would-do {
+  margin-top: var(--s2);
+}
+
+.event-group h3,
+.event-new h3 {
+  margin-top: var(--s3);
+  font-size: var(--small);
+  color: var(--muted);
+}
+
+.event-entries li {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+
+/* A date stays whole, and a period breaks between its two. */
+.event-days {
+  font-variant-numeric: tabular-nums;
+}
+
+.event-entries .row-link {
+  padding: var(--s2) 0;
+}
+
+.event-new {
+  margin-top: var(--s4);
+  padding-top: var(--s1);
+  border-top: 1px solid var(--line);
+}
+
+.event-new-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin: var(--s2) 0;
+}
+
+@media (min-width: 64rem) {
+  .future {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: start;
+    gap: var(--s4);
+  }
+
+  .future-line {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .event-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+    align-items: start;
+    gap: var(--s4);
+  }
+}

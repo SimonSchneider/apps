@@ -6,7 +6,7 @@
 import { type Day, dateOf } from "../day.ts";
 import { StartupGrowth } from "../engine/startup.ts";
 import type { StartupGrowthInput } from "../engine/types.ts";
-import { postMoney, shareBalance, shareState } from "../shares.ts";
+import { StartupShares, postMoney, shareBalance, shareState } from "../shares.ts";
 import { fixed, mean } from "../uncertain.ts";
 import { goConfigOnDemand } from "./config.ts";
 import type { Household } from "./household.ts";
@@ -133,6 +133,64 @@ export function startupShares(h: Household): StartupShown[] {
         balance: (inBaseline && balanceOn(inBaseline, today)) ?? null,
       };
     });
+}
+
+/** What follows from a round: the company after it, and what one share then costs. */
+export interface AfterRound {
+  /** The valuation with the investment in it. */
+  valuation: number;
+  /** Every share after the round. */
+  shares: number;
+  /** What a share is worth then, before the discount. 0 for a round that values nothing. */
+  pricePerShare: number;
+  /** pefigo's hasSharesAndPrice: a round without shares or without a valuation values nothing, and never hides another. */
+  values: boolean;
+}
+
+/** A round as it is stored, where nothing typed yet is null. */
+export function afterRound(round: { valuation: number | null; shares: number | null; investment: number | null }): AfterRound {
+  const [valuation, shares, investment] = [round.valuation ?? 0, round.shares ?? 0, round.investment ?? 0];
+  const valued = postMoney({ valuation, preMoneyShares: shares, investment });
+  const has = shares > 0 && valuation > 0;
+  return { ...valued, pricePerShare: has ? new StartupShares({ totalShares: valued.shares, valuation: valued.valuation }).pricePerShare() : 0, values: has };
+}
+
+/** What the shares owned come to today, step by step from the price of one. */
+export interface StartupValued {
+  /** The round that values the account today, and the day it is on. */
+  roundId: string;
+  roundDate: string;
+  pricePerShare: number;
+  /** The shares owned at that price. */
+  atPrice: number;
+  afterDiscount: number;
+  /** Less the tax on the gain over what the shares cost: the account's balance. */
+  afterTax: number;
+}
+
+/**
+ * A Startup Share account's value today in steps, as the plans of its Event
+ * show it: the Baseline's, or for an account of an unplanned Event the
+ * Baseline with that Event planned. undefined without a round that values it
+ * today. It throws where the plans can't be placed.
+ */
+export function startupValued(h: Household, accountId: string): StartupValued | undefined {
+  const account = h.stored.accounts.find((a) => a.id === accountId);
+  const startup = account && h.shownBy(account.event ?? "").plans.startups.get(accountId);
+  const round = startup && latestRoundOn(startup, h.today);
+  if (!startup || !round) return undefined;
+  const valued = after(round);
+  const held = holding(startup, h.today);
+  // The same rule three times: without discount and tax, with the discount, and with both.
+  const worth = (taxRate: number, discount: number) => shareBalance(valued.valuation, held, taxRate, valued.shares, discount);
+  return {
+    roundId: round.id,
+    roundDate: dateOf(round.day),
+    pricePerShare: new StartupShares({ totalShares: valued.shares, valuation: valued.valuation }).pricePerShare(),
+    atPrice: worth(0, 1),
+    afterDiscount: worth(0, startup.discount),
+    afterTax: worth(startup.taxRate, startup.discount),
+  };
 }
 
 /**

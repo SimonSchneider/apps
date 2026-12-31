@@ -77,7 +77,7 @@ function screens(): void {
     await expect(page.getByText("No account types yet.")).toBeVisible();
 
     // A new one needs its name.
-    await page.getByRole("button", { name: "New account type" }).click();
+    await page.getByRole("button", { name: "Add an account type" }).click();
     const sheet = page.getByRole("dialog", { name: "New account type" });
     await expect(sheet.getByRole("button", { name: "Add" })).toBeDisabled();
     await field(sheet, "Name").fill("Savings");
@@ -135,7 +135,7 @@ function screens(): void {
   test("a category is made and deleted, and Undo gives the entries theirs back", async ({ page }) => {
     await open(page, "Categories");
     await expect(page.getByText("No categories yet.")).toBeVisible();
-    await page.getByRole("button", { name: "New category" }).click();
+    await page.getByRole("button", { name: "Add a category" }).click();
     const sheet = page.getByRole("dialog", { name: "New category" });
     await field(sheet, "Name").fill("Food");
     // Enter adds, as the button does.
@@ -173,7 +173,7 @@ function screens(): void {
   test("a Special Date is made, moved and deleted", async ({ page }) => {
     await open(page, "Special Dates");
     await expect(page.getByText("No Special Dates yet. Without one, the overview has no forecast.")).toBeVisible();
-    await page.getByRole("button", { name: "New Special Date" }).click();
+    await page.getByRole("button", { name: "Add a Special Date" }).click();
     const sheet = page.getByRole("dialog", { name: "New Special Date" });
     const add = sheet.getByRole("button", { name: "Add" });
     await field(sheet, "Name").fill("Retirement");
@@ -207,7 +207,7 @@ function screens(): void {
   test("the yearly parameters are typed in once a year, starting from last year’s", async ({ page }) => {
     await open(page, "Yearly parameters");
     await expect(page.getByText("No yearly parameters yet. Until there are, each of them counts as 0.")).toBeVisible();
-    await page.getByRole("button", { name: "New year" }).click();
+    await page.getByRole("button", { name: "Add a year" }).click();
     const sheet = page.getByRole("dialog", { name: "New year" });
     await expect(field(sheet, "From")).toHaveValue("2026-01-01");
     await field(sheet, "Inkomstbasbelopp").fill("83 400");
@@ -235,7 +235,7 @@ function screens(): void {
     await lastWritten(page, "yearlyParams", { prisbasbelopp: 58800 });
 
     // The next year starts from these.
-    await page.getByRole("button", { name: "New year" }).click();
+    await page.getByRole("button", { name: "Add a year" }).click();
     await expect(sheet.getByText("The numbers are those of the latest year. Change the ones that are new.")).toBeVisible();
     await expect(field(sheet, "From")).toHaveValue("2027-01-01");
     await shown(field(sheet, "Inkomstbasbelopp")).toBe("83 400");
@@ -404,13 +404,13 @@ function screens(): void {
       await first.getByRole("dialog").getByRole("button", { name: "Add" }).click();
       await expect(first.getByRole("dialog")).toBeHidden();
     };
-    await make("/more/account-types", "New account type", (sheet) => field(sheet, "Name").fill("Savings"));
-    await make("/more/categories", "New category", (sheet) => field(sheet, "Name").fill("Food"));
-    await make("/more/special-dates", "New Special Date", async (sheet) => {
+    await make("/more/account-types", "Add an account type", (sheet) => field(sheet, "Name").fill("Savings"));
+    await make("/more/categories", "Add a category", (sheet) => field(sheet, "Name").fill("Food"));
+    await make("/more/special-dates", "Add a Special Date", async (sheet) => {
       await field(sheet, "Name").fill("Retirement");
       await field(sheet, "Date").fill("2055-03-01");
     });
-    await make("/more/yearly-parameters", "New year", async (sheet) => {
+    await make("/more/yearly-parameters", "Add a year", async (sheet) => {
       await field(sheet, "From").fill("2026-01-01");
       await field(sheet, "Prisbasbelopp").fill("59 200");
     });
@@ -436,10 +436,10 @@ function screens(): void {
       expect(await controls.evaluateAll((all) => all.filter((control) => !(control as HTMLInputElement).disabled).length)).toBe(0);
     };
     for (const [path, list, row, add] of [
-      ["/more/account-types", "Account types", "Savings", "New account type"],
-      ["/more/categories", "Categories", "Food", "New category"],
-      ["/more/special-dates", "Special Dates", "Retirement", "New Special Date"],
-      ["/more/yearly-parameters", "Yearly parameters", "From 1 Jan 2026", "New year"],
+      ["/more/account-types", "Account types", "Savings", "Add an account type"],
+      ["/more/categories", "Categories", "Food", "Add a category"],
+      ["/more/special-dates", "Special Dates", "Retirement", "Add a Special Date"],
+      ["/more/yearly-parameters", "Yearly parameters", "From 1 Jan 2026", "Add a year"],
     ] as const) {
       await viewer.goto(path);
       const item = rows(viewer, list).filter({ hasText: row });

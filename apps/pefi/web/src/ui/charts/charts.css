@@ -1,7 +1,5 @@
 /*
- * The charts' own styles. The app's style.css imports this file:
- *
- *   @import "./ui/charts/charts.css";
+ * The charts' own styles, which the app's style.css imports after ui/base.css.
  *
  * Text, rules and surfaces follow the app's palette through --text, --muted,
  * --line, --card and --accent. Where the app has other names, set --chart-ink
@@ -229,6 +227,13 @@
   stroke: var(--chart-surface);
   stroke-width: 4;
   stroke-opacity: 0.7;
+}
+
+/* Other runs of the same forecast, behind its line. */
+.chart-line.chart-others path {
+  stroke-width: 1;
+  stroke-opacity: 0.4;
+  stroke-dasharray: none;
 }
 
 .chart-band {
@@ -589,6 +594,11 @@
   cursor: pointer;
   color: var(--chart-muted);
   transition: opacity 0.15s;
+}
+
+/* A flow takes the color of what it goes to, also where that color was given by the app. */
+.chart-flow-link.chart-c:not(.chart-own) {
+  color: var(--c);
 }
 
 .chart-flow-link.chart-own {
