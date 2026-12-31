@@ -8,6 +8,7 @@ import { type AnsweredTaxData, type TaxAnswers, taxDataFrom } from "../../tax/an
 import type { Day } from "../day.ts";
 import { patternError } from "../pattern.ts";
 import type { TaxData } from "../tax.ts";
+import { type Ways, waysOf } from "../ways.ts";
 
 export interface Given {
   /** The day it is. Never read from a clock here. */
@@ -15,6 +16,8 @@ export interface Given {
   readonly tax: TaxData;
   /** What one of a currency costs in the Default Currency, by its code. A Bill Amount in a currency that isn't here can't be charged. */
   readonly rates: Readonly<Record<string, number>>;
+  /** Whether to count as pefigo did (`ways.ts`). Without it, as pefi does. Read it with `waysOf`. */
+  readonly ways?: Ways | undefined;
 }
 
 /** A Given that can be sent to a Web Worker: the tax data as the answers the device has. */
@@ -22,6 +25,7 @@ export interface PlainGiven {
   readonly today: Day;
   readonly tax: TaxAnswers;
   readonly rates: Readonly<Record<string, number>>;
+  readonly ways?: Ways | undefined;
 }
 
 /** A Given made of the answers the device has. Its tax data lists what a calculation asked for that wasn't among them. */
@@ -30,7 +34,7 @@ export interface AnsweredGiven extends Given {
 }
 
 export function givenOf(plain: PlainGiven): AnsweredGiven {
-  return { today: plain.today, tax: taxDataFrom(plain.tax), rates: plain.rates };
+  return { today: plain.today, tax: taxDataFrom(plain.tax, waysOf(plain)), rates: plain.rates, ways: plain.ways };
 }
 
 /** The exchange rates that are stored in a Book, by currency. */

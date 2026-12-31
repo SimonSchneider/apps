@@ -70,6 +70,7 @@ export interface Types {
     start: string;
     startOffset: number | null;
     disabled: boolean;
+    noCashflow: boolean;
     category: string | null;
     event: string | null;
     createdAt: number | null;
@@ -278,7 +279,7 @@ export const defaults: { [T in TypeName]: Types[T] } = {
   account: { name: "", accountType: null, category: null, isk: false, upperLimit: null, payoutPattern: "", payoutTo: null, startup: false, taxRate: null, valuationDiscount: null, event: null, createdAt: null, importedAt: null },
   balance: { account: null, date: "", amount: "", importedAt: null },
   growth: { account: null, model: "", rate: "", volatility: "", start: "", startOffset: null, end: "", endOffset: null, event: null, createdAt: null, importedAt: null },
-  transfer: { name: "", from: null, to: null, amountType: "", amount: "", percent: null, priority: null, recurrence: "", onceOffset: null, start: "", startOffset: null, disabled: false, category: null, event: null, createdAt: null, order: null, importedAt: null },
+  transfer: { name: "", from: null, to: null, amountType: "", amount: "", percent: null, priority: null, recurrence: "", onceOffset: null, start: "", startOffset: null, disabled: false, noCashflow: false, category: null, event: null, createdAt: null, order: null, importedAt: null },
   transferEnd: { transfer: null, date: "", offset: null, event: null, createdAt: null, importedAt: null },
   salary: { name: "", to: null, pension: null, priority: null, recurrence: "", onceOffset: null, category: null, disabled: false, gross: false, kommun: "", forsamling: "", church: false, event: null, createdAt: null, importedAt: null },
   salaryAmount: { salary: null, amount: "", start: "", startOffset: null, event: null, createdAt: null, importedAt: null },

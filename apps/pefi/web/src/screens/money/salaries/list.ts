@@ -2,7 +2,7 @@
 // and whether it is paid at all. The amounts are those of `salaries(h)`.
 import type { Row } from "platform/sync/store.ts";
 import { dayOf } from "../../../calc/day.ts";
-import { type Household, type SalarySegment, type SalaryShown, salaries } from "../../../calc/plans/index.ts";
+import { type Household, type SalarySegment, type SalaryShown, salaries, waysOf } from "../../../calc/plans/index.ts";
 import { type TaxDevice, type TaxProblem, missingTax, provisional, taxProblem } from "./tax.ts";
 
 /**
@@ -15,8 +15,10 @@ export const stateNames: Record<SalaryState, string> = { disabled: "Disabled", e
 
 /** What a Salary pays in the month of today. Each is undefined where there is none to show. */
 export interface Pays {
-  /** Before tax, of a Gross Salary. */
+  /** Before tax, of a Gross Salary. In a month of full parental leave it isn't paid: the föräldrapenning is. */
   gross: number | undefined;
+  /** What Försäkringskassan pays before tax, in a month of full parental leave. */
+  leavePay: number | undefined;
   tax: number | undefined;
   /** What reaches the account. */
   net: number | undefined;
@@ -43,14 +45,14 @@ export interface SalaryLine {
   provisional: boolean;
 }
 
-const none: Pays = { gross: undefined, tax: undefined, net: undefined, pension: undefined, onLeave: false };
+const none: Pays = { gross: undefined, leavePay: undefined, tax: undefined, net: undefined, pension: undefined, onLeave: false };
 
 function paysOf(shown: SalaryShown, segment: SalarySegment | undefined): Pays {
   if (!shown.gross) return { ...none, net: shown.currentAmount };
   if (!segment) return none;
   const b = segment.breakdown;
   // The breakdown's own net and pension, as pefigo's list has them: those of the mean amount.
-  return { gross: b.grossMonthly, tax: b.isFullParentalLeave ? undefined : b.tax, net: b.netMonthly, pension: b.pensionContribution, onLeave: b.isFullParentalLeave };
+  return { gross: b.grossMonthly, leavePay: b.isFullParentalLeave ? b.fkSjukCompensation : undefined, tax: b.tax, net: b.netMonthly, pension: b.pensionContribution, onLeave: b.isFullParentalLeave };
 }
 
 function stateOf(h: Household, salary: Row<"salary">, shown: SalaryShown): SalaryState {
@@ -67,6 +69,7 @@ export function salaryList(h: Household, device: TaxDevice): SalaryLine[] {
   const all = salaries(h);
   // Asked after the Salaries are worked out, which is when they find out what is missing.
   const missing = missingTax(h);
+  const ways = waysOf(h.given);
   const rows = new Map(h.book.salary.map((row) => [row.id, row]));
   const accounts = new Map(h.book.account.map((account) => [account.id, account.name]));
   const events = new Map(h.book.event.map((event) => [event.id, event]));
@@ -83,8 +86,8 @@ export function salaryList(h: Household, device: TaxDevice): SalaryLine[] {
         pays: paysOf(shown, segment),
         account: salary.to === null ? undefined : accounts.get(salary.to),
         event: salary.event === null ? undefined : events.get(salary.event),
-        problem: shown.gross ? taxProblem(salary, shown.segmentsError, missing, device) : undefined,
-        provisional: shown.gross && provisional(salary, shown.segmentsError, missing, device.answers),
+        problem: shown.gross ? taxProblem(salary, shown.segmentsError, missing, device, ways) : undefined,
+        provisional: shown.gross && provisional(salary, shown.segmentsError, missing, device.answers, ways),
       },
     ];
   });

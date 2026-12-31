@@ -163,7 +163,8 @@ export function ownerGiven(): Given {
 export function ownerPlainGiven(): PlainGiven {
   const years = Array.from({ length: 12 }, (_, i) => 2019 + i);
   const home = { kommun: "MADEUP", forsamling: "MADEUP FÖRSAMLING" };
-  const rows = TABLE.map((r) => ({ "antal dgr": r.percent ? "30%" : "30B", "inkomst fr.o.m.": String(r.from), "inkomst t.o.m.": r.to === 0 ? "" : String(r.to), "kolumn 1": String(r.tax) }));
+  // Column 5, which a month of full parental leave is taxed by, is the same as column 1 here, as it is in ownerGiven.
+  const rows = TABLE.map((r) => ({ "antal dgr": r.percent ? "30%" : "30B", "inkomst fr.o.m.": String(r.from), "inkomst t.o.m.": r.to === 0 ? "" : String(r.to), "kolumn 1": String(r.tax), "kolumn 5": String(r.tax) }));
   return {
     today: TODAY,
     tax: {

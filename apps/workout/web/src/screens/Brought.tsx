@@ -1,6 +1,6 @@
 import type { Brought as BroughtOver } from "../sync/before.ts";
 import { useApp } from "../ui/context.tsx";
-import { download } from "../ui/files.ts";
+import { saveJson } from "platform/ui/save.ts";
 import { plural, Sheet } from "../ui/widgets.tsx";
 
 /** Tells what came over from the app before this one. */
@@ -20,7 +20,7 @@ export function Brought({ brought }: { brought: BroughtOver }) {
       {unreadable.length > 0 && <p class="problem">Some changes couldn’t be brought over. Save them as a file to not lose them.</p>}
       {broken && <p class="problem">The old version’s data on this device couldn’t be opened. It’s still there, and is tried again the next time you open the app.</p>}
       {unreadable.length > 0 && (
-        <button type="button" class="btn primary" onClick={() => download("workout-old-version.json", { app: "workout", version: 1, records: unreadable })}>
+        <button type="button" class="btn primary" onClick={() => saveJson("workout-old-version.json", { app: "workout", version: 1, records: unreadable })}>
           Save file
         </button>
       )}

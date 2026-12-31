@@ -15,7 +15,8 @@ export interface Summary {
 
 /** Compares what an economy has from pefigo with the export that it came from. */
 export function summarize(book: Book, converted: Converted): Summary {
-  const from = imported(book);
+  // Its own file has all of the economy, and not only what pefigo brought.
+  const from = converted.own ? book : imported(book);
   const back = toPefigo(from).tables;
   const tables = exported.map((table) => ({ table, file: converted.rows[table] ?? 0, counted: converted.checks?.rows[table], here: back[table]?.length ?? 0 }));
   const latest = { file: converted.checks?.latest ?? converted.latest, here: latestInBook(from) };

@@ -1,20 +1,12 @@
 // Backups as files, in the format that the app has always had.
+import { saveJson } from "platform/ui/save.ts";
 import { plural } from "./widgets.tsx";
 import type { App } from "./context.tsx";
-
-/** Saves something as a file on this device. */
-export function download(name: string, contents: unknown): void {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(contents)], { type: "application/json" }));
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
 
 const today = () => new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD
 
 export function exportData({ log }: App): void {
-  download(`workout-${today()}.json`, { app: "workout", version: 1, records: log.export() });
+  saveJson(`workout-${today()}.json`, { app: "workout", version: 1, records: log.export() });
 }
 
 export function importData({ log, toast }: App): void {

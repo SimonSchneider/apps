@@ -58,13 +58,15 @@ test("the list has pefigo's numbers for every Salary, in every reference case", 
       gross++;
       const b = e.current_segment === null ? undefined : e.segments?.[e.current_segment]?.breakdown;
       if (!b) {
-        assert.deepEqual(pays, { gross: undefined, tax: undefined, net: undefined, pension: undefined, onLeave: false }, what);
+        assert.deepEqual(pays, { gross: undefined, leavePay: undefined, tax: undefined, net: undefined, pension: undefined, onLeave: false }, what);
         continue;
       }
       near(pays.gross, b["gross_monthly"] as number, `${what}, gross`);
       near(pays.net, b["net_monthly"] as number, `${what}, net`);
-      if (b["is_full_parental_leave"]) assert.equal(pays.tax, undefined, what);
-      else near(pays.tax, b["tax"] as number, `${what}, tax`);
+      // pefigo takes no tax off a month of full parental leave: its tax is 0 there.
+      near(pays.tax, b["tax"] as number, `${what}, tax`);
+      if (b["is_full_parental_leave"]) near(pays.leavePay, b["fk_sjuk_compensation"] as number, `${what}, föräldrapenning`);
+      else assert.equal(pays.leavePay, undefined, what);
       if (b["pension_contribution"] === null || b["pension_contribution"] === undefined) assert.equal(pays.pension ?? null, null, what);
       else near(pays.pension, b["pension_contribution"] as number, `${what}, pension`);
       assert.equal(pays.onLeave, b["is_full_parental_leave"], what);
@@ -91,7 +93,7 @@ test("a statement adds up to what is paid out, for every segment of every refere
           leaves++;
           assert.deepEqual(
             lines.map((l) => l.id),
-            ["gross", "fk", "net", "pension"],
+            ["gross", "fk", "tax", "net", "pension"],
             what,
           );
           continue;
@@ -165,16 +167,24 @@ test("each kind of time away is a line of its own, and a sum before the tax", ()
   assert.deepEqual([labels["vacation"], labels["parental"], labels["adjusted"]], ["Semestertillägg", "Föräldraledighet", "Before tax"]);
 });
 
-test("a month of full parental leave is what Försäkringskassan pays, with the gross beside it and no line of tax", () => {
-  const b: SegmentBreakdown = { ...plain, adjustedGross: 0, tax: 0, netMonthly: 27500, isFullParentalLeave: true, fkSjukCompensation: 27500 };
+test("a month of full parental leave is what Försäkringskassan pays, the tax on it and what is left, with the gross beside it", () => {
+  // 27 500 of föräldrapenning, 6 100 of tax: 21 400 is paid out.
+  const b: SegmentBreakdown = { ...plain, adjustedGross: 0, tax: 6100, netMonthly: 21400, isFullParentalLeave: true, fkSjukCompensation: 27500 };
   assert.deepEqual(shape(b), [
     ["gross", "beside", 40000],
     ["fk", "from", 27500],
-    ["net", "paid", 27500],
+    ["tax", "change", -6100],
+    ["net", "paid", 21400],
     ["pension", "beside", 1800],
   ]);
-  assert.equal(added(statementOf(b)), 27500);
+  assert.equal(added(statementOf(b)), 21400);
   assert.equal(statementOf(b).find((l) => l.id === "fk")!.label, "Föräldrapenning");
+  // The tax line says that it is the tax on föräldrapenning, and which column of which table it is from.
+  const tax = (said?: Parameters<typeof statementOf>[1]) => statementOf(b, said).find((l) => l.id === "tax")!.note;
+  assert.equal(tax(), "The tax on föräldrapenning: more than on a salary of the same size, as it gives no jobbskatteavdrag.");
+  assert.equal(tax({ taxed: { table: 31, year: 2026, insteadOf: undefined, later: false } }), "Table 31 of 2026, column 5. The tax on föräldrapenning: more than on a salary of the same size, as it gives no jobbskatteavdrag.");
+  assert.equal(tax({ taxed: { table: 31, year: 2025, insteadOf: 2026, later: false } }), "Table 31 of 2025, column 5. Skatteverket has none for 2026 yet. The tax on föräldrapenning: more than on a salary of the same size, as it gives no jobbskatteavdrag.");
+  assert.equal(taxedBySaid({ table: 31, year: 2026, insteadOf: undefined, later: true }, 5), "Table 31 of 2026, column 5: this year’s, until the later ones are out.");
 });
 
 test("a pension that can't be worked out is said, not left out, and the statement says where the pension goes", () => {
@@ -221,10 +231,11 @@ const answers = (rates: Record<number, "row" | null>, tables: number[]): TaxAnsw
 });
 
 const SALARY = "salary-gross-0123456789abcdef012";
-const grossBook = (more: Record<string, unknown> = {}) =>
+const grossBook = (more: Record<string, unknown> = {}, tables: Parameters<typeof file>[0] = {}) =>
   made({
     salary: [row.salary(SALARY, { name: "Exempel AB", is_gross: true, kommun: HOME.kommun, forsamling: HOME.forsamling, ...more })],
     salary_amount: [row.salaryAmount("amount-gross-0123456789abcdef012", SALARY)],
+    ...tables,
   });
 const only = (book: Book, tax: TaxAnswers, failed = false) => salaryList(on(book, tax), device(tax, failed))[0]!;
 
@@ -240,7 +251,7 @@ test("with the table on the device, a Gross Salary has its numbers", () => {
 test("while the table isn't on the device, it is being fetched, or couldn't be", () => {
   const waiting = only(grossBook(), none);
   assert.deepEqual(waiting.problem, { kind: "fetching" });
-  assert.deepEqual(waiting.pays, { gross: undefined, tax: undefined, net: undefined, pension: undefined, onLeave: false });
+  assert.deepEqual(waiting.pays, { gross: undefined, leavePay: undefined, tax: undefined, net: undefined, pension: undefined, onLeave: false });
   assert.deepEqual(only(grossBook(), none, true).problem, { kind: "unreachable" });
   // The rate is here and its table isn't: still the same question to Skatteverket.
   assert.deepEqual(only(grossBook(), answers({ 2026: "row", 2025: "row" }, [])).problem, { kind: "fetching" });
@@ -262,6 +273,30 @@ test("a year that Skatteverket has nothing for is taxed by the year before, and 
   const early = only(grossBook(), answers({ 2025: "row" }, [2025]));
   assert.equal(early.problem, undefined);
   assert.equal(early.provisional, true);
+});
+
+test("on full parental leave, the list has the föräldrapenning, the tax on it and what is paid out", () => {
+  // Today, 15 June 2026, is in a leave with föräldrapenning seven days a week. The prisbasbelopp is 57 300.
+  const book = grossBook({}, { full_parental_leave: [row.fullLeave("full-gross-0123456789abcdef01234", SALARY, { start_date: dayOf("2026-06-01"), end_date: dayOf("2026-09-01"), sjuk_days_per_week: 7 })], swe_yearly_params: [row.yearly("yearly-2025-0123456789abcdef0123")] });
+  // The table takes 30 % of a salary, and 35 % of föräldrapenning.
+  const both = answers({ 2026: "row" }, [2026]);
+  const tax: TaxAnswers = { ...both, tables: { [tableKey(30, 2026)]: [{ ...table(2026)[0]!, "kolumn 5": "35" }] } };
+  const line = only(book, tax);
+  assert.equal(line.problem, undefined);
+  // 40 000 a month: 80 % of an SGI of 97 % of 480 000 is 372 480 a year, 31 040 a month. 35 % of it is 10 864, and 20 176 is left.
+  assert.equal(line.pays.onLeave, true);
+  near(line.pays.gross, 40000, "gross");
+  near(line.pays.leavePay, 31040, "föräldrapenning");
+  near(line.pays.tax, 10864, "tax");
+  near(line.pays.net, 20176, "net");
+  const lines = statementOf(line.segment!.breakdown, { taxed: line.segment!.taxedBy });
+  near(added(lines), 20176, "the statement");
+  assert.match(lines.find((l) => l.id === "tax")!.note!, /^Table 30 of 2026, column 5\. The tax on föräldrapenning/);
+
+  // A table that the device kept with column 1 only is being fetched again for the leave, and says so.
+  assert.deepEqual(only(book, both).problem, { kind: "fetching", leave: true });
+  assert.deepEqual(only(book, both, true).problem, { kind: "unreachable", leave: true });
+  assert.deepEqual(only(book, both).pays.net, undefined);
 });
 
 test("a Gross Salary that was imported without where it is taxed says so", () => {

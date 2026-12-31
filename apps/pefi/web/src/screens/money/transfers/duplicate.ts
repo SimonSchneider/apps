@@ -16,9 +16,9 @@ export interface Copy {
  * here, now. Neither is `importedAt`, as no export has the copy.
  */
 export function copyOf(transfer: Row<"transfer">, ends: readonly Row<"transferEnd">[], now: number): Copy {
-  const { name, from, to, amountType, amount, percent, priority, recurrence, onceOffset, start, startOffset, disabled, category, event } = transfer;
+  const { name, from, to, amountType, amount, percent, priority, recurrence, onceOffset, start, startOffset, disabled, noCashflow, category, event } = transfer;
   return {
-    transfer: { name, from, to, amountType, amount, percent, priority, recurrence, onceOffset, start, startOffset, disabled, category, event, createdAt: now },
+    transfer: { name, from, to, amountType, amount, percent, priority, recurrence, onceOffset, start, startOffset, disabled, noCashflow, category, event, createdAt: now },
     ends: ends.filter((end) => end.transfer === transfer.id).map((end) => ({ date: end.date, offset: end.offset, event: end.event, createdAt: now })),
   };
 }

@@ -23,9 +23,9 @@ export function roundsOf(book: Pick<Book, "event" | "round">, accountId: string)
   return book.round.filter((round) => round.account === accountId).sort((a, b) => dayOfPart(book, b) - dayOfPart(book, a) || (b.savedAt ?? 0) - (a.savedAt ?? 0) || byId(b, a));
 }
 
-/** pefigo's order of an account's share changes: by day and ID, which is the order they are applied in. */
+/** An account's share changes in the order they are applied in: by day, and of several on one day the one made first, then by ID (compareChanges of calc/plans). */
 export function changesOf(book: Pick<Book, "event" | "shareChange">, accountId: string): Row<"shareChange">[] {
-  return book.shareChange.filter((change) => change.account === accountId).sort((a, b) => dayOfPart(book, a) - dayOfPart(book, b) || byId(a, b));
+  return book.shareChange.filter((change) => change.account === accountId).sort((a, b) => dayOfPart(book, a) - dayOfPart(book, b) || (a.createdAt ?? 0) - (b.createdAt ?? 0) || byId(a, b));
 }
 
 const isDate = (text: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(text);

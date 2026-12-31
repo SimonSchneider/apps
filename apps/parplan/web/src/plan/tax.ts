@@ -1,6 +1,6 @@
 // What income costs in tax, by Skatteverket's tax rates and monthly tax tables.
 // platform/swe/skatteverket.ts reads those, and keeps them for a week.
-import { cached, latestRates, tableRows, type Rates } from "platform/swe/skatteverket.ts";
+import { cached, latestRates, tableNumberOf, tableRows, type Rates } from "platform/swe/skatteverket.ts";
 
 /**
  * Rows of a tax table by monthly income. Column 1 has the tax on salaries, and
@@ -36,7 +36,7 @@ export function taxOn(work: number, benefit: number, table: TaxTable): number {
 /** The number of the table for a rate. Half a percent goes down. */
 export function tableNumber(rates: Rates, home: TaxHome): number | undefined {
   const parish = rates[home.kommun]?.find((f) => f.forsamling === home.forsamling);
-  return parish && Math.ceil(Number(((home.churchTax ? parish.inkl : parish.exkl) - 0.5).toFixed(3)));
+  return parish && tableNumberOf(home.churchTax ? parish.inkl : parish.exkl);
 }
 
 /** What has been read so far. Reads more when asked for something that's missing. */

@@ -226,6 +226,9 @@ function screens(): void {
     // Each number says what it is for.
     await expect(years.first().getByText("Föräldrapenning, sick pay and VAB count a salary up to 10 prisbasbelopp a year.")).toBeVisible();
     await expect(years.first().getByText(/The tax on an ISK is 30\s% of this rate.* Now 1,065\s% a year\./)).toBeVisible();
+    // The rule as Skatteverket has it, in its words.
+    await expect(years.first().getByText(/a fourth of what the account is worth at the start of each quarter and of what is paid in during the year/)).toBeVisible();
+    await expect(years.first().getByText(/^The skattefri grundnivå: what comes off an ISK’s kapitalunderlag before the tax, once a year\./)).toBeVisible();
     await type(field(years.first(), "Schablonränta"), "2,5");
     await lastWritten(page, "yearlyParams", { schablonranta: 0.025 });
     await type(field(years.first(), "Prisbasbelopp"), "59 200 kr or so");
@@ -329,6 +332,8 @@ function screens(): void {
     await shown(field(page, "1 GBP costs")).toBe("1,25");
     await expect(page.locator(".field-unit").first()).toHaveText("€");
     expect(await written(page)).toContainEqual({ type: "economy", fields: { currency: "EUR" } });
+    // The screen asks for the rates in euro by itself, a moment after the choice. That has to be over before the server is back, or it is counted below.
+    await expect(page.getByRole("alert")).toContainText("The rate server couldn’t be reached");
 
     // With it back, they are fetched in euro.
     const asked = await rateServer(page, { SEKEUR: 0.0872, USDEUR: 0.9163, GBPEUR: 1.16 });

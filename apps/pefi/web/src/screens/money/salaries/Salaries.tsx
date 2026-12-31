@@ -99,8 +99,8 @@ function SalaryRow({ line }: { line: SalaryLine }) {
             {shown.gross && (
               <>
                 <div>
-                  <dt>Gross</dt>
-                  <dd class="amount">{figure(pays.gross, currency)}</dd>
+                  <dt>{pays.onLeave ? "Föräldrapenning" : "Gross"}</dt>
+                  <dd class="amount">{figure(pays.onLeave ? pays.leavePay : pays.gross, currency)}</dd>
                 </div>
                 <div>
                   <dt>Tax</dt>

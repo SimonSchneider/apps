@@ -144,6 +144,8 @@ export interface Round {
 export interface ShareChange {
   readonly id: string;
   readonly day: Day;
+  /** When it was made. Of several on one day, the one made first applies first. */
+  readonly madeAt: number;
   readonly shares: number;
   readonly price: number;
   /** "" for none. */
@@ -158,7 +160,7 @@ export interface ShareOption {
   readonly end: Day;
 }
 
-/** A Startup Share account with its rounds by day and the time they were saved, its share changes by day and ID, and its options. */
+/** A Startup Share account with its rounds by day and the time they were saved, its share changes in the order they apply (compareChanges), and its options. */
 export interface Startup {
   readonly accountId: string;
   readonly taxRate: number;

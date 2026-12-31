@@ -36,7 +36,7 @@ export function Budget(_: { economy: Row<"economy"> }) {
     <Screen title="Budget" back="/money" roomy>
       {categories.length === 0 ? (
         <div class="empty">
-          <p>Nothing is in the budget yet. It has every transfer, salary and bill that recurs and has a category, and the interest of the accounts that have one.</p>
+          <p>Nothing is in the budget yet. It has every transfer, salary and bill that recurs and has a category, each by what it comes to in a month, and the interest of the accounts that have one.</p>
           <Link href="/more/categories" class="button">
             Categories
           </Link>
@@ -48,6 +48,7 @@ export function Budget(_: { economy: Row<"economy"> }) {
               <h2>A month, as of today</h2>
               <p class="figure amount">{amount(grandTotal, currency)}</p>
               <p class="hint">In {count(categories.length, "category", "categories")}</p>
+              {categories.some((c) => c.entries.some((e) => e.shared)) && <p class="hint">What isn’t charged once a month counts by its share of a month: a twelfth of what it is charged in the twelve months from this one.</p>}
             </div>
             <Ring label="Budget" parts={parts} selected={picked} onSelect={setPicked} currency={currency} />
           </section>
@@ -107,6 +108,11 @@ function EntryRow({ entry }: { entry: Entry }) {
       <span class="budget-what">
         <span>{entry.name}</span>
         <span class="mark">{entry.kind}</span>
+        {entry.shared && (
+          <small>
+            {amount(entry.shared.charge, currency)} {entry.shared.when}: {entry.shared.times} in twelve months
+          </small>
+        )}
       </span>
       <span class="amount">{amount(entry.amount, currency)}</span>
       {entry.href !== undefined && <Icon name="next" />}

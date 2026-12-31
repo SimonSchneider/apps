@@ -9,6 +9,7 @@ import type { AccountInput, ForecastInput, TaxModel, TransferInput } from "../sr
 import type { GrowthModel } from "../src/calc/growth.ts";
 import * as u from "../src/calc/uncertain.ts";
 import type { Value } from "../src/calc/uncertain.ts";
+import { PEFIGO, type Ways } from "../src/calc/ways.ts";
 
 type Writable<T> = { -readonly [K in keyof T]: T[K] };
 export type TestAccount = Writable<AccountInput> & { snapshots: { day: Day; balance: Value }[] };
@@ -96,9 +97,12 @@ export interface Charge {
   readonly amount: Value;
 }
 
-/** Runs a forecast from start up to, but not on, end, in one chunk, and returns its reports and the transfers it charged, in order. */
-export function run(way: Way, samples: number, start: string, end: string, interval: string, accounts: readonly AccountInput[], transfers: readonly TransferInput[] = [], seed = 1): { reports: Report[]; charges: Charge[]; end: Value[] } {
-  return runInput(way, samples, { start: dayOf(start), end: dayOf(end), interval, accounts, transfers }, seed);
+/**
+ * Runs a forecast from start up to, but not on, end, in one chunk, and returns its reports and the transfers it charged, in order.
+ * pefigo's way unless another is given: most of what uses it is pefigo's own tests.
+ */
+export function run(way: Way, samples: number, start: string, end: string, interval: string, accounts: readonly AccountInput[], transfers: readonly TransferInput[] = [], seed = 1, ways: Ways = PEFIGO): { reports: Report[]; charges: Charge[]; end: Value[] } {
+  return runInput(way, samples, { start: dayOf(start), end: dayOf(end), interval, accounts, transfers, ways }, seed);
 }
 
 export function runInput(way: Way, samples: number, input: ForecastInput, seed = 1): { reports: Report[]; charges: Charge[]; end: Value[] } {

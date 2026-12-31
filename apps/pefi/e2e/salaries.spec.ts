@@ -48,8 +48,8 @@ const nordvik: Row[] = [
   { kommun: "NORDVIK", församling: "NORDVIKS", "summa, inkl. kyrkoavgift": "33.10", "summa, exkl. kyrkoavgift": "32.05" },
   { kommun: "NORDVIK", församling: "SJÖBY", "summa, inkl. kyrkoavgift": "33.10", "summa, exkl. kyrkoavgift": "32.05" },
 ];
-/** Made-up tables: table 32 takes 30 % of everything, and table 33 takes 31 %. */
-const flat: Row[] = [32, 33].map((n) => ({ tabellnr: `${n}`, "antal dgr": "30%", "inkomst fr.o.m.": "1", "inkomst t.o.m.": "", "kolumn 1": `${n - 2}` }));
+/** Made-up tables: table 32 takes 30 % of every salary and 34 % of föräldrapenning, and table 33 takes 31 % and 35 %. */
+const flat: Row[] = [32, 33].map((n) => ({ tabellnr: `${n}`, "antal dgr": "30%", "inkomst fr.o.m.": "1", "inkomst t.o.m.": "", "kolumn 1": `${n - 2}`, "kolumn 5": `${n + 2}` }));
 
 interface Breakdown {
   gross_monthly: number;
@@ -71,10 +71,17 @@ interface Case {
   expect: { salaries: { name: string; is_gross: boolean; current_amount: number; segments: { start_date: string; breakdown: Breakdown }[] | null; current_segment: number | null }[] };
 }
 
-/** Skatteverket's table 31 of 2025 as the reference has it, in Skatteverket's own columns. */
+/** What the made-up column 5 of table 31 takes of a month's föräldrapenning, whatever its size. */
+const LEAVE_TAX = 5000;
+
+/**
+ * Skatteverket's table 31 of 2025 as the reference has it, in Skatteverket's
+ * own columns. The reference has column 1 only, as pefigo reads no other. The
+ * column 5 here is made up: the same amount on every income up to 80 000.
+ */
 function table31(): Row[] {
   const { rows } = JSON.parse(readFileSync(new URL("../testdata/reference/refdata/tax_table_31_2025.json", import.meta.url), "utf8")) as { rows: [number, number, number, number][] };
-  return rows.map(([from, to, percent, tax]) => ({ år: "2025", tabellnr: "31", "antal dgr": percent ? "30%" : "30B", "inkomst fr.o.m.": `${from}`, "inkomst t.o.m.": to === 0 ? "" : `${to}`, "kolumn 1": `${tax}` }));
+  return rows.map(([from, to, percent, tax]) => ({ år: "2025", tabellnr: "31", "antal dgr": percent ? "30%" : "30B", "inkomst fr.o.m.": `${from}`, "inkomst t.o.m.": to === 0 ? "" : `${to}`, "kolumn 1": `${tax}`, "kolumn 5": percent ? "40" : `${LEAVE_TAX}` }));
 }
 
 const salaries = (page: Page) => page.getByRole("list", { name: "Salaries" }).getByRole("listitem");
@@ -153,10 +160,11 @@ for (const [size, device] of Object.entries(sizes)) {
       await expect(line(statement, "Tax")).toContainText("Table 31 of 2025, column 1. Skatteverket has none for 2026 yet.");
       await expect(line(statement, "Pension")).toContainText(has(amount(2070)));
 
-      // Its time line: every segment pefigo has, with the net of each.
+      // Its time line: every segment pefigo has, with the net of each. A month of full parental leave is taxed here, which it isn't in pefigo.
       const stretches = page.getByRole("list", { name: "Time line" }).getByRole("listitem");
       await expect(stretches).toHaveCount(gross.segments!.length);
-      for (const [i, segment] of gross.segments!.entries()) await expect(stretches.nth(i)).toContainText(has(amount(segment.breakdown.net_monthly)));
+      const netOf = (b: Breakdown) => (b.is_full_parental_leave ? b.fk_sjuk_compensation - LEAVE_TAX : b.net_monthly);
+      for (const [i, segment] of gross.segments!.entries()) await expect(stretches.nth(i)).toContainText(has(amount(netOf(segment.breakdown))));
       await expect(stretches.nth(gross.current_segment!)).toContainText("Applies today");
 
       // A month with vacation, sick leave and VAB.
@@ -172,14 +180,20 @@ for (const [size, device] of Object.entries(sizes)) {
       await expect(line(adjusted, "Tax")).toContainText(has(signedAmount(-b.tax)));
       await expect(line(adjusted, "Net")).toContainText(has(amount(b.net_monthly)));
 
-      // A month of full parental leave: what Försäkringskassan pays, and no tax.
+      // A month of full parental leave: what Försäkringskassan pays, as pefigo has it, less the tax on föräldrapenning, which is column 5 of the same table.
       const leave = gross.segments!.findIndex((s) => s.breakdown.is_full_parental_leave);
       const fk = gross.segments![leave]!.breakdown;
+      expect(fk.net_monthly).toBe(fk.fk_sjuk_compensation);
+      expect(fk.fk_sjuk_compensation).toBeGreaterThan(LEAVE_TAX);
+      expect(fk.fk_sjuk_compensation).toBeLessThan(80000);
       await stretches.nth(leave).getByRole("button").first().click();
       const onLeave = stretches.nth(leave).getByRole("table");
-      await expect(onLeave.getByRole("row")).toHaveText([/^Gross salary/, /^Föräldrapenning/, /^Paid out/, /^Pension/]);
+      await expect(onLeave.getByRole("row")).toHaveText([/^Gross salary/, /^Föräldrapenning/, /^Tax/, /^Paid out/, /^Pension/]);
       await expect(line(onLeave, "Föräldrapenning")).toContainText(has(amount(fk.fk_sjuk_compensation)));
-      await expect(line(onLeave, "Paid out")).toContainText(has(amount(fk.net_monthly)));
+      await expect(line(onLeave, "Tax")).toContainText(has(signedAmount(-LEAVE_TAX)));
+      await expect(line(onLeave, "Tax")).toContainText("column 5");
+      await expect(line(onLeave, "Tax")).toContainText("The tax on föräldrapenning");
+      await expect(line(onLeave, "Paid out")).toContainText(has(amount(fk.fk_sjuk_compensation - LEAVE_TAX)));
 
       // The table is kept on the device: when Skatteverket can't be reached, the numbers are there all the same.
       skv.down = true;
@@ -311,7 +325,15 @@ for (const [size, device] of Object.entries(sizes)) {
       const away = stretches.filter({ hasText: "föräldrapenning" });
       await expect(away).toHaveCount(1);
       await away.getByRole("button").first().click();
-      await expect(away.getByRole("table").getByRole("row")).toHaveText([/^Gross salary/, /^Föräldrapenning/, /^Paid out/, /^Pension/]);
+      await expect(away.getByRole("table").getByRole("row")).toHaveText([/^Gross salary/, /^Föräldrapenning/, /^Tax/, /^Paid out/, /^Pension/]);
+      // 50 000 a month is over the cap: the SGI is 10 prisbasbelopp, 573 000. 80 % of it for 5 days of 7, over 12 months: 27 285,71.
+      const fk = (573000 * 0.8 * 5) / 7 / 12;
+      await expect(line(away, "Föräldrapenning")).toContainText(has(amount(fk)));
+      // Column 5 of table 32 takes 34 % of it: 9 277,14, which leaves 18 008,57.
+      await expect(line(away, "Tax")).toContainText(has(signedAmount(-0.34 * fk)));
+      await expect(line(away, "Tax")).toContainText("Table 32 of 2026, column 5: this year’s, until the later ones are out. The tax on föräldrapenning");
+      await expect(line(away, "Paid out")).toContainText(has(amount(0.66 * fk)));
+      await expect(away).toContainText(has(amount(0.66 * fk)));
 
       // A part is deleted and brought back.
       const amounts = part(page, "Amounts");

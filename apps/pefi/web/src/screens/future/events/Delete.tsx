@@ -6,7 +6,7 @@ import type { Book } from "../../../model/book.ts";
 import { useApp } from "../../../ui/context.tsx";
 import { alsoRemoved, makeWithUndo } from "../../../ui/edit.ts";
 import { Sheet, count } from "../../../ui/widgets.tsx";
-import { deleting, keeping, keepingRefusal } from "./steps.ts";
+import { deleting, keeping } from "./steps.ts";
 
 /** What deleting an Event with what is in it takes along, in words. Nothing for an empty Event. */
 export function goesWith(book: Book, event: Row<"event">): string {
@@ -17,7 +17,6 @@ export function DeleteEvent({ book, event, entries, onClose, onDeleted }: { book
   const app = useApp();
   const name = event.name || "The Event";
   const also = goesWith(book, event);
-  const refused = keepingRefusal(book, event);
   const remove = () => {
     makeWithUndo(app, deleting(book, event), `${name} is deleted${also ? `, with ${also}` : ""}`);
     onDeleted();
@@ -39,10 +38,10 @@ export function DeleteEvent({ book, event, entries, onClose, onDeleted }: { book
           </button>
         </li>
         <li>
-          <button type="button" class="choice" disabled={refused !== undefined} onClick={keep}>
+          <button type="button" class="choice" onClick={keep}>
             <span>
               Keep what is in it
-              <small>{refused ?? "It joins the Baseline on the days it applies on now, and counts whatever happens."}</small>
+              <small>It joins the Baseline on the days it applies on now, and counts whatever happens.</small>
             </span>
           </button>
         </li>

@@ -3,6 +3,7 @@
  * accounts, or between their Account Types, with Income and Expenses at the
  * ends (pefigo's GetTransferChartData).
  */
+import { waysOf } from "../ways.ts";
 import { NO_COLOR } from "./budget.ts";
 import { UNCATEGORIZED } from "./dashboard.ts";
 import type { Household } from "./household.ts";
@@ -40,6 +41,8 @@ export interface Cashflows {
   nodes: FlowNode[];
   /** By source and target. */
   links: FlowLink[];
+  /** The Transfer Templates that would be in it, and are left out: those that say so themselves, in the schedule's order. */
+  leftOut: { id: string; name: string }[];
 }
 
 /** pefigo's SimplifyChartLinks: opposite links set off against each other, by source and target. */
@@ -94,19 +97,27 @@ export function cashflows(h: Household, groupBy: "account" | "accountType"): Cas
   }
   nodes.push({ name: INCOME, label: INCOME, color: "#388E3C" }, { name: EXPENSES, label: EXPENSES, color: "#D32F2F" });
 
+  // pefigo leaves out what has Matkort in its name, whatever else is in it, a Salary and a Bill too. Here a stored Transfer Template says so itself.
+  const byName = waysOf(h.given).cashflowsSkipMatkort;
+  const saysSo = new Set(byName ? [] : h.book.transfer.filter((t) => t.noCashflow).map((t) => t.id));
+  const leftOut: Cashflows["leftOut"] = [];
   const total = new Map<string, FlowLink>();
   for (const t of monthly(on)) {
     const tt = t.template;
-    // Left out of the chart, as in pefigo, whatever else is in the name.
-    if (tt.name.includes("Matkort") || !(t.amount > 0)) continue;
+    if (byName && tt.name.includes("Matkort")) continue;
+    if (!(t.amount > 0)) continue;
     const source = tt.from === "" ? INCOME : (nodeOf.get(tt.from) ?? "");
     const target = tt.to === "" ? EXPENSES : (nodeOf.get(tt.to) ?? "");
     if (source === "" || target === "" || source === target) continue;
+    if (tt.source === undefined && saysSo.has(tt.id)) {
+      leftOut.push({ id: tt.id, name: tt.name });
+      continue;
+    }
     const key = JSON.stringify([source, target]);
     const link = total.get(key);
     if (link === undefined) total.set(key, { source, target, value: t.amount, label: tt.name });
     else total.set(key, { source, target, value: link.value + t.amount, label: `${link.label}, ${tt.name}` });
   }
   const links = simplify([...total.values()].filter((l) => l.value > 0));
-  return { nodes: nodes.filter((n) => links.some((l) => l.source === n.name || l.target === n.name)), links };
+  return { nodes: nodes.filter((n) => links.some((l) => l.source === n.name || l.target === n.name)), links, leftOut };
 }

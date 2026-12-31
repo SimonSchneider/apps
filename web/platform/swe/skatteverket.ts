@@ -36,6 +36,16 @@ async function readAll(url: string, where: Row): Promise<Row[]> {
   }
 }
 
+/**
+ * The number of the tax table for a tax rate in percent: the rate as a whole
+ * number, where half a percent goes down. Skatteverket: "32:50 = tabell 32"
+ * and "32:51 = tabell 33". A rate has at most three decimals, so what is
+ * within half a thousandth of ,50 is ,50: a sum of parts may be a hair off.
+ */
+export function tableNumberOf(rate: number): number {
+  return Math.ceil(Number((rate - 0.5).toFixed(3)));
+}
+
 /** The rates of every kommun in a year. There are none before the year is out. */
 export async function readRates(year: number): Promise<Rates> {
   const rates: Rates = {};

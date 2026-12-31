@@ -104,7 +104,8 @@ export function Import() {
   return (
     <Screen title="Import from pefigo" back={back}>
       <p class="lead">
-        Choose the file that pefigo’s Settings gave you under Export, or the one that the script <code>export-pefigo.py</code> wrote. You see what it holds before anything is changed.
+        Choose the file that pefigo’s Settings gave you under Export, or the one that the script <code>export-pefigo.py</code> wrote. A file that “Export in pefigo’s format” saved here, under More, works too. You see what it holds
+        before anything is changed.
       </p>
       <p class="lead">You can import a newer export later. It replaces what the older one brought, and leaves alone what you changed here after it was made.</p>
       <label class="button primary wide file">

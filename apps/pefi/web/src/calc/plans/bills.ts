@@ -5,6 +5,7 @@
  */
 import { type Day, dateOf } from "../day.ts";
 import { type Value, fixed, mapped, mean } from "../uncertain.ts";
+import { chargesByMonth, chargesInYear } from "./charges.ts";
 import { defaultCurrency } from "./given.ts";
 import type { Household } from "./household.ts";
 import type { BillAmount, PlanBill } from "./place.ts";
@@ -103,6 +104,36 @@ export function billTemplates(bill: PlanBill, account: BillAccount): Template[] 
   return templates;
 }
 
+/** The months a recurrence is looked at: four years, so that a February with a 29th and three without are among them. */
+const MONTHS_LOOKED_AT = 48;
+
+/**
+ * Whether a recurrence is one day in every month, from the month of a day on:
+ * the 25th of every month and its last day are, and the 31st, the 30th and
+ * the 29th, which February doesn't have, the first of every third month and a
+ * day of the year aren't. false for what isn't a date pattern.
+ *
+ * A Bill Amount by the year takes it for granted: it is charged as a twelfth
+ * on every recurrence of its Bill account, as in pefigo, which comes to the
+ * yearly amount only when there are twelve of them in a year.
+ */
+export function oncePerMonth(recurrence: string, today: Day): boolean {
+  return chargesByMonth(recurrence, today, MONTHS_LOOKED_AT)?.every((times) => times === 1) ?? false;
+}
+
+/** Whether a Bill Amount by the year charges the Bill on a day or later: each applies up to the next one, its own end or the Bill's. */
+function yearlyFrom(bill: PlanBill, day: Day): boolean {
+  const end = billEnd(bill);
+  for (const [i, amount] of bill.amounts.entries()) {
+    if (endedBy(end, amount.start)) break;
+    let until = earliest(amount.end, end);
+    const next = bill.amounts[i + 1];
+    if (next) until = earliest(until, next.start);
+    if (amount.period === "yearly" && (until === null || until > day)) return true;
+  }
+  return false;
+}
+
 /** What a Salary pays or a Bill charges, or why it can't be worked out. */
 export interface Payment {
   readonly name: string;
@@ -151,10 +182,24 @@ export interface BillShown {
   monthly: number;
   /** The same a year. */
   yearly: number;
+  /** Whether a Bill Amount by the year charges it today or will. */
+  byTheYear: boolean;
   /** The first day no Bill Amount applies. */
   end: string | null;
   /** Why what a Bill of an unplanned Event would charge can't be worked out. Then it shows nothing charged. */
   chargeError: string | null;
+}
+
+/**
+ * Why the Bills by the year of a Bill account aren't charged their yearly
+ * amount in a year: the Bill account doesn't pay once a month, and each is
+ * charged a twelfth every time it pays.
+ */
+export interface YearlyOff {
+  /** How often the Bill account pays in the twelve months that start with this one, which is how many twelfths of its yearly amount each of them is charged. */
+  times: number;
+  /** The Bills by the year, as the account lists them. */
+  bills: string[];
 }
 
 export interface BillAccountShown {
@@ -165,6 +210,8 @@ export interface BillAccountShown {
   /** What its counted Bills charge a month today, and a year. */
   monthly: number;
   yearly: number;
+  /** Set where it has Bills by the year and doesn't pay once a month. Its numbers are the same either way. */
+  yearlyOff: YearlyOff | null;
 }
 
 /** The Bill Amount a Bill is charged by on a day: of those that apply, the one that starts last. */
@@ -208,6 +255,7 @@ export function billAccounts(h: Household): BillAccountShown[] {
       currentPeriod: current?.period ?? "monthly",
       monthly: mean(current ? monthlyAmount(current) : fixed(0)),
       yearly: mean(current ? yearlyAmount(current) : fixed(0)),
+      byTheYear: yearlyFrom(charged, today),
       end: end === null ? null : dateOf(end),
       chargeError,
     };
@@ -218,7 +266,17 @@ export function billAccounts(h: Household): BillAccountShown[] {
   return h.stored.billAccounts.map((account) => {
     const bills = (byAccount.get(account.id) ?? []).sort((a, b) => (a.monthly > b.monthly ? -1 : b.monthly > a.monthly ? 1 : 0));
     const counted = bills.filter((bill) => bill.counted);
-    return { id: account.id, name: account.name, bills, monthly: counted.reduce((sum, bill) => sum + bill.monthly, 0), yearly: counted.reduce((sum, bill) => sum + bill.yearly, 0) };
+    const byTheYear = bills.filter((bill) => bill.byTheYear).map((bill) => bill.id);
+    // A recurrence that isn't a date pattern is never charged, which the forecast says.
+    const times = byTheYear.length === 0 || oncePerMonth(account.recurrence, today) ? undefined : chargesInYear(account.recurrence, today);
+    return {
+      id: account.id,
+      name: account.name,
+      bills,
+      monthly: counted.reduce((sum, bill) => sum + bill.monthly, 0),
+      yearly: counted.reduce((sum, bill) => sum + bill.yearly, 0),
+      yearlyOff: times === undefined ? null : { times, bills: byTheYear },
+    };
   });
 }
 

@@ -360,7 +360,7 @@ function placeStartups(stored: Stored, placed: (eventId: string | null) => Day |
     const day = placed(row.event);
     const startup = startups.get(row.account ?? "");
     if (day === undefined || startup === undefined) continue;
-    const change: ShareChange = { id: row.id, day: day + storedDay(row.event !== null, row.date, row.offset), shares: row.shares ?? 0, price: row.price ?? 0, cashId: row.cash ?? "" };
+    const change: ShareChange = { id: row.id, day: day + storedDay(row.event !== null, row.date, row.offset), madeAt: row.createdAt ?? 0, shares: row.shares ?? 0, price: row.price ?? 0, cashId: row.cash ?? "" };
     if (leftOutAccounts.has(change.cashId) && forecastStart.start !== undefined && change.day > forecastStart.start) continue;
     startup.changes.push(change);
   }
@@ -371,9 +371,18 @@ function placeStartups(stored: Stored, placed: (eventId: string | null) => Day |
   }
   for (const startup of startups.values()) {
     startup.rounds.sort(compareRounds);
-    startup.changes.sort(byDayAndId((c) => c.day));
+    startup.changes.sort(compareChanges);
   }
   return { startupAccounts, startups };
+}
+
+/**
+ * The order share changes apply in: by day, and of several on one day the one
+ * made first, then by ID. pefigo keeps one per account and stored day, and
+ * orders the few that an Event can still bring to one day by ID alone.
+ */
+export function compareChanges(a: ShareChange, b: ShareChange): number {
+  return compareNumber(a.day, b.day) || compareNumber(a.madeAt, b.madeAt) || compareText(a.id, b.id);
 }
 
 /** By date, then by when they were last saved, then by ID. Of several rounds on one day, the one saved last applies. */

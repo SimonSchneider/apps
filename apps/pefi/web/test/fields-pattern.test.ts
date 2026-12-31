@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dayOf } from "../src/calc/day.ts";
 import { validPattern } from "../src/calc/pattern.ts";
-import { listed, monthsOf, nextDates, onceDate, readPattern, readTyped, switchTo, writePattern, type Choice } from "../src/ui/fields/pattern.ts";
+import { daySaid, listed, monthsOf, nextDates, onceDate, readPattern, readTyped, switchTo, writePattern, type Choice } from "../src/ui/fields/pattern.ts";
 import { inSentence, recurrenceSaid } from "../src/ui/fields/said.ts";
 import { nth } from "../src/ui/format.ts";
 
@@ -23,6 +23,11 @@ const read: [string, Choice][] = [
   ["2028-03-01", { kind: "once", date: "2028-03-01" }],
   ["2028-3-1", { kind: "once", date: "2028-03-01" }],
   ["2028-02-29", { kind: "once", date: "2028-02-29" }],
+  // The last day of a month, whichever it is.
+  ["*-*-last", { kind: "monthly", day: "last" }],
+  ["*-*/3-last", { kind: "everyN", n: 3, day: "last" }],
+  ["*-02-last", { kind: "yearly", month: 2, day: "last" }],
+  ["*-2-last", { kind: "yearly", month: 2, day: "last" }],
 ];
 
 test("a stored pattern is read back into its choice", () => {
@@ -42,6 +47,9 @@ test("what fits no choice is typed, and keeps its text", () => {
     "*/2-01-01", // every other year
     "2026-*-01", // every month of one year
     "2027-02-30", // a date that isn't one
+    "2027-02-last", // the last day of one month of one year
+    "*-*-Last",
+    "*-last-01",
     "27-03-01",
     "",
     "monthly",
@@ -66,6 +74,36 @@ test("a choice writes a pattern that pefigo takes, and reads back as itself", ()
     assert.ok(validPattern(writePattern(choice)));
     assert.deepEqual(readPattern(writePattern(choice)), choice);
   }
+});
+
+test("the last day of the month is a choice of its own, which nobody has to type", () => {
+  // pefigo has no such pattern: it is pefi's own.
+  const choices: Choice[] = [
+    { kind: "monthly", day: "last" },
+    { kind: "everyN", n: 6, day: "last" },
+    { kind: "yearly", month: 2, day: "last" },
+  ];
+  assert.deepEqual(choices.map(writePattern), ["*-*-last", "*-*/6-last", "*-02-last"]);
+  for (const choice of choices) {
+    assert.ok(validPattern(writePattern(choice)));
+    assert.deepEqual(readPattern(writePattern(choice)), choice);
+  }
+  const today = dayOf("2026-12-31");
+  // Every month has one, a leap year's February too.
+  assert.deepEqual(nextDates("*-*-last", today, 4), ["2026-12-31", "2027-01-31", "2027-02-28", "2027-03-31"]);
+  assert.deepEqual(nextDates("*-02-last", today), ["2027-02-28", "2028-02-29", "2029-02-28"]);
+  assert.deepEqual(nextDates("*-*/6-last", today), ["2026-12-31", "2027-06-30", "2027-12-31"]);
+  // Picking another kind keeps it, and a date has no last day.
+  assert.deepEqual(switchTo("everyN", { kind: "monthly", day: "last" }, today), { kind: "everyN", n: 3, day: "last" });
+  assert.deepEqual(switchTo("yearly", { kind: "monthly", day: "last" }, today), { kind: "yearly", month: 12, day: "last" });
+  assert.deepEqual(switchTo("monthly", { kind: "yearly", month: 2, day: "last" }, today), { kind: "monthly", day: "last" });
+  assert.deepEqual(switchTo("once", { kind: "monthly", day: "last" }, today), { kind: "once", date: "2026-12-31" });
+  assert.deepEqual(switchTo("typed", { kind: "monthly", day: "last" }, today), { kind: "typed", pattern: "*-*-last" });
+  // Typed out, it is taken too.
+  assert.equal(readTyped("*-*-last"), "*-*-last");
+  assert.throws(() => readTyped("*-last-01"), /year-month-day/);
+  assert.equal(daySaid("last"), "the last day");
+  assert.equal(daySaid(22), "the 22nd");
 });
 
 test("the next three dates, from today on and today included", () => {
@@ -144,6 +182,12 @@ test("a recurrence is said in the same words by every list", () => {
   // Every 12th month is December alone.
   assert.equal(recurrenceSaid("*-*/12-24"), "Every year on 24 December");
   assert.equal(recurrenceSaid("*-*-*"), "Every day");
+  assert.equal(recurrenceSaid("*-*-last"), "Every month on the last day");
+  assert.equal(recurrenceSaid("*-*/3-last"), "Every 3rd month on the last day");
+  assert.equal(recurrenceSaid("*-02-last"), "Every year on the last day of February");
+  assert.equal(recurrenceSaid("*-*/12-last"), "Every year on the last day of December");
+  assert.equal(recurrenceSaid("2027-02-last"), "On the days of 2027-02-last");
+  assert.equal(inSentence(recurrenceSaid("*-*-last")), "every month on the last day");
   assert.equal(plain(recurrenceSaid("2028-03-01")), "Once, on 1 Mar 2028");
   assert.equal(recurrenceSaid(""), "Never");
   assert.equal(recurrenceSaid("*/2-*-15"), "On the days of */2-*-15");

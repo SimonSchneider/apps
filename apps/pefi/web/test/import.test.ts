@@ -333,6 +333,107 @@ test("what was deleted here stays deleted, until pefigo has it in a later export
   assert.equal(book().specialDate.length, 1);
 });
 
+/** The household with two Transfer Templates that pefigo leaves out of its Cashflows by their name. */
+function withMealCard(): Tables {
+  const tables = household();
+  tables["transfer_template"]!.push(row.transfer("transfer-card-0123456789abcdef01", { name: "Matkort" }), row.transfer("transfer-lunch-0123456789abcdef0", { name: "Lunch on Matkort" }));
+  return tables;
+}
+
+const leftOut = (store: Store, economy: string): Record<string, boolean> => Object.fromEntries(readBook(store, economy)!.transfer.map((t) => [t.name, t.noCashflow]));
+
+test("an import leaves a transfer with Matkort in its name out of the Cashflows, with an edit from before every other", async () => {
+  const server = new FakeServer();
+  const d = await device(server);
+  const economy = "00000000-0000-4000-8000-00000000000c";
+  const p = plan(d.store, convert(file(withMealCard()), economy));
+  // 32 entities and the settings, and one more edit for each of the two.
+  assert.equal(p.ops.length, 35);
+  assert.deepEqual(did(p), { ...did(planned(d.store, economy, household())), transfer: "+4 ~0 -0" });
+  const assumed = p.ops.filter((op) => "noCashflow" in op.fields);
+  assert.deepEqual(assumed.map((op) => [op.id.slice(23), op.fields]), [["transfer-card-0123456789abcdef01", { noCashflow: true }], ["transfer-lunch-0123456789abcdef0", { noCashflow: true }]]);
+  // At the very first time, and after the edit that makes the economy, which has to reach the server first.
+  for (const op of assumed) assert.ok(op.stamp.startsWith("000000000000") && op.stamp > creationStamp(economy), op.stamp);
+  assert.notEqual(assumed[0]!.stamp, assumed[1]!.stamp);
+
+  write(d.store, p, "Imported");
+  await d.store.reload();
+  assert.deepEqual(d.store.pending().slice(0, 3).map((op) => op.stamp), [creationStamp(economy), ...assumed.map((op) => op.stamp).sort()]);
+  await d.sync();
+  assert.deepEqual(server.rejected, []);
+  assert.deepEqual(leftOut(d.store, economy), { Rent: false, Deposit: false, Matkort: true, "Lunch on Matkort": true });
+  assert.equal(server.fields(assumed[0]!.id)!["noCashflow"], true);
+
+  // The same file again, and on another device: the same edits, which change nothing.
+  assert.equal(planned(d.store, economy, withMealCard()).ops.length, 0);
+  const other = await device(server);
+  assert.deepEqual(plan(other.store, convert(file(withMealCard()), economy)).ops, p.ops);
+  await other.sync();
+  assert.equal(planned(other.store, economy, withMealCard()).ops.length, 0);
+});
+
+test("what was imported before a transfer could say so is left out of the Cashflows by importing again", async () => {
+  for (const [again, at] of [["the same file", AT], ["a newer file", LATER]] as const) {
+    const server = new FakeServer();
+    const d = await device(server);
+    const economy = createEconomy(d.store, "Home");
+    // As the import was: only what the file says, at the time of the export.
+    const first = planned(d.store, economy, withMealCard());
+    const then = first.ops.filter((op) => !("noCashflow" in op.fields));
+    assert.equal(then.length, first.ops.length - 2);
+    write(d.store, { ...first, ops: then });
+    await d.sync();
+    assert.deepEqual(leftOut(d.store, economy), { Rent: false, Deposit: false, Matkort: false, "Lunch on Matkort": false }, again);
+    assert.ok([...server.entities.values()].every((e) => !("noCashflow" in e.fields)));
+
+    const p = planned(d.store, economy, withMealCard(), at);
+    assert.deepEqual(did(p), { transfer: "+0 ~2 -0" }, again);
+    assert.equal(p.ops.filter((op) => "noCashflow" in op.fields).length, 2, again);
+    // The same file has nothing else to say.
+    if (at === AT) assert.equal(p.ops.length, 2);
+    assert.equal(p.kept, 0);
+    write(d.store, p);
+    await d.sync();
+    assert.deepEqual(server.rejected, []);
+    assert.deepEqual(leftOut(d.store, economy), { Rent: false, Deposit: false, Matkort: true, "Lunch on Matkort": true }, again);
+    assert.equal(planned(d.store, economy, withMealCard(), at).ops.length, 0, again);
+  }
+});
+
+test("a later export doesn't turn the switch on again that was turned off here, nor off what was turned on here", async () => {
+  const server = new FakeServer();
+  const d = await device(server);
+  const economy = createEconomy(d.store, "Home");
+  importInto(d.store, economy, withMealCard(), EARLIER);
+  const find = (name: string) => readBook(d.store, economy)!.transfer.find((t) => t.name === name)!;
+  // Changed here between the two exports: an edit with a stamp of that time, as another device would have made it then.
+  const between = (Date.parse(EARLIER) + 86_400_000).toString(16).padStart(12, "0");
+  const card = find("Matkort");
+  d.store.apply([
+    { type: "transfer", id: card.id, scope: economy, fields: { noCashflow: false, amount: "1700" }, stamp: `${between}0000-otherdev` },
+    { type: "transfer", id: find("Rent").id, scope: economy, fields: { noCashflow: true }, stamp: `${between}0001-otherdev` },
+  ]);
+  await d.sync();
+  assert.deepEqual(leftOut(d.store, economy), { Rent: true, Deposit: false, Matkort: false, "Lunch on Matkort": true });
+
+  // The later export replaces the amount, which it has a say about, and leaves the switches, which it has none about.
+  const p = planned(d.store, economy, withMealCard(), LATER);
+  assert.equal(p.ops.some((op) => "noCashflow" in op.fields), false);
+  assert.equal(p.kept, 0);
+  write(d.store, p);
+  await d.sync();
+  assert.deepEqual(server.rejected, []);
+  assert.equal(find("Matkort").amount, "1500");
+  assert.deepEqual(leftOut(d.store, economy), { Rent: true, Deposit: false, Matkort: false, "Lunch on Matkort": true });
+
+  // A name that gets Matkort in pefigo later turns the switch on, where nobody has touched it. One that loses it keeps what it has.
+  const renamed = withMealCard();
+  renamed["transfer_template"]![1]!["name"] = "Matkort deposit";
+  renamed["transfer_template"]![3]!["name"] = "Lunch";
+  importInto(d.store, economy, renamed, "2026-01-03T12:00:00Z");
+  assert.deepEqual(leftOut(d.store, economy), { Rent: true, "Matkort deposit": true, Matkort: false, Lunch: true });
+});
+
 test("an export from the future is refused when it comes to writing", async () => {
   const d = await device(new FakeServer());
   const economy = createEconomy(d.store, "Home");

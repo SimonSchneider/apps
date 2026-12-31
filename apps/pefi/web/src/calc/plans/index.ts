@@ -1,4 +1,5 @@
 /** Everything the screens use of the plans. ../README.md says what each is. */
+export { type Ways, PEFI, PEFIGO, waysOf } from "../ways.ts";
 export { type Given, type PlainGiven, type AnsweredGiven, type ForecastSettings, givenOf, ratesOf, defaultCurrency, forecastSettings, settingsError } from "./given.ts";
 export { type Household, household } from "./household.ts";
 export { type Baseline, type EventShown, baseline, forecastStart } from "./baseline.ts";
@@ -8,7 +9,7 @@ export { type TransferTemplates, type TemplateShown, type RowShown, type LeftOut
 export type { TransferState } from "./schedule.ts";
 export { type SalaryShown, type SalarySegment, type SegmentBreakdown, salaries } from "./salaries.ts";
 export type { TaxedBy } from "../tax.ts";
-export { type BillAccountShown, type BillShown, billAccounts, billTotals } from "./bills.ts";
+export { type BillAccountShown, type BillShown, type YearlyOff, billAccounts, billTotals, oncePerMonth } from "./bills.ts";
 export { type Dashboard, type AccountTypeGroup, type HistoryChart, dashboard, accountTypeGroups, balanceHistoryChart } from "./dashboard.ts";
 export { type BalanceHistory, balanceHistory } from "./history.ts";
 export { type Recorded, type Counted, type DayTotal, type DayValue, type Mark, recordedBy, recordedOn, valueOf, latest, onDay, asOf, before, counted, changeOf, heldTogether, heldOn, dayTotal, markAgainst, accountHistory, accountSpark } from "./recorded.ts";

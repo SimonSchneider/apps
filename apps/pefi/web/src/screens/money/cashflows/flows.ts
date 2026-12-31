@@ -28,11 +28,13 @@ export interface Flows {
   flows: Flow[];
   /** The same as a list: every node that money leaves, with where it goes. Income first, then the largest. */
   list: FlowsFrom[];
+  /** The transfers that would be in it, and say themselves that they are left out. */
+  leftOut: { id: string; name: string }[];
 }
 
 /** The cashflows of a month as of today. It throws when `cashflows` does. */
 export function flowsOf(h: Household, by: GroupBy): Flows {
-  const { nodes, links } = cashflows(h, by);
+  const { nodes, links, leftOut } = cashflows(h, by);
   const { book } = h;
   const grey = paint(0, UNCATEGORIZED_COLOR);
   const typeOf = (id: string | null) => book.accountType.find((t) => t.id === id);
@@ -56,5 +58,5 @@ export function flowsOf(h: Household, by: GroupBy): Flows {
   const list = [...from.entries()]
     .sort(([a, x], [b, y]) => Number(b === "Income") - Number(a === "Income") || y.total - x.total || (a < b ? -1 : 1))
     .map(([, group]) => ({ ...group, to: group.to.sort((x, y) => y.amount - x.amount) }));
-  return { nodes: painted, flows: links.map((l) => ({ from: l.source, to: l.target, amount: l.value, label: l.label })), list };
+  return { nodes: painted, flows: links.map((l) => ({ from: l.source, to: l.target, amount: l.value, label: l.label })), list, leftOut };
 }

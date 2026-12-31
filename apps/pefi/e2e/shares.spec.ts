@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { amount, num } from "../web/src/ui/format.ts";
 import { household } from "../web/test/made.ts";
 import { importMade } from "./balances.made.ts";
-import { places, signIn, sizes, startEmpty, synced, unique, written } from "./helpers.ts";
+import { lastWritten, places, signIn, sizes, startEmpty, synced, unique, written } from "./helpers.ts";
 import { has, importCase, reference } from "./reference.ts";
 
 const now = (page: Page) => page.getByRole("region", { name: "Now" });
@@ -101,7 +101,7 @@ for (const [size, device] of Object.entries(sizes)) {
       await page.goto("/future");
       await page.getByRole("link", { name: /^Bilköp/ }).click();
       const entry = page.getByRole("region", { name: "Startup shares", exact: true }).getByRole("listitem");
-      await expect(entry).toContainText([has("Aktier i ProvbolagetInvestment round, of one in the BaselineOn 11 Jan 2029 (+395 days)")]);
+      await expect(entry).toContainText([has("Aktier i ProvbolagetInvestment round, of an account in the BaselineOn 11 Jan 2029 (+395 days)")]);
       await entry.getByRole("link").click();
       await expect(page.getByRole("heading", { level: 1, name: "Aktier i Provbolaget" })).toBeVisible();
     });
@@ -180,12 +180,22 @@ test("a Startup Share account is made and filled in from a phone: a round, share
   await expect(fact(page, "Average price per share")).toHaveText("4,0000000000");
   await expect(now(page).locator(".figure")).toHaveText(has("4 850 kr"));
 
-  // pefigo keeps one share change for an account and day.
+  // A second one on the same day, which pefigo refused: 1 000 more for 6 000. They add up, in the order they were added.
   await page.getByRole("button", { name: "Add a share change" }).click();
   await type(sheet, "Date", "2025-02-01");
-  await expect(sheet.getByText("This account already has a share change on that day. pefigo keeps one a day.")).toBeVisible();
-  await expect(sheet.getByRole("button", { name: "Add the share change" })).toBeDisabled();
+  await type(sheet, "Shares", "1000");
+  await type(sheet, "Total price", "6000");
+  await sheet.getByRole("button", { name: "Add the share change" }).click();
+  await expect(changes).toContainText([has("1 Feb 2025+1 000 sharesfor 4 000 kr"), has("1 Feb 2025+1 000 sharesfor 6 000 kr")]);
+  // 2 000 shares that cost 10 000, 5 each. At 10 they are 20 000, counted at half: 10 000, with no gain to tax.
+  await expect(fact(page, "Shares owned")).toHaveText(has("2 000"));
+  await expect(fact(page, "Average price per share")).toHaveText("5,0000000000");
+  await expect(fact(page, "The shares owned at that price")).toHaveText(has("20 000 kr"));
+  await expect(fact(page, "After 15 % tax on the gain")).toHaveText(has("10 000 kr"));
+  await expect(now(page).locator(".figure")).toHaveText(has("10 000 kr"));
+
   // A sale in the Event, 30 days after it.
+  await page.getByRole("button", { name: "Add a share change" }).click();
   await sheet.getByLabel("Event").selectOption({ label: "Exit (1 Jun 2028, unplanned)" });
   await type(sheet, "Date", "+30");
   await expect(sheet.getByText("1 Jul 2028, 30 days after Exit")).toBeVisible();
@@ -193,14 +203,14 @@ test("a Startup Share account is made and filled in from a phone: a round, share
   await type(sheet, "Total price", "9000");
   await sheet.getByLabel("Cash account").selectOption({ label: "Checking" });
   await sheet.getByRole("button", { name: "Add the share change" }).click();
-  await expect(changes).toHaveCount(2);
-  await expect(changes.nth(1)).toContainText(has("1 Jul 2028−400 sharesfor 9 000 kr"));
-  await expect(changes.nth(1)).toContainText("Only if Exit happens");
+  await expect(changes).toHaveCount(3);
+  await expect(changes.nth(2)).toContainText(has("1 Jul 2028−400 sharesfor 9 000 kr"));
+  await expect(changes.nth(2)).toContainText("Only if Exit happens");
   const sale = (await written(page)).at(-1)!;
   expect(sale.type).toBe("shareChange");
   expect(sale.fields).toMatchObject({ date: "", offset: 30, shares: -400, price: 9000 });
   // It isn't planned, so the shares owned are as they were.
-  await expect(fact(page, "Shares owned")).toHaveText(has("1 000"));
+  await expect(fact(page, "Shares owned")).toHaveText(has("2 000"));
 
   // An option needs the account that pays, and the day it is used.
   await page.getByRole("button", { name: "Add an option" }).click();
@@ -232,9 +242,65 @@ test("a Startup Share account is made and filled in from a phone: a round, share
   // Deleting a share change is undone with one Undo.
   await open(changes.nth(0));
   await changes.nth(0).getByRole("button", { name: "Delete this share change" }).click();
-  await expect(changes).toHaveCount(1);
-  await page.getByRole("button", { name: "Undo" }).click();
   await expect(changes).toHaveCount(2);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(changes).toHaveCount(3);
+});
+
+test("changing a Startup Share account to one that holds money asks first, removes its rounds, share changes and options, and one Undo brings them back", async ({ page }) => {
+  await importMade(page, household());
+  await openAccount(page, "Shares");
+  const holds = page.getByLabel("What it holds");
+  await expect(holds).toHaveValue("shares");
+  for (const name of ["Investment rounds", "Share changes", "Options"]) await expect(list(page, name)).toHaveCount(1);
+  const edits = (await written(page)).length;
+
+  // It asks, and says how many of each go.
+  await holds.selectOption({ label: "Money, with balances you record" });
+  const asked = page.getByRole("dialog", { name: "Change Shares to one that holds money?" });
+  await expect(asked).toContainText("Its 1 investment round, 1 share change and 1 option will be removed");
+  // Cancel changes nothing, and the list says what is stored again.
+  await asked.getByRole("button", { name: "Cancel" }).click();
+  await expect(asked).toBeHidden();
+  await expect(holds).toHaveValue("shares");
+  await expect(list(page, "Investment rounds")).toHaveCount(1);
+  expect((await written(page)).length).toBe(edits);
+
+  // Going on makes it an ordinary account: it has balances and growth, and nothing of the shares.
+  await holds.selectOption({ label: "Money, with balances you record" });
+  await asked.getByRole("button", { name: "Change and remove them" }).click();
+  await expect(asked).toBeHidden();
+  await expect(holds).toHaveValue("money");
+  await expect(page.getByRole("heading", { level: 2, name: "Balances" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Investment rounds" })).toHaveCount(0);
+  await expect(page.locator(".toast")).toContainText("Shares holds money now, without its 1 investment round, 1 share change and 1 option");
+  const made = (await written(page)).slice(edits);
+  expect(made.map((edit) => [edit.type, edit.fields])).toEqual([
+    ["account", { startup: false, taxRate: null, valuationDiscount: null }],
+    ["round", { deleted: true }],
+    ["shareChange", { deleted: true }],
+    ["option", { deleted: true }],
+  ]);
+
+  // One Undo brings all of it back, with its tax rate and discount.
+  await page.locator(".toast").getByRole("button", { name: "Undo" }).click();
+  await expect(holds).toHaveValue("shares");
+  for (const name of ["Investment rounds", "Share changes", "Options"]) await expect(list(page, name)).toHaveCount(1);
+  await expect(page.getByLabel("Tax rate")).toHaveValue("30");
+
+  // An account without any of them changes without a question, both ways.
+  await page.goto("/balances/accounts/new");
+  const sheet = page.getByRole("dialog", { name: "New account" });
+  await sheet.getByLabel("Name").fill("Empty shares");
+  await sheet.getByLabel("What it holds").selectOption({ label: "Startup shares, valued by their rounds" });
+  await sheet.getByRole("button", { name: "Add the account" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Empty shares" })).toBeVisible();
+  await holds.selectOption({ label: "Money, with balances you record" });
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(holds).toHaveValue("money");
+  await lastWritten(page, "account", { startup: false, taxRate: null, valuationDiscount: null });
+  await holds.selectOption({ label: "Startup shares, valued by their rounds" });
+  await lastWritten(page, "account", { startup: true, taxRate: 0.15, valuationDiscount: 0.5 });
 });
 
 test("someone who may only look sees the rounds, share changes and options, and changes none", async ({ browser }) => {

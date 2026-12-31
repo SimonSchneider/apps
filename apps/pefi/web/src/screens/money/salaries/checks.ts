@@ -16,7 +16,7 @@ export const DEFAULT_SALARY_RECURRENCE = "*-*-25";
  */
 export function recurrenceError(recurrence: string, onceOffset: number | null = null): string | undefined {
   if (recurrence === "" && onceOffset !== null) return undefined;
-  return validPattern(recurrence) ? undefined : "Not a date pattern: year-month-day, each *, */n or a number, such as *-*-25.";
+  return validPattern(recurrence) ? undefined : "Not a date pattern: year-month-day, each *, */n or a number, such as *-*-25. The day may be last.";
 }
 
 /** pefigo's check of a Gross Salary: its tax is looked up by kommun and församling, so both are needed. */

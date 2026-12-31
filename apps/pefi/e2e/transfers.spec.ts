@@ -104,17 +104,16 @@ for (const [size, device] of Object.entries(sizes)) {
       await page.getByRole("link", { name: "Add a transfer" }).first().click();
       const sheet = page.getByRole("dialog", { name: "New transfer" });
       await expect(sheet.getByRole("button", { name: "Add the transfer" })).toBeDisabled();
-      // Every month on today's day, from today on, and as in pefigo turned off until it is turned on.
+      // Every month on today's day, from today on, and enabled, as a new Salary is.
       await expect(field(sheet, "Happens")).toHaveValue("monthly");
       await expect(sheet.getByLabel("Happens: day")).toHaveValue("15");
       await expect(field(sheet, "Start")).toHaveValue("2026-06-15");
-      await expect(field(sheet, "Enabled")).not.toBeChecked();
+      await expect(field(sheet, "Enabled")).toBeChecked();
       await field(sheet, "Name").fill("Pay");
       await field(sheet, "To").selectOption({ label: "Checking" });
       // The other side can't be the same account.
       await expect(field(sheet, "From").getByRole("option", { name: "Checking" })).toHaveCount(0);
       await type(field(sheet, "Amount"), "normal(31 000; 500)");
-      await field(sheet, "Enabled").check();
       await sheet.getByRole("button", { name: "Add the transfer" }).click();
       await expect(page.getByRole("heading", { level: 1, name: "Pay" })).toBeVisible();
       const made = (await written(page)).at(-1)!;
@@ -133,18 +132,18 @@ for (const [size, device] of Object.entries(sizes)) {
         await field(sheet, "From").selectOption({ label: "Checking" });
         await type(field(sheet, "Amount"), "9 000");
         await sheet.getByLabel("Happens: day").selectOption("27");
-        await field(sheet, "Enabled").check();
       });
       expect((await written(page)).at(-1)!.fields).toMatchObject({ name: "Rent", to: null, amount: "9000", recurrence: "*-*-27", disabled: false });
       await expect(today).toContainText(/Takes .* out of Checking, every month on the 27th\./);
 
-      // A share of an account, moved to another. Left as the sheet has it, it is disabled.
+      // A share of an account, moved to another. One can be made that does nothing until it is turned on.
       await page.getByRole("link", { name: "Back", exact: true }).click();
       await add(page, "Saving", async (sheet) => {
         await field(sheet, "From").selectOption({ label: "Checking" });
         await field(sheet, "To").selectOption({ label: "Savings" });
         await field(sheet, "Amount is").selectOption("percent");
         await type(field(sheet, "Percentage"), "10");
+        await field(sheet, "Enabled").uncheck();
       });
       expect((await written(page)).at(-1)!.fields).toMatchObject({ name: "Saving", amountType: "percent", percent: 0.1, disabled: true });
       await expect(today).toContainText("Disabled");
@@ -266,7 +265,8 @@ test("a transfer in an Event happens on days after it, and an End can be in anot
   await type(field(sheet, "When"), "+3");
   await sheet.getByRole("button", { name: "Add the transfer" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Movers" })).toBeVisible();
-  expect((await written(page)).at(-1)!.fields).toMatchObject({ name: "Movers", from: checking, event: move, recurrence: "", onceOffset: 3, start: "", startOffset: 3, amount: "12000" });
+  // In an Event too, a new one is enabled.
+  expect((await written(page)).at(-1)!.fields).toMatchObject({ name: "Movers", from: checking, event: move, recurrence: "", onceOffset: 3, start: "", startOffset: 3, amount: "12000", disabled: false });
   await expect(page.getByRole("region", { name: "Today" })).toContainText(/once, on 4\sMarch\s2027\./);
 
   // The rent ends with the move, though it isn't in that Event: pefigo's End in an Event.

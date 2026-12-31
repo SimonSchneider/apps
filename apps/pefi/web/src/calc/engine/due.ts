@@ -56,11 +56,11 @@ export function dueDays(input: ForecastInput, transfers: readonly TransferInput[
       // A tax model of any other kind may look at every day.
       days.fill(1);
     } else if (account.tax?.kind === "isk") {
-      // An ISK is taxed on 1 January, on what it held at the end of each quarter.
+      // An ISK is taxed on 1 January, on what it held where one quarter turns into the next.
       for (let d = 0; d < length; d++) {
         const { month, day } = parts(start + d);
         if (month === 1 && day === 1) days[d] = 1;
-        // The day before a quarter's first day is its last.
+        // The day before a quarter's first day: what it ends with is what the quarter starts with, and for pefigo what the one before ended with.
         if (day === 1 && month % 3 === 1 && d > 0) days[d - 1] = 1;
       }
     }

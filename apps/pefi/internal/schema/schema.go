@@ -19,7 +19,8 @@
 //     uncertain it is text: a number, uniform(min,max) or normal(mean,sd).
 //   - A rate is a fraction: 0.05 is 5 %.
 //   - A date pattern is year-month-day, each of them a number, * or */n:
-//     *-*-25 is the 25th of every month.
+//     *-*-25 is the 25th of every month. The day may also be last, the last
+//     day of a month whichever it is, which pefigo doesn't have.
 //   - createdAt is when it was made, in milliseconds. What came from pefigo
 //     has what pefigo stored, which is in seconds for some tables. It only
 //     says what comes first.
@@ -124,6 +125,7 @@ var Types = Set{
 		{Name: "start", Kind: String, Max: date},
 		{Name: "startOffset", Kind: Number},
 		{Name: "disabled", Kind: Bool},
+		{Name: "noCashflow", Kind: Bool}, // left out of Cashflows, as pefigo left out what has Matkort in its name
 		{Name: "category", Kind: Ref},
 		{Name: "event", Kind: Ref},
 		{Name: "createdAt", Kind: Number},

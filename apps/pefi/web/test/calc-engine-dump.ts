@@ -7,6 +7,7 @@ import type { AccountInput, ForecastInput, GrowthInput, TransferInput } from "..
 import type { GrowthModel } from "../src/calc/growth.ts";
 import * as u from "../src/calc/uncertain.ts";
 import type { Value } from "../src/calc/uncertain.ts";
+import { PEFIGO } from "../src/calc/ways.ts";
 
 export interface Dumped {
   readonly case: string;
@@ -95,7 +96,8 @@ export function readDump(path: string | URL): Dumped[] {
     .filter((line) => line !== "")
     .map((line) => {
       const d = JSON.parse(line);
-      const input: ForecastInput = { start: dayOf(d.input.start), end: dayOf(d.input.end), interval: d.input.interval, accounts: d.input.accounts.map(account), transfers: d.input.transfers.map(transfer) };
+      // pefigo ran these, so they are asked pefigo's way.
+      const input: ForecastInput = { start: dayOf(d.input.start), end: dayOf(d.input.end), interval: d.input.interval, accounts: d.input.accounts.map(account), transfers: d.input.transfers.map(transfer), ways: PEFIGO };
       return {
         case: d.case,
         forecast: d.forecast,

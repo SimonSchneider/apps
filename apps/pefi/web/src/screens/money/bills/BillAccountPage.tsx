@@ -10,7 +10,7 @@ import { deleteWithUndo } from "../../../ui/edit.ts";
 import { AccountPicker, PatternField, Switch, TextField, WholeField, useFields } from "../../../ui/fields/index.ts";
 import { amount } from "../../../ui/format.ts";
 import { Card, Icon, Screen } from "../../../ui/widgets.tsx";
-import { BillRows } from "./BillRows.tsx";
+import { BillRows, YearlyOffNote } from "./BillRows.tsx";
 import { nameError, recurrenceError } from "./checks.ts";
 import { billList } from "./list.ts";
 import { NewBill } from "./NewBill.tsx";
@@ -65,6 +65,7 @@ function Page({ economy, household, account }: { economy: Row<"economy">; househ
               {account.disabled && "It is switched off, so nothing of it is paid."}
             </p>
           </section>
+          <YearlyOffNote text={line?.yearlyOff} />
           <section class="card bill-account" aria-label="Bills">
             <h2>Bills</h2>
             {!line || line.bills.length === 0 ? <p class="hint bill-none">No bills yet.</p> : <BillRows bills={line.bills} currency={currency} label="Its bills" />}

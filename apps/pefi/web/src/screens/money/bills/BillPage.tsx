@@ -10,6 +10,7 @@ import { CategoryPicker, ChoiceField, EventPicker, inSentence, LinkField, NotesF
 import { amount } from "../../../ui/format.ts";
 import { Card, Screen } from "../../../ui/widgets.tsx";
 import { BillParts } from "./BillParts.tsx";
+import { YearlyOffNote } from "./BillRows.tsx";
 import { billAccountError, eventError, nameError } from "./checks.ts";
 import { type BillLine, billList, billStateNames } from "./list.ts";
 import { RateNotice } from "./RateNotice.tsx";
@@ -63,6 +64,7 @@ function Page({ economy, household, bill }: { economy: Row<"economy">; household
       <div class="bill-page">
         <div class="bill-main">
           <Now line={line} currency={defaultCurrency(book)} paid={account ? `${account.account.name || "Its bill account"} pays it ${inSentence(recurrenceSaid(account.account.recurrence))}.` : "It has no bill account, so nothing pays it."} />
+          <YearlyOffNote text={line?.yearlyOff} />
           <BillParts bill={bill} household={household} can={f.can} />
         </div>
         <div class="bill-side">

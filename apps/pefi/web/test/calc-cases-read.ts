@@ -4,6 +4,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { type Day, dayOf } from "../src/calc/day.ts";
 import { type Given, defaultCurrency } from "../src/calc/plans/given.ts";
+import { PEFIGO } from "../src/calc/ways.ts";
 import type { TaxData, TaxHome, TaxRow } from "../src/calc/tax.ts";
 import type { Book } from "../src/model/book.ts";
 import { prefixOf } from "../src/model/ids.ts";
@@ -105,7 +106,8 @@ export function givenOf(c: Case, book: Book): Given {
   const currency = defaultCurrency(book);
   const rates: Record<string, number> = {};
   for (const r of c.given.rates) if (r.to === currency && r.rate !== undefined) rates[r.from] = r.rate;
-  return { today: dayOf(c.today), tax: taxOf(c), rates };
+  // The reference is pefigo's answers, so it is asked pefigo's way.
+  return { today: dayOf(c.today), tax: taxOf(c), rates, ways: PEFIGO };
 }
 
 export const day = (date: string): Day => dayOf(date);

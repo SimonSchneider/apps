@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { cached, latestRates, rateRows, readRates, tableRows, type Row } from "../swe/skatteverket.ts";
+import { cached, latestRates, rateRows, readRates, tableNumberOf, tableRows, type Row } from "../swe/skatteverket.ts";
 
 const DAY_MS = 24 * 3600_000;
 
@@ -102,4 +102,14 @@ test("the rates are this year's, or last year's until they're out", async () => 
   offline = false;
   rows = () => [];
   await assert.rejects(latestRates(), /no rates/);
+});
+
+test("a rate has the tax table of its whole number, and half a percent goes down", () => {
+  // Skatteverket: "32:50 = tabell 32" and "32:51 = tabell 33".
+  assert.deepEqual([32.5, 32.51].map(tableNumberOf), [32, 33]);
+  assert.deepEqual([31.49, 31.5, 31.51, 32, 32.49].map(tableNumberOf), [31, 31, 32, 32, 32]);
+  // With the burial fee a rate has three decimals.
+  assert.deepEqual([31.499, 31.501, 32.983, 30.013].map(tableNumberOf), [31, 32, 33, 30]);
+  // A sum of parts that should be 31,50 and is a hair above it, 31.500000000000004, is 31,50.
+  assert.equal(tableNumberOf(19 + 11.24 + 0.25 + 1.01), 31);
 });

@@ -4,6 +4,8 @@ Personal finances for a household: what every account holds, what comes in and g
 
 It replaces pefigo, an older app, whose data it imports: under More, choose "Import from pefigo" and the file that pefigo's Settings export, or `tools/export-pefigo.py`, wrote. A newer export can be imported later. It replaces what the older one brought and leaves alone what was changed here since.
 
+Under More, "Export in pefigo's format" saves everything in an economy as a file that can be imported again, here or into another economy.
+
 ## Run it on Cloudflare
 
 GitHub deploys it with the other apps, see [Deploying](../../README.md#deploying). Then open its address, choose "Sign in", and create the first account with the setup code. Others get in with an invitation to an economy, under More and Sharing.

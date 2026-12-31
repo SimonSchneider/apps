@@ -16,7 +16,7 @@ export function Export(_: { economy: Row<"economy"> }) {
           <RowLink href="/account" name="Backup tokens" text={signedIn ? "Under your account" : "Sign in first: a token belongs to an account"} />
         </ul>
       </Card>
-      <p class="hint">There is no button here that saves a file, as pefigo’s settings have. To move data in from pefigo, use the import.</p>
+      <p class="hint">To save a file yourself, here and now, use “Export in pefigo’s format” under More. It is another file: pefigo’s tables, which the import under More reads.</p>
     </Screen>
   );
 }

@@ -99,7 +99,16 @@ function kit(): void {
     await lastWritten(page, "transfer", { recurrence: "*-*/6-25" });
     await transfer.getByLabel("Happens: day").selectOption("31");
     await lastWritten(page, "transfer", { recurrence: "*-*/6-31" });
-    await expect(transfer.getByText("Months without a 31st are skipped.")).toBeVisible();
+    await expect(transfer.getByText("Months without a 31st are skipped. Choose the last day to have every month.")).toBeVisible();
+    // The last day of the month is chosen in words, after the 31st, and has every month.
+    await expect(transfer.getByLabel("Happens: day").getByRole("option").last()).toHaveText("on the last day");
+    await transfer.getByLabel("Happens: day").selectOption({ label: "on the last day" });
+    await lastWritten(page, "transfer", { recurrence: "*-*/6-last" });
+    await expect(transfer.getByText("In June and December. Next: 31 Dec 2026, 30 Jun 2027, 31 Dec 2027.")).toBeVisible();
+    await expect(transfer.getByText(/are skipped/)).toBeHidden();
+    await happens.selectOption("monthly");
+    await lastWritten(page, "transfer", { recurrence: "*-*-last" });
+    await expect(transfer.getByText("Next: 31 Dec 2026, 31 Jan 2027, 28 Feb 2027.")).toBeVisible();
     await happens.selectOption("yearly");
     await transfer.getByLabel("Happens: month").selectOption("5");
     await transfer.getByLabel("Happens: day").selectOption("17");
@@ -530,6 +539,8 @@ test.describe("where real data lives", () => {
     // The rest of More is as everywhere.
     await page.goto(`${ELSEWHERE}/more/categories`);
     await expect(page.getByRole("heading", { level: 1, name: "Categories" })).toBeVisible();
+    // The page may still be fetching, such as the forecast's script. What the test's end cuts off is none of its business.
+    await page.unrouteAll({ behavior: "ignoreErrors" });
   });
 });
 

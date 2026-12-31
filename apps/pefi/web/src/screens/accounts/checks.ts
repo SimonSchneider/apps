@@ -18,7 +18,7 @@ export function nameError(name: string): string | undefined {
  */
 export function payoutError(pattern: string, payoutTo: string | null): string | undefined {
   if (pattern === "") return payoutTo ? "Paying out to another account needs the days to pay out on." : undefined;
-  return validPattern(pattern) ? undefined : "Not a date pattern: year-month-day, each *, */n or a number, such as *-*-25.";
+  return validPattern(pattern) ? undefined : "Not a date pattern: year-month-day, each *, */n or a number, such as *-*-25. The day may be last.";
 }
 
 /** pefigo's fractionOrDefault: a Startup Share account's tax rate and valuation discount are within 0 and 100 %. */

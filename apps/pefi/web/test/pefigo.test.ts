@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Fields } from "platform/sync/protocol.ts";
+import { dayOf } from "../src/calc/day.ts";
 import { importedId, prefixOf } from "../src/model/ids.ts";
-import { bookOfExport, convert, exported, NotAnExport, tables, toPefigo, type Converted } from "../src/model/pefigo.ts";
+import { bookOfExport, convert, exported, NotAnExport, sameDayShareChanges, tables, toPefigo, type Converted } from "../src/model/pefigo.ts";
+import { defaults } from "../src/schema.gen.ts";
 import { AT, AT_MS, file, household, row, SCHEMA } from "./made.ts";
 
 const ECONOMY = "00000000-0000-4000-8000-000000000001";
@@ -190,6 +192,36 @@ test("what pefigo has on is off here where that is the default", () => {
   assert.deepEqual(pick("salary-church-1"), [true, true, true]);
   assert.deepEqual(["acc-isk-000001", "acc-isk-as-bool", "acc-plain-0001"].map((id) => fieldsOf(c, id)["isk"]), [true, true, false]);
   assert.deepEqual(c.problems, []);
+});
+
+test("a Transfer Template with Matkort in its name is taken to be left out of the Cashflows, which pefigo has no column for", () => {
+  const given = file({
+    transfer_template: [
+      row.transfer("transfer-card-001", { name: "Matkort" }),
+      row.transfer("transfer-card-002", { name: "Lunch (Matkort), monthly" }),
+      // As pefigo looks for it: as it is written, so not these.
+      row.transfer("transfer-card-003", { name: "matkort" }),
+      row.transfer("transfer-card-004", { name: "Mat kort" }),
+      row.transfer("transfer-rent-001", { name: "Rent" }),
+    ],
+    // Only a Transfer Template has the switch.
+    salary: [row.salary("salary-card-001", { name: "Matkort" })],
+  });
+  const c = convert(given, ECONOMY);
+  const assumed = (oldId: string) => c.entities.find((e) => e.id === `${P}-${oldId}`)!.assumed;
+  assert.deepEqual(assumed("transfer-card-001"), { noCashflow: true });
+  assert.deepEqual(assumed("transfer-card-002"), { noCashflow: true });
+  assert.deepEqual(["transfer-card-003", "transfer-card-004", "transfer-rent-001", "salary-card-001"].map(assumed), [undefined, undefined, undefined, undefined]);
+  // The file says nothing about it, so it is no part of what the file says.
+  assert.ok(c.entities.every((e) => !("noCashflow" in e.fields)));
+  assert.deepEqual(c.problems, []);
+  // In an economy with nothing else, it is so.
+  const book = bookOfExport(c);
+  assert.deepEqual(book.transfer.map((t) => [t.name, t.noCashflow]), [["Matkort", true], ["Lunch (Matkort), monthly", true], ["matkort", false], ["Mat kort", false], ["Rent", false]]);
+  // And it isn't written back: the name says it to pefigo, and to the next import.
+  const back = toPefigo(book).tables["transfer_template"]!;
+  assert.deepEqual(back.map((r) => ({ ...r })), given.tables["transfer_template"]!.map(({ updated_at: _, ...r }) => r));
+  assert.deepEqual(convert(file({ transfer_template: back }), ECONOMY).entities.map((e) => e.assumed), c.entities.filter((e) => e.type === "transfer").map((e) => e.assumed));
 });
 
 test("a Startup Share account is an account with its tax and discount", () => {
@@ -386,6 +418,24 @@ test("every table of pefigo and every column has a home or a reason", () => {
   assert.deepEqual(convert(made, ECONOMY).problems, []);
 });
 
+test("every field of pefi has a column of pefigo or a reason", () => {
+  const types = defaults as unknown as Record<string, Record<string, unknown>>;
+  for (const [name, { type, columns, without }] of Object.entries(tables)) {
+    const homes = new Set<string>(["importedAt"]);
+    for (const c of Object.values(columns)) {
+      if (c.is === "dropped") continue;
+      homes.add(c.field);
+      if ((c.is === "day" || c.is === "pattern") && (c.is === "day" ? c.offset : c.once)) homes.add((c.is === "day" ? c.offset : c.once)!);
+    }
+    const lacking = Object.keys(types[type]!).filter((field) => !homes.has(field));
+    assert.deepEqual(lacking.sort(), Object.keys(without ?? {}).sort(), `${name}: the fields of ${type} without a column`);
+    for (const [field, why] of Object.entries(without ?? {})) assert.ok(why.length > 20, `${name}: ${field}`);
+  }
+  // What toPefigo writes has none of them.
+  const back = toPefigo(bookOfExport(convert(file(household()), ECONOMY)));
+  for (const [name, { without }] of Object.entries(tables)) for (const r of back.tables[name]!) for (const field of ["importedAt", ...Object.keys(without ?? {})]) assert.equal(field in r, false, `${name}.${field}`);
+});
+
 test("an export comes back as it was", () => {
   const given = file(household());
   const back = toPefigo(bookOfExport(convert(given, ECONOMY)));
@@ -436,6 +486,46 @@ test("Transfer Templates made in the same moment keep the order pefigo stored th
   // One made here has no place: it comes after those of its moment that have one.
   c.entities.push({ type: "transfer", id: "a-made-here-0123456789", fields: { name: "New", createdAt: 100 } });
   assert.deepEqual(toPefigo(bookOfExport(c)).tables["transfer_template"]!.map((r) => r["id"]).slice(1, 5), ["transfer-z-first", "transfer-y-second", "transfer-a-third", "a-made-here-0123456789"]);
+});
+
+test("several share changes of one account on one day all go back, though pefigo's table takes one", () => {
+  const given = file({
+    account: [row.account("acc-shares-0001"), row.account("acc-shares-0002")],
+    startup_share_account: [row.startup("acc-shares-0001"), row.startup("acc-shares-0002")],
+    event: [row.event("event-exit-0001", 21000), row.event("event-exit-0002", 21500)],
+    share_change: [
+      row.shareChange("change-0000001", "acc-shares-0001", { date: 20500 }),
+      // Another account on that day, and the same account on another day: neither is a second one.
+      row.shareChange("change-0000002", "acc-shares-0002", { date: 20500 }),
+      row.shareChange("change-0000003", "acc-shares-0001", { date: 20501 }),
+      // As pefigo stores it, the day of one in an Event is the days after it: these two are both at 30, of different Events.
+      row.shareChange("change-0000004", "acc-shares-0001", { date: 30, event_id: "event-exit-0001" }),
+      row.shareChange("change-0000005", "acc-shares-0001", { date: 30, event_id: "event-exit-0002" }),
+    ],
+  });
+  const c = convert(given, ECONOMY);
+  assert.deepEqual(c.problems, []);
+  // The export of a pefigo has none on the same day but through the quirk of the Events.
+  assert.equal(sameDayShareChanges(bookOfExport(c)), 1);
+  // Two more that were made here, on the day of the first.
+  for (const id of ["made-here-change-0001", "made-here-change-0002"]) c.entities.push({ type: "shareChange", id, fields: { account: importedId(ECONOMY, "acc-shares-0001")!, date: "2026-02-16", shares: 5, price: 50, createdAt: 7 } });
+  const book = bookOfExport(c);
+  assert.equal(dayOf("2026-02-16"), 20500);
+  assert.equal(sameDayShareChanges(book), 3);
+  const back = toPefigo(book).tables["share_change"]!;
+  assert.deepEqual(back.map((r) => [r["id"], r["account_id"], r["date"]]), [
+    ["change-0000001", "acc-shares-0001", 20500],
+    ["change-0000002", "acc-shares-0002", 20500],
+    ["change-0000003", "acc-shares-0001", 20501],
+    ["change-0000004", "acc-shares-0001", 30],
+    ["change-0000005", "acc-shares-0001", 30],
+    ["made-here-change-0001", "acc-shares-0001", 20500],
+    ["made-here-change-0002", "acc-shares-0001", 20500],
+  ]);
+  // And pefi reads every one of them back.
+  const again = convert(file({ ...given.tables, share_change: back }), ECONOMY);
+  assert.deepEqual(again.problems, []);
+  assert.equal(again.counts.shareChange, 7);
 });
 
 test("what was made here goes back with its own id", () => {

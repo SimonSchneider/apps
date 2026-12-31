@@ -148,8 +148,8 @@ function NewIn({ household, event }: { household: Household; event: Row<"event">
         </Link>
       </div>
       <p class="hint">
-        A growth model, an End, a Salary Amount, parental leave, a Bill Amount, an investment round and a share change are added on the page of what they belong to, with the Event chosen there. Something that exists joins from the
-        Event field on its own page.
+        A growth model, an End, an amount of a salary or a bill, an adjustment, parental leave, an investment round and a share change are added on the page of what they belong to, with the Event chosen there. Something that exists
+        joins from the Event field on its own page.
       </p>
     </div>
   );

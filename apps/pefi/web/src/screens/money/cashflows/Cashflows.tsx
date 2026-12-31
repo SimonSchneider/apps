@@ -2,13 +2,14 @@
 // their Account Types, as a diagram and as a list.
 import { useMemo } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
-import { navigate, useSearch } from "platform/ui/router.tsx";
+import { Link, navigate, useSearch } from "platform/ui/router.tsx";
 import { answer, useHousehold } from "../../../model/useHousehold.ts";
 import { useCurrency } from "../../../ui/context.tsx";
 import { Cashflow } from "../../../ui/charts/Cashflow.tsx";
 import { painted } from "../../../ui/charts/colors.ts";
 import { amount } from "../../../ui/format.ts";
-import { Screen } from "../../../ui/widgets.tsx";
+import { Screen, count } from "../../../ui/widgets.tsx";
+import { moneyPlace } from "../links.ts";
 import { Unworked } from "../parts.tsx";
 import { type Flows, type GroupBy, flowsOf } from "./flows.ts";
 
@@ -38,18 +39,39 @@ export function Cashflows(_: { economy: Row<"economy"> }) {
       {shown.error !== undefined ? (
         <Unworked what="The cashflows" error={shown.error} />
       ) : shown.value.flows.length === 0 ? (
-        <p class="empty">No transfer that recurs is active today, so no money flows.</p>
+        <>
+          <p class="empty">{shown.value.leftOut.length === 0 ? "No transfer that recurs is active today, so no money flows." : "Every transfer that recurs and is active today is left out, so no money flows here."}</p>
+          <LeftOut list={shown.value.leftOut} />
+        </>
       ) : (
         <div class="cashflows">
           <section class="card cashflow-picture">
             <h2>A month, as of today</h2>
             {/* Each grouping has a diagram of its own, so that what was picked in one isn't picked in the other. */}
             <Cashflow key={by} label={`Cashflows in a month, ${by === "account" ? "by account" : "by account type"}`} nodes={shown.value.nodes} flows={shown.value.flows} table={false} currency={currency} />
+            <LeftOut list={shown.value.leftOut} />
           </section>
           <FlowList list={shown.value.list} />
         </div>
       )}
     </Screen>
+  );
+}
+
+/** The transfers that aren't in the diagram because they say so, each leading to its page, where the switch is. */
+function LeftOut({ list }: { list: Flows["leftOut"] }) {
+  if (list.length === 0) return null;
+  return (
+    <p class="hint">
+      {count(list.length, "transfer is", "transfers are")} left out, as {list.length === 1 ? "its page says" : "their pages say"}:{" "}
+      {list.map((t, i) => (
+        <span key={t.id}>
+          {i > 0 && ", "}
+          <Link href={moneyPlace.transfer(t.id)}>{t.name || "No name"}</Link>
+        </span>
+      ))}
+      .
+    </p>
   );
 }
 

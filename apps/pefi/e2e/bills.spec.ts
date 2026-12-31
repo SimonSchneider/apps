@@ -313,6 +313,47 @@ test("a bill made for an Event is in it, and so is its amount", async ({ page })
   await expect(page.getByRole("list", { name: "Its bills" }).getByRole("listitem").last()).toHaveText(inOrder("Storage", "Nothing now", "Move"));
 });
 
+test("a bill account that doesn't pay once a month warns about its bills by the year, and no number changes", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
+  await rateServer(page);
+  const BOAT = "bill-boat-0123456789abcdef012345";
+  // The bill account pays on the 10th of every third month. The boat costs 3 600 a year, and the chimney sweep 300 each time.
+  await importMade(page, {
+    ...home(),
+    bill_account: [row.billAccount(HOME, { name: "Quarterly", from_account_id: "acc-checking-01", recurrence: "*-*/3-10" })],
+    bill: [row.bill(BOAT, HOME, { name: "Boat" }), row.bill("bill-chimney-0123456789abcdef012", HOME, { name: "Chimney" })],
+    bill_amount: [row.billAmount("billamount-boat-0123456789abcdef", BOAT, { amount: "fixed(3600)", period: "yearly" }), row.billAmount("billamount-chimney-0123456789abc", "bill-chimney-0123456789abcdef012", { amount: "fixed(300)" })],
+  });
+  await page.goto("/money/bills");
+  const warning = page.getByRole("note");
+  const said = "This one pays every 3rd month on the 10th, 4 times in twelve months, so Boat is charged 4 twelfths of its yearly amount in them.";
+  await expect(accounts(page).first().getByRole("note")).toContainText("A bill by the year is charged a twelfth of its yearly amount every time its bill account pays");
+  await expect(accounts(page).first().getByRole("note")).toContainText(said);
+  // What is counted is as it was: a twelfth of 3 600 a month, and 300.
+  await expect(billsOf(page, "Quarterly")).toHaveText([inOrder("Boat", "By the year", `${amount(300)} a month`, `${amount(3600)} a year`), inOrder("Chimney", `${amount(300)} a month`, `${amount(3600)} a year`)]);
+  await expect(sum(page)).toContainText(has(amount(600)));
+
+  // The bill by the year says so on its own page, and the one by the month doesn't.
+  await billsOf(page, "Quarterly").first().getByRole("link").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Boat" })).toBeVisible();
+  await expect(warning).toContainText(said);
+  await page.getByRole("link", { name: "Back" }).click();
+  // And so does the bill account's own page.
+  await accounts(page).first().getByRole("link").first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Quarterly" })).toBeVisible();
+  await expect(warning).toContainText(said);
+  await page.getByRole("list", { name: "Its bills" }).getByRole("listitem").last().getByRole("link").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Chimney" })).toBeVisible();
+  await expect(warning).toHaveCount(0);
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Quarterly" })).toBeVisible();
+
+  // Paid once a month, there is nothing to warn about.
+  await page.getByLabel("Pays", { exact: true }).selectOption("monthly");
+  await expect(warning).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "This month" })).toContainText(has(amount(600)));
+});
+
 test("someone who may only look sees every bill and changes none, nor fetches a rate", async ({ browser }) => {
   const anna = await signIn(browser, unique("Anna"));
   const annas = await rateServer(anna, { EURSEK: 11.5 }, true);

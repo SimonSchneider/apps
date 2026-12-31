@@ -3,19 +3,22 @@
 // calc/pattern.ts: this only says which choice a stored pattern is, writes the
 // pattern of a choice, and finds the next days a pattern gives.
 import { dateOf, dayOf, fromParts, parts, type Day } from "../../calc/day.ts";
-import { compile, validPattern } from "../../calc/pattern.ts";
-import { monthName } from "../format.ts";
+import { LAST_DAY, compile, validPattern } from "../../calc/pattern.ts";
+import { monthName, nth } from "../format.ts";
+
+/** A day of a month as people choose it: its number, or the last one, whichever number that is. */
+export type MonthDay = number | typeof LAST_DAY;
 
 export type Choice =
   /** On no day, where a pattern may be left out: it is stored as "". */
   | { kind: "never" }
   | { kind: "daily" }
   /** On a day of every month. */
-  | { kind: "monthly"; day: number }
+  | { kind: "monthly"; day: MonthDay }
   /** On a day of every month whose number n divides: with 3, in March, June, September and December. */
-  | { kind: "everyN"; n: number; day: number }
+  | { kind: "everyN"; n: number; day: MonthDay }
   /** On a date of every year. */
-  | { kind: "yearly"; month: number; day: number }
+  | { kind: "yearly"; month: number; day: MonthDay }
   /** On one date, YYYY-MM-DD. */
   | { kind: "once"; date: string }
   /** Anything else, as it was typed. */
@@ -38,7 +41,7 @@ export function readPattern(pattern: string, optional = false): Choice {
   if (split.length !== 3) return typed;
   const [y, m, d] = split as [string, string, string];
   if (y === "*" && m === "*" && d === "*") return { kind: "daily" };
-  const day = number(d, 1, 31);
+  const day: MonthDay | undefined = d === LAST_DAY ? LAST_DAY : number(d, 1, 31);
   if (day === undefined) return typed;
   if (y === "*") {
     if (m === "*") return { kind: "monthly", day };
@@ -49,15 +52,21 @@ export function readPattern(pattern: string, optional = false): Choice {
     const month = number(m, 1, 12);
     return month === undefined ? typed : { kind: "yearly", month, day };
   }
-  // One date, if there is such a day.
+  // One date, if there is such a day. The last day of one month of one year stays as it was typed.
   const month = number(m, 1, 12);
-  if (!/^[0-9]{4}$/.test(y) || month === undefined) return typed;
+  if (!/^[0-9]{4}$/.test(y) || month === undefined || day === LAST_DAY) return typed;
   const found = parts(fromParts(Number(y), month, day));
   if (found.year !== Number(y) || found.month !== month || found.day !== day) return typed;
   return { kind: "once", date: `${y}-${two(month)}-${two(day)}` };
 }
 
 const two = (n: number): string => String(n).padStart(2, "0");
+
+/** A day as a pattern has it: 05, or last. */
+const dayPart = (day: MonthDay): string => (day === LAST_DAY ? LAST_DAY : two(day));
+
+/** A day in words: "the 25th", "the last day". */
+export const daySaid = (day: MonthDay): string => (day === LAST_DAY ? "the last day" : `the ${nth(day)}`);
 
 /** The pattern of a choice, as it is stored. */
 export function writePattern(choice: Choice): string {
@@ -67,11 +76,11 @@ export function writePattern(choice: Choice): string {
     case "daily":
       return "*-*-*";
     case "monthly":
-      return `*-*-${two(choice.day)}`;
+      return `*-*-${dayPart(choice.day)}`;
     case "everyN":
-      return `*-*/${choice.n}-${two(choice.day)}`;
+      return `*-*/${choice.n}-${dayPart(choice.day)}`;
     case "yearly":
-      return `*-${two(choice.month)}-${two(choice.day)}`;
+      return `*-${two(choice.month)}-${dayPart(choice.day)}`;
     case "once":
       return choice.date;
     case "typed":
@@ -86,7 +95,7 @@ export function writePattern(choice: Choice): string {
 export function switchTo(kind: ChoiceKind, from: Choice, today: Day): Choice {
   const now = parts(today);
   const one = from.kind === "once" && from.date !== "" ? from.date : undefined;
-  const day = "day" in from ? from.day : one ? Number(one.slice(8, 10)) : now.day;
+  const day: MonthDay = "day" in from ? from.day : one ? Number(one.slice(8, 10)) : now.day;
   const month = from.kind === "yearly" ? from.month : one ? Number(one.slice(5, 7)) : now.month;
   switch (kind) {
     case "never":
@@ -133,7 +142,7 @@ export function listed(words: readonly string[]): string {
 /** What a pattern has to be to be stored, or why it isn't one. */
 export function readTyped(text: string): string {
   const pattern = text.trim();
-  if (!validPattern(pattern)) throw new Error("A pattern is year-month-day, each of them a number, * or */n: *-*-25 is the 25th of every month.");
+  if (!validPattern(pattern)) throw new Error("A pattern is year-month-day, each of them a number, * or */n: *-*-25 is the 25th of every month. The day may be last.");
   return pattern;
 }
 
