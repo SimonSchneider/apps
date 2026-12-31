@@ -41,7 +41,8 @@ for (const [size, device] of Object.entries(sizes)) {
       const served = await script;
       expect(served.ok()).toBe(true);
       expect(served.headers()["content-type"]).toContain("javascript");
-      expect((await served.body()).length).toBeGreaterThan(10_000);
+      // Read as the page reads it: when the service worker answers, Playwright has no body for the response itself.
+      expect(await page.evaluate(async (url) => (await (await fetch(url)).text()).length, served.url())).toBeGreaterThan(10_000);
 
       // pefigo's defaults: by Account Type, a year, 2,000 samples, the middle 80 %, the 28th of every month.
       await finished(page, 2000);
