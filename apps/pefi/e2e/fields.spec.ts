@@ -539,6 +539,8 @@ test.describe("where real data lives", () => {
     // The rest of More is as everywhere.
     await page.goto(`${ELSEWHERE}/more/categories`);
     await expect(page.getByRole("heading", { level: 1, name: "Categories" })).toBeVisible();
+    // The page may still be fetching, such as the forecast's script. What the test's end cuts off is none of its business.
+    await page.unrouteAll({ behavior: "ignoreErrors" });
   });
 });
 
