@@ -8,12 +8,13 @@ import { Card, count, RowLink, Screen } from "../ui/widgets.tsx";
  * address isn't built yet, and says so.
  */
 const settings: { name: string; text: string; href?: string }[] = [
-  { name: "Account types", text: "The groups that accounts are in, and their colors" },
-  { name: "Categories", text: "What the budget is divided into" },
-  { name: "Yearly parameters", text: "Prisbasbelopp, inkomstbasbelopp and the ISK rates of each year" },
-  { name: "Currency", text: "The currency of the economy, and exchange rates for bills in others" },
-  { name: "Forecast settings", text: "How many samples, and which days are worked out" },
-  { name: "Export", text: "Everything in this economy as a file" },
+  { name: "Account types", text: "The groups that accounts are in, and their colors", href: "/more/account-types" },
+  { name: "Categories", text: "What the budget is divided into", href: "/more/categories" },
+  { name: "Special Dates", text: "Days to see in the charts, and where the forecast ends", href: "/more/special-dates" },
+  { name: "Yearly parameters", text: "Prisbasbelopp, inkomstbasbelopp and the ISK rates of each year", href: "/more/yearly-parameters" },
+  { name: "Currency", text: "The currency of the economy, and exchange rates for bills in others", href: "/more/currency" },
+  { name: "Forecast settings", text: "How many samples, and which days are worked out", href: "/more/forecast" },
+  { name: "Export", text: "How a program fetches everything as a file", href: "/more/export" },
 ];
 
 /** Everything that isn't looked at every day: who takes part, the account, moving data in, and the settings. */

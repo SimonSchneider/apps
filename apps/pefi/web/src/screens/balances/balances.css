@@ -1,0 +1,649 @@
+/*
+ * Balances: the check-in, the table of every day, and the accounts. The app's
+ * style.css imports this file, and has the steps and the colors used here.
+ */
+
+/* The three views of the place. */
+.tabs {
+  display: flex;
+  margin-bottom: var(--s3);
+  padding: 0.1875rem;
+  border-radius: var(--radius);
+  background: var(--track);
+}
+
+.tabs a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  border-radius: 0.6875rem;
+  font-size: var(--small);
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--muted);
+}
+
+.tabs [aria-current] {
+  color: var(--text);
+  background: var(--card);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.14);
+}
+
+/* A button that reads as a line of text. */
+.text-button {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  font-weight: 600;
+  color: var(--accent);
+  background: none;
+}
+
+/* The check-in */
+
+.checkin {
+  /* Room for the day's total, which is fixed above the places, also while its keys are there. */
+  padding-bottom: 5rem;
+}
+
+.day-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: var(--s3);
+}
+
+.day-pick {
+  position: relative;
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  min-width: 0;
+  min-height: 2.75rem;
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.day-pick strong {
+  font-size: var(--large);
+  line-height: 1.25;
+}
+
+/* The device's own picker is over all of it, unseen. */
+.day-bar .day-pick input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.day-pick:has(:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.day-bar .icon-button {
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--card);
+}
+
+.checkin-group > h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: 0;
+}
+
+.checkin-group > h2 .amount {
+  margin-left: auto;
+}
+
+.checkin-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8.75rem;
+  align-items: center;
+  column-gap: var(--s3);
+  padding: 0.625rem 0 0.375rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.checkin-row:last-child {
+  border-bottom: 0;
+}
+
+.checkin-who {
+  display: grid;
+  align-content: center;
+  min-height: 3rem;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.checkin-name {
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+.checkin-entry {
+  display: grid;
+  min-width: 0;
+}
+
+/* The line is always there, so that a change doesn't move the rows beneath. */
+.checkin-change {
+  min-height: 1.3125rem;
+  margin-top: 0.1875rem;
+  padding-right: 0.1875rem;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3125rem;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.checkin-change:is(.up, .down) {
+  font-weight: 600;
+}
+
+.checkin-change.up {
+  color: var(--up);
+}
+
+.checkin-change.down {
+  color: var(--down);
+}
+
+.checkin-after {
+  display: grid;
+  justify-items: start;
+  gap: var(--s2);
+  margin-top: var(--s4);
+}
+
+.checkin-after > p {
+  display: grid;
+  gap: var(--s2);
+  justify-items: start;
+}
+
+.checkin-quiet {
+  width: 100%;
+  margin-bottom: 0;
+}
+
+.checkin-quiet > h2 {
+  margin: 0;
+}
+
+/* The day's total: fixed above the places on a phone, and above the keyboard when that is up. */
+.total-bar {
+  position: fixed;
+  z-index: 3;
+  inset: auto 0 calc(var(--bar) + env(safe-area-inset-bottom));
+  padding: var(--s2) var(--s4);
+  border-top: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: 0 -6px 16px rgb(0 0 0 / 0.07);
+}
+
+.total-bar dl {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s4);
+  margin: 0;
+}
+
+.total-bar dt {
+  font-size: var(--tiny);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.total-bar dd {
+  font-size: var(--large);
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.total-bar dl div:last-child {
+  text-align: end;
+}
+
+.page:has(.total-bar) ~ .toast {
+  bottom: calc(var(--bar) + 4.5rem + env(safe-area-inset-bottom));
+}
+
+.choose-group {
+  margin: var(--s3) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.choose-group legend {
+  padding: 0;
+  font-size: var(--small);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 2.75rem;
+}
+
+.check input {
+  width: 1.375rem;
+  height: 1.375rem;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+@media (min-width: 48rem) {
+  .tabs {
+    max-width: 26rem;
+  }
+
+  /* The places are a rail at the side, and the total reaches the bottom. */
+  .total-bar {
+    inset: auto 0 0 calc(var(--rail) + env(safe-area-inset-left));
+    padding-inline: var(--s5);
+  }
+
+  .page:has(.total-bar) ~ .toast {
+    bottom: 5.5rem;
+  }
+}
+
+/* A wide window has the total next to the accounts, which are in two columns. */
+@media (min-width: 64rem) {
+  .checkin {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    align-items: start;
+    gap: var(--s5);
+    padding-bottom: 0;
+  }
+
+  .checkin-groups {
+    columns: 2;
+    column-gap: var(--s3);
+  }
+
+  .checkin-group {
+    break-inside: avoid;
+  }
+
+  .day-bar {
+    max-width: 26rem;
+  }
+
+  .total-bar {
+    position: sticky;
+    z-index: auto;
+    inset: var(--s4) auto auto;
+    padding: var(--s4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: none;
+  }
+
+  .total-bar dl {
+    display: grid;
+    gap: var(--s4);
+  }
+
+  .total-bar dl div:last-child {
+    text-align: start;
+  }
+
+  .total-bar dd {
+    font-size: var(--title);
+  }
+
+  .page:has(.total-bar) ~ .toast {
+    bottom: calc(var(--s4) + env(safe-area-inset-bottom));
+  }
+}
+
+/* The table of every date */
+
+.table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+  margin-bottom: var(--s3);
+}
+
+.table-tools .hint {
+  margin-left: auto;
+}
+
+/* A phone has room for the dates and two accounts: the sum of a date is in the check-in. */
+@media (max-width: 47.99rem) {
+  .table-tools .hint,
+  .table-wrap table.figures .held {
+    display: none;
+  }
+
+  .table-wrap .date-cell .date {
+    padding: 0;
+    font-size: var(--small);
+  }
+
+  .table-wrap .date-cell .icon-button {
+    width: 1.75rem;
+  }
+}
+
+/* It scrolls both ways inside its frame, so that the dates and the accounts' names stay in sight. */
+.table-wrap {
+  max-height: calc(100dvh - 17.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: 12rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.table-wrap table.figures {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table-wrap table.figures :is(th, td) {
+  width: auto;
+  height: 2.75rem;
+  padding: 0 var(--s1);
+  vertical-align: middle;
+  white-space: nowrap;
+  background: var(--card);
+}
+
+.table-wrap table.figures thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  height: 2.25rem;
+  padding-inline: var(--s3);
+  text-align: end;
+}
+
+/* The accounts' names are under the types'. */
+.table-wrap table.figures thead tr:nth-child(2) th {
+  top: 2.25rem;
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.table-wrap table.figures thead th.type {
+  border-left: 1px solid var(--line);
+  text-align: start;
+}
+
+.table-wrap table.figures thead th a {
+  text-decoration: none;
+  color: inherit;
+}
+
+.table-wrap table.figures tbody th,
+.table-wrap table.figures thead th.corner {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  width: auto;
+  padding-left: var(--s2);
+  border-right: 1px solid var(--line);
+  text-align: start;
+}
+
+.table-wrap table.figures thead th.corner {
+  z-index: 2;
+  padding-left: var(--s3);
+}
+
+.table-wrap table.figures .held {
+  padding-inline: var(--s3);
+  font-weight: 600;
+}
+
+.table-wrap table.figures tr.fresh :is(th, td) {
+  background: color-mix(in srgb, var(--accent) 8%, var(--card));
+}
+
+.date-cell {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.date-cell .date {
+  min-height: 2.5rem;
+  padding: 0 var(--s1);
+  border: 0;
+  font-weight: 600;
+  background: none;
+}
+
+.date-cell .icon-button {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.date-cell .icon-button .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.date-cell input.date-cell-input,
+.table-wrap .date-cell input {
+  width: 9.5rem;
+  min-height: 2.25rem;
+  padding: 0 var(--s2);
+}
+
+.date-cell .field-error {
+  grid-column: 1 / -1;
+  max-width: 14rem;
+  white-space: normal;
+}
+
+/* A cell is a button until it has the focus. */
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  width: 100%;
+  min-width: 6.25rem;
+  min-height: 2.5rem;
+  padding: 0 var(--s2);
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+  background: none;
+}
+
+button.cell:hover {
+  border-color: var(--line);
+}
+
+.cell.up {
+  color: var(--up);
+}
+
+.cell.down {
+  color: var(--down);
+}
+
+.cell-mark {
+  font-size: var(--small);
+}
+
+.table-wrap td .field-cell.field-cell {
+  width: 7.5rem;
+  min-height: 2.5rem;
+  padding: 0 var(--s2);
+  border-radius: 0.5rem;
+  font-size: 1rem;
+  scroll-margin: 5rem 1rem 1rem 11rem;
+}
+
+.table-wrap td .field-cell-error {
+  display: block;
+  max-width: 12rem;
+  white-space: normal;
+}
+
+@media (min-width: 48rem) {
+  .table-wrap {
+    max-height: calc(100dvh - 13.5rem);
+  }
+}
+
+@media (min-width: 64rem) {
+  .checkin-row {
+    grid-template-columns: minmax(0, 1fr) 10rem;
+  }
+}
+
+/* The accounts */
+
+.accounts-worth {
+  display: grid;
+  gap: var(--s4);
+}
+
+.accounts-sums > h2 {
+  margin: 0 0 var(--s1);
+  font-size: var(--small);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.accounts-sums .facts {
+  max-width: 22rem;
+  margin-top: var(--s2);
+}
+
+.accounts-only {
+  margin-bottom: var(--s2);
+  font-size: var(--small);
+  color: var(--muted);
+}
+
+.account-group > h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: 0;
+}
+
+.account-group > h2 .amount {
+  margin-left: auto;
+}
+
+/* A whole row leads to the account: its name, how it went, what it holds. */
+.account-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: var(--s3);
+  min-height: 3.75rem;
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+  color: var(--text);
+}
+
+.account-group li:last-child > .account-row {
+  border-bottom: 0;
+}
+
+.account-who,
+.account-holds {
+  display: grid;
+}
+
+.account-name {
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.account-holds {
+  justify-items: end;
+}
+
+.account-row .chart-spark {
+  color: var(--muted);
+}
+
+/* One account */
+
+.account-now .facts {
+  max-width: 22rem;
+  margin-top: var(--s3);
+}
+
+.history-more {
+  display: block;
+  margin-inline: auto;
+}
+
+.uses .row-link small {
+  font-weight: 400;
+}
+
+.uses li + li {
+  border-top: 1px solid var(--line);
+}
+
+.account-end {
+  display: grid;
+  gap: var(--s3);
+}
+
+@media (min-width: 64rem) {
+  .accounts {
+    display: grid;
+    grid-template-columns: 24rem minmax(0, 1fr);
+    align-items: start;
+    gap: var(--s4);
+  }
+
+  .accounts-worth {
+    position: sticky;
+    top: var(--s4);
+  }
+
+  .accounts-list {
+    columns: 2;
+    column-gap: var(--s3);
+  }
+
+  .account-group {
+    break-inside: avoid;
+  }
+
+  .account-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--s4);
+  }
+}

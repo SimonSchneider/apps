@@ -1,0 +1,34 @@
+// A new account needs a name and what kind it is. The rest is on its page.
+import type { Row } from "platform/sync/store.ts";
+import { navigate } from "platform/ui/router.tsx";
+import { maxLength } from "../../schema.gen.ts";
+import { useStore } from "../../ui/context.tsx";
+import { AccountTypePicker, ChoiceField, NewSheet, TextField, UNCATEGORIZED, useDraft } from "../../ui/fields/index.ts";
+import { STARTUP_DEFAULTS, nameError } from "./checks.ts";
+
+type Holds = "money" | "shares";
+
+/** What an account holds: pefigo's two modes of its form. */
+export const kinds = [
+  { value: "money", name: "Money, with balances you record" },
+  { value: "shares", name: "Startup shares, valued by their rounds" },
+] as const;
+
+export function NewAccount({ economy, onClose }: { economy: Row<"economy">; onClose: () => void }) {
+  const store = useStore();
+  const draft = useDraft<{ name: string; accountType: string | null; holds: Holds }>({ name: "", accountType: null, holds: "money" });
+  const create = () => {
+    const { name, accountType, holds } = draft.values;
+    const startup = holds === "shares";
+    const id = store.create("account", economy.id, { name, accountType, startup, ...(startup ? STARTUP_DEFAULTS : {}), createdAt: Date.now() });
+    // Its page takes the sheet's place, so that Back leads to the list.
+    navigate(`/balances/accounts/${id}`, { replace: true });
+  };
+  return (
+    <NewSheet title="New account" action="Add the account" ready={nameError(draft.values.name) === undefined} onCreate={create} onClose={onClose}>
+      <TextField label="Name" {...draft.field("name")} maxLength={maxLength.account.name} required />
+      <AccountTypePicker label="Account type" {...draft.field("accountType")} none={UNCATEGORIZED} />
+      <ChoiceField label="What it holds" {...draft.field("holds")} options={kinds} />
+    </NewSheet>
+  );
+}

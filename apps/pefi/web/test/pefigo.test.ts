@@ -239,6 +239,7 @@ test("every row of the household finds its place", () => {
   assert.deepEqual(c.latest, { total: 12500.5 + 150000 - 2000000, accounts: 3, withoutBalance: 0, unreadable: 0 });
   assert.equal(c.checks, undefined);
   const refs = fieldsOf(c, "transfer-rent-0123456789abcdef01");
+  assert.equal(refs["order"], 0);
   assert.equal(refs["from"], `${P}-acc-checking-01`);
   assert.equal(refs["category"], `${P}-category-housing-0123456789abcde`);
   // The longest id that pefigo makes still fits: 22, a dash and 32.
@@ -401,6 +402,40 @@ test("an export comes back as it was", () => {
   // In an Event, the one date is written back as pefigo stores it.
   const deposit = back.tables["transfer_template"]!.find((r) => r["id"] === "transfer-deposit-0123456789abcde")!;
   assert.deepEqual([deposit["recurrence"], deposit["start_date"], deposit["event_id"]], ["1970-01-21", 20, "event-apartment"]);
+});
+
+test("Transfer Templates made in the same moment keep the order pefigo stored them in", () => {
+  // The file has a table's rows as pefigo stored them, which is no order of the ids.
+  const stored = [
+    row.transfer("transfer-z-first", { created_at: 100 }),
+    row.transfer("transfer-m-alone", { created_at: 200 }),
+    row.transfer("transfer-y-second", { created_at: 100 }),
+    row.transfer("transfer-a-third", { created_at: 100 }),
+    row.transfer("transfer-b-early", { created_at: 50 }),
+  ];
+  const c = convert(file({ transfer_template: stored, salary: [row.salary("salary-one-001")] }), ECONOMY);
+  const order = (converted: Converted) => Object.fromEntries(converted.entities.filter((e) => e.type === "transfer").map((e) => [e.id.slice(P.length + 1), e.fields["order"]]));
+  // The place among the rows of the same created_at, and so nearly always 0.
+  assert.deepEqual(order(c), { "transfer-z-first": 0, "transfer-m-alone": 0, "transfer-y-second": 1, "transfer-a-third": 2, "transfer-b-early": 0 });
+  // Only a Transfer Template has one, and pefigo has no column for it.
+  assert.equal("order" in fieldsOf(c, "salary-one-001"), false);
+  assert.deepEqual(c.problems, []);
+
+  // Back, the rows of one moment are in that order again, and the moments in theirs.
+  const back = toPefigo(bookOfExport(c)).tables["transfer_template"]!;
+  assert.deepEqual(back.map((r) => r["id"]), ["transfer-b-early", "transfer-z-first", "transfer-y-second", "transfer-a-third", "transfer-m-alone"]);
+  assert.equal(back.some((r) => "order" in r), false);
+  // So what comes back says the same again.
+  assert.deepEqual(order(convert(file({ transfer_template: back }), ECONOMY)), order(c));
+
+  // A later export without one of them keeps the others where they were among each other.
+  const later = convert(file({ transfer_template: stored.filter((r) => r["id"] !== "transfer-z-first") }), ECONOMY);
+  assert.deepEqual(order(later), { "transfer-m-alone": 0, "transfer-y-second": 0, "transfer-a-third": 1, "transfer-b-early": 0 });
+  assert.deepEqual(toPefigo(bookOfExport(later)).tables["transfer_template"]!.map((r) => r["id"]), ["transfer-b-early", "transfer-y-second", "transfer-a-third", "transfer-m-alone"]);
+
+  // One made here has no place: it comes after those of its moment that have one.
+  c.entities.push({ type: "transfer", id: "a-made-here-0123456789", fields: { name: "New", createdAt: 100 } });
+  assert.deepEqual(toPefigo(bookOfExport(c)).tables["transfer_template"]!.map((r) => r["id"]).slice(1, 5), ["transfer-z-first", "transfer-y-second", "transfer-a-third", "a-made-here-0123456789"]);
 });
 
 test("what was made here goes back with its own id", () => {

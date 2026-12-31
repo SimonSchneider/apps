@@ -1,0 +1,126 @@
+# The calculations
+
+From what is stored to every number the app shows. No store, no DOM, no network and no clock: everything here runs in a Web Worker as well as on a screen.
+
+## What a screen calls
+
+All of it is exported by `plans/index.ts`.
+
+```ts
+import { household, givenOf, ratesOf, netWorth, startForecast } from "../calc/plans/index.ts";
+
+const h = household(book, givenOf({ today, tax: answers, rates: ratesOf(book) }));
+netWorth(h); // { total, assets, liabilities }
+```
+
+A screen doesn't make one: `useHousehold()` (`model/useHousehold.ts`) gives every screen the same Household of the open economy, made of the Book, today, the tax answers on the device and the Book's rates, and another one when any of them changes. `answer(() => budget(h))` gives `{ value }` or `{ error }` where a function may throw, and `plainOf(h)` what the Household was made of, for a forecast in the Web Worker.
+
+A `Household` is a Book with what the numbers are worked out from that isn't in it. Every function takes one. It works out what several of them need (the stored rows in pefigo's order, the Baseline, the Transfer Schedule, the Balance History) once, the first time it is asked for, and keeps nothing else. **Make one for a Book and a day, and keep it as long as the Book is the same**: a Book is never changed, so a `WeakMap` from the Book does it. Nothing is kept outside a Household.
+
+| | |
+| --- | --- |
+| `household(book: Book, given: Given): Household` | |
+| `Given` | `{ today: Day; tax: TaxData; rates: Record<currency, number> }`. `today` is a `Day` (`day.ts`), never read from a clock here. `rates` is what one of a currency costs in the Default Currency. |
+| `PlainGiven`, `givenOf(plain): AnsweredGiven` | The same as plain data, which can be posted: `tax` is the `TaxAnswers` the device has (`tax/answers.ts`). `given.tax.missing` lists what a calculation asked for that wasn't among them. |
+| `ratesOf(book)`, `defaultCurrency(book)` | The stored exchange rates by currency, and the Default Currency (SEK when none is stored) |
+| `forecastSettings(book): ForecastSettings`, `settingsError(settings)` | `{ samples, interval, startDays }`, each at its default when it isn't stored (10000, `*-01-01`, `*-*-*`), and why the Dashboard Forecast can't run with them |
+
+Results are in pefi's terms: pefi's IDs, dates as `YYYY-MM-DD`, `null` for what isn't there. A function throws where pefigo's page fails, and says so below.
+
+| Function | What it gives |
+| --- | --- |
+| `baseline(h): Baseline` | `{ events, leftOutEvents, leftOutAccounts }`: the planned Events at their dates, the unplanned ones, and the accounts left out with them |
+| `forecastStart(h): string \| null` | The Forecast Start. `null` without a recorded balance. Throws for stored Forecast Start Days that aren't a date pattern. |
+| `forecastError(h): string \| null` | Why the Baseline's forecast can't be loaded, such as a Gross Salary without tax data or a Bill Amount in a currency without a rate. While there is one, `transferCalculator` and `prepareForecast` throw. When it is the Transfer Schedule that fails, `transferTemplates`, `budget`, `dashboard` and `cashflows` throw too, and for a Bill Amount in a currency without a rate also `billAccounts`. Without one, none of the functions here throws for any of the 476 recorded households. |
+| `accounts(h): AccountShown[]` | Every account by name: `{ id, name, inBaseline, startup, balance, balanceDate, growthId, annualRate, startingBalance }` |
+| `netWorth(h): NetWorth` | `{ total, assets, liabilities }`, the Liabilities as a positive amount |
+| `startupShares(h): StartupShown[]` | `{ accountId, sharesOwned, totalShares, avgPurchasePricePerShare, balance }` of every Startup Share account |
+| `startupSharesHistory(h, accountId): Point[]` | What one was worth on each day a round or a share change is dated, up to the Forecast Start |
+| `transferTemplates(h): TransferTemplates` | The Transfer Templates page: `rows` (single templates, groups of the same day and accounts as `group-<first member>`, and Bill accounts as `bill-account-<id>`, each with `amount` a month, `state` and `members`), `monthly`, `monthlyIncome`, `monthlyExpenses`, `leftOut` and `unavailable` |
+| `salaries(h): SalaryShown[]` | `{ id, name, inBaseline, gross, currentAmount, end, segments, segmentsError, currentSegment }`. A segment has `start`, `end`, `netSalary`, `pensionContribution` and the `breakdown` of `salary.ts`. |
+| `billAccounts(h): BillAccountShown[]` | Every Bill account with its Bills: `{ id, name, inBaseline, currentPeriod, monthly, yearly, end, chargeError }` |
+| `dashboard(h): Dashboard` | `{ netWorth, budget, accountTypeGroups, balanceHistoryChart, hasSpecialDates }`. `accountTypeGroups(h)` and `balanceHistoryChart(h)` give two of them alone, and don't fail with the budget. |
+| `balanceHistory(h): BalanceHistory` | `{ byAccountType, total }`: points of `{ date, balance }`, with Uncategorized under `""` |
+| `budget(h): Budget` | `{ categories, grandTotal }`, each category with its `items` |
+| `transferCalculator(h, day?: Day, entered?: Record<templateId, number>): Calculator` | `{ day, charged, needsAmount, ready, incomplete, moves }` for a day, today without one |
+| `cashflows(h, "account" \| "accountType"): Cashflows` | `{ nodes, links }` for the flow chart |
+| `dashboardForecast(h): DashboardForecast` | What the overview's forecast chart starts from: `series` with their Balance History, and `marklines` |
+| `dashboardForecastParams(h): ForecastParams \| undefined` | The Dashboard Forecast's parameters, from the Forecast Settings. `undefined` without a Special Date. Throws for settings it can't run with. |
+
+Measured on a made-up household of the owner's size (25 accounts, 1,713 balances, 55 Transfer Templates, 2 Salaries, 26 Bills, 7 Events; `web/test/calc-cases-speed.test.ts`): each takes 0.5 to 3 ms from a new Household, and all of them on one Household 11 ms, where the tests run.
+
+### A forecast
+
+```ts
+// In a Web Worker. A job is plain data.
+const { setup, run, missing } = startForecast({ book, given: plainGiven, params });
+post(setup);
+while (!run.done) if (run.step()) post(run.result());
+```
+
+| | |
+| --- | --- |
+| `startForecast(job: ForecastJob): StartedForecast` | `job` is `{ book, given: PlainGiven, params?: ForecastParams }`. It gives `{ setup, run, missing }`. Throws where pefigo fails before a forecast runs: an interval that isn't a date pattern, or a forecast that can't be loaded. |
+| `ForecastParams` | All optional: `duration` (days, 365) or `through` (a last day), `interval` (`*-*-28`), `groupBy` (`"none"`, `"type"`, `"total"`; `"type"`), `quantiles` (`bounds(0.8)`; `[]` for only means), `events` (other dates for Events by ID, `null` to leave one out), `mode` (`"paths"`, or `"redraw"` as pefigo ran), `samples` (2000), `seed` (0) |
+| `ForecastSetup` | What the chart shows before any point: `{ start, max, series, marklines }`. A series has `{ id, name, color, accountIds, history }`: an account's ID, an Account Type's (`""` for Uncategorized) or `TOTAL`. `start` is `null` when there is nothing to forecast. |
+| `run: ForecastRun` | `engine/run.ts`. `run.step()` works for a moment and answers whether the result changed; `run.result()` has `days` and, for every series in the setup's order, `mean` and one list for each quantile asked for. In `"paths"` mode a whole forecast is there after the first 256 futures, and every further 256 make it steadier. |
+| `missing` | The questions to Skatteverket's data that the device had no answer to (`TaxQuestion`) |
+| `prepareForecast(h, params): Prepared`, `runOf(prepared, settings?)` | The two halves of `startForecast`, for where there is a Household already |
+| `bounds(share)` | The two quantiles around the middle share of outcomes, as pefigo works them out: `bounds(0.8)` is `[0.09999999999999998, 0.9]` |
+
+## How it is put together
+
+| | |
+| --- | --- |
+| `day.ts`, `pattern.ts`, `amount.ts`, `uncertain.ts`, `gonum.ts`, … | The building blocks: days, date patterns, stored amounts, values that aren't one number, Go's arithmetic |
+| `salary.ts`, `tax.ts`, `leave.ts`, `pension.ts`, `isk.ts`, `growth.ts`, `shares.ts`, `currency.ts` | One rule each, on plain numbers |
+| `engine/` | Runs a forecast on a `ForecastInput` |
+| `plans/` | pefigo's `internal/model`: from a Book to what the pages show, and to a `ForecastInput` |
+
+In `plans/`, in the order the work flows:
+
+| | |
+| --- | --- |
+| `stored.ts` | The Book's rows as pefigo's queries list them: each list in the query's order, ties included |
+| `place.ts`, `placed.ts` | Places the entries of Events (`placeEntries`): the Baseline, every Event at its own date, or other dates. And the types of what that gives. |
+| `household.ts` | A Book and a Given, and the placings and schedules that are worked out once |
+| `salaries.ts`, `bills.ts` | A Salary's segments and a Bill's amounts, and the Transfer Templates they make |
+| `template.ts`, `schedule.ts` | The Transfer Schedule: its order, what is charged on a day, what a template moves in a month |
+| `startups.ts` | Startup Share accounts: what they hold and are worth on a day |
+| `forecast.ts` | `loadForecast`: the accounts and the schedule of a forecast, and the engine's input |
+| `accounts.ts`, `history.ts`, `budget.ts`, `dashboard.ts`, `calculator.ts`, `cashflows.ts`, `templates.ts`, `baseline.ts` | One page's numbers each |
+| `chart.ts`, `worker.ts` | A forecast's chart and its run |
+
+## The proof
+
+`testdata/reference/cases` has 476 made-up households with everything pefigo answered for them. `web/test/calc-cases.test.ts` works out the whole of `expect` for each from its Book, and compares: everything outside the forecasts must be the same number to the last bit, and every forecast point within 1e-12 of its size, both following futures and redrawing. It fails on a part of `expect` it doesn't know and on a missing case, and prints what it compared. `calc-cases-uncertain.test.ts` does the forecasts of the households with uncertain values, which the cases can't record: with pefigo's own random numbers, to the last digit.
+
+All 476 match, with nothing set aside. Two of them have Transfer Templates that are alike in everything pefigo sorts them by, down to the second they were created in. pefigo then lists them in the order it stored them, which an import keeps in the field `order`.
+
+## What pefigo does that one wouldn't guess
+
+Carried over as it is. A difference from pefigo is a bug here or a decision for the owner.
+
+- A month of full parental leave isn't taxed.
+- A gross Salary's net pay, a Bill by the year or in another currency, and a transfer capped by an upper limit are "mapped" values. Their mean is 100 samples drawn with seed 42 and added up: 0.1 comes out as 0.09999999999999981.
+- An exchange rate of 0 means the amount isn't converted.
+- A Bill Amount in a currency without a rate fails the whole Transfer Schedule, and so the budget, the dashboard, the Transfer Calculator and the cashflows. For a Bill of an unplanned Event it only makes that Bill "unavailable".
+- A gross Salary without tax data for its year or the year before fails the same way. Tables of years after this one aren't asked for: this year's is used.
+- A Transfer Template with an amount type other than `fixed` and `percent` is never charged, and fails nothing.
+- The Forecast Start follows the latest balance of any account, also one of an unplanned Event and one dated after today. A Startup Share account's balances don't count.
+- A share change with a Cash Account makes every placing need the Forecast Start, so Forecast Start Days that aren't a date pattern then fail every page.
+- A recurrence on the 31st skips the months without one.
+- On the Transfer Templates page a group's row has no amount type and a fixed amount of 0.
+- The dashboard's Account Type groups leave out the accounts without an Account Type, and the dashboard fails when the budget does.
+- The budget counts a Startup Share account without a recorded balance as empty, and has a category that isn't there anymore under the ID `""`.
+- The Transfer Calculator works out moves only once an amount is entered, and on a day without an amount to enter it never does. A transfer into an account with an upper limit makes it "incomplete".
+- The cashflows leave out every Transfer Template with "Matkort" in its name, and two accounts of one name are one node.
+- The Balance History's chart has at most 24 bars: its days are thinned out to periods of 1, 2, 3, 4 or 6 months and then whole years, the shortest that leaves no more.
+- A forecast's default bounds are `(1 - 0.8) / 2` and `(1 + 0.8) / 2`: the first is a hair under a tenth.
+- Redrawing, pefigo's way of running a forecast, draws every sample again at every step. Where a step isn't linear (an upper limit, an ISK's tax, the daily power of an uncertain yearly rate), its means aren't those of following each future, which is what `"paths"` does.
+
+Decided here, where pefigo's data can't say:
+
+- An amount that is stored as empty text counts as 0.
+- A balance of an account that isn't there anymore is ignored.
+- Transfer Templates that tie in pefigo's order and were made here, where nothing says which was stored first, are listed by ID, after those that came from pefigo.

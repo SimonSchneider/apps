@@ -127,6 +127,7 @@ var Types = Set{
 		{Name: "category", Kind: Ref},
 		{Name: "event", Kind: Ref},
 		{Name: "createdAt", Kind: Number},
+		{Name: "order", Kind: Number}, // its place among those pefigo stored in the same moment, which it lists in that order
 		{Name: "importedAt", Kind: Number},
 	}},
 	// A day from which a transfer, a salary or a bill no longer applies. It can

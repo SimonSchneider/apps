@@ -9,7 +9,8 @@ Pefi replaces pefigo, an older app that keeps running next to it until its owner
 - Everything belongs to an `economy`, which is also what is shared. Nearly everyone has one. Which one is open is kept per device (`web/src/ui/chosen.ts`).
 - It works without an account.
 - `web/src/model` reads the data: `book.ts` is everything in one economy, as the calculations and the screens want it. Screens get it with `useBook()`.
-- `web/src/calc` has the calculations, without UI. `web/src/ui/charts` draws.
+- `web/src/calc` has the calculations, without UI, and its README lists them. Every number on a screen comes from `calc/plans`, worked out from a `Household`: a Book with today, the device's tax answers and the exchange rates. Screens get it with `useHousehold()`, and never work out a number of their own.
+- `web/src/ui/fields` is what every form is made of: a field saves by itself when it's left, writes only what changed, and shows its error next to itself. `ui/edit.ts` deletes a thing with what depends on it, with one Undo. `web/src/ui/charts` draws.
 - The five places (Overview, Balances, Money, Future, More) are one file each in `web/src/screens`, and `Screen` in `ui/widgets.tsx` puts the bar or the rail around them. What a screen is built from is in `style.css`: use its steps and classes before adding new ones.
 - The types in `internal/schema` follow pefigo's tables one to one. Its comment at the top says how dates, offsets, amounts and patterns are written.
 
@@ -40,6 +41,7 @@ They are pefigo's, and the app says them as pefigo did.
 - A `balance` has `b<day>-<account>`, so that there is one per account and day.
 - A `rate` has `<economy>_<currency>`.
 - Everything else has a random id.
+- A `transfer` from pefigo has an `order`: its place among those that pefigo stored in the same moment, which is how pefigo lists transfers that are equal in everything else. Don't copy it when a transfer is duplicated.
 - An economy isn't made with the store's `createRoot`, but with `createEconomy` (`model/economy.ts`): the edit that makes it has the lowest stamp there is, so that it reaches the server before imported entries, whose stamps are in the past.
 
 ## The import

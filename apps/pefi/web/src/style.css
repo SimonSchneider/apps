@@ -12,6 +12,9 @@
  *     the bar at the bottom, and screens that are .roomy get the room.
  */
 @import "./ui/charts/charts.css";
+@import "./ui/fields/fields.css";
+@import "./screens/settings/settings.css";
+@import "./screens/balances/balances.css";
 
 :root {
   color-scheme: light dark;

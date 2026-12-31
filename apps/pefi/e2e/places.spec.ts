@@ -52,26 +52,32 @@ test.describe("in a wide window", () => {
   });
 });
 
-test("More leads to sharing, the account, the import and the economies", async ({ page }) => {
+test("More leads to sharing, the account, the import, the economies and every setting", async ({ page }) => {
   await startEmpty(page);
   await places(page).getByRole("link", { name: "More" }).click();
+  // Each line is a link with its name first and what it is for after it: "Account" is not "Account types".
   for (const [link, heading] of [
     ["Sharing", "Sharing"],
     ["Economies", "Economies"],
     ["Import from pefigo", "Import from pefigo"],
     ["Account", "Account"],
+    ["Account types", "Account types"],
+    ["Categories", "Categories"],
+    ["Special Dates", "Special Dates"],
+    ["Yearly parameters", "Yearly parameters"],
+    ["Currency", "Currency"],
+    ["Forecast settings", "Forecast settings"],
+    ["Export", "Export"],
   ] as const) {
-    await page.getByRole("link", { name: new RegExp(`^${link}`) }).click();
-    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await page.getByRole("link", { name: new RegExp(`^${link}(?! types)`) }).click();
+    await expect(page.getByRole("heading", { level: 1, name: heading, exact: true })).toBeVisible();
     // What is under More still counts as More.
     await expect(places(page).locator("[aria-current]")).toHaveText("More");
-    await page.getByRole("link", { name: "Back" }).click();
+    await page.getByRole("link", { name: "Back", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "More" })).toBeVisible();
   }
-  // What isn't built yet says so, and leads nowhere.
-  for (const name of ["Account types", "Categories", "Yearly parameters", "Currency", "Forecast settings", "Export"]) {
-    await expect(page.getByRole("listitem").filter({ hasText: name }).filter({ hasText: "Not built yet" })).toBeVisible();
-  }
+  // Nothing on it is left to build.
+  await expect(page.getByText("Not built yet")).toHaveCount(0);
 });
 
 test("someone with two economies switches between them", async ({ page }) => {

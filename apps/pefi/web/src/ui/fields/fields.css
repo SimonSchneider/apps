@@ -1,0 +1,593 @@
+/*
+ * The fields that every editing screen is made of, and the lists they are
+ * edited in. The app's style.css imports this file, and has the look of an
+ * input, a select and a button, which these only arrange.
+ */
+
+/* A label that isn't around its input, as some fields have buttons next to it. */
+.field > label:first-child,
+.field-color > span:first-child {
+  font-size: var(--small);
+  color: var(--muted);
+}
+
+.field-row {
+  display: flex;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.field-row.wrap {
+  flex-wrap: wrap;
+}
+
+.field-row > :is(input, select, .field-box) {
+  flex: 1 1 8rem;
+}
+
+/* An input with its unit after it, inside one frame. */
+.field-box {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+/* Twice the class, to come before the app's rule for every input. */
+.field-box.field-box input {
+  padding-right: 2.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.field-unit {
+  position: absolute;
+  inset: 0 var(--s3) 0 auto;
+  display: flex;
+  align-items: center;
+  font-size: var(--small);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+textarea {
+  width: 100%;
+  min-height: 5.5rem;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  resize: vertical;
+}
+
+textarea:disabled {
+  opacity: 1;
+  background: none;
+}
+
+.field [aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.field-error {
+  color: var(--danger);
+}
+
+.field-code {
+  font-family: ui-monospace, monospace;
+}
+
+/* The small button next to a field: how sure, no date, open the link. */
+.field-more {
+  flex: none;
+  min-width: 2.75rem;
+  padding: 0 var(--s3);
+  font-size: var(--large);
+  font-weight: 500;
+  color: var(--accent);
+}
+
+a.field-more {
+  font-size: var(--small);
+  font-weight: 600;
+}
+
+.field-link {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  font-weight: inherit;
+  text-decoration: underline;
+  color: inherit;
+  background: none;
+}
+
+/* The signs a number pad lacks, right above the keyboard. */
+.field-keys {
+  position: fixed;
+  z-index: 5;
+  inset: auto 0 0;
+  display: flex;
+  gap: var(--s1);
+  padding: var(--s1) var(--s2) calc(var(--s1) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.field-keys button {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  font-weight: 500;
+}
+
+.field-keys [aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.field-keys .field-key-next {
+  flex: 1.5;
+  font-weight: 600;
+}
+
+/* An amount in a row or a cell: no label, and its number at the end as in a column of figures. */
+
+/* While someone types, a sum such as -2501000+65 has to fit. */
+.field-cell.field-cell:focus {
+  padding-inline: var(--s2);
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+
+/* Twice the class, to come before the app's rule for every input. */
+.field-cell.field-cell {
+  min-height: 3rem;
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  /* When a phone brings a field into sight, a bar with its keys isn't over it. */
+  scroll-margin-block: 6rem 10rem;
+}
+
+.field-cell::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+.field-cell.recorded {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+  font-weight: 650;
+  background: color-mix(in srgb, var(--accent) 8%, var(--card));
+}
+
+.field-cell[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.field-cell:disabled {
+  border-color: transparent;
+}
+
+.field-cell-error {
+  text-align: end;
+}
+
+/* The keys of compact fields in a bar that a screen has for them, and not in a bar of their own. */
+.field-cell-keys {
+  display: flex;
+  gap: var(--s2);
+  margin-bottom: var(--s2);
+}
+
+.field-cell-keys .field-keys {
+  position: static;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.field-cell-keys > button {
+  flex: none;
+}
+
+/* Exact, about or between. */
+.field-uncertain {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.segments {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.segments button {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--s2);
+  border: 0;
+  font-weight: 500;
+  color: var(--muted);
+  background: none;
+}
+
+.segments [aria-pressed="true"] {
+  font-weight: 600;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.field-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: var(--s2);
+}
+
+.field-pair label {
+  display: grid;
+  gap: var(--s1);
+  font-size: var(--small);
+  color: var(--muted);
+}
+
+.field-pair.field-pair input {
+  color: var(--text);
+}
+
+/* Days after an Event, and the date they come to. */
+.field-event-date .field-row > input:first-child {
+  flex: 0 1 6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.field-pattern .field {
+  margin: 0;
+}
+
+/* How often has a line of its own, and what it needs shares the next. */
+.field-pattern .field-row > :first-child {
+  flex-basis: 100%;
+}
+
+/* On or off: the words, and the switch after them. */
+.field.field-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  min-height: 2.75rem;
+}
+
+.field.field-switch > .field-switch-text {
+  flex: 1;
+  font-size: inherit;
+  color: inherit;
+}
+
+/* The whole line of the name is the label, so that it can be tapped. */
+.field-switch-text > label {
+  display: block;
+}
+
+.field-switch-text > .field-error {
+  display: block;
+}
+
+.field-switch input {
+  position: relative;
+  width: 3.25rem;
+  height: 2rem;
+  flex: none;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--track);
+  appearance: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.field-switch input::after {
+  content: "";
+  position: absolute;
+  inset: 0.1875rem auto 0.1875rem 0.1875rem;
+  width: 1.5rem;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  transition: translate 0.15s;
+}
+
+.field-switch input:checked {
+  border-color: transparent;
+  background: var(--accent);
+}
+
+.field-switch input:checked::after {
+  translate: 1.25rem;
+}
+
+.field-switch input:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* The touch target is taller than the switch. */
+.field-switch input::before {
+  content: "";
+  position: absolute;
+  inset: -0.4375rem 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field-switch input,
+  .field-switch input::after {
+    transition: none;
+  }
+}
+
+/* Colors to choose from. */
+.field-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.field-swatch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font-size: var(--small);
+  color: var(--muted);
+  background: none;
+  cursor: pointer;
+}
+
+/* The color itself is smaller than what is touched, and gets a ring when it is the one. */
+.field-swatch::before {
+  content: "";
+  position: absolute;
+  inset: 0.375rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.field-swatch.chart-c::before,
+.field-swatch.auto::before {
+  background: light-dark(var(--c), color-mix(in oklab, var(--c) 74%, white));
+}
+
+.field-swatch.auto::before {
+  background: var(--c);
+  opacity: 0.35;
+}
+
+.field-swatch.auto {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.field-swatch.other:not(.chart-c)::before {
+  background: none;
+  border: 1px dashed var(--muted);
+}
+
+.field-swatch > span,
+.field-swatch.auto {
+  isolation: isolate;
+}
+
+.field-swatch > span {
+  position: relative;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.field-swatch.other.chart-c > span {
+  color: #fff;
+  mix-blend-mode: difference;
+}
+
+.field-swatch[aria-pressed="true"]::after,
+.field-swatch[data-chosen="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0.0625rem;
+  border: 0.1875rem solid var(--text);
+  border-radius: 50%;
+}
+
+.field-swatch.field-swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.field-swatch:has(:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.field-swatch:disabled,
+.field-swatch:has(:disabled) {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.field-swatch[aria-pressed="true"]:disabled,
+.field-swatch[data-chosen="true"]:has(:disabled) {
+  opacity: 1;
+}
+
+.field-note {
+  margin-top: var(--s2);
+}
+
+/* The form in a sheet that makes something new. */
+.new-form > button[type="submit"] {
+  margin-top: var(--s3);
+}
+
+/* A list of things that open to their fields. */
+.edit-list ul {
+  margin-bottom: var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.edit-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.edit-row {
+  justify-content: flex-start;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 3.5rem;
+  padding: var(--s2) var(--s3) var(--s2) var(--s4);
+  border: 0;
+  border-radius: 0;
+  font-weight: inherit;
+  text-align: start;
+  white-space: normal;
+  background: none;
+}
+
+.edit-list li:first-child .edit-row {
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.edit-list li:last-child:not(.open) .edit-row {
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.edit-list li:only-child:not(.open) .edit-row {
+  border-radius: var(--radius);
+}
+
+.edit-row:focus-visible {
+  outline-offset: -3px;
+}
+
+.edit-summary {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.edit-summary > small {
+  flex-basis: 100%;
+}
+
+.edit-note {
+  flex: none;
+  font-size: var(--small);
+  color: var(--muted);
+}
+
+.edit-row .icon {
+  color: var(--muted);
+  transition: rotate 0.15s;
+}
+
+.edit-row[aria-expanded="true"] .icon {
+  rotate: 90deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edit-row .icon {
+    transition: none;
+  }
+}
+
+.edit-body {
+  padding: 0 var(--s4) var(--s3);
+}
+
+.edit-body > .field:first-child {
+  margin-top: var(--s1);
+}
+
+.edit-delete {
+  margin-top: var(--s2);
+}
+
+.edit-empty {
+  margin-bottom: var(--s3);
+}
+
+/* Which of the dated parts applies. */
+.mark {
+  padding: 0.125rem var(--s2);
+  border-radius: 1rem;
+  font-size: var(--tiny);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--muted);
+  background: var(--track);
+}
+
+.mark.now {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+/* It has the name of an Event in it, which can be long: it takes up to half the line, and as many lines as it needs. */
+.edit-note:has(.left-out) {
+  flex: 0 1 auto;
+  max-width: 45%;
+  text-align: end;
+}
+
+.mark.left-out {
+  display: inline-block;
+  border-radius: 0.75rem;
+  text-align: center;
+  white-space: normal;
+}
+
+/* In a wide window, the fields of an open row stand next to each other. */
+@media (min-width: 48rem) {
+  .edit-body.columns,
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0 var(--s4);
+    align-items: start;
+  }
+
+  .columns > .field-color,
+  .columns > .field-note,
+  .columns > .edit-delete,
+  .columns > .span {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
