@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { PARENTS, swedishDate, yearStats, type Pi } from "../plan/calc.ts";
+import { initials, PARENTS, swedishDate, yearStats, type Pi } from "../plan/calc.ts";
 import { holidays, isWeekday, parseDate, toYMD, weekRows } from "../plan/dates.ts";
 import { clearOwnLeave, hasOwnLeave, paint, paintable, painted, type Brush } from "../plan/model.ts";
 import { Confirm, Icon, Segments } from "../ui/widgets.tsx";
@@ -67,7 +67,9 @@ export function Calendar({ plan }: { plan: PlanView }) {
     if (inStroke(who, date) && ("home" in brush || stroke!.add)) return "home" in brush && stroke!.add;
     return schedule.atHome(who, date);
   };
-  const initial = (id: string) => (children.length > 1 ? (children.find((c) => c.id === id)?.name[0] ?? "") : "");
+  // With one child, there's nothing to tell apart.
+  const letters = children.length > 1 ? initials(children.map((c) => c.name)) : [];
+  const initial = (id: string) => letters[children.findIndex((c) => c.id === id)] ?? "";
   const today = toYMD(new Date());
   const free = holidays(year);
 
@@ -102,6 +104,11 @@ export function Calendar({ plan }: { plan: PlanView }) {
           <li>
             <i class="dot home" /> Hemma obetalt
           </li>
+          {children.map((c, i) => letters[i] && (
+            <li key={c.id}>
+              <b class="letter">{letters[i]}</b> {c.name}
+            </li>
+          ))}
           <li>Vardag utan färg: jobbar</li>
           <li>
             <span class="holiday">1</span> Helgdag
@@ -110,7 +117,7 @@ export function Calendar({ plan }: { plan: PlanView }) {
       </div>
       <div
         ref={grid}
-        class={plan.canEdit ? "months editable" : "months"}
+        class={["months", plan.canEdit && "editable", letters.length > 0 && "lettered"].filter(Boolean).join(" ")}
         onPointerDown={(e) => {
           const date = dayAt(e.target);
           // By touch, a drag scrolls the page, and a tap arrives as a click.

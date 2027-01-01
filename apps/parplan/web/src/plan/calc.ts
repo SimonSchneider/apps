@@ -483,6 +483,18 @@ export function swedishDate(date: string): string {
 export const genitive = (name: string): string => (/[sxz]$/i.test(name) ? name : `${name}s`);
 const nDays = (n: number): string => (n === 1 ? "1 dag" : `${n} dagar`);
 
+/**
+ * A letter for each name, to tell children apart where there's no room for more.
+ * Names that start alike get two letters, and if that isn't enough, their place among them.
+ */
+export function initials(names: string[]): string[] {
+  for (const length of [1, 2]) {
+    const short = names.map((name) => name.trim().slice(0, length));
+    if (short.every(Boolean) && new Set(short.map((s) => s.toLocaleUpperCase("sv"))).size === names.length) return short.map((s) => s[0]!.toLocaleUpperCase("sv") + s.slice(1));
+  }
+  return names.map((name, i) => `${name.trim().slice(0, 1).toLocaleUpperCase("sv")}${i + 1}`);
+}
+
 function findIssues(schedule: Schedule, pools: Pool[], refused: { pi: Pi; pool: Pool; why: Refusal; dates: string[] }[], now: Date): Issue[] {
   const { plan } = schedule;
   const issues: Issue[] = [];

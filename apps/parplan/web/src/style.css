@@ -1453,16 +1453,33 @@ summary {
   background: var(--parent);
 }
 
-.day:has(i:not(:empty)) {
+/* With several children the bars say which one, and all of them are as tall as the letters. */
+.lettered .day {
   grid-template-rows: 1fr 0.8125rem 0.8125rem;
 }
 
-.day i:not(:empty) {
-  font-size: 0.625rem;
+.day i:not(:empty),
+.legend .letter {
+  font-size: 0.6875rem;
   font-style: normal;
   font-weight: 700;
   line-height: 0.8125rem;
   color: light-dark(#fff, #10151c);
+}
+
+/* White is too faint on the orange. */
+.day i.p1:not(:empty) {
+  color: #10151c;
+}
+
+.legend .letter {
+  display: inline-block;
+  min-width: 1rem;
+  padding: 0 0.1875rem;
+  border-radius: 2px;
+  text-align: center;
+  color: var(--card);
+  background: var(--muted);
 }
 
 /* Dialogs and messages */

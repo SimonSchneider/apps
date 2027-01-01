@@ -94,6 +94,10 @@ test("with two children, every choice in the calendar is on the screen", async (
   await tab(page, "Kalender").click();
   for (const choice of ["Semester", "Ledig med Ada", "Ledig med Alva", "Hemma obetalt"]) await expect(page.getByRole("radio", { name: choice })).toBeInViewport({ ratio: 1 });
   expect(await tooWide(page)).toEqual([0]);
+  // A letter says whose a day is, or two for names that start alike.
+  await expect(page.locator(".legend").getByText("Ad Ada")).toBeVisible();
+  await expect(page.locator(".legend").getByText("Al Alva")).toBeVisible();
+  await expect(page.getByRole("button", { name: / 1 februari/ })).toContainText("Ad");
 });
 
 test("the income chart says what its line is, and that a month opens", async ({ page }) => {
