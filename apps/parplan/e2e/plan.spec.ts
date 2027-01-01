@@ -149,6 +149,31 @@ test("the days per year show what they're for", async ({ page }) => {
   await expect(page.getByText("hinner inte tas ut")).toBeHidden();
 });
 
+test("a goal is added with Enter from either field, and a mistake is said in words", async ({ page }) => {
+  const plan = await newPlan(page);
+  await page.goto(`${plan}/days`);
+  const goals = page.locator("section").filter({ hasText: "Egna mål" });
+  const sheet = page.getByRole("dialog");
+  await goals.getByRole("button", { name: "Lägg till" }).click();
+  await sheet.getByLabel("År").fill("1999");
+  await sheet.getByLabel("År").press("Enter");
+  await expect(sheet.getByRole("alert")).toHaveText("Ange ett år mellan 2000 och 2100.");
+  await sheet.getByLabel("År").fill("2030");
+  await expect(sheet.getByRole("alert")).toBeHidden();
+  await sheet.getByLabel("Dagar").fill("");
+  await sheet.getByRole("button", { name: "Lägg till" }).click();
+  await expect(sheet.getByRole("alert")).toHaveText("Ange ett antal dagar från 1 till 480.");
+  await sheet.getByLabel("Dagar").fill("30");
+  await sheet.getByLabel("Dagar").press("Enter");
+  await expect(sheet).toBeHidden();
+  await expect(goals.getByText("2030: 30 dagar")).toBeVisible();
+
+  await goals.getByRole("button", { name: "Lägg till" }).click();
+  await sheet.getByLabel("År").fill("2031");
+  await sheet.getByLabel("År").press("Enter");
+  await expect(goals.getByText("2031: 20 dagar")).toBeVisible();
+});
+
 test("days change in the calendar by tapping, by week and by dragging", async ({ page }) => {
   await newPlan(page);
   await addPeriod(page, "Kim", "2027-02-01", "2027-02-05", 5);
