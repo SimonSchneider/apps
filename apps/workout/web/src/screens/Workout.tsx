@@ -121,13 +121,14 @@ export function Workout({ session }: { session: Session }) {
 
 /** The sets of this exercise, on one row. The latest is in view, and the others are a swipe away. */
 function SetsDone({ sets, prs }: { sets: WorkoutSet[]; prs: Set<string> }) {
+  const { training } = useApp();
   const row = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     row.current!.scrollLeft = row.current!.scrollWidth;
   }, [sets.at(-1)?.id]);
   return (
     <div ref={row} class="chips one-row" role="group" aria-label="Sets done">
-      {sets.length ? sets.map((s, i) => <SetChip key={s.id} set={s} prs={prs} edit={i + 1} />) : <span class="hint">No sets yet</span>}
+      {sets.length ? sets.map((s, i) => <SetChip key={s.id} set={s} prs={prs} edit={i + 1} onDeleted={(undo) => training.say("Deleted", s, undo)} />) : <span class="hint">No sets yet</span>}
     </div>
   );
 }

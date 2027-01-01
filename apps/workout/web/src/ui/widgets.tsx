@@ -2,6 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { AccountLink } from "platform/ui/account.tsx";
 import { Dialog } from "platform/ui/dialog.tsx";
+import { edit } from "../log/edits.ts";
 import { fmtSet, parseNumber, stepValue } from "../log/logic.ts";
 import type { WorkoutSet } from "../log/types.ts";
 import { useApp, useTraining } from "./context.tsx";
@@ -80,27 +81,37 @@ export function WarmupToggle(props: { on: boolean; onChange: (on: boolean) => vo
   );
 }
 
-/** A set as it was done. With its number it can be edited. */
-export function SetChip(props: { set: WorkoutSet; prs: Set<string>; edit?: number }) {
+/**
+ * A set as it was done. With its number it can be edited. Deleting it shows a
+ * message with Undo, unless onDeleted says it another way.
+ */
+export function SetChip(props: { set: WorkoutSet; prs: Set<string>; edit?: number; onDeleted?: (undo: () => void) => void }) {
   const { show } = useApp();
-  const { set, prs, edit } = props;
+  const { set, prs, edit: number } = props;
   const look = `chip${set.warmup ? " warm" : ""}${prs.has(set.id) ? " pr" : ""}`;
-  if (edit === undefined) return <span class={look}>{fmtSet(set)}</span>;
+  if (number === undefined) return <span class={look}>{fmtSet(set)}</span>;
   return (
-    <button type="button" class={look} aria-label={`Edit set ${edit}: ${fmtSet(set)}${set.warmup ? ", warm-up" : ""}`} onClick={() => show(<EditSet set={set} />)}>
+    <button
+      type="button"
+      class={look}
+      aria-label={`Edit set ${number}: ${fmtSet(set)}${set.warmup ? ", warm-up" : ""}`}
+      onClick={() => show(<EditSet set={set} number={number} onDeleted={props.onDeleted} />)}
+    >
       {fmtSet(set)}
     </button>
   );
 }
 
-function EditSet({ set }: { set: WorkoutSet }) {
-  const { show, log } = useApp();
+function EditSet({ set, number, onDeleted }: { set: WorkoutSet; number: number; onDeleted: ((undo: () => void) => void) | undefined }) {
+  const { show, log, toast } = useApp();
   const { nameOf } = useTraining();
   const [{ weight, reps, warmup }, setFields] = useState(set);
   const change = (fields: Partial<WorkoutSet>) => setFields((before) => ({ ...before, ...fields }));
   return (
     <Sheet>
-      <h2>{nameOf(set.exerciseId)}</h2>
+      <h2>
+        {nameOf(set.exerciseId)}, set {number}
+      </h2>
       <Stepper label="kg" value={weight} step={WEIGHT_STEP} decimals={2} onChange={(v) => change({ weight: v })} />
       <Stepper label="reps" value={reps} step={1} min={1} onChange={(v) => change({ reps: v })} />
       <WarmupToggle on={warmup} onChange={(v) => change({ warmup: v })} />
@@ -119,7 +130,9 @@ function EditSet({ set }: { set: WorkoutSet }) {
         class="btn danger"
         onClick={() => {
           show();
-          log.remove([set.id]);
+          const { undo } = edit(log, { remove: [{ type: "set", id: set.id }] });
+          if (onDeleted) onDeleted(undo);
+          else toast("Set deleted", undo);
         }}
       >
         Delete set

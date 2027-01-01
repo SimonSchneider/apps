@@ -72,7 +72,7 @@ for (const size of [
   });
 }
 
-test("a logged set can be taken back", async ({ page }) => {
+test("a logged set and a deleted one can be taken back", async ({ page }) => {
   await start(page, "Squat");
   await logSet(page, 60, 5);
   await logSet(page, 70, 3);
@@ -85,6 +85,14 @@ test("a logged set can be taken back", async ({ page }) => {
   await expect(page.getByLabel("reps", { exact: true })).toHaveValue("3");
   await page.getByRole("button", { name: "Log set 2" }).click();
   await expect(sets).toHaveCount(2);
+
+  await page.getByRole("button", { name: "Edit set 1: 60 × 5" }).click();
+  await expect(page.getByRole("dialog").getByRole("heading", { name: "Squat, set 1" })).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete set" }).click();
+  await expect(page.getByRole("status")).toHaveText("Deleted 60 × 5");
+  await expect(sets).toHaveCount(1);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("button", { name: "Edit set 1: 60 × 5" })).toBeVisible();
 });
 
 test("a workout goes on where it was after the app was closed", async ({ page }) => {

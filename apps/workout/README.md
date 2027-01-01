@@ -72,8 +72,8 @@ Windows of 1000 px and wider start on the overview and add what needs the room:
 - Changing a workout's date, start or length.
 - Adding a workout you did earlier, optionally with the sets of a recent one.
 
-Deletes, merges and moved workouts can be undone for ten seconds. Lime marks the
-main action and records, nothing else.
+Deletes, merges and moved workouts can be undone for ten seconds, on a phone
+too. Lime marks the main action and records, nothing else.
 
 Weights are in kg; a weight of 0 is shown as bodyweight (BW).
 

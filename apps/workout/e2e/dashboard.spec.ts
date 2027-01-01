@@ -92,6 +92,33 @@ test("a phone goes from the overview to an exercise and back to where it was", a
   await expect(page.getByRole("heading", { name: "Nothing logged yet" })).toBeVisible();
 });
 
+test("on a phone, deleting a set or a workout can be undone", async ({ page }) => {
+  await page.goto("/");
+  await importFile(page, { app: "workout", version: 1, records: backup(3) });
+  await expect(page.getByText("Imported 13 records")).toBeVisible();
+  await page.getByRole("link", { name: "Workouts", exact: true }).click();
+  const rows = page.getByRole("region", { name: "Workouts" }).getByRole("link");
+  await expect(rows).toHaveCount(3);
+
+  await rows.first().click();
+  await page.getByRole("button", { name: "Edit set 2: 60 × 5" }).click();
+  await expect(page.getByRole("dialog").getByRole("heading", { name: "Squat, set 2" })).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete set" }).click();
+  await expect(page.getByText("Set deleted")).toBeVisible();
+  await expect(page.getByText("2 sets")).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("3 sets")).toBeVisible();
+
+  // No question first: the workout goes at once, and comes back as it was.
+  await page.getByRole("button", { name: "Delete workout" }).click();
+  await expect(page.getByText("Workout deleted")).toBeVisible();
+  await expect(rows).toHaveCount(2);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(rows).toHaveCount(3);
+  await rows.first().click();
+  await expect(page.getByText("3 sets")).toBeVisible();
+});
+
 test("addresses of the app before this one still work", async ({ page }) => {
   await page.goto("/#/exercises");
   await expect(page.getByRole("heading", { name: "Exercises" })).toBeVisible();
