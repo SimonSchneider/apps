@@ -105,6 +105,40 @@ small {
   white-space: nowrap;
 }
 
+/* On a phone a title that doesn't fit takes a second line before it's cut off. */
+@media (max-width: 59.99rem) {
+  .top h1 {
+    display: -webkit-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
+
+/* On the smallest phones it's a step smaller. */
+@media (max-width: 22.49rem) {
+  .top h1 {
+    font-size: 1.375rem;
+  }
+}
+
+/* On small phones a button beside it is only its icon, which leaves the title its room. */
+@media (max-width: 24rem) {
+  .top button:has(.label) {
+    padding: 0 0.75rem;
+  }
+
+  .top .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 .banner {
   display: flex;
   justify-content: space-between;
@@ -729,11 +763,17 @@ button.row-link {
   color: var(--accent);
 }
 
+/* What doesn't fit beside the heading goes below it, at the same edge. */
 .with-action {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.5rem;
+}
+
+.with-action > :last-child:not(:first-child) {
+  margin-left: auto;
 }
 
 .with-action h2 {
@@ -1161,6 +1201,13 @@ input:focus-visible + .bean {
   color: var(--accent);
 }
 
+/* Five of them, and the longest name, next to each other on the smallest phones. */
+@media (max-width: 22.49rem) {
+  .tabs a {
+    font-size: 0.6875rem;
+  }
+}
+
 /* Recipes */
 
 .hint + .search {
@@ -1292,6 +1339,8 @@ input:focus-visible + .bean {
 
 .stepper {
   display: flex;
+  flex: none;
+  white-space: nowrap;
   font-size: 0.9375rem;
   font-weight: 600;
   align-items: center;
@@ -2619,6 +2668,22 @@ main:has(.swipe, .days) {
   flex: 1;
   min-width: 0;
   text-overflow: ellipsis;
+}
+
+/* On a phone it has a row of its own under the buttons, where what's chosen can be read. */
+@media (max-width: 26rem) {
+  .top:has(.source) {
+    flex-wrap: wrap;
+  }
+
+  .top .source {
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  .top .source + .swipe-actions {
+    margin-left: auto;
+  }
 }
 
 /* Only as high as it needs to be. */

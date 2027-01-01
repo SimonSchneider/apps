@@ -40,7 +40,7 @@ export function Rules() {
       back="/account"
       action={
         <button type="button" class="primary" onClick={() => setEditing({})}>
-          <Icon name="plus" /> Add
+          <Icon name="plus" /> <span class="label">Add</span>
         </button>
       }
     >
