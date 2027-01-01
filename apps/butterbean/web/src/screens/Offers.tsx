@@ -49,9 +49,27 @@ export function Offers(props: { list: string; shop: string }) {
     const guess: BuiltIn | undefined = (o.category && departmentCategory(o.category)) || guessCategory(o.name);
     groups.get(listed.has(o) ? "On your list" : guess ? builtIn[guess] : "Other")!.push(o);
   }
+  /** The line that an offer is for, if what it has is on the list already. */
+  const lineFor = (o: Offer) => {
+    if (!listed.has(o)) return undefined;
+    const lines = open.filter((i) => offers.index(shop).find(lists.meaning(store, i.name, props.list)).includes(o));
+    return lines.find((i) => lists.sameName(i.name) === lists.sameName(o.name)) ?? lines.find((i) => lists.itemShops(store, i).length === 0) ?? lines[0];
+  };
+  const taken = (o: Offer) => {
+    const its = lists.toChosen(o, shop.id);
+    return names.has(lists.sameName(o.name)) || forHere.some((i) => i.offerShop === shop.id && i.offerName === its.name && i.offerDeal === its.deal);
+  };
   const add = (o: Offer) => {
-    lists.addItem(store, props.list, { name: o.name, shops: [shop.id], offer: lists.toChosen(o, shop.id) }); // the other stores don't have it
-    toast({ text: `Added ${o.name} for ${shop.name}` });
+    const had = new Set(open.map((i) => i.id));
+    const { id } = lists.addItem(store, props.list, { name: o.name, shops: [shop.id], offer: lists.toChosen(o, shop.id) }); // the other stores don't have it
+    // A line of its own can go again. One that it joined stays as it is.
+    const made = had.has(id) ? undefined : store.get("listItem", id);
+    toast({ text: `Added ${o.name} for ${shop.name}`, action: made && !made.checked ? { label: "Undo", run: () => store.remove(made) } : undefined });
+  };
+  /** Buys what's on the list on this offer, instead of adding it once more. */
+  const use = (o: Offer, line: Row<"listItem">) => {
+    const undo = lists.chooseOffer(store, line, lists.toChosen(o, shop.id));
+    toast({ text: `${line.name} is now only for ${shop.name}`, action: { label: "Undo", run: undo } });
   };
   return (
     <Screen title={`Offers at ${shop.name}`} back={`/lists/${props.list}`}>
@@ -87,14 +105,7 @@ export function Offers(props: { list: string; shop: string }) {
                       <span class="deal">{o.deal}</span>
                       <small>{[o.member && "Members only", o.limit, comparison(o), o.to && `Until ${lastDay(o.to)}`].filter(Boolean).join(" · ")}</small>
                     </div>
-                    {canEdit &&
-                      (names.has(lists.sameName(o.name)) ? (
-                        <Icon name="check" />
-                      ) : (
-                        <button type="button" class="icon-button" aria-label={`Add ${o.name}`} onClick={() => add(o)}>
-                          <Icon name="plus" />
-                        </button>
-                      ))}
+                    {canEdit && <Take offer={o} taken={taken(o)} line={lineFor(o)} onAdd={() => add(o)} onUse={(line) => use(o, line)} />}
                   </li>
                 ))}
               </ul>
@@ -103,6 +114,24 @@ export function Offers(props: { list: string; shop: string }) {
       )}
       {all.length > 0 && status?.credit && <Credit />}
     </Screen>
+  );
+}
+
+/** Puts an offer on the list. What's there already is bought on it, and isn't added again. */
+function Take(props: { offer: Offer; taken: boolean; line: Row<"listItem"> | undefined; onAdd: () => void; onUse: (line: Row<"listItem">) => void }) {
+  const { offer, line } = props;
+  if (props.taken) return <Icon name="check" />;
+  if (line) {
+    return (
+      <button type="button" aria-label={`Use this offer for ${line.name}`} onClick={() => props.onUse(line)}>
+        Use this
+      </button>
+    );
+  }
+  return (
+    <button type="button" class="icon-button" aria-label={`Add ${offer.name}`} onClick={props.onAdd}>
+      <Icon name="plus" />
+    </button>
   );
 }
 

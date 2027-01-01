@@ -2806,6 +2806,10 @@ main:has(.swipe, .days) {
   overflow-wrap: anywhere;
 }
 
+.offers li > button {
+  flex: none;
+}
+
 /* White in dark mode too, as many of the stores' pictures have a white background. */
 .offer-picture {
   flex: none;

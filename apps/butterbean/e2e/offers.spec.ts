@@ -120,7 +120,7 @@ test("what's added from a store's offers is only for that store", async ({ brows
 
   // The other store's offer moves it there.
   await page.getByRole("link", { name: "Offers at Coop" }).click();
-  await page.getByRole("button", { name: "Add Rödlök" }).click();
+  await page.getByRole("button", { name: "Use this offer for Rödlök" }).click();
   await page.getByRole("link", { name: "Back" }).click();
   await expect(item("Rödlök")).toBeVisible();
   await show("Hemköp");
@@ -250,4 +250,72 @@ test("a chain whose offers can't be read says nothing about them", async ({ brow
   await page.getByRole("link", { name: "Lidl" }).click();
   await expect(page.getByRole("heading", { name: "In the order you walk through it" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Offers" })).toBeHidden();
+});
+
+test("an offer on what's on the list is used on that line, and doesn't add another", async ({ browser }) => {
+  const page = await signIn(browser, unique("Anna"));
+  await page.context().route("**/api/chains/hemkop/branches", (r) => r.fulfill({ json: branches }));
+  await page.context().route("**/api/chains/hemkop/branches/2/offers", (r) => r.fulfill({ json: { offers, fetchedAt: 1, failing: false } }));
+  await page.getByRole("button", { name: "New list" }).click();
+  await page.getByLabel("Name").fill("Groceries");
+  await page.getByRole("button", { name: "Create list" }).click();
+  for (const name of ["Rödlök", "Mjölk"]) {
+    await page.getByLabel("Add an item").fill(name);
+    await page.keyboard.press("Enter");
+  }
+  await page.getByRole("link", { name: "Add your stores" }).click();
+  await page.getByRole("button", { name: "Hemköp" }).click();
+  await page.getByRole("link", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Hemköp", exact: true }).click();
+  await page.getByRole("button", { name: "Choose which Hemköp to see its offers" }).click();
+  await page.getByRole("button", { name: /Hamnen/ }).click();
+  await page.getByRole("link", { name: "Offers at Hemköp" }).click();
+
+  // Both are on the list, for any store. Neither can be added once more.
+  const listed = page.getByRole("list", { name: "On your list" }).getByRole("listitem");
+  await expect(listed).toHaveCount(2);
+  await expect(page.getByRole("button", { name: /^Add / })).toHaveCount(0);
+  await page.getByRole("button", { name: "Use this offer for Rödlök" }).click();
+  await expect(page.getByText("Rödlök is now only for Hemköp")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Use this offer for Rödlök" })).toBeHidden();
+  // An offer by another name goes on the line that it's for.
+  await page.getByRole("button", { name: "Use this offer for Mjölk" }).click();
+  await expect(page.getByRole("button", { name: /^Use this offer/ })).toHaveCount(0);
+  await expect(listed).toHaveCount(2);
+
+  await page.getByRole("link", { name: "Back" }).click();
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await page.getByRole("button", { name: "Hemköp, 2 to get" }).click();
+  await expect(page.getByRole("checkbox")).toHaveCount(2);
+  const line = (name: string) => page.getByRole("listitem").filter({ hasText: name });
+  await expect(line("Rödlök")).toContainText("10 kr/kg");
+  await expect(line("Mjölk")).toContainText("2 för 25 kr");
+
+  // Undo makes it a line for any store again.
+  await page.getByRole("button", { name: "Hemköp", exact: true }).click();
+  await page.getByRole("link", { name: "Offers at Hemköp" }).click();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("button", { name: "Use this offer for Mjölk" })).toBeVisible();
+});
+
+test("what was added from the offers can be taken back", async ({ browser }) => {
+  const page = await signIn(browser, unique("Anna"));
+  await page.context().route("**/api/chains/hemkop/branches", (r) => r.fulfill({ json: branches }));
+  await page.context().route("**/api/chains/hemkop/branches/2/offers", (r) => r.fulfill({ json: { offers, fetchedAt: 1, failing: false } }));
+  await page.getByRole("button", { name: "New list" }).click();
+  await page.getByLabel("Name").fill("Groceries");
+  await page.getByRole("button", { name: "Create list" }).click();
+  await page.getByRole("link", { name: "Add your stores" }).click();
+  await page.getByRole("button", { name: "Hemköp" }).click();
+  await page.getByRole("link", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Hemköp", exact: true }).click();
+  await page.getByRole("button", { name: "Choose which Hemköp to see its offers" }).click();
+  await page.getByRole("button", { name: /Hamnen/ }).click();
+  await page.getByRole("link", { name: "Offers at Hemköp" }).click();
+  await page.getByRole("button", { name: "Add Rödlök" }).click();
+  await expect(page.getByRole("button", { name: "Add Rödlök" })).toBeHidden();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("button", { name: "Add Rödlök" })).toBeVisible();
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
 });
