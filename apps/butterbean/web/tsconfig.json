@@ -1,5 +1,4 @@
 {
   "extends": "../../../web/platform/tsconfig.base.json",
-  "include": ["src", "test"],
-  "exclude": ["src/schema.gen.ts"]
+  "include": ["src", "test"]
 }

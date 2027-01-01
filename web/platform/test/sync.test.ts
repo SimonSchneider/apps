@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { data } from "./data.ts";
-import * as schema from "./schema.gen.ts";
+import { schema } from "../../../tests/server/app/schema.ts";
 import { merge } from "../sync/merge.ts";
 import type { Entity, Rejection, Scope, SyncRequest, SyncResponse } from "../sync/protocol.ts";
 import { databaseName, result, Storage } from "../sync/storage.ts";

@@ -2,8 +2,6 @@
 //
 // Days are text such as "2026-12-24". When a chore is due isn't stored: it
 // follows from these fields and from when it was done, by the rules in due.ts.
-//
-// The Go server has the same types in internal/schema. A test compares them.
 import { define, number, ref, text, type RootsOf, type TypesOf } from "platform/define.ts";
 
 export const schema = define({

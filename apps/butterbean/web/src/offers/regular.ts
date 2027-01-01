@@ -3,7 +3,7 @@
 import { readWords } from "../names.ts";
 import { OfferIndex, type Named } from "./match.ts";
 
-/** Matches Product in internal/offers/prices.go. */
+/** A product as the server has it. */
 export interface Product extends Named {
   /** Kronor per kg, l or st. */
   compare: number;

@@ -510,7 +510,7 @@ test("an amount whose stored text would be longer than its field takes is refuse
 });
 
 test("the kit’s screen is there on the computer that builds the app", async ({ page }) => {
-  // The tests run on localhost, with the binary and in Cloudflare's runtime.
+  // The tests run on localhost, in Node and in Cloudflare's runtime.
   expect(["localhost", "127.0.0.1"]).toContain(new URL(test.info().project.use.baseURL!).hostname);
   await startEmpty(page);
   await page.goto("/more/fields");

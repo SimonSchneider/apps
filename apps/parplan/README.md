@@ -5,7 +5,7 @@ Plan Swedish parental leave (föräldrapenning) together. Everyone in a plan see
 - Works without a connection and without an account. Sign in to sync between devices and to share a plan.
 - Checks the plan against the rules of Försäkringskassan, for 2026 and 2027: day pools, reserved days, double days, the 4-year and 12-year limits, weekends and SGI. The app explains them under "Så räknar vi".
 - Shows the household's income month by month, before and after tax, with the tables of Skatteverket.
-- One binary with everything inside, and one SQLite file for the data. It also runs on Cloudflare Workers.
+- One file with everything inside, and one SQLite file for the data. It also runs on Cloudflare Workers.
 
 The app is in Swedish. It's a help for planning, and Försäkringskassan decides.
 
@@ -61,11 +61,11 @@ The first version kept everything in the address. Those links still work: open t
 
 ## Develop
 
-You need Go, Node 22 and make.
+You need Node 22 and make.
 
 ```sh
-make check test   # types, vet and unit tests
-make e2e          # browser tests against the binary
+make check test   # types and unit tests
+make e2e          # browser tests against the server in Node
 make e2e-worker   # the same against the version for Cloudflare
 make dev          # http://localhost:8080, with `make dev-login` next to it
 ```

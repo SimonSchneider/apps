@@ -1,4 +1,4 @@
-// The sync protocol, matching internal/platform/store/sync.go.
+// The sync protocol, for devices and the server.
 
 export type Json = string | number | boolean | null;
 export type Fields = Record<string, Json>;

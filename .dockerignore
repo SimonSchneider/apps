@@ -1,16 +1,12 @@
 # Only what the images are built from.
 *
-!go.mod
-!go.sum
 !package.json
 !package-lock.json
-!internal
+!server
 !web
-!server/package.json
 !apps/*/package.json
-!apps/*/cmd
-!apps/*/internal
+!apps/*/server
 !apps/*/web
-apps/*/web/dist/*
-!apps/*/web/dist/.gitkeep
+apps/*/web/dist
+server/test
 **/node_modules

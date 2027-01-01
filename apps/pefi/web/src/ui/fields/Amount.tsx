@@ -27,7 +27,7 @@ interface NumberProps<T extends Stored> extends FieldProps<T> {
   placeholder?: string;
   /**
    * The longest text the server takes of a value that is stored as text:
-   * `maxLength.<type>.<field>` of schema.gen.ts. Every such field has 100
+   * `maxLength.<type>.<field>` of schema.ts. Every such field has 100
    * today, which it is without this. A value whose stored text would be
    * longer is refused with the reason, as one that can't be read.
    */

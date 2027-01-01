@@ -6,7 +6,7 @@ import { test } from "node:test";
 import type { Fields, Op } from "../../web/platform/sync/protocol.ts";
 import { newId, Server, type Device } from "./server.ts";
 
-const cases = <T>(file: string): T[] => JSON.parse(readFileSync(new URL(`../../internal/platform/testdata/${file}`, import.meta.url), "utf8"));
+const cases = <T>(file: string): T[] => JSON.parse(readFileSync(new URL(`../../web/platform/test/testdata/${file}`, import.meta.url), "utf8"));
 
 const server = await Server.start();
 const [cook] = await server.people("cook");

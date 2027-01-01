@@ -19,7 +19,7 @@ const refuse: FetchPublic = async () => assert.fail("this test doesn't make requ
 
 /** Starts an app that's in the folder apps/<id>. Settings are without the start of their names. */
 export function start(app: App, settings: Record<string, string> = {}, { file = ":memory:", fetchPublic = refuse }: { file?: string; fetchPublic?: FetchPublic } = {}): Server {
-  const folder = join(import.meta.dirname, "../apps", app.id, "internal/store/migrations");
+  const folder = join(import.meta.dirname, "../apps", app.id, "server/migrations");
   const migrations = readdirSync(folder).filter((name) => name.endsWith(".sql")).sort().map((name) => ({ name, sql: readFileSync(join(folder, name), "utf8") }));
   const all = Object.entries({ URL: ORIGIN, PASSKEYS: "on", ...settings }).map(([name, value]) => [`${prefixOf(app.id)}_${name}`, value]);
   return new Server(app, { files: { "index.html": "" }, migrations }, readConfig(app, Object.fromEntries(all)), openFile(file), fetchPublic);

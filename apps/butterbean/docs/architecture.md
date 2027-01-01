@@ -1,18 +1,14 @@
 # Architecture
 
 ```
-cmd/butterbean      the application, for a server or as WebAssembly for Cloudflare Workers
-cmd/genschema       writes web/src/schema.gen.ts
-internal/schema     every synced entity type, declared once
-internal/app        settings, and how the parts fit together
-internal/store      SQLite: users, sessions, sharing, sync
-internal/auth       what the app says when people sign in, and sign-in for AI agents
-internal/mcp        tools for AI agents, and the protocol they speak
-internal/offers     store chains' discounts, one source per chain
-internal/webimport  reads recipes from websites
-internal/server     what the HTTP API has for recipes, photos, offers and agents
-../../internal/platform  what all apps share, see the framework's documentation
-cloudflare          runs it in a Durable Object
+web/src/schema.ts   every synced entity type, declared once
+server/app.ts       what the server adds for this app: texts, settings and endpoints
+server/tools.ts     tools for AI agents
+server/offers       store chains' discounts and ordinary prices, one source per chain
+server/import       reads recipes from websites
+server/photos.ts    keeps photos
+server/backup.ts    what automatic backups get
+../../server        what all apps share, see the framework's documentation
 ../../web/platform  the same for the web apps
 web/src/data.ts     tells the shared code about this app's data
 web/src/names.ts    what an ingredient or item is, going by its name
@@ -23,7 +19,7 @@ web/src/transfer.ts takes data to another server, in a file
 web/src/screens     one file per screen
 web/src/ui          what screens are built from
 e2e                 browser tests
-testdata            cases that the Go and TypeScript code must agree on
+testdata            cases for the tests
 ```
 
 What all apps share is in [the framework's documentation](../../../docs/framework.md): entities and scopes, sync, signing in, new versions, and running on Cloudflare. This is about the rest.
@@ -67,19 +63,19 @@ A recipe `book` is a root, so books are shared like lists. In a book's scope are
 
 People edit ingredients and steps as text, one per line. Saving compares the text with what the user started from ([lines.ts](../web/src/recipes/lines.ts)) and only writes the lines that changed, so two people can edit a recipe at the same time. If they change the same line, their changes are combined.
 
-An ingredient's `text` is what counts: it's shown as written. [ingredient.ts](../web/src/recipes/ingredient.ts) works out `quantity`, `unit`, `name` and `note` from it, in Swedish and English, and they are always saved together. Units have one spelling, so "2 msk" and "2 tablespoons" both have the unit `tbsp`. Use these fields for calculations. When an agent rewrites a line, the server clears derived fields. `allIngredients` parses the line again on the device. For `list_ingredients` the server extracts just the shopping name with [ingredient.go](../internal/store/ingredient.go). Both parsers run the [same name fixtures](../testdata/ingredient-names.json). Both sides also recognize older category choices saved under the full line, such as `300 g flour`.
+An ingredient's `text` is what counts: it's shown as written. [ingredient.ts](../web/src/recipes/ingredient.ts) works out `quantity`, `unit`, `name` and `note` from it, in Swedish and English, and they are always saved together. Units have one spelling, so "2 msk" and "2 tablespoons" both have the unit `tbsp`. Use these fields for calculations. When an agent rewrites a line, the server clears derived fields, and `allIngredients` parses the line again. The server reads lines with the same code as the device. [These names](../testdata/ingredient-names.json) test it. Older versions of the app read some lines in another way, so it also recognizes older category choices saved under the full line, such as `300 g flour`.
 
 An ingredient’s `preparation` is what to do with it before cooking. Write `1 onion > finely chopped`, with spaces around the separator. Use `\>` for a literal separator. The editor preserves untouched lines, comparisons in parentheses and percentage comparisons. Website imports treat the sign as literal text. A preparation appears on the cooking screen and does not apply to a substitute selected by a rule.
 
 Recipe tags are counted once per recipe by `tagKey`, ignoring case. Counts, filters and tag completion share the same spelling and matching rules.
 
-Websites describe their recipes as schema.org data, most as JSON-LD and some as microdata. [microdata.go](../internal/webimport/microdata.go) turns the second into the form of the first, so [parse.go](../internal/webimport/parse.go) reads both the same way.
+Websites describe their recipes as schema.org data, most as JSON-LD and some as microdata. [microdata.ts](../server/import/microdata.ts) turns the second into the form of the first, so [page.ts](../server/import/page.ts) reads both the same way.
 
 Ratings are always shown as five stars (`Stars` in [widgets.tsx](../web/src/ui/widgets.tsx)), never as a number. A recipe without a photo gets its name in large type on green instead (`.beans`).
 
 The recipe list is sorted by `sortRecipes`. Each device remembers how, for all books.
 
-Texts are plain, never HTML. Both imports take out codes such as `&ouml;` and tags: [parse.go](../internal/webimport/parse.go) for websites and [html.ts](../web/src/recipes/html.ts) for AnyList. Migration 004 did the same to recipes imported before that. It kept their stamps, so that edits still waiting on a device win as usual.
+Texts are plain, never HTML. Both imports take out codes such as `&ouml;` and tags: [page.ts](../server/import/page.ts) for websites and [html.ts](../web/src/recipes/html.ts) for AnyList. Migration 004 did the same to recipes imported before that. It kept their stamps, so that edits still waiting on a device win as usual.
 
 [energy.ts](../web/src/recipes/energy.ts) estimates the calories from the ingredients, on the device. The values are from the Swedish Food Agency's food database, copied into [foods.ts](../web/src/recipes/foods.ts) for common ingredients, together with our own rough weights for spoons and pieces. To cover another ingredient, add a line there. A name is looked up with what a comma says about its kind (`lookupName`), as in "kokosmjölk, lätt". Tins count without their liquid, "1 krossade tomater" is one tin (`withTin`), and the fresh food's value is never used for a dried one. The estimate says what it leaves out, and isn't shown when too much is unknown. Only then does the app show the calories that the recipe states itself, and says so, as those don't follow what people skip and replace.
 
@@ -87,7 +83,7 @@ Texts are plain, never HTML. Both imports take out codes such as `&ouml;` and ta
 
 `savings` in the same file says what offers take off the whole recipe, in kronor and as a share of what it costs without them. Half off something that's 1% of the cost is 0.5%. It compares with the price that would count otherwise or the store's own regular price, whichever is lower. Without either, or with too many prices missing for a share, it says so. [Facts.tsx](../web/src/screens/Facts.tsx) shows the time, cost and calories in one line, on the swipe card and at the top of a recipe. What offers save has the butter color, as everything on offer does. Keep these calm: what's unknown is left out there, and the estimates below a recipe's ingredients say what's missing.
 
-Ordinary prices come from Primat's API, if there's a key. [regular.ts](../web/src/offers/regular.ts) asks our server, and [prices.go](../internal/offers/prices.go) asks Primat, once for each kind of food and then not for four months. Once an hour at most, an open app asks for the ingredients of all recipes, starting with those that most recipes use (`namesToPrice`), and the server reads them in that order. It asks Primat how many of the day's rows are left, and stops before it gets to those that the day's offers need. It goes by one Hemköp and one ICA store that people have chosen on their lists, or by every chain's cheapest store if there's none. A name may also be looked for among the products of another (`elsewhere`), such as frozen peas among peas. What counts is the middle one of the products that match the closest, of the right variety if there are any. Matching happens on the device, so a better match reaches the stored prices without another request, unless the name they are stored under (`priceName`) changes. Primat's terms want a credit wherever its prices or offers show (`Credit`), and forbid passing the data on as a data set.
+Ordinary prices come from Primat's API, if there's a key. [regular.ts](../web/src/offers/regular.ts) asks our server, and [prices.ts](../server/offers/prices.ts) asks Primat, once for each kind of food and then not for four months. Once an hour at most, an open app asks for the ingredients of all recipes, starting with those that most recipes use (`namesToPrice`), and the server reads them in that order. It asks Primat how many of the day's rows are left, and stops before it gets to those that the day's offers need. It goes by one Hemköp and one ICA store that people have chosen on their lists, or by every chain's cheapest store if there's none. A name may also be looked for among the products of another (`elsewhere`), such as frozen peas among peas. What counts is the middle one of the products that match the closest, of the right variety if there are any. Matching happens on the device, so a better match reaches the stored prices without another request, unless the name they are stored under (`priceName`) changes. Primat's terms want a credit wherever its prices or offers show (`Credit`), and forbid passing the data on as a data set.
 
 **Skipping and replacing.** People can always skip an ingredient, or always use another instead. An `ingredientRule` is in a household's scope and goes for all its members, or in the scope of a person's own `tastes` root, which is never shared. A person's own rule goes first. Recipes keep their text: [rules.ts](../web/src/recipes/rules.ts) works out what's used each time. Whatever shows, counts or buys ingredients calls its `applyRules` first, which finds the rule by name with `meaning` and `covers`, so that cost, calories, offers and shopping go by the replacement. If a rule doesn't say how to convert an amount and it can't simply be kept, the replacement has none. While people type an ingredient, `suggestIngredients` completes it from their recipes, lists and rules, and from the foods in foods.ts.
 
@@ -154,21 +150,21 @@ Swipe mode shows recipes one at a time, and a yes puts the recipe in the plan's 
 - **Replace it** works only for selected original scopes the importer can edit. A review binds the file, the selected roots and their current rows. The dialog counts all removals, including settings and child records. The client rechecks the affected rows before importing and again if the store changed while saving photos. If they differ, it shows a new review. Other devices’ unsent edits can still arrive later.
 - The replacement writes only differences for live rows and restores all fields including defaults for revived rows. Existing sharing stays. Existing swipes and ratings stay except ratings for removed recipes. Missing roots are copied with new IDs. Unselected scopes are left alone.
 - **The file** is JSON followed by the photos, which are read one at a time. Types and fields that the app doesn't know are left out.
-- **Automatic backups** are for programs, which have no device to export from. With a token from the account page, `GET /api/backup` answers with that JSON for everything the user can see ([export.go](../internal/store/export.go)), and `GET /api/backup/photos/{id}` with one photo of its `photos`. A photo never changes, so a program only downloads new ones. To make an export file: `Butterbean export 1 `, the length of the JSON in bytes, a newline, the JSON, and the photos in the order in which the JSON lists them. When changing what `exportFile` writes, change `Export` too. [backup.spec.ts](../e2e/backup.spec.ts) checks that both say the same.
+- **Automatic backups** are for programs, which have no device to export from. With a token from the account page, `GET /api/backup` answers with that JSON for everything the user can see ([backup.ts](../server/backup.ts)), and `GET /api/backup/photos/{id}` with one photo of its `photos`. A photo never changes, so a program only downloads new ones. To make an export file: `Butterbean export 1 `, the length of the JSON in bytes, a newline, the JSON, and the photos in the order in which the JSON lists them. When changing what `exportFile` writes, change `backup.ts` too. [backup.spec.ts](../e2e/backup.spec.ts) checks that both say the same.
 
 ## Online-only features
 
-Website imports, scraping, sharing and account and assistant management use the server. The web app calls JSON endpoints through [api.ts](../web/src/api.ts). Local file parsing and export run on the device. Replacement requires an up-to-date connection. If the result should be available offline, write it as entities. When the server itself changes entities, it has to go through the store's merging with a stamp from its own clock, and then notify the users concerned, as `Sync` does. `edit` in [recipes.go](../internal/store/recipes.go) does the first for agents.
+Website imports, scraping, sharing and account and assistant management use the server. The web app calls JSON endpoints through [api.ts](../web/src/api.ts). Local file parsing and export run on the device. Replacement requires an up-to-date connection. If the result should be available offline, write it as entities. Only tools for agents change entities on the server, and the shared code does what that takes: merging, a stamp from the server's clock, and waking the devices concerned.
 
-**Importing from websites.** `POST /api/import` fetches a page and answers with the recipe in it, from the schema.org data that sites publish for search engines. It saves nothing: the app shows the result in its recipe form and saves it like any other. The address comes from a user, and the server is often inside a home network, so [fetch.go](../internal/webimport/fetch.go) only connects to public addresses on ports 80 and 443. [outbound.go](../../../internal/platform/outbound/outbound.go) checks the address of each connection as it's made, which covers redirects and names that resolve to something private. Keep it that way for anything else that fetches what users ask for.
+**Importing from websites.** `POST /api/import` fetches a page and answers with the recipe in it, from the schema.org data that sites publish for search engines. It saves nothing: the app shows the result in its recipe form and saves it like any other. The address comes from a user, and the server is often inside a home network, so [fetch.ts](../server/import/fetch.ts) only connects to public addresses on ports 80 and 443. [outside-light.ts](../../../server/outside-light.ts) checks the address of each connection as it's made, which covers redirects and names that resolve to something private. Keep it that way for anything else that fetches what users ask for.
 
 Some websites refuse the server. Don't work around that. People can copy the whole page in their own browser and paste it, and [pasted.ts](../web/src/recipes/pasted.ts) finds the recipe among the menus and comments on the device, without the server. The copied HTML also says which image is the photo. The server fetches it as usual, unless the browser copied the image along. If that's refused too, a copied image can be pasted into the form.
 
-**Offers.** The server reads the discounts of the store chains from their websites. A chain is a `Source` in [internal/offers](../internal/offers/offers.go), which lists the chain's branches and the offers in one of them. The rest is shared:
+**Offers.** The server reads the discounts of the store chains from their websites. A chain is a `Source` in [server/offers](../server/offers/service.ts), which lists the chain's branches and the offers in one of them. The rest is shared:
 
-- Once a day the server reads the branches that some list's shops refer to, and no others. It stores the result as is in the table `feeds`. A failed attempt leaves the previous offers in place. `Run` does this all the time, and `Step` a small part of it, for hosts that sleep in between.
-- All requests go through [client.go](../internal/offers/client.go). It follows robots.txt, including delays and visiting hours, and backs off for a day when a site refuses. Don't work around bot protection or logins: a chain that needs that isn't supported.
-- [Coop](../internal/offers/coop.go) has offers per store and [Lidl](../internal/offers/lidl.go) has the same ones everywhere. With offers enabled and `BUTTERBEAN_PRIMAT_KEY` set, [Primat](../internal/offers/primat.go) also supplies ICA and Hemköp offers. Those are read on Mondays and Thursdays at 11:00, when Primat has all of them, as reading them daily would use up its free plan. Last week's are over on Monday morning, so then they're also read from 06:00 on, as soon as Primat no longer says that the new ones are still to come.
+- Once a day the server reads the branches that some list's shops refer to, and no others. It stores the result as is in the table `feeds`. A failed attempt leaves the previous offers in place. It does this a small part at a time, as hosts such as Cloudflare sleep in between.
+- All requests go through [client.ts](../server/offers/client.ts). It follows robots.txt, including delays and visiting hours, and backs off for a day when a site refuses. Don't work around bot protection or logins: a chain that needs that isn't supported.
+- [Coop](../server/offers/coop.ts) has offers per store and [Lidl](../server/offers/lidl.ts) has the same ones everywhere. With offers enabled and `BUTTERBEAN_PRIMAT_KEY` set, [Primat](../server/offers/primat.ts) also supplies ICA and Hemköp offers. Those are read on Mondays and Thursdays at 11:00, when Primat has all of them, as reading them daily would use up its free plan. Last week's are over on Monday morning, so then they're also read from 06:00 on, as soon as Primat no longer says that the new ones are still to come.
 - Chains without a source don't exist for `/api/chains`, and the app then says nothing about offers. A source is added only after it has read the real website.
 - Offers aren't entities, as they would have to be copied into every list each week. [offers.ts](../web/src/offers/offers.ts) keeps the last ones on the device, so they show offline.
 - An offer's `image` is the address of a small picture on the store's own website, for Coop and Lidl. Primat only gives them to paying customers. The browser loads them from there, as they're only decoration and not worth passing through the server: offline, one that isn't in the browser's cache is left blank. The content security policy allows the addresses in `ImageSources` and nothing else, so a source that adds pictures has to add its own there.
@@ -176,7 +172,7 @@ Some websites refuse the server. Don't work around that. People can copy the who
 
 ## Agents
 
-`/mcp` lets AI agents read and change a user's recipes. [mcp.go](../internal/mcp/mcp.go) has the protocol, in the versions with and without `initialize`, and [recipes.go](../internal/mcp/recipes.go) the tools and what agents should know about recipes.
+`/mcp` lets AI agents read and change a user's recipes. [mcp.ts](../../../server/mcp.ts) has the protocol, in the versions with and without `initialize`, and [tools.ts](../server/tools.ts) the tools and what agents should know about recipes.
 
 - **Changes** go through the same checks and merging as a device's, as the user, and wake everyone's devices. A clock may be ahead by a minute, so the server's stamps are made greater than those of what it changes (`clock.see`).
 - **`update_recipe`** takes whole lists of ingredients and steps, where lines keep their ids. As what's left out is deleted, it also takes the `version` that was read, and is refused if anything changed since. An edit from a device that was offline then is combined with the agent's when it arrives. Use this for any tool that replaces something.
@@ -184,7 +180,7 @@ Some websites refuse the server. Don't work around that. People can copy the who
 - **`set_preparations` and `set_ingredient_categories`** validate the batch before applying it. Missing or null values fail the call. Supply an explicit empty string to remove a preparation or reset a category. Each category batch takes 1–200 choices.
 - **Reading costs money** on Cloudflare, and agents go through hundreds of recipes. A recipe's parts are found with the index `recipe_parts`.
 
-Agents sign in with OAuth, in [auth/agents.go](../internal/auth/agents.go). The user allows them on the screen `/connect`. Registering is open to anyone, as clients expect, and keeps nothing: a client's id contains its name and addresses. So the name proves nothing, and the screen also shows where the answer goes. Tokens only work for `/mcp`. The access token lasts one hour. A successful refresh rotates the single-use refresh token with a new 90-day lifetime. Retrying the immediately previous token is refused. Within one minute of rotation the connection stays active to allow for simultaneous requests. After that, reuse of that previous token disconnects the agent.
+Agents sign in with OAuth, in [agents.ts](../../../server/agents.ts). The user allows them on the screen `/connect`. Registering is open to anyone, as clients expect, and keeps nothing: a client's id contains its name and addresses. So the name proves nothing, and the screen also shows where the answer goes. Tokens only work for `/mcp`. The access token lasts one hour. A successful refresh rotates the single-use refresh token with a new 90-day lifetime. Retrying the immediately previous token is refused. Within one minute of rotation the connection stays active to allow for simultaneous requests. After that, reuse of that previous token disconnects the agent.
 
 ## Wide screens
 
@@ -194,6 +190,6 @@ Meals and queued recipes can be dragged with a mouse, but everything that draggi
 
 ## In the background
 
-Offers and prices are read all the time by the binary, and on Cloudflare a few at a time by the object's alarm.
+Offers and prices are read a few at a time: by the running server, or on Cloudflare by the object's alarm.
 
 The app doesn't move on to a new version while a timer runs.

@@ -3,7 +3,7 @@ import { Box, Reason, Shell, useChosen, useTyped, type FieldProps } from "./base
 import { readWhole, showWhole, type Whole } from "./stored.ts";
 
 interface TextProps extends FieldProps<string> {
-  /** The longest text the server takes: `maxLength.<type>.<field>` of schema.gen.ts. */
+  /** The longest text the server takes: `maxLength.<type>.<field>` of schema.ts. */
   maxLength: number;
   /** Whether it has to hold something. Left empty, it then says so and keeps what was stored. */
   required?: boolean;

@@ -1,5 +1,5 @@
-// What the shared code knows about an app's data. `make generate` writes the
-// app's types to its schema.gen.ts, which adds them to the interfaces here.
+// What the shared code knows about an app's data. Its schema.ts declares the
+// types with define.ts, and adds them to the interfaces here.
 import type { Fields } from "./sync/protocol.ts";
 
 /** The app's synced types and their fields. */
@@ -15,7 +15,7 @@ export type Merge = "words" | "prose" | "amounts" | "keep";
 
 type PerField<T> = Partial<Record<string, Partial<Record<string, T>>>>;
 
-/** All of schema.gen.ts. */
+/** What define.ts makes of the types. */
 export interface Schema {
   defaults: Record<string, Fields>;
   maxLength: PerField<number>;

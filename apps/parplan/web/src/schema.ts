@@ -2,8 +2,6 @@
 //
 // Dates are text such as "2026-12-24", the same day in every time zone. Parents
 // go by number, 0 or 1, as every plan has exactly two.
-//
-// The Go server has the same types in internal/schema. A test compares them.
 import { bool, define, number, ref, text, type RootsOf, type TypesOf } from "platform/define.ts";
 
 export const schema = define({

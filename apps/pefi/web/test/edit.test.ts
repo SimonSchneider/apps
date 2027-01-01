@@ -1,44 +1,36 @@
 // Deleting something with what depends on it, moving entries between Events,
 // and undoing both.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import type { Declared } from "platform/define.ts";
 import type { Row } from "platform/sync/store.ts";
 import { kinds, readBook, type Book, type Kind } from "../src/model/book.ts";
 import { createEconomy } from "../src/model/economy.ts";
 import { tables } from "./pefigo.ts";
-import { defaults } from "../src/schema.ts";
+import { defaults, schema } from "../src/schema.ts";
 import { alsoRemoved, deleteWithUndo, dissolving, eventDates, make, makeWithUndo, movedDates, moving, oneDate, references, removing, toOrdinary, unmake, type Rule } from "../src/ui/edit.ts";
 import { kindNouns } from "../src/ui/names.ts";
 import { device, FakeServer } from "./fake.ts";
 
 // ---- the table against the schema -------------------------------------------------
 
-/** Every reference the schema declares, read from where it is declared: type, then field. */
-function declared(): Map<string, string[]> {
-  const go = readFileSync(new URL("../../internal/schema/schema.go", import.meta.url), "utf8");
-  const found = new Map<string, string[]>();
-  let type: string | undefined;
-  for (const line of go.split("\n")) {
-    const named = /^\t\{Name: "(\w+)"/.exec(line);
-    if (named) {
-      type = named[1]!;
-      found.set(type, []);
-    }
-    const ref = /^\t\t\{Name: "(\w+)", Kind: Ref\b/.exec(line);
-    if (ref && type) found.get(type)!.push(ref[1]!);
-  }
-  return found;
-}
+/** Every reference the schema declares: type, then field. */
+const declared = (): Map<string, string[]> =>
+  new Map(
+    Object.entries<Declared>(schema.declared).map(([type, { fields }]) => [
+      type,
+      Object.entries(fields).flatMap(([name, { kind }]) => (kind === "ref" ? [name] : [])),
+    ]),
+  );
 
 test("every reference in the schema has its rule, and there is no rule for anything else", () => {
-  const schema = declared();
-  schema.delete("economy");
-  assert.deepEqual([...schema.keys()].sort(), [...kinds].sort(), "the schema's types were read");
+  const refs = declared();
+  refs.delete("economy");
+  assert.deepEqual([...refs.keys()].sort(), [...kinds].sort(), "the schema's types were read");
   assert.deepEqual(Object.keys(references).sort(), [...kinds].sort());
   let count = 0;
   for (const kind of kinds) {
-    assert.deepEqual(Object.keys(references[kind]).sort(), schema.get(kind)!.sort(), kind);
+    assert.deepEqual(Object.keys(references[kind]).sort(), refs.get(kind)!.sort(), kind);
     for (const rule of Object.values(references[kind]) as Rule[]) {
       assert.ok(kinds.includes(rule.to), `${kind} refers to ${rule.to}`);
       count++;

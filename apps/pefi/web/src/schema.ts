@@ -22,8 +22,6 @@
 //     says what comes first.
 //   - importedAt is when the pefigo export was made that it came from.
 //     Nothing is imported anymore, and nothing reads it.
-//
-// The Go server has the same types in internal/schema. A test compares them.
 import { bool, define, number, ref, text, type RootsOf, type TypesOf } from "platform/define.ts";
 
 const NAME = 200;

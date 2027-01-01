@@ -1,6 +1,4 @@
 // Every synced type of the app, for the server and the web app.
-//
-// The Go server has the same types in internal/schema. A test compares them.
 import { bool, define, number, ref, text, type RootsOf, type TypesOf } from "platform/define.ts";
 
 export const schema = define({

@@ -5,8 +5,6 @@
 // entities are made from those, as log/records.ts says. key is the
 // one from the file, or "" if it follows from the entity's id. Fields that name
 // something else have such an id too, and it may be of something that's gone.
-//
-// The Go server has the same types in internal/schema. A test compares them.
 import { bool, define, number, text, type RootsOf, type TypesOf } from "platform/define.ts";
 
 export const schema = define({

@@ -11,6 +11,20 @@ export const clientSecret = "s3cret";
 
 const base64 = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString("base64url");
 
+/** The only program that a provider knows. */
+interface Client {
+  id: string;
+  secret: string;
+}
+
+const loginPage = (asked: URLSearchParams): string => `<!doctype html>
+<meta name="viewport" content="width=device-width"><title>Development login</title>
+<h1>Development login</h1>
+<form>${[...asked].map(([name, value]) => `<input type="hidden" name="${escape(name)}" value="${escape(value)}">`).join("")}
+<label>Name <input name="user" autofocus required></label> <button>Sign in</button></form>`;
+
+const escape = (text: string): string => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
 /** What the provider answers about one login. Tests change it to have it lie. */
 export interface Answer {
   claims: Record<string, unknown>;
@@ -27,21 +41,23 @@ export interface Answer {
 // looks up "localhost" may then reach that process instead of the provider.
 const ADDRESS = "127.0.0.1";
 
-/** An OpenID Connect provider that lets in anyone, as `?user=` of its address. */
+/** An OpenID Connect provider that lets in anyone, as `?user=` of its address, or it asks who they are. Never expose it. */
 export class Provider {
   readonly url: string;
   /** Changes the answers about someone, by their name in small letters. */
   readonly lies = new Map<string, (answer: Answer) => void>();
   #server: Server;
+  #client: Client;
   #codes = new Map<string, { user: string; nonce: string; challenge: string; redirect: string }>();
   #userInfo = new Map<string, Record<string, unknown>>();
 
-  private constructor(server: Server) {
+  private constructor(server: Server, client: Client) {
     this.#server = server;
+    this.#client = client;
     this.url = `http://${ADDRESS}:${(server.address() as AddressInfo).port}`;
   }
 
-  static async start(): Promise<Provider> {
+  static async start({ port = 0, ...client }: Partial<Client> & { port?: number } = {}): Promise<Provider> {
     let provider: Provider;
     const server = createServer((req, res) => {
       const chunks: Buffer[] = [];
@@ -51,8 +67,8 @@ export class Provider {
         res.writeHead(status, headers).end(body);
       });
     });
-    await new Promise<void>((ready) => server.listen(0, ADDRESS, ready));
-    provider = new Provider(server);
+    await new Promise<void>((ready) => server.listen(port, ADDRESS, ready));
+    provider = new Provider(server, { id: clientId, secret: clientSecret, ...client });
     return provider;
   }
 
@@ -80,7 +96,8 @@ export class Provider {
         return json({ keys: [{ ...publicKey.export({ format: "jwk" }), alg: "RS256", use: "sig", kid: "test" }] });
       case "/authorize": {
         const user = q.get("user");
-        if (!user || q.get("client_id") !== clientId || q.get("code_challenge_method") !== "S256" || q.get("response_type") !== "code") return json("bad request", 400);
+        if (q.get("client_id") !== this.#client.id || q.get("code_challenge_method") !== "S256" || q.get("response_type") !== "code") return json("bad request", 400);
+        if (!user) return { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: loginPage(q) };
         const code = randomUUID();
         const redirect = q.get("redirect_uri")!;
         this.#codes.set(code, { user, nonce: q.get("nonce")!, challenge: q.get("code_challenge")!, redirect });
@@ -91,12 +108,12 @@ export class Provider {
         const grant = this.#codes.get(form.get("code") ?? "");
         this.#codes.delete(form.get("code") ?? "");
         const challenge = createHash("sha256").update(form.get("code_verifier") ?? "").digest("base64url");
-        if (id !== clientId || secret !== clientSecret || !grant || challenge !== grant.challenge || form.get("redirect_uri") !== grant.redirect) return json({ error: "invalid_grant" }, 400);
+        if (id !== this.#client.id || secret !== this.#client.secret || !grant || challenge !== grant.challenge || form.get("redirect_uri") !== grant.redirect) return json({ error: "invalid_grant" }, 400);
         const now = Math.floor(Date.now() / 1000);
         const name = grant.user.toLowerCase();
         const profile = { sub: `sub-${name}`, name: grant.user, email: `${name}@example.com` };
         const answer: Answer = {
-          claims: { iss: this.url, aud: clientId, nonce: grant.nonce, iat: now, exp: now + 3600, ...profile },
+          claims: { iss: this.url, aud: this.#client.id, nonce: grant.nonce, iat: now, exp: now + 3600, ...profile },
           header: { alg: "RS256", kid: "test", typ: "JWT" },
           key: privateKey,
           userInfo: profile,

@@ -1,5 +1,5 @@
-// The parts of the server's API that need a connection, as internal/platform/server
-// and internal/platform/auth have them. Apps add their own in their api.ts.
+// The parts of the server's API that need a connection, as server/app.ts has them.
+// Apps add their own in their api.ts.
 import type { Role, SyncRequest, SyncResponse } from "./sync/protocol.ts";
 import { HttpError } from "./sync/syncer.ts";
 

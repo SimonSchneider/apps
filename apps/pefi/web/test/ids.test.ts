@@ -4,7 +4,7 @@ import { balanceId, prefixOf, rateId, VALID_ID } from "../src/model/ids.ts";
 import { creationStamp } from "../src/model/stamps.ts";
 import { importedId, oldIdOf } from "./pefigo.ts";
 
-/** What the server takes as a stamp, see internal/platform/store/merge.go. */
+/** What the server takes as a stamp, see server/sync.ts. */
 const STAMP = /^[0-9a-f]{16}-[0-9a-z]{8}$/;
 
 test("the prefix is the economy's id as 16 bytes in base64url", () => {

@@ -1,6 +1,5 @@
 // Quantities on shopping lists are text, as people write them: "2 + 500 g".
-// internal/platform/store/quantities.go is the other implementation, for merging, and
-// internal/platform/testdata/conflicts.json holds cases for both.
+// web/platform/test/testdata/conflicts.json has cases for merging them.
 
 /** Adds up what has the same unit and lists the rest: "2 + 500 g". If that gets too long, it leaves the first as it is. */
 export function addQuantities(a: string, b: string, longest: number): string {

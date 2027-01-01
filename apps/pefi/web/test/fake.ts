@@ -12,7 +12,7 @@ const { schema } = data;
 const ID = /^[A-Za-z0-9_-]{8,64}$/;
 const STAMP = /^[0-9a-f]{16}-[0-9a-z]{8}$/;
 
-/** Whether the server's schema takes an edit: internal/platform/store/sync.go and schema.go. */
+/** Whether the server's schema takes an edit: server/sync.ts. */
 function fits(op: Op): boolean {
   const fields = schema.defaults[op.type];
   if (!fields || !ID.test(op.id) || !STAMP.test(op.stamp) || (op.type === "economy") !== (op.id === op.scope) || Object.keys(op.fields).length === 0) return false;

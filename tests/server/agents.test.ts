@@ -1,9 +1,8 @@
-// How AI agents sign in and use tools. Only the TypeScript server shares this.
-// In Go, Butterbean has its own.
+// How AI agents sign in and use tools.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { edit, newId, runtime, Server, type Browser, type Device } from "./server.ts";
+import { edit, newId, Server, type Browser, type Device } from "./server.ts";
 
 const verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
 const challenge = createHash("sha256").update(verifier).digest("base64url");
@@ -19,7 +18,6 @@ interface Answer {
   error?: { code: number };
 }
 
-const shared = { skip: runtime === "go" && "the Go server doesn't share this" };
 const server = await Server.start();
 
 const register = async (...redirects: string[]) =>
@@ -53,7 +51,7 @@ const use = async <T>(access: string, name: string, args: unknown): Promise<T | 
 };
 const connect = async (user: Device): Promise<string> => (await token(await allow(user.browser))).access_token;
 
-test("an agent finds out where to sign in", shared, async () => {
+test("an agent finds out where to sign in", async () => {
   const { status, headers } = await post("", { jsonrpc: "2.0", id: 1, method: "initialize" });
   assert.equal(status, 401);
   const at = /^Bearer resource_metadata="([^"]+)"$/.exec(headers.get("WWW-Authenticate")!)![1]!;
@@ -65,7 +63,7 @@ test("an agent finds out where to sign in", shared, async () => {
   assert.equal(metadata["authorization_endpoint"], `${server.url}/connect`);
 });
 
-test("the user sees who is asking", shared, async () => {
+test("the user sees who is asking", async () => {
   const [anna] = await server.people("anna");
   const query = ask(await register(registered), redirect);
   const asked = await anna.browser.call<Record<string, unknown>>("GET", `/api/agents/request${query}`, 200);
@@ -74,7 +72,7 @@ test("the user sees who is asking", shared, async () => {
   await server.browser().call("GET", `/api/agents/request${query}`, 401);
 });
 
-test("an answer only goes where the agent registered", shared, async () => {
+test("an answer only goes where the agent registered", async () => {
   for (const bad of ["javascript:alert(1)", "http://evil.example/", "https://a@evil.example/", "/here", "https://evil.example/#x"]) {
     await server.browser().call("POST", "/auth/agents/register", 400, { redirect_uris: [bad] });
   }
@@ -94,7 +92,7 @@ test("an answer only goes where the agent registered", shared, async () => {
   for (const [status, more] of cases) await anna.browser.call("POST", `/api/agents/request${ask(id, "https://claude.example/callback", more)}`, status);
 });
 
-test("a code works once, for who asked for it", shared, async () => {
+test("a code works once, for who asked for it", async () => {
   const [anna] = await server.people("anna");
   await token({ ...(await allow(anna.browser)), code_verifier: "another" }, 400);
   await token({ ...(await allow(anna.browser)), redirect_uri: registered }, 400);
@@ -104,7 +102,7 @@ test("a code works once, for who asked for it", shared, async () => {
   await token(form, 400);
 });
 
-test("a refresh token that was copied ends the access", shared, async () => {
+test("a refresh token that was copied ends the access", async () => {
   const [anna] = await server.people("anna");
   const form = await allow(anna.browser);
   const refresh = (refresh_token: string, status = 200) => token({ grant_type: "refresh_token", refresh_token, client_id: form["client_id"]! }, status);
@@ -120,7 +118,7 @@ test("a refresh token that was copied ends the access", shared, async () => {
   await server.ahead(0);
 });
 
-test("an agent sees and changes what its user can", shared, async () => {
+test("an agent sees and changes what its user can", async () => {
   const [anna, bert] = await server.people("anna", "bert");
   const list = await anna.start("list", "Food");
   const milk = await anna.add(list, "Milk");
@@ -147,7 +145,7 @@ test("an agent sees and changes what its user can", shared, async () => {
   assert.equal(((await use(other, "list_items", {})) as unknown[]).length, 4);
 });
 
-test("a tool only gets what it asked for", shared, async () => {
+test("a tool only gets what it asked for", async () => {
   const [anna] = await server.people("anna");
   const list = await anna.start("list", "Food");
   const agent = await connect(anna);
@@ -165,7 +163,7 @@ test("a tool only gets what it asked for", shared, async () => {
   await anna.has(list);
 });
 
-test("an agent's token is for its tools only, and ends when it's removed", shared, async () => {
+test("an agent's token is for its tools only, and ends when it's removed", async () => {
   const [anna, bert] = await server.people("anna", "bert");
   const agent = await connect(anna);
   assert.equal((await server.browser().request("GET", "/api/me", { headers: { Authorization: `Bearer ${agent}` } })).status, 401);
@@ -178,7 +176,7 @@ test("an agent's token is for its tools only, and ends when it's removed", share
   assert.equal((await post(agent, {})).status, 401);
 });
 
-test("old and new versions of the protocol work", shared, async () => {
+test("old and new versions of the protocol work", async () => {
   const [anna] = await server.people("anna");
   const agent = await connect(anna);
   const old = (method: string, params = {}) => ({ jsonrpc: "2.0", id: 1, method, params });

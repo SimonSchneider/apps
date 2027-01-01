@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import * as schema from "./schema.gen.ts";
+import { schema } from "../../../tests/server/app/schema.ts";
 import { merge } from "../sync/merge.ts";
 import type { Fields, Op } from "../sync/protocol.ts";
 
@@ -13,7 +13,7 @@ interface Case {
   want: Fields;
 }
 
-const cases: Case[] = JSON.parse(readFileSync(new URL("../../../internal/platform/testdata/merge.json", import.meta.url), "utf8"));
+const cases: Case[] = JSON.parse(readFileSync(new URL("testdata/merge.json", import.meta.url), "utf8"));
 
 for (const c of cases) {
   test(`merge: ${c.name}`, () => {
@@ -34,7 +34,7 @@ interface Conflict {
   want: Fields;
 }
 
-const conflicts: Conflict[] = JSON.parse(readFileSync(new URL("../../../internal/platform/testdata/conflicts.json", import.meta.url), "utf8"));
+const conflicts: Conflict[] = JSON.parse(readFileSync(new URL("testdata/conflicts.json", import.meta.url), "utf8"));
 
 for (const c of conflicts) {
   test(`conflict: ${c.name}`, () => {
