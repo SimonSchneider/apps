@@ -1,4 +1,4 @@
-import { navigate } from "platform/ui/router.tsx";
+import { Link, navigate } from "platform/ui/router.tsx";
 import { fmtDay, fmtDuration, fmtSet, summarize } from "../log/logic.ts";
 import type { Session } from "../log/types.ts";
 import { useWorkoutActions } from "../ui/actions.ts";
@@ -8,8 +8,10 @@ import { exportData, importData } from "../ui/files.ts";
 import { SyncLine } from "../ui/frame.tsx";
 import { plural } from "../ui/widgets.tsx";
 
+const LATEST = 10; // more than fit on a phone, and the Workouts tab has them all
+
 /** The start of the app on a phone. */
-export function Home({ limit = Infinity }: { limit?: number }) {
+export function Home() {
   const app = useApp();
   const training = useTraining();
   const actions = useWorkoutActions();
@@ -31,6 +33,9 @@ export function Home({ limit = Infinity }: { limit?: number }) {
           <button type="button" class="btn ghost discard" onClick={() => actions.discard(active)}>
             Discard workout
           </button>
+          <div class="starts">
+            <RoutinesLink />
+          </div>
         </>
       ) : (
         <>
@@ -44,9 +49,14 @@ export function Home({ limit = Infinity }: { limit?: number }) {
       {past.length > 0 ? (
         <>
           <h2>History</h2>
-          {past.slice(0, limit).map((s) => (
+          {past.slice(0, LATEST).map((s) => (
             <PastWorkout key={s.id} session={s} />
           ))}
+          {past.length > LATEST && (
+            <Link href="/session" class="link more">
+              All {past.length.toLocaleString()} workouts
+            </Link>
+          )}
         </>
       ) : (
         <p class="empty">Your workouts will show up here.</p>
@@ -66,15 +76,19 @@ export function Home({ limit = Infinity }: { limit?: number }) {
   );
 }
 
+/** The way to the routines, whether there's a workout going on or not. */
+function RoutinesLink() {
+  const training = useTraining();
+  return (
+    <button type="button" class="link" onClick={() => navigate("/routines")}>
+      {training.routines().length ? "Edit routines" : "Plan with routines"}
+    </button>
+  );
+}
+
 function OtherStarts() {
   const training = useTraining();
   const { start } = useWorkoutActions();
-  const manage = (text: string) => (
-    <button type="button" class="link" onClick={() => navigate("/routines")}>
-      {text}
-    </button>
-  );
-  if (!training.routines().length) return <div class="starts">{manage("Plan with routines")}</div>;
   const others = training.otherStarts();
   return (
     <div class="starts">
@@ -84,7 +98,7 @@ function OtherStarts() {
           <span class="cut">{label}</span>
         </button>
       ))}
-      {manage("Edit routines")}
+      <RoutinesLink />
     </div>
   );
 }

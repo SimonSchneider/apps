@@ -54,6 +54,12 @@ export function useRoutines() {
       if (!log.get("routine", id)) training.newRoutine = { id, name: text };
       else if (cleanName(text)) log.put("routine", { id, name: cleanName(text) });
     },
+    /** Takes an exercise out of a routine. Undo puts the list back as it was. */
+    take(id: string, exercise: string): void {
+      const { exercises } = load(id);
+      change(id, without(exercise));
+      toast(`${training.nameOf(exercise)} removed`, () => log.get("routine", id) && log.put("routine", { id, exercises }));
+    },
     remove(routine: Routine): void {
       log.remove([routine.id]);
       goBack("/routines");
@@ -110,17 +116,17 @@ export function EditRoutine({ id }: { id: string }) {
         <ol class="plan">
           {exercises.map((exercise, i) => {
             const of = training.nameOf(exercise);
-            const tool = (text: string, label: string, disabled: boolean, to: (list: string[]) => string[]) => (
-              <button type="button" class="tool" aria-label={label} disabled={disabled} onClick={() => routines.change(id, to)}>
+            const tool = (text: string, label: string, disabled: boolean, run: () => void) => (
+              <button type="button" class="tool" aria-label={label} disabled={disabled} onClick={run}>
                 {text}
               </button>
             );
             return (
               <li key={exercise}>
                 <span class="plan-name">{of}</span>
-                {tool("↑", `Move ${of} up`, i === 0, moved(exercise, -1))}
-                {tool("↓", `Move ${of} down`, i === exercises.length - 1, moved(exercise, 1))}
-                {tool("×", `Remove ${of}`, false, without(exercise))}
+                {tool("↑", `Move ${of} up`, i === 0, () => routines.change(id, moved(exercise, -1)))}
+                {tool("↓", `Move ${of} down`, i === exercises.length - 1, () => routines.change(id, moved(exercise, 1)))}
+                {tool("×", `Remove ${of}`, false, () => routines.take(id, exercise))}
               </li>
             );
           })}

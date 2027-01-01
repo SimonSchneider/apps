@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { backup, importFile, WIDE } from "./helpers.ts";
+import { backup, importFile, logSet, start, WIDE } from "./helpers.ts";
 
 test.describe("on a computer", () => {
   test.use(WIDE);
@@ -72,7 +72,7 @@ test("a phone goes from the overview to an exercise and back to where it was", a
   await page.goto("/");
   await importFile(page, { app: "workout", version: 1, records: backup(30) });
   await expect(page.getByText("Imported 121 records")).toBeVisible();
-  await page.getByRole("link", { name: "Workouts" }).click();
+  await page.getByRole("link", { name: "Workouts", exact: true }).click();
   const list = page.getByRole("region", { name: "Workouts" });
   const row = list.getByRole("link").nth(20);
   await row.scrollIntoViewIfNeeded();
@@ -90,6 +90,62 @@ test("a phone goes from the overview to an exercise and back to where it was", a
   await page.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete exercise" }).click();
   await expect(page.getByRole("heading", { name: "Nothing logged yet" })).toBeVisible();
+});
+
+test("on a phone, deleting a set or a workout can be undone", async ({ page }) => {
+  await page.goto("/");
+  await importFile(page, { app: "workout", version: 1, records: backup(3) });
+  await expect(page.getByText("Imported 13 records")).toBeVisible();
+  await page.getByRole("link", { name: "Workouts", exact: true }).click();
+  const rows = page.getByRole("region", { name: "Workouts" }).getByRole("link");
+  await expect(rows).toHaveCount(3);
+
+  await rows.first().click();
+  await page.getByRole("button", { name: "Edit set 2: 60 × 5" }).click();
+  await expect(page.getByRole("dialog").getByRole("heading", { name: "Squat, set 2" })).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete set" }).click();
+  await expect(page.getByText("Set deleted")).toBeVisible();
+  await expect(page.getByText("2 sets")).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("3 sets")).toBeVisible();
+
+  // No question first: the workout goes at once, and comes back as it was.
+  await page.getByRole("button", { name: "Delete workout" }).click();
+  await expect(page.getByText("Workout deleted")).toBeVisible();
+  await expect(rows).toHaveCount(2);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(rows).toHaveCount(3);
+  await rows.first().click();
+  await expect(page.getByText("3 sets")).toBeVisible();
+});
+
+test("a phone shows the workout that's going on as such, with the way back to it", async ({ page }) => {
+  await start(page, "Squat");
+  await logSet(page, 60, 5);
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("link", { name: "Workouts", exact: true }).click();
+  await page.getByRole("region", { name: "Workouts" }).getByRole("link").first().click();
+  await expect(page.getByText(/^In progress · .* · 1 set$/)).toBeVisible();
+  await page.getByRole("button", { name: "Resume workout" }).click();
+  await expect(page.getByRole("button", { name: "Log set 2" })).toBeVisible();
+});
+
+test("a phone's home screen has the ten latest workouts, and the way to all of them", async ({ page }) => {
+  await page.goto("/");
+  await importFile(page, { app: "workout", version: 1, records: backup(12) });
+  await expect(page.getByText("Imported 49 records")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Squat.*3 sets/ })).toHaveCount(10);
+  await expect(page.getByRole("button", { name: /Squat.*105 × 5/ })).toBeVisible();
+  await page.getByRole("link", { name: "All 12 workouts" }).click();
+  await expect(page.getByRole("region", { name: "Workouts" }).getByRole("link")).toHaveCount(12);
+});
+
+test("a phone's home screen leads to the routines during a workout too", async ({ page }) => {
+  await start(page, "Squat");
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page.getByRole("button", { name: "Resume workout" })).toBeVisible();
+  await page.getByRole("button", { name: "Plan with routines" }).click();
+  await expect(page.getByRole("button", { name: "New routine" })).toBeVisible();
 });
 
 test("addresses of the app before this one still work", async ({ page }) => {

@@ -3,9 +3,11 @@ import { backup, importFile, logSet, pick, start, synced } from "./helpers.ts";
 
 test("a workout is logged without an account", async ({ page }) => {
   await start(page, "Squat");
+  await expect(page.getByText("Rest", { exact: true })).toBeVisible();
   await logSet(page, 60, 5);
   await expect(page.getByRole("button", { name: "Edit set 1: 60 × 5" })).toBeVisible();
-  await expect(page.getByText("Rest", { exact: true })).toBeVisible();
+  // For a while the rest timer says what was logged, and then it's back.
+  await expect(page.getByRole("status")).toHaveText("Logged 60 × 5");
   // The next one is like it, and can be changed with the buttons.
   await page.getByRole("button", { name: "Increase kg" }).click();
   await page.getByRole("button", { name: "Decrease reps" }).click();
@@ -33,6 +35,94 @@ test("a workout is logged without an account", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Today.*Squat.*Farmer walk/ })).toBeVisible();
 });
 
+for (const size of [
+  { width: 320, height: 568 },
+  { width: 360, height: 640 },
+  { width: 375, height: 667 },
+]) {
+  test.describe(`on a phone of ${size.width} by ${size.height}`, () => {
+    test.use({ viewport: size });
+
+    test("the Log button stays where it is and in sight, and a slip of the thumb logs nothing", async ({ page }) => {
+      await start(page, "Squat");
+      const log = page.getByRole("button", { name: /^Log / });
+      const sets = page.getByRole("group", { name: "Sets done" }).getByRole("button");
+      const before = await log.boundingBox();
+      await log.dblclick();
+      await expect(sets).toHaveCount(1);
+      await expect(page.getByRole("button", { name: "Log set 2" })).toBeVisible();
+      for (let n = 2; n <= 7; n++) {
+        await page.getByRole("button", { name: "Increase kg" }).click();
+        await log.click();
+        await expect(sets).toHaveCount(n);
+        expect(await log.boundingBox()).toEqual(before);
+      }
+      expect(before!.y + before!.height).toBeLessThanOrEqual(size.height);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+      // The latest is the one in sight, and the first a swipe away.
+      await expect(sets.last()).toBeInViewport();
+      await expect(sets.first()).not.toBeInViewport();
+
+      // An exercise with a name of several lines changes nothing about it.
+      await page.getByRole("button", { name: "Next exercise" }).click();
+      await pick(page, "Single-arm dumbbell row with a pause at the top, left side first");
+      await page.evaluate(() => scrollTo(0, 0));
+      expect(await log.boundingBox()).toEqual(before);
+    });
+  });
+}
+
+test("a logged set and a deleted one can be taken back", async ({ page }) => {
+  await start(page, "Squat");
+  await logSet(page, 60, 5);
+  await logSet(page, 70, 3);
+  const sets = page.getByRole("group", { name: "Sets done" }).getByRole("button");
+  await expect(page.getByRole("status")).toHaveText("Logged 70 × 3");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(sets).toHaveCount(1);
+  // What was dialled in is there to log again.
+  await expect(page.getByLabel("kg", { exact: true })).toHaveValue("70");
+  await expect(page.getByLabel("reps", { exact: true })).toHaveValue("3");
+  await page.getByRole("button", { name: "Log set 2" }).click();
+  await expect(sets).toHaveCount(2);
+
+  await page.getByRole("button", { name: "Edit set 1: 60 × 5" }).click();
+  await expect(page.getByRole("dialog").getByRole("heading", { name: "Squat, set 1" })).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete set" }).click();
+  await expect(page.getByRole("status")).toHaveText("Deleted 60 × 5");
+  await expect(sets).toHaveCount(1);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("button", { name: "Edit set 1: 60 × 5" })).toBeVisible();
+});
+
+test("a workout goes on where it was after the app was closed", async ({ page }) => {
+  await start(page, "Squat");
+  await logSet(page, 60, 5);
+  await page.getByRole("button", { name: "Next exercise" }).click();
+  await pick(page, "Farmer walk");
+  await page.getByRole("button", { name: "Next exercise" }).click();
+  await pick(page, "Plank");
+  await page.getByRole("button", { name: "‹ Previous Farmer walk" }).click();
+  await page.getByLabel("kg", { exact: true }).fill("32.5");
+  await page.getByRole("button", { name: "Increase reps" }).click();
+  const reps = await page.getByLabel("reps", { exact: true }).inputValue();
+  await page.getByRole("button", { name: "Warm-up", exact: true }).click();
+  await synced(page, 6);
+  await page.reload();
+  // Not at Squat, where the last set was, and with what was dialled in and picked.
+  await expect(page.getByRole("button", { name: "Exercise: Farmer walk" })).toBeVisible();
+  await expect(page.getByLabel("kg", { exact: true })).toHaveValue("32.5");
+  await expect(page.getByLabel("reps", { exact: true })).toHaveValue(reps);
+  await expect(page.getByRole("button", { name: "Warm-up", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "‹ Previous Squat" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Next › Plank" })).toBeVisible();
+
+  // Once it's over, nothing of it is kept.
+  await page.getByRole("button", { name: "Finish" }).click();
+  await expect(page.getByText("1 set", { exact: false })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("workout.open"))).toBeNull();
+});
+
 test("a discarded workout can come back", async ({ page }) => {
   await start(page, "Squat");
   await logSet(page, 60, 5);
@@ -56,6 +146,12 @@ test("a routine is made, and leads through a workout", async ({ page }) => {
   await page.getByRole("button", { name: "Done" }).click();
   await page.getByRole("button", { name: "Move Deadlift up" }).click();
   await expect(page.getByRole("listitem").first()).toContainText("Deadlift");
+  // Taking one out can be undone, and it's back in its place.
+  await page.getByRole("button", { name: "Remove Deadlift" }).click();
+  await expect(page.getByText("Deadlift removed")).toBeVisible();
+  await expect(page.getByRole("listitem")).toHaveText(["Squat↑↓×"]);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("listitem")).toHaveText(["Deadlift↑↓×", "Squat↑↓×"]);
   await expect(page.getByLabel("Routine name")).toHaveValue("Legs");
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("button", { name: "Back" }).click();

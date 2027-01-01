@@ -20,7 +20,7 @@ import { Workout } from "./screens/Workout.tsx";
 import { Workouts } from "./screens/Workouts.tsx";
 import { forgetHome, saveHome } from "./start.ts";
 import { bringOver, fillFrom, readBefore, type Before, type Brought as BroughtOver } from "./sync/before.ts";
-import { Training } from "./training.ts";
+import { forgetOpenWorkout, Training } from "./training.ts";
 import { idIn } from "./ui/address.ts";
 import { keepAwake, scheduleRestAlert } from "./ui/alerts.ts";
 import { hideTip } from "./ui/charts.tsx";
@@ -46,14 +46,15 @@ export async function openSession(user: User | undefined): Promise<Session> {
       before = await readBefore(owner);
       await fillFrom(before, owner);
     },
-    forget: forgetHome,
+    forget() {
+      forgetHome();
+      forgetOpenWorkout();
+    },
   });
   const training = new Training(new Log(session.store));
   const brought = await bringOver(before!, training.log, () => session.store.saved()).catch((err) => void console.error("couldn't bring over the old data", err));
   return Object.assign(session, { training, brought, busy: false });
 }
-
-const HOME_CARDS = 10; // more than fit on a phone
 
 export function App({ session }: { session: Session }) {
   const status = useStatus(session);
@@ -96,7 +97,7 @@ function saveHomeScreen(session: Session, value: AppValue): void {
   render(
     <AppContext.Provider value={value}>
       <StatusContext.Provider value={!session.user ? "local" : "synced"}>
-        <Home limit={HOME_CARDS} />
+        <Home />
         <Tabs part="" />
       </StatusContext.Provider>
     </AppContext.Provider>,

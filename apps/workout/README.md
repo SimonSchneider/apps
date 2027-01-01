@@ -20,12 +20,18 @@ Everything else is inferred:
 - **Alternating exercises** (squats with rows in between): *Previous* and *Next* below *Log set* switch between neighbouring exercises. Each keeps its own sets, and the weight and reps you had dialled in.
 - **Your own plan**, if you want one: see *Routines* below.
 - **Rest timer**: starts on its own when a set is logged, and beeps/vibrates at the target (adjust with − / + on the timer).
+- Logged one too many? For ten seconds the rest timer says what was logged, with **Undo**. A second tap on *Log set* right after the first does nothing.
 - **PR** badge when a working set is heavier than anything in earlier workouts.
 - Started one by mistake? **Discard workout** under *Resume workout* throws it away. It asks first if sets are logged, and can be undone for ten seconds.
 - A workout left open is closed automatically after 4 hours without a set.
 
-Tap any logged set to correct or delete it. *Export backup* / *Import backup*
-on the home screen save and restore all data as a JSON file.
+Tap any logged set to correct or delete it. Closing the app or loading the page
+again in the middle of a workout loses nothing: it opens on the same exercise,
+with the weight and reps you had dialled in.
+
+The home screen has the ten latest workouts, and the *Workouts* tab all of
+them. *Export backup* / *Import backup* on the home screen save and restore all
+data as a JSON file.
 
 ### Let an assistant help
 
@@ -67,8 +73,8 @@ Windows of 1000 px and wider start on the overview and add what needs the room:
 - Changing a workout's date, start or length.
 - Adding a workout you did earlier, optionally with the sets of a recent one.
 
-Deletes, merges and moved workouts can be undone for ten seconds. Lime marks the
-main action and records, nothing else.
+Deletes, merges and moved workouts can be undone for ten seconds, on a phone
+too. Lime marks the main action and records, nothing else.
 
 Weights are in kg; a weight of 0 is shown as bodyweight (BW).
 

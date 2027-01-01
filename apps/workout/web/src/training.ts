@@ -5,6 +5,11 @@ import * as L from "./log/logic.ts";
 import type { Exercise, Routine, Session, WorkoutSet } from "./log/types.ts";
 
 const STALE_AFTER = 4 * 60 * 60 * 1000; // an unfinished workout this old is closed
+const SLIP = 500; // a second tap on Log this soon after the first is a slip of the thumb
+const KEPT = "workout.open";
+
+/** How long the workout screen says what was just done, and offers to undo it. */
+export const SAID_FOR = 10_000;
 
 /** The set about to be logged. */
 export interface Draft {
@@ -17,9 +22,34 @@ export interface Draft {
   suggested: L.NextSet;
 }
 
+/** What was just done to a set, such as "Logged" "60 × 5", and how to take it back. */
+export interface Said {
+  what: string;
+  set: string;
+  undo: () => void;
+  at: number;
+}
+
+/** What was dialled in for a set. */
+type Dialled = Pick<Draft, "key" | "weight" | "reps" | "warmup" | "manual">;
+
+/** What's kept of a workout on the device, so that it goes on where it was after the app was closed. */
+interface Kept {
+  sessionId: string;
+  exerciseId: string | undefined;
+  picked: string[];
+  drafts: Dialled[];
+}
+
+type Keeper = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+/** Forgets what was kept of a workout, for when the device is someone else's. */
+export const forgetOpenWorkout = (): void => localStorage.removeItem(KEPT);
+
 /**
  * What happens in a workout, on top of the log. What isn't logged yet, such as
- * the weight dialled in, is only kept here, for as long as the app is open.
+ * the exercise that's open and the weight dialled in, is here, and kept on the
+ * device until the workout ends.
  */
 export class Training {
   readonly log: Log;
@@ -33,15 +63,22 @@ export class Training {
   newRoutine: { id: string; name: string } | undefined;
   /** The routine whose name is to be typed over when it opens. */
   naming: string | undefined;
+  /** What the workout screen says for a while, in place of a message at the bottom where the thumb is. */
+  said: Said | undefined;
   private draft: Draft | undefined;
-  /** Drafts of exercises switched away from, by their keys. */
-  private readonly parked = new Map<string, Draft>();
+  /** What was dialled in for exercises switched away from, by the keys of their drafts. */
+  private readonly parked = new Map<string, Dialled>();
   /** Exercises chosen in the picker, in that order. */
   private picked: { sessionId: string | undefined; id: string }[] = [];
+  /** When a set was last logged with nothing dialled since. */
+  private loggedAt = 0;
+  private readonly keeper: Keeper;
   private readonly listeners = new Set<() => void>();
 
-  constructor(log: Log) {
+  constructor(log: Log, keeper: Keeper = localStorage) {
     this.log = log;
+    this.keeper = keeper;
+    this.bringBack();
   }
 
   /** Calls f when what isn't in the log changes. */
@@ -51,7 +88,40 @@ export class Training {
   }
 
   private changed(): void {
+    this.keep();
     for (const f of this.listeners) f();
+  }
+
+  /** Writes down what isn't in the log, or forgets it once no workout is going on. */
+  private keep(): void {
+    const session = this.active();
+    try {
+      if (!session) return this.keeper.removeItem(KEPT);
+      const kept: Kept = {
+        sessionId: session.id,
+        exerciseId: this.exerciseId,
+        picked: this.picked.filter((p) => p.sessionId === session.id).map((p) => p.id),
+        drafts: [...this.parked.values(), ...(this.draft ? [this.draft] : [])]
+          .filter((d) => d.key.startsWith(`${session.id}|`))
+          .map(({ key, weight, reps, warmup, manual }) => ({ key, weight, reps, warmup, manual })),
+      };
+      this.keeper.setItem(KEPT, JSON.stringify(kept));
+    } catch {
+      // No room or blocked: it's only there for as long as the app is open.
+    }
+  }
+
+  /** What was kept, if it's of the workout that's going on. */
+  private bringBack(): void {
+    try {
+      const kept = JSON.parse(this.keeper.getItem(KEPT) ?? "null") as Kept | null;
+      if (!kept || kept.sessionId !== this.active()?.id) return;
+      this.exerciseId = kept.exerciseId;
+      this.picked = kept.picked.map((id) => ({ sessionId: kept.sessionId, id }));
+      for (const draft of kept.drafts) this.parked.set(draft.key, draft);
+    } catch {
+      // Unreadable: the workout goes on at its last set.
+    }
   }
 
   sessions = (): Session[] => this.log.all("session");
@@ -109,12 +179,14 @@ export class Training {
     const any = L.sessionSets(this.sets(), session.id).length > 0;
     if (any) this.log.put("session", { id: session.id, endedAt: Date.now() });
     else this.log.remove([session.id]);
+    this.keep();
     return any;
   }
 
   private leave(): void {
     this.exerciseId = undefined;
     this.draft = undefined;
+    this.said = undefined;
   }
 
   /** Only the latest workout can be picked up again, and only for a few hours. */
@@ -128,7 +200,9 @@ export class Training {
 
   discard(session: Session): Edit {
     this.leave();
-    return deleteWorkout(this.log, session);
+    const edit = deleteWorkout(this.log, session);
+    this.keep();
+    return edit;
   }
 
   /** Closes workouts that were never finished, and extra ones if several are open. */
@@ -139,6 +213,7 @@ export class Training {
       if (L.sessionSets(this.sets(), session.id).length) this.log.put("session", { id: session.id, endedAt: last });
       else this.log.remove([session.id]);
     });
+    this.keep();
   }
 
   /** The exercise to log now, or undefined if one has to be picked. */
@@ -191,18 +266,50 @@ export class Training {
     const done = L.setsOf(this.sets(), session.id, exerciseId).length;
     const key = `${session.id}|${exerciseId}|${done}`;
     if (this.draft?.key !== key) {
-      this.draft = this.parked.get(key);
-      this.parked.delete(key);
-    }
-    if (!this.draft) {
       const suggested = L.suggestSet({ sessions: this.sessions(), sets: this.sets(), sessionId: session.id, exerciseId });
       const { weight, reps, warmup } = suggested;
-      this.draft = { key, weight, reps, warmup, manual: false, suggested };
+      this.draft = { key, weight, reps, warmup, manual: false, ...this.parked.get(key), suggested };
+      this.parked.delete(key);
     }
     return this.draft;
   }
 
-  logSet(session: Session, exerciseId: string, { weight, reps, warmup }: Draft): void {
-    this.log.put("set", { sessionId: session.id, exerciseId, weight, reps, warmup, at: Date.now() });
+  /** Changes the set about to be logged. */
+  dial(draft: Draft, fields: Partial<Draft>): void {
+    Object.assign(draft, fields);
+    this.loggedAt = 0;
+    this.keep();
+  }
+
+  /**
+   * Logs the set, and says so for a while with a way back. A second tap right
+   * after the first, with nothing dialled in between, is a slip and does nothing:
+   * then it returns false.
+   */
+  logSet(session: Session, exerciseId: string, draft: Draft, now = Date.now()): boolean {
+    if (now - this.loggedAt < SLIP) return false;
+    this.loggedAt = now;
+    const { weight, reps, warmup } = draft;
+    const id = this.log.put("set", { sessionId: session.id, exerciseId, weight, reps, warmup, at: now });
+    this.say("Logged", { weight, reps }, () => {
+      this.parked.set(draft.key, draft); // as it was dialled in
+      this.log.remove([id]);
+    });
+    return true;
+  }
+
+  /** Has the workout screen say what was done to a set, with a way to undo it. */
+  say(what: string, set: { weight: number; reps: number }, undo: () => void): void {
+    this.said = { what, set: L.fmtSet(set), undo, at: Date.now() };
+    this.changed();
+  }
+
+  /** Takes back what is being said. */
+  unsay(): void {
+    const said = this.said;
+    this.said = undefined;
+    this.loggedAt = 0;
+    said?.undo();
+    this.changed();
   }
 }
