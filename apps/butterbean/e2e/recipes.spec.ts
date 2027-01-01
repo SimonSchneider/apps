@@ -17,6 +17,7 @@ test("a recipe can be written offline, scaled, rated, found and deleted", async 
   await goOffline(page);
   await page.getByRole("link", { name: "Write a recipe" }).click();
   await page.getByLabel("Name").fill("Linsgryta");
+  await expect(page.getByLabel("Ingredients", { exact: true })).toHaveAccessibleDescription(/^One per line\. # Sauce starts a part\./);
   await page.getByLabel(/^Ingredients/).fill("2 dl röda linser\n1 gul lök, hackad\nTopping:\n1/2 dl yoghurt");
   await page.getByLabel(/^Steps/).fill("Hacka löken.\nKoka allt.");
   await page.getByLabel("Makes").fill("4 portioner");
@@ -389,6 +390,7 @@ test("a recipe is imported from a website", async ({ browser }) => {
   const ingredients = page.getByRole("region", { name: "Ingredients" });
   await expect(ingredients.getByText(/^About 310 kcal per serving/)).toBeVisible();
   await page.getByRole("button", { name: "6 dl mjölk" }).click();
+  await page.getByRole("button", { name: "Always skip" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(ingredients.getByText(/^About 210 kcal per serving/)).toBeVisible();
   await expect(ingredients.getByText(/999 kcal/)).toBeHidden();
@@ -727,4 +729,54 @@ test("ordinary prices fill in a recipe's cost, also offline", async ({ browser }
   await goOffline(page);
   await page.reload();
   await expect(page.getByText("About 30 kr per serving")).toBeVisible();
+});
+
+test("groceries start on the list with stores, not the first by name", async ({ browser }) => {
+  const page = await signIn(browser, unique("Anna"));
+  for (const name of ["Garden", "Groceries", "Party"]) {
+    await page.goto("/");
+    await page.getByRole("button", { name: "New list" }).click();
+    await page.getByLabel("Name").fill(name);
+    await page.getByRole("button", { name: "Create list" }).click();
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+    if (name !== "Groceries") continue;
+    await page.getByRole("link", { name: "Add your stores" }).click();
+    await page.getByRole("button", { name: "Coop" }).click();
+  }
+  await newBook(page, "Weekdays");
+  await page.getByRole("link", { name: "Write a recipe" }).click();
+  await page.getByLabel("Name").fill("Soup");
+  await page.getByLabel(/^Ingredients/).fill("3 dl röda linser\n1 gul lök");
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("button", { name: "Add to a shopping list" }).click();
+  const list = page.getByRole("dialog").getByRole("combobox", { name: "List" });
+  await expect(list.locator("option:checked")).toHaveText("Groceries");
+  // What's chosen here is remembered, over any guess.
+  await list.selectOption({ label: "Party" });
+  await page.getByRole("button", { name: "Add 2 ingredients" }).click();
+  await expect(page.getByText("Added 2 ingredients to Party")).toBeVisible();
+  await page.getByRole("button", { name: "Add to a shopping list" }).click();
+  await expect(list.locator("option:checked")).toHaveText("Party");
+});
+
+test("a recipe without a name points at the name, below the header", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 640 } });
+  const page = await signIn(context, unique("Anna"));
+  await newBook(page, "Weekdays");
+  await page.getByRole("link", { name: "Write a recipe" }).click();
+  await page.getByLabel(/^Notes/).fill("Good");
+  await page.getByLabel(/^Notes/).scrollIntoViewIfNeeded();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  const name = page.getByLabel("Name");
+  await expect(name).toBeFocused();
+  // Its label shows too, under the header that stays at the top.
+  await expect
+    .poll(async () => {
+      const header = (await page.getByRole("banner").boundingBox())!;
+      const label = (await page.getByText("Name", { exact: true }).boundingBox())!;
+      return label.y - (header.y + header.height);
+    })
+    .toBeGreaterThanOrEqual(0);
 });

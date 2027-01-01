@@ -13,7 +13,7 @@ export function Households() {
       title="Households"
       action={
         <button type="button" class="primary" onClick={() => setAdding(true)}>
-          <Icon name="plus" /> New household
+          <Icon name="plus" /> <span class="label">New household</span>
         </button>
       }
     >

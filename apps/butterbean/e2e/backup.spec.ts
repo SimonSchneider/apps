@@ -64,10 +64,15 @@ test("a program downloads what the app exports, and the app imports it", async (
   await backup("pack", day);
   const file = day.replace(/json$/, "butterbean");
   const bert = await signIn(browser, unique("Bert"));
-  await bert.goto("/account/move");
+  await bert.getByRole("link", { name: "Account" }).click();
+  await bert.getByRole("link", { name: "Export and import" }).click();
   await bert.getByLabel("A file from Butterbean").setInputFiles(file);
   await bert.getByRole("button", { name: "Import", exact: true }).click();
   await expect(bert.getByText("Everything is synced")).toBeVisible();
+  // It's the account that this was opened from, so the way back leads on to the lists.
+  await expect(bert).toHaveURL(/\/account$/);
+  await bert.goBack();
+  await expect(bert.getByRole("heading", { name: "Lists" })).toBeVisible();
   await bert.goto("/recipes");
   await bert.getByRole("link", { name: /Stew/ }).click();
   await expect(bert.getByRole("region", { name: "Ingredients" }).getByRole("listitem")).toHaveCount(2);

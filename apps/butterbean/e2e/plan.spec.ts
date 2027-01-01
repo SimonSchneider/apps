@@ -233,3 +233,55 @@ test("the plan opens at the last opened week", async ({ browser }) => {
   await page.goto("/plan");
   await expect(monday("4 January")).toBeVisible();
 });
+
+test("typing a recipe's name plans the recipe, and Enter takes what's first", async ({ browser }) => {
+  const page = await signIn(browser, unique("Anna"));
+  await page.clock.setFixedTime(new Date(2026, 11, 23, 12));
+  await newBook(page);
+  await newRecipe(page, "Tacos");
+  await newRecipe(page, "Fish tacos");
+  await page.goto("/plan");
+  await page.getByRole("button", { name: "Start a meal plan" }).click();
+  await page.getByRole("button", { name: "Create plan" }).click();
+
+  const monday = page.getByRole("region", { name: "Monday 21 December" });
+  await monday.getByRole("button", { name: "Add to" }).click();
+  const field = page.getByLabel("What to eat");
+  // Nothing is typed, so there's nothing to take.
+  await field.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await field.fill("tacos");
+  // The recipes come before the words alone.
+  await expect(page.getByRole("dialog").getByRole("button").filter({ hasText: /tacos/i })).toHaveText([/^Fish tacos/, /^Tacos/, "Add “tacos”"]);
+  await field.fill("Tacos");
+  await page.getByRole("list", { name: "Recipes" }).getByRole("button", { name: /^Tacos/ }).click();
+  await expect(monday.getByRole("link", { name: "Tacos" })).toBeVisible();
+
+  const tuesday = page.getByRole("region", { name: "Tuesday 22 December" });
+  await tuesday.getByRole("button", { name: "Add to" }).click();
+  await field.fill("fish");
+  await field.press("Enter");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(tuesday.getByRole("link", { name: "Fish tacos" })).toBeVisible();
+
+  // What matches no recipe is planned as it's written.
+  await tuesday.getByRole("button", { name: "Add to" }).click();
+  await field.fill("Leftovers");
+  await expect(page.getByRole("heading", { name: "Without a recipe" })).toBeHidden();
+  await field.press("Enter");
+  await expect(tuesday.getByRole("listitem")).toHaveCount(2);
+  await expect(tuesday.getByRole("button", { name: "Leftovers" })).toBeVisible();
+});
+
+test("in a wide window a day's sheet opens ready to type in", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await signIn(context, unique("Anna"));
+  await page.goto("/plan");
+  await page.getByRole("button", { name: "Start a meal plan" }).click();
+  await page.getByRole("button", { name: "Create plan" }).click();
+  await page.getByRole("button", { name: /^Add to/ }).first().click();
+  await expect(page.getByLabel("What to eat")).toBeFocused();
+  await page.keyboard.type("Pizza");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Pizza" })).toBeVisible();
+});

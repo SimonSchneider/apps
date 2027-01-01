@@ -4,7 +4,7 @@ import type { RootTypeName, TypeName } from "../schema.ts";
 import type { Row, Store } from "platform/sync/store.ts";
 import { exportFile, importFile, isHere, isRoot, NotAnExport, previewReplacement, readExport, ReplacementChanged, transferable, type ExportFile, type Replacement } from "../transfer.ts";
 import { useApp, useStore } from "../ui/context.tsx";
-import { navigate } from "platform/ui/router.tsx";
+import { goBack } from "platform/ui/router.tsx";
 import { savedAs } from "platform/english.tsx";
 import { saveFile } from "platform/ui/save.ts";
 import { count, Screen, Sheet } from "../ui/widgets.tsx";
@@ -173,7 +173,8 @@ function Choose({ file }: { file: ExportFile }) {
       const plan = wanted.find((t) => t.type === "plan");
       if (plan) openPlan(ids.get(plan.id)!);
       void photos.sync();
-      navigate("/account", { replace: true });
+      // Back to the account, where this was opened from, rather than a second account after it.
+      goBack("/account");
       toast({ text: "Imported. Keep Butterbean open until nothing is waiting here." });
     } catch (err) {
       setBusy(false);

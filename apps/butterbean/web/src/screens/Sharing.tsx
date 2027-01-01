@@ -8,7 +8,7 @@ import { useApp, useStore } from "../ui/context.tsx";
 import { NameField } from "platform/ui/fields.tsx";
 import { Leave, People, type Leaving } from "platform/ui/people.tsx";
 import { useSharing } from "platform/ui/sharing.ts";
-import { Link, navigate } from "platform/ui/router.tsx";
+import { goBack, Link } from "platform/ui/router.tsx";
 import { Confirm, count, Icon, Screen, Sheet } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
 
@@ -135,7 +135,9 @@ function SharingOf({ root }: { root: Row<"list"> | Row<"book"> | Row<"plan"> | R
           onClose={() => setConfirming(false)}
           onConfirm={() => {
             store.remove(root);
-            navigate(home);
+            // Back, as by the arrow. A household was opened from the others. The rest from their own screen,
+            // which is gone as well, so the place above takes its turn.
+            goBack(home, isHousehold ? undefined : home);
           }}
         />
       )}

@@ -290,9 +290,12 @@ function Form(props: FormProps) {
           </div>
         </div>
         <label class="field">
-          <span>Ingredients, one per line. Start a heading with #, and write how to prepare something after a spaced &gt;. Use \&gt; for a literal sign.</span>
-          <textarea {...field("ingredients")} rows={8} placeholder={"2 dl red lentils\n1 onion > finely chopped"} />
+          <span>Ingredients</span>
+          <textarea {...field("ingredients")} rows={8} placeholder={"2 dl red lentils\n1 onion > finely chopped"} aria-describedby="ingredients-hint" />
         </label>
+        <p class="hint" id="ingredients-hint">
+          One per line. <code># Sauce</code> starts a part. <code>1 onion &gt; finely chopped</code> adds how to prepare it.
+        </p>
         <label class="field">
           <span>Steps, one per line</span>
           <textarea {...field("steps")} rows={8} />
