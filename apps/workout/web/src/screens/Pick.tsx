@@ -2,7 +2,7 @@ import { goBack, navigate } from "platform/ui/router.tsx";
 import { exerciseId, exerciseOrder, fmtSet } from "../log/logic.ts";
 import { byAt, type Session, type WorkoutSet } from "../log/types.ts";
 import { useTraining } from "../ui/context.tsx";
-import { ExercisePicker } from "../ui/picker.tsx";
+import { COMMON, ExercisePicker } from "../ui/picker.tsx";
 
 /** Choosing the exercise to log. */
 export function Pick({ session }: { session: Session }) {
@@ -20,7 +20,7 @@ export function Pick({ session }: { session: Session }) {
       groups={[
         ["Up next", named(suggested.filter((id) => id !== swap))],
         ["Your exercises", named(recent)],
-        ["More", more.map((name) => ({ id: exerciseId(name), name }))],
+        [suggested.length || recent.length ? "More" : COMMON, more.map((name) => ({ id: exerciseId(name), name }))],
       ]}
       onPick={(name) => {
         training.choose(name);

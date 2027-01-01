@@ -10,6 +10,9 @@ export interface Choice {
 
 export type Group = [title: string, items: Choice[]];
 
+/** What the list of exercises that everyone starts with is called while it's the only one. After that it's "More". */
+export const COMMON = "Common exercises";
+
 /** A searchable list of exercises. */
 export function ExercisePicker(props: {
   title: string;
@@ -29,7 +32,17 @@ export function ExercisePicker(props: {
     props.onPick(name);
   };
   const groups = props.groups.map(([title, items]): Group => [title, items.filter((it) => it.name.toLowerCase().includes(q))]);
-  const exact = groups.some(([, items]) => items.some((it) => it.name.toLowerCase() === q));
+  const found = groups.flatMap(([, items]) => items);
+  const exact = found.find((it) => it.name.toLowerCase() === q);
+  const names = new Set(found.map((it) => it.name));
+  /** Enter takes what was typed: the exercise of that name, the only one that's left, or a new one. With several left it's for the finger to say which. */
+  const enter = (field: HTMLInputElement) => {
+    field.blur();
+    if (!q) return;
+    if (exact) pick(exact.name);
+    else if (names.size === 1) pick(found[0]!.name);
+    else if (!names.size) pick(query);
+  };
   return (
     <main class="view picker">
       <Header title={props.title} back={props.back} action={props.action} />
@@ -42,6 +55,7 @@ export function ExercisePicker(props: {
         enterKeyHint="done"
         value={query}
         onInput={(e) => setQuery(e.currentTarget.value)}
+        onKeyDown={(e) => e.key === "Enter" && !e.isComposing && enter(e.currentTarget)}
       />
       <div class="picker-list">
         {groups.map(

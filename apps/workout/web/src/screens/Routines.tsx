@@ -9,7 +9,7 @@ import { cleanName, defaultRoutineName, exerciseId, exerciseOrder, sortRoutines,
 import type { Routine, Session } from "../log/types.ts";
 import { routinePath } from "../ui/address.ts";
 import { useApp, useTraining } from "../ui/context.tsx";
-import { ExercisePicker, type Group } from "../ui/picker.tsx";
+import { COMMON, ExercisePicker, type Group } from "../ui/picker.tsx";
 import { Header } from "../ui/widgets.tsx";
 
 const without = (exercise: string) => (list: string[]) => list.filter((x) => x !== exercise);
@@ -187,7 +187,7 @@ export function AddToRoutine({ id }: { id: string }) {
     const { recent, more } = suggestExercises({ sessions: [], sets: training.sets(), exercises: training.exercises() });
     return [
       ["Your exercises", recent.map((exercise) => ({ id: exercise, name: training.nameOf(exercise) }))],
-      ["More", more.map((name) => ({ id: exerciseId(name), name }))],
+      [recent.length ? "More" : COMMON, more.map((name) => ({ id: exerciseId(name), name }))],
     ];
   });
   const done = () => goBack(routinePath(id));

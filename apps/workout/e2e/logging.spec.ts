@@ -135,6 +135,45 @@ test("a discarded workout can come back", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Edit set 1: 60 × 5" })).toBeVisible();
 });
 
+test("Enter in the search for an exercise takes what was typed", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start workout" }).click();
+  const search = page.getByRole("searchbox");
+  // A name that isn't there is a new exercise.
+  await search.fill("Zercher squat");
+  await search.press("Enter");
+  await expect(page.getByRole("button", { name: "Exercise: Zercher squat" })).toBeVisible();
+  // The exercise of that very name, though others have it in theirs.
+  await page.getByRole("button", { name: "Next exercise" }).click();
+  await search.fill("squat");
+  await expect(page.getByRole("button", { name: /^Front Squat/ })).toBeVisible();
+  await search.press("Enter");
+  await expect(page.getByRole("button", { name: "Exercise: Squat" })).toBeVisible();
+  // The only one that's left.
+  await page.getByRole("button", { name: /^(Next|Other) exercise$/ }).click();
+  await search.fill("thru");
+  await search.press("Enter");
+  await expect(page.getByRole("button", { name: "Exercise: Hip Thrust" })).toBeVisible();
+  // With several left, the keyboard goes and the list is there to choose from.
+  await page.getByRole("button", { name: /^(Next|Other) exercise$/ }).click();
+  await search.fill("press");
+  await search.press("Enter");
+  await expect(search).not.toBeFocused();
+  await expect(search).toHaveValue("press");
+  await expect(page.getByRole("button", { name: /^Leg Press/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add “press”" })).toBeVisible();
+});
+
+test("the first list of exercises says what it is", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start workout" }).click();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Common exercises"]);
+  await pick(page, "Squat");
+  await logSet(page, 60, 5);
+  await page.getByRole("button", { name: "Next exercise" }).click();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Your exercises", "More"]);
+});
+
 test("a routine is made, and leads through a workout", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Plan with routines" }).click();
