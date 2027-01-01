@@ -98,11 +98,13 @@ jobs:
       - run: workerd/check-image
 
   # The apps for iPhone have to build, which takes a Mac. Whether they work shows
-  # only on a phone: ios/README.md says what to try there.
+  # only on a phone: ios/README.md says what to try there. GitHub has too few
+  # Macs with Apple's own chips, and cancelled the job after 15 minutes in the
+  # queue, twice. So it runs on one with Intel's.
   ios:
     needs: changed
     if: needs.changed.outputs.ios && needs.changed.outputs.tested != 'true'
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
