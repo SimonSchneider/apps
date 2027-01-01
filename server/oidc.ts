@@ -57,8 +57,11 @@ export class Provider {
   private known: Promise<Metadata> | undefined;
   private keys: Body[] = [];
 
-  constructor(client: Client) {
+  private readonly fetch: typeof fetch;
+
+  constructor(client: Client, reach: typeof fetch = (...request) => fetch(...request)) {
     this.client = client;
+    this.fetch = reach;
   }
 
   private metadata(): Promise<Metadata> {
@@ -71,7 +74,7 @@ export class Provider {
 
   private async discover(): Promise<Metadata> {
     const { issuer } = this.client;
-    const m = await read(await fetch(`${issuer.replace(/\/$/, "")}/.well-known/openid-configuration`, { signal: AbortSignal.timeout(TIMEOUT) }));
+    const m = await read(await this.fetch(`${issuer.replace(/\/$/, "")}/.well-known/openid-configuration`, { signal: AbortSignal.timeout(TIMEOUT) }));
     if (m["issuer"] !== issuer) throw new Error(`the provider calls itself ${m["issuer"]}, not ${issuer}`);
     const address = (name: string): string => {
       const value = m[name];
@@ -121,7 +124,7 @@ export class Provider {
       form.set("client_id", id);
       if (secret) form.set("client_secret", secret);
     }
-    const tokens = await read(await fetch(metadata.token, { method: "POST", body: form, headers, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT) }));
+    const tokens = await read(await this.fetch(metadata.token, { method: "POST", body: form, headers, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT) }));
     if (typeof tokens["id_token"] !== "string") throw new Error("the provider sent no id_token");
     const claims = await this.check(tokens["id_token"], metadata);
     if (typeof claims["nonce"] !== "string" || !sameSecret(claims["nonce"], nonce)) throw new Error("it's for another login");
@@ -131,7 +134,7 @@ export class Provider {
     if (!nameIn(profile)) {
       // Many providers only say that when asked.
       if (!metadata.userInfo || typeof tokens["access_token"] !== "string") throw new Error("the provider doesn't say who it is");
-      const info = await read(await fetch(metadata.userInfo, { headers: { Authorization: `Bearer ${tokens["access_token"]}` }, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT) }));
+      const info = await read(await this.fetch(metadata.userInfo, { headers: { Authorization: `Bearer ${tokens["access_token"]}` }, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT) }));
       if (info["sub"] !== subject) throw new Error("the profile is about someone else");
       profile = { ...claims, ...info };
     }
@@ -157,7 +160,7 @@ export class Provider {
       return false;
     };
     if (!(await by())) {
-      const { keys } = await read(await fetch(metadata.keys, { signal: AbortSignal.timeout(TIMEOUT) })); // they change now and then
+      const { keys } = await read(await this.fetch(metadata.keys, { signal: AbortSignal.timeout(TIMEOUT) })); // they change now and then
       this.keys = Array.isArray(keys) ? keys.filter(isObject) : [];
       if (!(await by())) throw new Error("the id_token isn't signed by the provider");
     }

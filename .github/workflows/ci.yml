@@ -79,15 +79,29 @@ jobs:
       app: new-app
       new: true
 
+  # All apps in one container, for a server at home.
+  workerd:
+    needs: changed
+    if: needs.changed.outputs.apps != '[]' && needs.changed.outputs.tested != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: make -C workerd check test
+      - run: make -C workerd image
+      - run: workerd/check-image
+
   # One check that says whether a pull request can be merged, whichever apps it
   # is about.
   passed:
-    needs: [changed, app, new-app]
+    needs: [changed, app, new-app, workerd]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: test "$CHANGED" = success && { test "$APPS" = success || test "$APPS" = skipped; } && { test "$NEW" = success || test "$NEW" = skipped; }
+      - run: test "$CHANGED" = success && { test "$APPS" = success || test "$APPS" = skipped; } && { test "$NEW" = success || test "$NEW" = skipped; } && { test "$WORKERD" = success || test "$WORKERD" = skipped; }
         env:
           CHANGED: ${{ needs.changed.result }}
           APPS: ${{ needs.app.result }}
           NEW: ${{ needs.new-app.result }}
+          WORKERD: ${{ needs.workerd.result }}

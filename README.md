@@ -10,7 +10,7 @@ Small web apps that work offline and sync, and that you can host yourself. Each 
 | [Pefi](apps/pefi) | Personal finances: accounts, budget and forecast |
 | [Workout](apps/workout) | A strength workout log |
 
-Each app's README says how to run it.
+Each app's README says how to run it. [Several apps at home](workerd/README.md) says how to run any of them together, in one container.
 
 ## Work on it
 

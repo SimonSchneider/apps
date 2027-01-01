@@ -1,0 +1,22 @@
+# Several apps in one container. An app runs if it has an address here. README.md
+# says what else can be set. Secrets come from a file .env next to this one.
+services:
+  apps:
+    image: apps
+    build:
+      context: ..
+      dockerfile: workerd/Dockerfile
+    restart: unless-stopped
+    # For a reverse proxy, which adds https and passes on the name in the address.
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      BUTTERBEAN_URL: https://food.example.com
+      BUTTERBEAN_SETUP_CODE: ${SETUP_CODE}
+      CHORES_URL: https://chores.example.com
+      CHORES_SETUP_CODE: ${SETUP_CODE}
+      PARPLAN_URL: https://parplan.example.com
+      PARPLAN_SETUP_CODE: ${SETUP_CODE}
+    volumes: ["apps:/data"]
+
+volumes:
+  apps:

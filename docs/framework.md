@@ -6,6 +6,7 @@ What every app here is built on. An app adds its data, its rules, its screens an
 | --- | --- |
 | `server` | The HTTP API (`app.ts`), users, sharing and sync (`store.ts`, `users.ts`, `sharing.ts`), sign-in (`auth.ts`, `oidc.ts`, `passkey.ts`), tools for AI agents (`mcp.ts`, `tools.ts`, `agents.ts`), settings (`config.ts`), requests to other websites (`outside.ts`), and what runs it: `light.ts` for one app in Node, Bun or Deno, and `cloudflare.ts` for a Durable Object |
 | `web/platform` | How types are declared (`define.ts`), the on-device database, merging and syncing (`sync`), addresses and unstyled parts of screens, such as dialogs, messages with a way to undo, and the banner for being offline (`ui`), saving everything in a file and opening it (`transfer.ts`, `ui/files.tsx`), starting the app (`start.tsx`) with someone's data (`session.ts`), signing in and invitations (`ui/signin.tsx`), the account with its passkeys and backup tokens (`ui/account.tsx`), what to say in English (`english.tsx`), new versions (`updates.ts`, `sw.ts`), work off the page in a Web Worker (`worker.ts`), the build (`build.mjs`), what browser tests need (`e2e`), Skatteverket's tax rates and tables (`swe`) |
+| `workerd` | Runs several apps in one container at home, from their `wrangler.jsonc` ([README](../workerd/README.md)) |
 | `tests/server` | Tests of the shared server over HTTP, with a small app, a login provider and passkeys of their own, and a small web app (`page`) for what a browser does with what it serves |
 | `tests/app` | Tests that run for every app, of what each of them has to do |
 | `tools`, `.github`, `Dockerfile` | Building, testing and deploying. An app's Makefile only includes `tools/app.mk`. `tools/new-app` makes a new app from `tools/_template`, which CI tests whenever something shared changes. |
@@ -150,6 +151,10 @@ Every request goes to one Durable Object, which holds the database and keeps liv
 - While nobody has the app open, the object sleeps and the program is gone. So nothing may rely on being remembered between requests, and work in the background goes by the object's alarm: each one does a small part, as a Worker may only make so many requests at a time, and then sets the next. Butterbean reads offers that way.
 - There's no command line and there are no files. The setting `<APP>_RECOVER` replaces `recover`, and there's no `backup`. Cloudflare itself can take a database back to any time in the last 30 days, with `onNextSessionRestoreBookmark`. The object's storage has such a time under `before-typescript`: when this server took over from the one in Go that the apps had before.
 - `make e2e-worker` runs the browser tests and those in `tests/server` in Cloudflare's own runtime on your computer. Wrangler, the tool for that and for deploying, comes with the other npm packages.
+
+### At home
+
+[workerd](../workerd/README.md), Cloudflare's runtime, also runs several apps in one process on any computer. `workerd/config.mjs` makes its config from each app's `wrangler.jsonc`, so if you use something new there, it has to know it as well. `LOGIN_NETWORK` only exists there: it reaches a login provider in the home network, where `fetch` only gets to public addresses.
 
 ## Settings
 

@@ -12,6 +12,8 @@ If you lose every passkey, set a variable `PEFI_RECOVER` to the name of the acco
 
 ## Run it on a server
 
+To run several of the apps together, see [Several apps at home](../../workerd/README.md).
+
 You need https, because browsers only allow offline apps and passkeys there (or on localhost).
 
 ```sh

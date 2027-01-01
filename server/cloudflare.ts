@@ -66,6 +66,9 @@ export function worker(app: App, built: Built) {
       if (!settings[name("OIDC_ISSUER")]) settings[name("PASSKEYS")] ??= "on"; // or nobody could sign in
       settings[name("URL")] ||= await this.address(opened);
       const config = readConfig(app, settings);
+      // At home, the provider can be in the same network. Nothing else there is open to the server.
+      const network = (this.env as { LOGIN_NETWORK?: { fetch: typeof fetch } }).LOGIN_NETWORK;
+      if (network) config.fetchProvider = (...request) => network.fetch(...request);
       await this.markBackup();
       const server = new Server(app, built, config, open(this.ctx.storage), fetchFromWorker);
       if (server.work) {
@@ -101,7 +104,7 @@ export function worker(app: App, built: Built) {
         console.warn("no bookmark of the database", String(err));
       }
       await storage.put("before-typescript", bookmark);
-      console.log("before the TypeScript server, the database was at", bookmark);
+      if (/[1-9]/.test(bookmark)) console.log("before the TypeScript server, the database was at", bookmark);
     }
 
     /** Without a setting, it's the first address that somebody opened. That's kept, as passkeys belong to an address. */
