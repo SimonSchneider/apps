@@ -68,7 +68,7 @@ From Cloudflare or from an app's own image, use the export and import in the app
 
 ## Without Docker
 
-With Node 22 and make, `make -C workerd build` builds all apps, and `workerd/apps` runs them:
+With Node 26, npm 12 and make, `make -C workerd build` builds all apps, and `workerd/apps` runs them:
 
 ```sh
 PARPLAN_URL=http://parplan.localhost:8080 CHORES_URL=http://chores.localhost:8080 workerd/apps
