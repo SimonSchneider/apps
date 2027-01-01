@@ -270,6 +270,11 @@ textarea {
   color: var(--muted);
 }
 
+/* An example of what to type stays in one piece. */
+.hint code {
+  white-space: nowrap;
+}
+
 .error {
   margin: 1rem 0;
   color: var(--danger);

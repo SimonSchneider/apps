@@ -17,6 +17,7 @@ test("a recipe can be written offline, scaled, rated, found and deleted", async 
   await goOffline(page);
   await page.getByRole("link", { name: "Write a recipe" }).click();
   await page.getByLabel("Name").fill("Linsgryta");
+  await expect(page.getByLabel("Ingredients", { exact: true })).toHaveAccessibleDescription(/^One per line\. # Sauce starts a part\./);
   await page.getByLabel(/^Ingredients/).fill("2 dl röda linser\n1 gul lök, hackad\nTopping:\n1/2 dl yoghurt");
   await page.getByLabel(/^Steps/).fill("Hacka löken.\nKoka allt.");
   await page.getByLabel("Makes").fill("4 portioner");
