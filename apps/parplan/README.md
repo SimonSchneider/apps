@@ -27,7 +27,6 @@ You need https, because browsers only allow offline apps and passkeys there (or 
 docker build -t parplan --build-arg APP=parplan ../..
 docker run -d --name parplan -p 127.0.0.1:8080:8080 -v parplan:/data \
   -e PARPLAN_URL=https://plan.example.com \
-  -e PARPLAN_PASSKEYS=on \
   -e PARPLAN_SETUP_CODE=... \
   parplan
 ```
@@ -37,7 +36,7 @@ Then point a reverse proxy at port 8080. Older images served a static page on po
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `PARPLAN_URL` | Address people open in the browser | required |
-| `PARPLAN_PASSKEYS` | `on` to let people sign in with passkeys | `off`, on Cloudflare `on` without a login provider |
+| `PARPLAN_PASSKEYS` | `off` to let people sign in only through the login provider | `on` where the address starts with `https` and isn't an IP address |
 | `PARPLAN_SETUP_CODE` | A secret of 16 characters or more, for creating the first account | |
 | `PARPLAN_OIDC_ISSUER` | Address of an OpenID Connect provider, to use instead of passkeys or next to them. Its callback URL is `/auth/callback`. | |
 | `PARPLAN_OIDC_CLIENT_ID`, `PARPLAN_OIDC_CLIENT_SECRET` | | |

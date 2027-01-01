@@ -57,6 +57,12 @@ export class Live {
     return new Response(body, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Accel-Buffering": "no" } });
   }
 
+  /** Ends a user's streams. Their devices then sync, which tells those that were signed out. */
+  disconnect(user: string): void {
+    this.notify([user]);
+    for (const l of [...(this.listeners.get(user) ?? [])]) l.end();
+  }
+
   /** Ends all streams, so that they don't hold up a shutdown. */
   end(): void {
     for (const all of [...this.listeners.values()]) for (const l of [...all]) l.end();

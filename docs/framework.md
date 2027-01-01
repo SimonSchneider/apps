@@ -34,9 +34,11 @@ What every app here is built on. An app adds its data, its rules, its screens an
 
 ## What every app has
 
-Some things aren't for an app to decide, so that people can count on them everywhere: signing in with a passkey, saving what they have in a file and opening that again, and a token for programs that back up. The shared server and account page have them, and an app that leaves something out fails its type check or `tests/app`.
+Some things aren't for an app to decide, so that people can count on them everywhere: signing in with a passkey, signing out their other devices, saving what they have in a file and opening that again, a token for programs that back up, and deleting their account. The shared server and account page have them, and an app that leaves something out fails its type check or `tests/app`.
 
 **The account.** `sharedScreen` in [account.tsx](../web/platform/ui/account.tsx) answers every address that all apps have, and an app's `screens/Account.tsx` adds its own entries. What belongs there in every app goes in the shared part, so that no app can miss it.
+
+**Deleting an account** erases what nobody else can see ([leave.ts](../server/leave.ts)). Everything else stays with the others. If the user was its only owner, whoever has the highest role becomes the owner, and of those whoever had an account first. Only the ids of erased scopes are kept, as ids are never used again. It takes having signed in within 10 minutes. A table of an app's own that says whose something is needs `REFERENCES users (id) ON DELETE CASCADE`, and `tests/app` checks that nothing is left.
 
 **Files.** A file is `{app, version, entities}`, which is also what `GET /api/backup` answers, so a backup opens like a file. Opening one never changes what's there: everything becomes new, with new ids, and belongs to whoever opened it. [transfer.ts](../web/platform/transfer.ts) does that, and the app only says how each type gets its id. Butterbean, Workout and Pefi open files in ways of their own, and say `files: "own"`.
 

@@ -16,7 +16,6 @@ You need https, because browsers only allow offline apps and passkeys there (or 
 make image
 docker run -d --name newapp -p 127.0.0.1:8080:8080 -v newapp:/data \
   -e NEW_APP_URL=https://newapp.example.com \
-  -e NEW_APP_PASSKEYS=on \
   -e NEW_APP_SETUP_CODE=... \
   newapp
 ```
@@ -26,7 +25,7 @@ Then point a reverse proxy at port 8080.
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `NEW_APP_URL` | Address people open in the browser | required |
-| `NEW_APP_PASSKEYS` | `on` to let people sign in with passkeys | `off`, on Cloudflare `on` without a login provider |
+| `NEW_APP_PASSKEYS` | `off` to let people sign in only through the login provider | `on` where the address starts with `https` and isn't an IP address |
 | `NEW_APP_SETUP_CODE` | A secret of 16 characters or more, for creating the first account | |
 | `NEW_APP_OIDC_ISSUER` | Address of an OpenID Connect provider, to use instead of passkeys or next to them. Its callback URL is `/auth/callback`. | |
 | `NEW_APP_OIDC_CLIENT_ID`, `NEW_APP_OIDC_CLIENT_SECRET` | | |

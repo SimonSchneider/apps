@@ -118,6 +118,23 @@ export const parplan: App = {
         text: (changes) => `${count(changes, "ändring", "ändringar")} på den här enheten har inte nått servern än och går förlorade.`,
         action: "Logga ut ändå",
       },
+      signOutOthers: "Logga ut andra enheter",
+      others: {
+        title: "Logga ut alla andra enheter?",
+        text: "Den här förblir inloggad. Om du har förlorat en enhet, ta bort dess nyckel också.",
+        action: "Logga ut andra",
+        done: "Alla andra enheter är utloggade",
+      },
+    },
+    deleteAccount: {
+      title: "Ta bort kontot",
+      text: "Det här tar bort ditt konto i Parplan och alla planer som bara du ser, från servern och från den här enheten. Det går inte att ångra, så spara en fil först om du vill behålla något.",
+      shared: "Det du delar finns kvar hos de andra. Du är ensam ägare till de här, så någon annan blir ägare:",
+      takesOver: (plan, to) => `${plan}: ${to}`,
+      signInAgain: "Logga in igen först, så att vi vet att det är du.",
+      signIn: "Logga in igen",
+      action: "Ta bort mitt konto",
+      confirm: { title: "Ta bort ditt konto?", text: "Det går inte att ångra.", action: "Ta bort kontot" },
     },
     agents: {
       title: "AI-assistenter",

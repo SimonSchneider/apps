@@ -30,10 +30,24 @@ test("an account by the setup code, another by an invitation, and a backup", asy
   const backup = await request.get("/api/backup", { headers: { Authorization: `Bearer ${token}` } });
   expect((await backup.json()).entities).toHaveLength(2);
 
-  await anna.getByRole("button", { name: "Sign out" }).click();
+  await anna.getByRole("button", { name: "Sign out", exact: true }).click();
   // It ends on the start page. Going elsewhere before that would be overtaken by it.
   await expect(anna.getByRole("button", { name: "New list" })).toBeVisible();
   await anna.goto("/signin");
   await anna.getByRole("button", { name: "Sign in" }).click();
   await expect(anna.getByRole("link", { name: /^Groceries/ })).toBeVisible();
+
+  // Deleting the account leaves what's shared to the others.
+  await anna.goto("/account");
+  await anna.getByRole("link", { name: "Delete account" }).click();
+  await expect(anna.getByText("Groceries: Bert")).toBeVisible();
+  await anna.getByRole("button", { name: "Delete my account" }).click();
+  await anna.getByRole("dialog").getByRole("button", { name: "Delete account" }).click();
+  await expect(anna.getByRole("button", { name: "New list" })).toBeVisible();
+  await expect(anna.getByRole("link", { name: /^Groceries/ })).toBeHidden();
+  await anna.goto("/signin");
+  await anna.getByRole("button", { name: "Sign in" }).click();
+  await expect(anna.getByRole("alert")).toContainText("isn’t known here");
+  await bert.reload();
+  await expect(bert.getByRole("checkbox", { name: "Milk" })).toBeVisible();
 });

@@ -28,9 +28,9 @@ function server(url: string, settings: Record<string, string>) {
   const named = (all: Record<string, string>) => Object.fromEntries(Object.entries(all).map(([name, value]) => [`${prefix}_${name}`, value]));
   const ready = `${url}/healthz`;
   if (!worker) {
-    return { url: ready, cwd: "..", command: `${runtime} dist/server.js`, env: named({ PASSKEYS: "on", ...settings, URL: url, ADDR: host, DB: join(data, "test.db") }) };
+    return { url: ready, cwd: "..", command: `${runtime} dist/server.js`, env: named({ ...settings, URL: url, ADDR: host, DB: join(data, "test.db") }) };
   }
-  // It finds out its address by itself, and that it needs passkeys.
+  // It finds out its address by itself.
   const vars = Object.entries(named(settings)).map(([name, value]) => `--var ${name}:${value}`);
   return {
     url: ready,

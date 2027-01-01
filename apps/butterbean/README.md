@@ -47,7 +47,7 @@ If you don't have PocketID yet, [compose.yaml](compose.yaml) runs the two togeth
 | `BUTTERBEAN_OIDC_CLIENT_ID` | | required without passkeys |
 | `BUTTERBEAN_OIDC_CLIENT_SECRET` | Leave out for a public client | |
 | `BUTTERBEAN_OIDC_CLIENT_SECRET_FILE` | File to read the secret from instead | |
-| `BUTTERBEAN_PASSKEYS` | `on` to let people sign in with passkeys | `off` |
+| `BUTTERBEAN_PASSKEYS` | `off` to let people sign in only through the login provider | `on` where the address starts with `https` and isn't an IP address |
 | `BUTTERBEAN_SETUP_CODE` | A secret of 16 characters or more, for creating the first account with a passkey | |
 | `BUTTERBEAN_SETUP_CODE_FILE` | File to read the code from instead | |
 | `BUTTERBEAN_DB` | Database file | `butterbean.db`, in Docker `/data/butterbean.db` |
@@ -66,7 +66,6 @@ With passkeys, people sign in with their face, finger or screen lock, and you ne
 ```sh
 docker run -d --name butterbean -p 127.0.0.1:8080:8080 -v butterbean:/data \
   -e BUTTERBEAN_URL=https://food.example.com \
-  -e BUTTERBEAN_PASSKEYS=on \
   -e BUTTERBEAN_SETUP_CODE=... \
   butterbean
 ```
@@ -143,7 +142,7 @@ If you've never used Workers, open [Workers & Pages](https://dash.cloudflare.com
 
 A copy (fork) of this repository on GitHub does it, without a terminal. [Deploying](../../README.md#deploying) says which two secrets it needs: a token for Cloudflare, and a setup code. After that, GitHub deploys every change to `main` once its tests pass. The copy deploys all the apps.
 
-Then open the address, enter your name and the setup code, and create your passkey. After that the code does nothing. Passkeys are on by default here, unless you set up a login provider.
+Then open the address, enter your name and the setup code, and create your passkey. After that the code does nothing. You can set up a login provider as well.
 
 - **Settings** are the variables above, except those about files, the database and the address to listen on. Put them under `vars` in `server/wrangler.jsonc`. Secret ones go in the dashboard, under the Worker's settings, and stay when a new version is deployed.
 - **Lost every passkey?** Set `BUTTERBEAN_RECOVER` to the person's name and open Butterbean. The link is then in the Worker's logs. Remove the setting afterwards, as it makes a new link every time Butterbean starts.

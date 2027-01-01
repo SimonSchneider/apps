@@ -63,7 +63,6 @@ export function worker(app: App, built: Built) {
     private async start(opened?: URL): Promise<Server> {
       const settings = { ...this.env };
       const name = (setting: string) => `${binding}_${setting}`;
-      if (!settings[name("OIDC_ISSUER")]) settings[name("PASSKEYS")] ??= "on"; // or nobody could sign in
       settings[name("URL")] ||= await this.address(opened);
       const config = readConfig(app, settings);
       await this.markBackup();

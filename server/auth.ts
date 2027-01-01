@@ -7,8 +7,9 @@ import { Provider, type Pending } from "./oidc.ts";
 import { BadPasskey, challengeIn, checkNew, checkUsed, readAnswer, type Site } from "./passkey.ts";
 import { fromBase64, hashToken, sameSecret, toBase64 } from "./secrets.ts";
 import { findInvite } from "./sharing.ts";
+import { deleteAccount, handovers, RECENT } from "./leave.ts";
 import { MINUTE, type Store } from "./store.ts";
-import { addPasskey, createChallenge, createLink, createSession, deleteSession, DEVICE_LINK_TTL, findLink, findSession, needsSetup, passkeysOf, passkeySession, removePasskey, signedInBy, takeSignIn, type User, type Wish } from "./users.ts";
+import { addPasskey, createChallenge, createLink, createSession, deleteOtherSessions, deleteSession, DEVICE_LINK_TTL, findLink, findSession, needsSetup, passkeysOf, passkeySession, removePasskey, signedInBy, takeSignIn, type User, type Wish } from "./users.ts";
 
 const LOGIN_TTL = 10 * MINUTE;
 const CALLBACK = "/auth/callback";
@@ -49,6 +50,8 @@ export interface AuthConfig {
 
 export interface Session {
   user: User;
+  /** When they signed in. */
+  created: number;
   /** When it ends. */
   expires: number;
 }
@@ -97,6 +100,22 @@ export class Auth {
       if (token) deleteSession(this.store, token);
       return this.withCookie(nothing(), "session", "/", "", 0);
     });
+    routes.add("DELETE /auth/sessions", this.signedIn(({ user }, request) => {
+      deleteOtherSessions(this.store, user.id, cookieOf(request, `${this.app.id}_session`)!);
+      this.live.disconnect(user.id);
+      return nothing();
+    }));
+    const isRecent = ({ created }: Session) => this.store.now() - created < RECENT;
+    routes.add("GET /api/account", this.signedIn((session) => json({ recent: isRecent(session), handovers: handovers(this.store, session.user.id) })));
+    routes.add("DELETE /api/account", this.signedIn(async (session, request) => {
+      const { user } = session;
+      // Someone else may have signed in since the page was opened.
+      if (textIn(await readJson(request), "user") !== user.id) throw new Refusal(409, "signed in as someone else");
+      if (!isRecent(session)) throw signedOut();
+      this.live.notify(deleteAccount(this.store, user.id));
+      this.live.disconnect(user.id);
+      return this.withCookie(nothing(), "session", "/", "", 0);
+    }));
   }
 
   // With a login provider

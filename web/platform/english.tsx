@@ -107,6 +107,23 @@ export const english = ({ name, onlyHere, kind = (type) => type }: Words): Texts
       text: (changes, more) => `${[changes > 0 && count(changes, "change"), more].filter(Boolean).join(" and ")} on this device haven’t reached the server yet, and will be lost.`,
       action: "Sign out anyway",
     },
+    signOutOthers: "Sign out other devices",
+    others: {
+      title: "Sign out all other devices?",
+      text: "This one stays signed in. If you lost a device, remove its passkey too.",
+      action: "Sign out others",
+      done: "All other devices are signed out",
+    },
+  },
+  deleteAccount: {
+    title: "Delete account",
+    text: `This deletes your account in ${name}, and everything there that only you can see, from the server and from this device. It can’t be undone, so save a file first if you want to keep something.`,
+    shared: "What you share stays with the others. You’re the only owner of these, so someone else becomes their owner:",
+    takesOver: (thing, to) => `${thing}: ${to}`,
+    signInAgain: "To be sure that it’s you, sign in again first.",
+    signIn: "Sign in again",
+    action: "Delete my account",
+    confirm: { title: "Delete your account?", text: "This can’t be undone.", action: "Delete account" },
   },
 });
 
