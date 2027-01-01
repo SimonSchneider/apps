@@ -697,6 +697,10 @@ test("nothing is logged as an error in normal use", async ({ browser }) => {
   await expect(page.getByRole("dialog", { name: "Delete Food?" })).toBeVisible();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.getByText("No lists yet")).toBeVisible();
+  // The way back doesn't lead to what is gone.
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Lists" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Not here" })).toBeHidden();
   await synced(page);
   expect(problems).toEqual([]);
 });
