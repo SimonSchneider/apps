@@ -56,6 +56,8 @@ function longNames(): Tables {
 async function start(page: Page): Promise<void> {
   const tables = longNames();
   await page.clock.setFixedTime(TODAY);
+  // Nothing here is in another currency, and no test asks the rate server.
+  await page.route("https://api.frankfurter.dev/**", (route) => route.abort());
   await openMade(page, tables);
   // One edit for each row, and one for the economy, which holds the settings.
   const rows = Object.entries(tables).reduce((sum, [name, table]) => sum + (name === "app_setting" ? 0 : table.length), 1);
