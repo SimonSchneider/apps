@@ -2279,6 +2279,16 @@ button.nothing {
   background: #1f4530;
 }
 
+/* A long name ends with three dots, above the tile's edge, and a long word breaks only when it has to. */
+.tile.beans span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+}
+
 .tiles strong {
   line-height: 1.3;
 }

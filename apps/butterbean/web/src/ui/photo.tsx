@@ -42,11 +42,14 @@ export function Thumbnail(props: { recipe: { photo: string } | undefined }) {
   );
 }
 
-/** In place of a large photo: the name on green, with beans. The name is read aloud from below it. */
-export function BeanTile(props: { title: string }) {
+/**
+ * In place of a large photo: green, with beans, and the name on it where the
+ * tile has room for it. The name is read aloud from below it.
+ */
+export function BeanTile(props: { title?: string }) {
   return (
     <div class="tile beans" aria-hidden="true">
-      {props.title}
+      {props.title && <span>{props.title}</span>}
     </div>
   );
 }

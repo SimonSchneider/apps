@@ -789,7 +789,8 @@ function Queue(props: { plan: string; dragging: Dragging | undefined }) {
           const average = recipe && stars.get(recipe.id)?.average;
           const tile = (
             <>
-              {wide ? <Thumbnail recipe={recipe} /> : recipe?.photo ? <Photo id={recipe.photo} class="tile" /> : <BeanTile title={title} />}
+              {/* Without the name on it: on a phone the tile is small, its buttons are on it, and the name is right below. */}
+              {wide ? <Thumbnail recipe={recipe} /> : recipe?.photo ? <Photo id={recipe.photo} class="tile" /> : <BeanTile />}
               <div class="tile-text">
                 <strong>{title}</strong>
                 {uses && <FromHome text={uses} />}
