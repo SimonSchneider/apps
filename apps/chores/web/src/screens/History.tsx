@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { Link } from "platform/ui/router.tsx";
+import { keep, kept, Link } from "platform/ui/router.tsx";
 import { chores } from "../chores.ts";
 import { add, near, show, toNumber, weekday, within } from "../days.ts";
 import { useStore } from "../ui/context.tsx";
@@ -11,8 +11,16 @@ import { Missing } from "./Missing.tsx";
 export function History(props: { list?: string }) {
   const store = useStore();
   const now = useToday();
-  const [day, setDay] = useState(now);
-  const [month, setMonth] = useState(now.slice(0, 7));
+  // The day that was chosen is there again after a look at a chore.
+  const [day, choose] = useState(() => {
+    const was = kept();
+    return typeof was === "string" && /^\d{4}-\d\d-\d\d$/.test(was) && was <= now ? was : now;
+  });
+  const [month, setMonth] = useState(day.slice(0, 7));
+  const setDay = (to: string) => {
+    choose(to);
+    keep(to);
+  };
   const list = props.list ? store.get("list", props.list) : undefined;
   if (props.list && !list) return <Missing list />;
 
