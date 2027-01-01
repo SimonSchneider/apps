@@ -48,11 +48,13 @@ async function device(server: FakeServer) {
     if ((await p.text()) === "not a photo") throw new NotAPhoto();
     return p;
   };
-  const open = () => new Photos(store, storage, server, shrink);
+  /** The photos of recipes that are being written. */
+  const drafts: string[] = [];
+  const open = () => new Photos(store, storage, server, shrink, () => drafts);
   const book = store.createRoot("book", { name: "Home" });
   const recipe = (fields: { photo?: string } = {}) => store.create("recipe", book, { title: "Stew", ...fields });
   const has = async (id: string) => (await storage.get(id)) !== undefined;
-  return { store, storage, open, photos: open(), book, recipe, has };
+  return { store, storage, open, photos: open(), book, recipe, has, drafts };
 }
 
 test("a photo added offline shows at once, and is sent later", async () => {
@@ -125,14 +127,16 @@ test("an import doesn't replace a photo that someone chose", async () => {
 
 test("unused photos leave the device after a while", async () => {
   const server = new FakeServer();
-  const { photos, storage, recipe, has } = await device(server);
+  const { photos, storage, recipe, has, drafts } = await device(server);
   const old = { type: "image/jpeg", data: new ArrayBuffer(1), addedAt: Date.now() - 48 * 60 * 60 * 1000 };
   await storage.put({ ...old, id: "used", waiting: 0 });
   await storage.put({ ...old, id: "unused", waiting: 0 });
   await storage.put({ ...old, id: "recent", waiting: 0, addedAt: Date.now() });
+  await storage.put({ ...old, id: "being written", waiting: 0 });
   recipe({ photo: "used" });
+  drafts.push("being written");
   await photos.sync();
-  assert.deepEqual([await has("used"), await has("unused"), await has("recent")], [true, false, true]);
+  assert.deepEqual([await has("used"), await has("unused"), await has("recent"), await has("being written")], [true, false, true, true]);
 });
 
 test("what isn't a photo is refused", async () => {

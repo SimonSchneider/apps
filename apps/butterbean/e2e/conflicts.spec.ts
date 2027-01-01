@@ -54,6 +54,45 @@ test("two people edit a recipe offline, and both edits count", async ({ browser 
   }
 });
 
+test("changes that were left unsaved count from where they started, whatever happened since", async ({ browser }) => {
+  const name = unique("Anna");
+  const phone = await signIn(browser, name);
+  await phone.goto("/recipes");
+  await phone.getByRole("button", { name: "Add" }).click();
+  await phone.getByRole("button", { name: "New recipe book" }).click();
+  await phone.getByLabel("Name").fill("Weekdays");
+  await phone.getByRole("button", { name: "Create book" }).click();
+  await phone.getByRole("link", { name: "Write a recipe" }).click();
+  await phone.getByLabel("Name").fill("Pasta");
+  await phone.getByLabel(/^Ingredients/).fill("400 g pasta\n2 dl grädde\n1 gul lök");
+  await phone.getByRole("button", { name: "Save recipe" }).click();
+  await expect(phone.getByRole("heading", { name: "Pasta" })).toBeVisible();
+  await synced(phone);
+  const tablet = await signIn(browser, name);
+  await tablet.goto(new URL(phone.url()).pathname);
+  await expect(tablet.getByRole("heading", { name: "Pasta" })).toBeVisible();
+
+  // The phone starts on a change and leaves it. Meanwhile the tablet saves another.
+  await phone.getByRole("link", { name: "Edit" }).click();
+  await phone.getByLabel(/^Ingredients/).fill("500 g pasta\n3 dl grädde\n1 gul lök");
+  await phone.getByRole("link", { name: "Back" }).click();
+  await tablet.getByRole("link", { name: "Edit" }).click();
+  await tablet.getByLabel(/^Ingredients/).fill("600 g pasta\n2 dl vispgrädde\n1 gul lök\nsalt");
+  await tablet.getByRole("button", { name: "Save recipe" }).click();
+  const shown = (page: Page) => page.getByRole("region", { name: "Ingredients" }).getByRole("listitem");
+  await expect(shown(phone)).toHaveText(["600 g pasta", "2 dl vispgrädde", "1 gul lök", "salt"]);
+
+  // The phone's form still has what was typed there, and saving it writes only that.
+  await phone.reload();
+  await phone.getByRole("link", { name: "Edit" }).click();
+  await expect(phone.getByLabel(/^Ingredients/)).toHaveValue("500 g pasta\n3 dl grädde\n1 gul lök");
+  await phone.getByRole("button", { name: "Save recipe" }).click();
+  for (const page of [phone, tablet]) {
+    await expect(shown(page)).toHaveText(["500 g pasta", "3 dl vispgrädde", "1 gul lök", "salt"]);
+    await expect(page.getByRole("region", { name: "Other versions" })).toContainText("600 g pasta");
+  }
+});
+
 test("what two people add to a list offline adds up", async ({ browser }) => {
   const name = unique("Anna");
   const phone = await signIn(browser, name);

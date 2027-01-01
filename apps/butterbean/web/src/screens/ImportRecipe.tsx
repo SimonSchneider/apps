@@ -7,7 +7,7 @@ import type { RecipeContent } from "../recipes/recipes.ts";
 import { useStore } from "../ui/context.tsx";
 import { Link } from "platform/ui/router.tsx";
 import { Screen } from "../ui/widgets.tsx";
-import { RecipeForm } from "./EditRecipe.tsx";
+import { RecipeForm, useDraft, type Draft } from "./EditRecipe.tsx";
 
 function toContent(r: WebRecipe): RecipeContent {
   return {
@@ -37,7 +37,15 @@ function sharedAddress(params: URLSearchParams): string {
 export function ImportRecipe() {
   const store = useStore();
   const [params] = useState(() => new URLSearchParams(location.search));
-  const [url, setUrl] = useState(sharedAddress(params));
+  const shared = sharedAddress(params);
+  const [url, setUrl] = useState(shared);
+  // An import that was changed and not saved is gone on with, unless another app shares something else now.
+  const kept = useDraft("import");
+  const draft: Draft = {
+    ...kept,
+    saved: !shared || kept.saved?.from === shared ? kept.saved : undefined,
+    keep: (d) => kept.keep(d && { ...d, from: shared }),
+  };
   const [recipe, setRecipe] = useState<WebRecipe>();
   const [text, setText] = useState("");
   const [page, setPage] = useState("");
@@ -57,7 +65,7 @@ export function ImportRecipe() {
     setBusy(false);
   };
   useEffect(() => {
-    if (url) void load();
+    if (url && !draft.saved) void load();
   }, []);
 
   const read = (text: string, html: string) => {
@@ -78,7 +86,7 @@ export function ImportRecipe() {
     }
   };
 
-  const start = recipe ? toContent(recipe) : pasted?.content;
+  const start = draft.saved?.start ?? (recipe ? toContent(recipe) : pasted?.content);
   if (start) {
     const { sourceUrl } = start.fields;
     const known = sourceUrl && store.all("recipe").find((r) => r.sourceUrl === sourceUrl);
@@ -89,6 +97,7 @@ export function ImportRecipe() {
         book={params.get("book") ?? undefined}
         start={start}
         suggestedPhoto={pasted?.photo}
+        draft={draft}
         notice={
           known && (
             <>

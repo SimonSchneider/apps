@@ -27,7 +27,7 @@ import { Offers } from "./offers/offers.ts";
 import { RegularPrices } from "./offers/regular.ts";
 import { Offers as OffersScreen } from "./screens/Offers.tsx";
 import { namesToPrice } from "./recipes/cost.ts";
-import { forgetPlaces } from "./session.ts";
+import { draftPhotos, forgetPlaces } from "./session.ts";
 import type { Store } from "platform/sync/store.ts";
 import type { SyncStatus } from "platform/sync/syncer.ts";
 import { AppContext, type App as AppValue } from "./ui/context.tsx";
@@ -63,7 +63,7 @@ export async function openSession(user: User): Promise<Session> {
     savePrices: (prices) => storage.save("prices3", prices),
   });
   const photoStorage = await PhotoStorage.open(user.id);
-  const photos = new Photos(store, photoStorage, api);
+  const photos = new Photos(store, photoStorage, api, undefined, () => draftPhotos(user.id));
   session.onSynced = () => {
     // Recipes come before their photos, in both directions.
     if (document.visibilityState === "visible") void photos.sync();
