@@ -174,6 +174,26 @@ test("the first list of exercises says what it is", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Your exercises", "More"]);
 });
 
+test("no weight is bodyweight where it's dialled in too", async ({ page }) => {
+  await start(page, "Pull-Up");
+  const kg = page.getByLabel("kg", { exact: true });
+  await expect(kg).toHaveValue("20");
+  await kg.fill("0");
+  await kg.press("Enter");
+  await expect(kg).toHaveValue("BW");
+  // It's a number again to type over, and to count up from.
+  await kg.focus();
+  await expect(kg).toHaveValue("0");
+  await page.getByRole("button", { name: "Increase kg" }).click();
+  await expect(kg).toHaveValue("2.5");
+  await page.getByRole("button", { name: "Decrease kg" }).click();
+  await expect(kg).toHaveValue("BW");
+  await page.getByLabel("reps", { exact: true }).fill("6");
+  await page.getByRole("button", { name: "Log set 1" }).click();
+  await page.getByRole("button", { name: "Edit set 1: BW × 6" }).click();
+  await expect(page.getByRole("dialog").getByLabel("kg", { exact: true })).toHaveValue("BW");
+});
+
 test("a routine is made, and leads through a workout", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Plan with routines" }).click();

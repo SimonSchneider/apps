@@ -6,7 +6,7 @@ import { SAID_FOR, type Draft } from "../training.ts";
 import { workoutPath } from "../ui/address.ts";
 import { adjustRest, primeAudio, REST_STEP, restTarget } from "../ui/alerts.ts";
 import { useApp, useTraining } from "../ui/context.tsx";
-import { Header, SetChip, Stepper, WarmupToggle, WEIGHT_STEP } from "../ui/widgets.tsx";
+import { Header, SetChip, Stepper, WarmupToggle, WeightStepper } from "../ui/widgets.tsx";
 
 const REST_IDLE_AFTER = 15 * 60 * 1000;
 const LONG_NAME = 24; // characters from which an exercise's name is set smaller, to fit
@@ -164,13 +164,7 @@ function NextSet({ draft, number, onChange, onLog }: { draft: Draft; number: num
   };
   return (
     <>
-      <Stepper
-        label="kg"
-        value={draft.weight}
-        step={WEIGHT_STEP}
-        decimals={2}
-        onChange={(weight) => change({ weight, ...(!draft.manual && { warmup: inferWarmup({ ...draft.suggested, weight }) }) })}
-      />
+      <WeightStepper value={draft.weight} onChange={(weight) => change({ weight, ...(!draft.manual && { warmup: inferWarmup({ ...draft.suggested, weight }) }) })} />
       <Stepper label="reps" value={draft.reps} step={1} min={1} onChange={(reps) => change({ reps })} />
       <WarmupToggle on={draft.warmup} onChange={(warmup) => change({ warmup, manual: true })} />
       <button
