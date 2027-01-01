@@ -73,10 +73,13 @@ export function onNavigate(f: () => void): void {
   addEventListener(CHANGED, f);
 }
 
-/** Goes to where the user was on this screen, after the page was loaded again. */
+/**
+ * Goes to where the user was on this screen, after the page was loaded again.
+ * A screen that they hadn't left before stays where it opens.
+ */
 export function restoreScroll(): void {
-  const { scroll = 0 } = place();
-  requestAnimationFrame(() => (scroller().scrollTop = scroll));
+  const { scroll } = place();
+  if (scroll !== undefined) requestAnimationFrame(() => (scroller().scrollTop = scroll));
 }
 
 /** Remembers something about this screen for when the user comes back to it. */
