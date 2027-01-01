@@ -7,6 +7,7 @@ import { Confirm, CopyLink, Screen, Welcome } from "./ui/widgets.tsx";
 const usual = english({
   name: "Pefi",
   onlyHere: "Your economy is only on this device. With an account, it syncs to your other devices, and you can share it.",
+  saving: "“Save as a file” under More",
 });
 
 /** What the shared code says and looks like in this app. */

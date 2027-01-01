@@ -54,7 +54,8 @@ test("an invitation creates an account in the plan", async ({ browser }) => {
 test("signing out and in again takes only the passkey", async () => {
   await anna.goto("/account");
   await anna.getByRole("button", { name: "Logga ut", exact: true }).click();
-  // It ends on the start page. Going elsewhere before that would be overtaken by it.
+  // It ends on the start page, which says so. Going elsewhere before that would be overtaken by it.
+  await expect(anna.getByRole("status")).toHaveText("Du är utloggad");
   await expect(anna.getByRole("button", { name: "Skapa en plan" })).toBeVisible();
   await anna.goto("/signin");
   await anna.getByRole("button", { name: "Logga in" }).click();
@@ -75,6 +76,10 @@ test("another device gets in by a link, until its passkey is removed", async ({ 
   const remove = anna.getByRole("button", { name: /^Ta bort/ });
   const confirm = anna.getByRole("dialog").getByRole("button", { name: "Ta bort" });
   await anna.goto("/account");
+  // With passkeys, signing out a lost device isn't enough.
+  await anna.getByRole("button", { name: "Logga ut andra enheter" }).click();
+  await expect(anna.getByRole("dialog")).toContainText("ta bort dess nyckel också");
+  await anna.getByRole("dialog").getByRole("button", { name: "Avbryt" }).click();
   await anna.getByRole("link", { name: "Nycklar" }).click();
   await remove.click();
   await confirm.click();
@@ -99,4 +104,5 @@ test("another device gets in by a link, until its passkey is removed", async ({ 
   await expect(laptop.getByText("utloggad")).toBeVisible();
   await laptop.goto(link);
   await expect(laptop.getByText("redan använd")).toBeVisible();
+  await expect(laptop.getByRole("link")).toHaveText(["Fortsätt utan konto"]);
 });

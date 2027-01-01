@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { AccountLink } from "platform/ui/account.tsx";
 import { Dialog } from "platform/ui/dialog.tsx";
 import { BackLink } from "platform/ui/router.tsx";
@@ -14,12 +14,21 @@ export const WEIGHT_STEP = 2.5;
 /** "1 set", "2 sets". */
 export const plural = (n: number, one: string, many = `${one}s`): string => `${Math.round(n).toLocaleString()} ${n === 1 ? one : many}`;
 
+/** Names the screen for the browser's tab and history: "Routines · Workout". */
+export function useTitle(title: string | undefined): void {
+  useEffect(() => {
+    if (title) document.title = title === "Workout" ? title : `${title} · Workout`;
+  }, [title]);
+}
+
 /**
  * The bar at the top of a screen that is opened from another one. Back returns to that one, and leads to
  * `back` if the app was opened here. Without the sidebar, the bar has the way to the account.
+ * Its title is the screen's heading and its name. name is for a title that isn't just text.
  */
-export function Header(props: { title: ComponentChildren; back?: string | undefined; action?: ComponentChildren }) {
+export function Header(props: { title: ComponentChildren; name?: string; back?: string | undefined; action?: ComponentChildren }) {
   const wide = useWide();
+  useTitle(props.name ?? (typeof props.title === "string" ? props.title : undefined));
   return (
     <header class="bar">
       <div class="bar-side">
@@ -29,7 +38,7 @@ export function Header(props: { title: ComponentChildren; back?: string | undefi
           </BackLink>
         )}
       </div>
-      <div class="bar-title">{props.title}</div>
+      <h1 class="bar-title">{props.title}</h1>
       <div class="bar-side">
         {!wide && <AccountLink class="bar-account" />}
         {props.action}

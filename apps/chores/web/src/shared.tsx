@@ -2,12 +2,14 @@ import type { App } from "platform/app.ts";
 import { english, englishAgents, englishFiles } from "platform/english.tsx";
 import { usualLook } from "platform/ui/look.tsx";
 import { data } from "./data.ts";
+import { dayAt } from "./days.ts";
 import { copying } from "./files.ts";
 import { Confirm, CopyLink, Screen, Welcome } from "./ui/widgets.tsx";
 
 const usual = english({
   name: "Chores",
   onlyHere: "Your lists are only on this device. With an account, they sync to your other devices, and you can share them.",
+  saving: "“Save a file” under Account",
 });
 
 /** What the shared code says and looks like in this app. */
@@ -17,7 +19,7 @@ export const info: App = {
   data,
   joined: (_, list) => `/lists/${list}`,
   files: { copying, texts: englishFiles("Chores", "list") },
-  look: { ...usualLook, Welcome, Screen, Confirm, Copy: CopyLink },
+  look: { ...usualLook, date: (ms) => dayAt(ms), Welcome, Screen, Confirm, Copy: CopyLink },
   texts: {
     ...usual,
     account: { ...usual.account, agents: "Let one look after your chores" },

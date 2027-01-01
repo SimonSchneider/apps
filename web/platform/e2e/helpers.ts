@@ -117,3 +117,73 @@ export async function reachesAccount(page: Page, paths: string[], { account = "A
     await expect.poll(() => new URL(page.url()).pathname).toBe(path);
   }
 }
+
+/** Whether the server that the page is from lets people sign in with passkeys. */
+const passkeysOn = (page: Page): Promise<boolean> => page.evaluate(async () => ((await (await fetch("/auth/options")).json()) as { passkeys: boolean }).passkeys);
+
+/** What the account's screens say, where a test has to find it. An app in another language passes its own. */
+const inEnglish = {
+  signOut: "Sign out",
+  signOutOthers: "Sign out other devices",
+  /** A word that only stands where the text is about passkeys, and what their screen is called. */
+  passkey: "passkey",
+  passkeys: "Passkeys",
+  cancel: "Cancel",
+  createToken: "Create a backup token",
+  deleteAccount: "Delete account",
+  deleteMine: "Delete my account",
+  /** The app's own button for saving a file, and where it is, as the screen for deleting says it. */
+  saving: "“Save a file” under Account",
+  deleted: "Your account is deleted",
+  /** Today's date as the app writes it, which is how most apps do. */
+  today: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
+  tokens: "Backup tokens",
+};
+
+/**
+ * Goes through what every app has under the account, as someone who is signed in,
+ * and deletes the account at the end: the screens look and say the same things in
+ * every app, each in its own way. It ends on the start screen, which says what happened.
+ */
+export async function leavesAccount(page: Page, words: Partial<typeof inEnglish> = {}): Promise<void> {
+  const t = { ...inEnglish, ...words };
+  const color = (part: Locator) => part.evaluate((e) => getComputedStyle(e).color);
+  await page.goto("/account");
+
+  // What a section is for stands clear of the button under it.
+  const create = page.getByRole("button", { name: t.createToken });
+  expect(await create.evaluate((b) => b.getBoundingClientRect().top - b.previousElementSibling!.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(8);
+
+  // A date is written the app's way, not the browser's, where 1/8 may be January or August.
+  await create.click();
+  await expect(page.getByRole("list", { name: t.tokens }).getByRole("listitem")).toContainText(t.today);
+
+  // Where people sign in without passkeys, nothing speaks of them or offers what only they can do.
+  if (!(await passkeysOn(page))) {
+    await page.getByRole("button", { name: t.signOutOthers }).click();
+    const asked = page.getByRole("dialog");
+    await expect(asked).toBeVisible();
+    await expect(asked).not.toContainText(t.passkey);
+    await asked.getByRole("button", { name: t.cancel }).click();
+    await page.goto("/account/passkeys");
+    await expect(page.getByRole("heading", { name: t.passkeys }).or(page.locator("header").getByText(t.passkeys, { exact: true }))).toBeVisible();
+    await expect(page.locator("body")).not.toContainText(t.passkey);
+    await expect(page.locator("button:disabled:visible")).toHaveCount(0);
+    await page.goto("/account");
+  }
+
+  // What deletes the account looks like what the app's own dialog has for deleting, and not like signing out.
+  const toDelete = page.getByRole("link", { name: t.deleteAccount });
+  const dangerous = await color(toDelete);
+  expect(await color(page.getByRole("button", { name: t.signOut, exact: true }))).not.toBe(dangerous);
+  await toDelete.click();
+  await expect(page.getByText(t.saving)).toBeVisible();
+  const mine = page.getByRole("button", { name: t.deleteMine });
+  expect(await color(mine)).toBe(dangerous);
+  await mine.click();
+  const confirm = page.getByRole("dialog").getByRole("button", { name: t.deleteAccount });
+  expect(await color(confirm)).toBe(dangerous);
+  await confirm.click();
+  await expect(page.getByRole("status").filter({ hasText: t.deleted })).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/");
+}

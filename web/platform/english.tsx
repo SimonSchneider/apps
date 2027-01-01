@@ -8,16 +8,21 @@ import type { BannerTexts } from "./ui/banner.tsx";
 /** "1 change", "2 changes". */
 export const count = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
 
+/** What's said once a file is saved on the device, as a download is easy to miss. */
+export const savedAs = (file: string): string => `Saved as ${file}`;
+
 export interface Words {
   /** What people call the app. */
   name: string;
   /** For people without an account: what it would do for them. */
   onlyHere: string;
+  /** The app's own button that saves what people have as a file, and where it is: “Save a file” under Account. */
+  saving: string;
   /** What someone is invited to: "recipe book" for the type "book". */
   kind?: (type: string) => string;
 }
 
-export const english = ({ name, onlyHere, kind = (type) => type }: Words): Texts => ({
+export const english = ({ name, onlyHere, saving, kind = (type) => type }: Words): Texts => ({
   rejected: (n) => `${count(n, "change")} couldn’t be saved, probably because your access changed.`,
   saveFailed: "Couldn’t save changes. Check the free space on this device.",
   cantOpen: `${name} couldn’t open its data on this device. Check that your browser isn’t in private mode, then reload.`,
@@ -106,26 +111,33 @@ export const english = ({ name, onlyHere, kind = (type) => type }: Words): Texts
     signOut: "Sign out",
     leave: {
       title: "Sign out now?",
-      text: (changes, more) => `${[changes > 0 && count(changes, "change"), more].filter(Boolean).join(" and ")} on this device haven’t reached the server yet, and will be lost.`,
+      text: (changes, more) => {
+        const waiting = [changes > 0 && count(changes, "change"), more].filter((part) => !!part) as string[];
+        // "1 change hasn’t", "1 photo hasn’t", and "haven’t" for anything more.
+        const one = waiting.length === 1 && waiting[0]!.startsWith("1 ");
+        return `${waiting.join(" and ")} on this device ${one ? "hasn’t" : "haven’t"} reached the server yet, and will be lost.`;
+      },
       action: "Sign out anyway",
+      done: "You’re signed out",
     },
     signOutOthers: "Sign out other devices",
     others: {
       title: "Sign out all other devices?",
-      text: "This one stays signed in. If you lost a device, remove its passkey too.",
+      text: (passkeys) => `This one stays signed in.${passkeys ? " If you lost a device, remove its passkey too." : ""}`,
       action: "Sign out others",
       done: "All other devices are signed out",
     },
   },
   deleteAccount: {
     title: "Delete account",
-    text: `This deletes your account in ${name}, and everything there that only you can see, from the server and from this device. It can’t be undone, so save a file first if you want to keep something.`,
+    text: `This deletes your account in ${name}, and everything there that only you can see, from the server and from this device. It can’t be undone, so use ${saving} first if you want to keep something.`,
     shared: "What you share stays with the others. You’re the only owner of these, so someone else becomes their owner:",
     takesOver: (thing, to) => `${thing}: ${to}`,
     signInAgain: "To be sure that it’s you, sign in again first.",
     signIn: "Sign in again",
     action: "Delete my account",
     confirm: { title: "Delete your account?", text: "This can’t be undone.", action: "Delete account" },
+    done: "Your account is deleted",
   },
 });
 
@@ -182,6 +194,7 @@ export const englishFiles = (name: string, thing: string): FilesInApp["texts"] =
   title: "Files",
   text: `Save all ${thing}s that you see here in a file. Opening it adds them as new ${thing}s of your own, and what’s already here doesn’t change.`,
   save: "Save a file",
+  saved: savedAs,
   open: "Open a file",
   notOurs: `That isn’t a file from ${name}, or it’s from a newer version.`,
   empty: `There are no ${thing}s in that file.`,

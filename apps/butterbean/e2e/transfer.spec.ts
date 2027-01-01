@@ -32,7 +32,9 @@ test("an export replaces what it came from, for everyone in the household", asyn
   await anna.goto("/account/move");
   const download = anna.waitForEvent("download");
   await anna.getByRole("button", { name: "Export", exact: true }).click();
-  const file = await (await download).path();
+  const saved = await download;
+  const file = await saved.path();
+  await expect(anna.getByRole("status")).toHaveText(`Saved as ${saved.suggestedFilename()}`);
 
   await writeRecipe(anna, "Soup");
   await bert.goto("/recipes");

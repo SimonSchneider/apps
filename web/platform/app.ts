@@ -31,6 +31,8 @@ export interface FilesInApp {
     title: string;
     text: string;
     save: string;
+    /** Once it's saved, under this name. */
+    saved: (file: string) => string;
     open: string;
     /** It's from another app, or a newer version. */
     notOurs: string;
@@ -48,6 +50,7 @@ export function describe(info: App): void {
 }
 
 export interface Look {
+  /** The day of a moment, written as the app writes its dates, so that nobody can take the day for the month. */
   date: (ms: number) => string;
   classes: {
     /** Buttons for signing in: the one to use, and the others. */
@@ -60,6 +63,12 @@ export interface Look {
     below: string;
     plain: string;
     row: string;
+    /** Added to one of those four, for what deletes the account. It looks like the app's other buttons that delete. */
+    danger: string;
+    /** The link to signing in, for someone without an account. */
+    signIn: string;
+    /** What holds the last buttons of the account, for signing out and deleting it, apart from what's above. */
+    last: string;
     error: string;
   };
   /** What's shown to people who aren't signed in. Without a text, it says what an account is for. */
@@ -159,16 +168,17 @@ export interface Texts {
     /** And about AI assistants, in an app that has tools for them. */
     agents?: string;
     signOut: string;
-    /** Before signing out loses something: changes, and what else the app says is waiting. */
-    leave: { title: string; text: (changes: number, more?: string) => string; action: string };
+    /** Before signing out loses something: changes, and what else the app says is waiting. done is said on the start screen afterwards. */
+    leave: { title: string; text: (changes: number, more?: string) => string; action: string; done: string };
     signOutOthers: string;
-    others: ToConfirm & { title: string; done: string };
+    /** The text says what to do about a lost device as well, where people sign in with passkeys. */
+    others: { title: string; text: (passkeys: boolean) => string; action: string; done: string };
   };
 
   /** The screen for deleting one's account. */
   deleteAccount: {
     title: string;
-    /** What happens, and that it can't be undone. */
+    /** What happens, that it can't be undone, and which button of the app saves a file first. */
     text: string;
     /** Before what others take over, and each of those. */
     shared: string;
@@ -178,6 +188,8 @@ export interface Texts {
     signIn: string;
     action: string;
     confirm: ToConfirm & { title: string };
+    /** Said on the start screen afterwards. */
+    done: string;
   };
 
   /** Inviting someone to an account and nothing else, in an app where people share nothing. */

@@ -1,7 +1,7 @@
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { logIn, synced as syncedIn } from "platform/e2e/helpers.ts";
 
-export { deviceWithPasskeys, reachesAccount, unique } from "platform/e2e/helpers.ts";
+export { deviceWithPasskeys, leavesAccount, reachesAccount, unique } from "platform/e2e/helpers.ts";
 
 /** Waits until the server has all edits, or until this many are stored on the device. */
 export const synced = (page: Page, waiting = 0): Promise<void> => syncedIn(page, waiting, "workout2");

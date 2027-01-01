@@ -95,7 +95,7 @@ function Overview({ user, status, signOut, back = "/", rows, children, waiting, 
     return (
       <look.Screen {...screen}>
         <p class="lead">{t.onlyHere}</p>
-        <a class={`${classes.link} ${classes.primary} wide`.trim()} href={loginUrl("/")}>
+        <a class={`${classes.link} ${classes.signIn}`.trim()} href={loginUrl("/")}>
           {t.signIn}
         </a>
         {children}
@@ -129,23 +129,25 @@ function Overview({ user, status, signOut, back = "/", rows, children, waiting, 
           <Backups />
         </>
       )}
-      <button type="button" class={classes.below} onClick={() => (changes > 0 || waiting ? setConfirming("leave") : leave())}>
-        {t.signOut}
-      </button>
-      {status !== "signedOut" && (
-        <>
-          <button type="button" class={classes.below} onClick={() => setConfirming("others")}>
-            {t.signOutOthers}
-          </button>
-          <Link href={DELETE} class={`${classes.link} ${classes.below}`.trim()}>
-            {texts.deleteAccount.title}
-          </Link>
-        </>
-      )}
+      <div class={classes.last}>
+        <button type="button" class={classes.plain} onClick={() => (changes > 0 || waiting ? setConfirming("leave") : leave())}>
+          {t.signOut}
+        </button>
+        {status !== "signedOut" && (
+          <>
+            <button type="button" class={classes.plain} onClick={() => setConfirming("others")}>
+              {t.signOutOthers}
+            </button>
+            <Link href={DELETE} class={`${classes.link} ${classes.plain} ${classes.danger}`.trim()}>
+              {texts.deleteAccount.title}
+            </Link>
+          </>
+        )}
+      </div>
       {confirming === "others" && (
         <look.Confirm
           title={t.others.title}
-          text={t.others.text}
+          text={t.others.text(!!offered.passkeys)}
           action={t.others.action}
           onClose={() => setConfirming(undefined)}
           onConfirm={() => {
@@ -184,7 +186,7 @@ function DeleteAccount({ user, signOut }: { user: User; signOut: Session["signOu
   const remove = () => {
     setConfirming(false);
     setBusy(true);
-    signOut(() => api.deleteAccount(user.id)).catch((err) => {
+    signOut(() => api.deleteAccount(user.id), t.done).catch((err) => {
       say(errorMessage(err));
       setBusy(false);
       void load(); // signing in may be too long ago by now
@@ -213,7 +215,7 @@ function DeleteAccount({ user, signOut }: { user: User; signOut: Session["signOu
         </>
       )}
       {leaving?.recent && (
-        <button type="button" class={classes.below} disabled={busy} onClick={() => setConfirming(true)}>
+        <button type="button" class={`${classes.below} ${classes.danger}`} disabled={busy} onClick={() => setConfirming(true)}>
           {t.action}
         </button>
       )}
@@ -298,6 +300,14 @@ function Passkeys() {
     setRemoving(undefined);
     void api.removePasskey(passkey.id).then(load, (err) => say(errorMessage(err)));
   };
+  // Without the list there's nothing to do here: the server has no passkeys, or can't be reached.
+  if (error && !passkeys) {
+    return (
+      <look.Screen title={t.title} back="/account">
+        <p class="empty">{error}</p>
+      </look.Screen>
+    );
+  }
   return (
     <look.Screen title={t.title} back="/account">
       <p class="hint lead">{t.text}</p>

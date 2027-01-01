@@ -31,7 +31,8 @@ test("an account by the setup code, another by an invitation, and a backup", asy
   expect((await backup.json()).entities).toHaveLength(2);
 
   await anna.getByRole("button", { name: "Sign out", exact: true }).click();
-  // It ends on the start page. Going elsewhere before that would be overtaken by it.
+  // It ends on the start page, which says so. Going elsewhere before that would be overtaken by it.
+  await expect(anna.getByRole("status")).toHaveText("You’re signed out");
   await expect(anna.getByRole("button", { name: "New list" })).toBeVisible();
   await anna.goto("/signin");
   await anna.getByRole("button", { name: "Sign in" }).click();
@@ -43,6 +44,7 @@ test("an account by the setup code, another by an invitation, and a backup", asy
   await expect(anna.getByText("Groceries: Bert")).toBeVisible();
   await anna.getByRole("button", { name: "Delete my account" }).click();
   await anna.getByRole("dialog").getByRole("button", { name: "Delete account" }).click();
+  await expect(anna.getByRole("status")).toHaveText("Your account is deleted");
   await expect(anna.getByRole("button", { name: "New list" })).toBeVisible();
   await expect(anna.getByRole("link", { name: /^Groceries/ })).toBeHidden();
   await anna.goto("/signin");

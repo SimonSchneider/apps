@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readInvitation } from "platform/e2e/helpers.ts";
-import { goOffline, signIn, synced, unique } from "./helpers.ts";
+import { goOffline, leavesAccount, signIn, synced, unique } from "./helpers.ts";
 
 async function newList(page: Page, name: string, sharing?: string): Promise<void> {
   await page.goto("/");
@@ -645,6 +645,7 @@ test("signing out clears the device", async ({ browser }) => {
   });
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("You’re signed out");
   expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).toEqual([]);
 });
 
@@ -730,4 +731,10 @@ test("a popup closes with its button or by dragging it down, and the page behind
   await drag(await title(), 200);
   await expect(sheet).toBeHidden();
   expect(await page.evaluate(() => scrollY)).toBe(scrolled);
+});
+
+test("the account has what every app has, and deleting it ends on the start screen", async ({ browser }) => {
+  const page = await signIn(browser, unique("Anna"));
+  await leavesAccount(page, { saving: "“Export” under “Export and import”", today: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" }) });
+  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
 });

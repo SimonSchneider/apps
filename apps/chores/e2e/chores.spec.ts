@@ -290,6 +290,8 @@ test("a calendar can read a list until its link is turned off", async ({ browser
   await anna.goto(`${list}/settings`);
   await anna.getByRole("button", { name: "Create a calendar link" }).click();
   const link = await anna.getByLabel("Calendar link", { exact: true }).inputValue();
+  // The date is written as everywhere in the app, not as the browser would.
+  await expect(anna.getByText(`Added ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long" })}, never used`)).toBeVisible();
   const calendar = await request.get(link);
   expect(calendar.headers()["content-type"]).toBe("text/calendar; charset=utf-8");
   expect(await calendar.text()).toContain("SUMMARY:Bins");
@@ -335,8 +337,12 @@ test("everything can be saved in a file and opened again", async ({ page }) => {
   await page.goto("/account");
   const saving = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save a file" }).click();
-  const file = await (await saving).path();
+  const saved = await saving;
+  const file = await saved.path();
+  // A download is easy to miss, so the app says what the file is called. Only such files can be chosen.
+  await expect(page.getByRole("status")).toHaveText(`Saved as ${saved.suggestedFilename()}`);
   const open = page.getByLabel("Open a file");
+  await expect(open).toHaveAttribute("accept", ".json,application/json");
   await open.setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
   await expect(page.getByRole("status")).toContainText("isn’t a file from Chores");
   await open.setInputFiles(file);

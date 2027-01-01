@@ -5,6 +5,7 @@ import type { Row, Store } from "platform/sync/store.ts";
 import { exportFile, importFile, isHere, isRoot, NotAnExport, previewReplacement, readExport, ReplacementChanged, transferable, type ExportFile, type Replacement } from "../transfer.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { navigate } from "platform/ui/router.tsx";
+import { savedAs } from "platform/english.tsx";
 import { saveFile } from "platform/ui/save.ts";
 import { count, Screen, Sheet } from "../ui/widgets.tsx";
 
@@ -63,8 +64,9 @@ function Export() {
     setBusy("exporting");
     try {
       const { file, missing } = await exportFile(store, photos, wanted);
-      saveFile(`butterbean-${today()}.butterbean`, file);
-      toast({ text: missing > 0 ? `Exported without ${count(missing, "photo")} that couldn’t be loaded` : "Exported" });
+      const name = `butterbean-${today()}.butterbean`;
+      saveFile(name, file);
+      toast({ text: missing > 0 ? `${savedAs(name)}, without ${count(missing, "photo")} that couldn’t be loaded` : savedAs(name) });
     } catch (err) {
       console.error(err);
       toast({ text: "The export didn’t work. Is there enough space on this device?" });

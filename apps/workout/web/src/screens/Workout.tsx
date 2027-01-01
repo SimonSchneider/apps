@@ -58,6 +58,7 @@ export function Workout({ session }: { session: Session }) {
     <main class="view workout">
       <Header
         back="/"
+        name={routine ?? "Workout"}
         title={
           routine ? (
             <span class="workout-title">

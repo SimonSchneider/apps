@@ -16,5 +16,6 @@ export const newapp: App = {
   texts: english({
     name: "New app",
     onlyHere: "Your lists are only on this device. With an account, they sync to your other devices, and you can share them.",
+    saving: "“Save a file” under Account",
   }),
 };

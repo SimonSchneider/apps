@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { add, goOffline, newList, reachesAccount, signIn, synced, unique } from "./helpers.ts";
+import { add, goOffline, leavesAccount, newList, reachesAccount, signIn, synced, unique } from "./helpers.ts";
 
 test("a list works without an account", async ({ page }) => {
   await newList(page, "Groceries");
@@ -57,8 +57,12 @@ test("everything can be saved in a file and opened again", async ({ page }) => {
   await page.goto("/account");
   const saving = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save a file" }).click();
-  const file = await (await saving).path();
+  const saved = await saving;
+  const file = await saved.path();
+  // A download is easy to miss, so the app says what the file is called. Only such files can be chosen.
+  await expect(page.getByRole("status")).toHaveText(`Saved as ${saved.suggestedFilename()}`);
   const open = page.getByLabel("Open a file");
+  await expect(open).toHaveAttribute("accept", ".json,application/json");
   await open.setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
   await expect(page.getByRole("status")).toContainText("isn’t a file from New app");
   await open.setInputFiles(file);
@@ -69,4 +73,10 @@ test("everything can be saved in a file and opened again", async ({ page }) => {
 test("every screen leads to the account, and back", async ({ page }) => {
   const list = await newList(page, "Groceries");
   await reachesAccount(page, ["/", list, `${list}/sharing`, "/nowhere"]);
+});
+
+test("the account has what every app has, and deleting it ends on the start screen", async ({ browser }) => {
+  const page = await signIn(browser, unique("Anna"));
+  await leavesAccount(page);
+  await expect(page.getByRole("button", { name: "New list" })).toBeVisible();
 });

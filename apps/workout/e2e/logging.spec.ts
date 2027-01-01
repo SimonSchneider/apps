@@ -208,7 +208,9 @@ test("backups come in and go out as files", async ({ page }) => {
 
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export backup" }).click();
-  const stream = await (await download).createReadStream();
+  const saved = await download;
+  await said(`Saved as ${saved.suggestedFilename()}`);
+  const stream = await saved.createReadStream();
   const exported = JSON.parse(Buffer.concat(await stream.toArray()).toString());
   const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : 1);
   expect({ ...exported, records: exported.records.sort(byId) }).toMatchObject({ ...file, records: (file.records as { id: string }[]).sort(byId) });

@@ -2,12 +2,13 @@ import type { App } from "platform/app.ts";
 import { english, englishAgents } from "platform/english.tsx";
 import { usualLook } from "platform/ui/look.tsx";
 import { data } from "./data.ts";
-import { openPlan } from "./plan.ts";
+import { formatDay, openPlan, toDay } from "./plan.ts";
 import { Confirm, CopyLink, Screen, Welcome } from "./ui/widgets.tsx";
 
 const usual = english({
   name: "Butterbean",
   onlyHere: "", // it always takes an account
+  saving: "“Export” under “Export and import”",
   kind: (type) => ({ book: "recipe book", plan: "meal plan" })[type] ?? type,
 });
 
@@ -21,7 +22,7 @@ export const butterbean: App = {
     return { list: `/lists/${scope}`, book: `/books/${scope}`, plan: "/plan" }[type] ?? "/households";
   },
   files: "own",
-  look: { ...usualLook, Welcome, Screen, Confirm, Copy: CopyLink },
+  look: { ...usualLook, date: (ms) => formatDay(toDay(new Date(ms)), "short"), Welcome, Screen, Confirm, Copy: CopyLink },
   texts: {
     ...usual,
     signIn: { ...usual.signIn, newHere: "New here? Ask someone who uses this Butterbean for an invitation." },

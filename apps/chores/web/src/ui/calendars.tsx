@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { api, errorMessage, type CalendarLink } from "../api.ts";
+import { dayAt } from "../days.ts";
 import { useApp } from "./context.tsx";
 import { Confirm, CopyLink } from "./widgets.tsx";
 
@@ -12,7 +13,7 @@ export function Calendars({ list }: { list: string }) {
   const load = () => api.calendars(list).then(setLinks, () => {}); // offline, the rest of the screen says so
   useEffect(() => void load(), [list]);
   const attempt = (work: Promise<unknown>) => work.then(load, (err) => toast({ text: errorMessage(err) }));
-  const date = (ms: number) => new Date(ms).toLocaleDateString();
+  const date = (ms: number) => dayAt(ms);
   return (
     <>
       <h2>Calendar</h2>

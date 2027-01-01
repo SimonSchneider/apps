@@ -2736,8 +2736,11 @@ main:has(.swipe, .days) {
   text-align: start;
 }
 
-.hint.lead {
+/* What a screen or a section of the account is for, above what it has. */
+.lead {
   margin-bottom: 0.75rem;
+  font-size: 0.9375rem;
+  color: var(--muted);
 }
 
 .wide.below {

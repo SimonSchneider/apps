@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { deviceWithPasskeys, importFile, logSet, reachesAccount, signIn, start, synced, unique, WIDE } from "./helpers.ts";
+import { deviceWithPasskeys, importFile, leavesAccount, logSet, reachesAccount, signIn, start, synced, unique, WIDE } from "./helpers.ts";
 import { passkeysUrl, setupCode } from "platform/e2e/config.ts";
 import { endSession, logIn } from "platform/e2e/helpers.ts";
 
@@ -39,6 +39,7 @@ test("signing out takes everything off the device, but asks if some isn't on the
   await page.getByRole("link", { name: "Account", exact: true }).click();
   await expect(page.getByText("Everything is synced")).toBeVisible();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "You’re signed out" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Sign in to sync" })).toBeVisible();
   await expect(page.getByText("Your workouts will show up here.")).toBeVisible();
   expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).toEqual(["workout2-local"]);
@@ -49,7 +50,13 @@ test("signing out takes everything off the device, but asks if some isn't on the
   await start(again);
   await again.goto("/account");
   await again.getByRole("button", { name: "Sign out", exact: true }).click();
-  await expect(again.getByRole("dialog")).toContainText("haven’t reached the server");
+  await expect(again.getByRole("dialog")).toContainText("1 change on this device hasn’t reached the server yet, and will be lost.");
+  await again.getByRole("button", { name: "Cancel" }).click();
+  await again.goto("/workout");
+  await logSet(again, 85, 5);
+  await again.goto("/account");
+  await again.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(again.getByRole("dialog")).toContainText("2 changes on this device haven’t reached the server yet, and will be lost.");
   await again.getByRole("button", { name: "Cancel" }).click();
 });
 
@@ -61,6 +68,7 @@ test("a backup token downloads the log in the format of the files", async ({ bro
   await page.goto("/account");
   await page.getByRole("button", { name: "Create a backup token" }).click();
   const token = await page.getByRole("textbox", { name: "Backup token" }).inputValue();
+  await expect(page.getByRole("button", { name: /^Copy/ })).toHaveText(["Copy token", "Copy address"]);
   const res = await request.get(await page.getByRole("textbox", { name: "Address for backups" }).inputValue(), { headers: { Authorization: `Bearer ${token}` } });
   const backup = await res.json();
   expect(backup).toMatchObject({ app: "workout", version: 1 });
@@ -143,12 +151,50 @@ test("every screen leads to the account, without one too", async ({ page }) => {
   await logSet(page, 80, 5);
   await reachesAccount(page, ["/workout", "/pick", "/routines"], { tabs: ["/", "/overview", "/session", "/exercises"] });
   await page.goto("/account");
-  await expect(page.getByRole("main").getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+  // As wide as the buttons under it, on a phone and in a wide window.
+  const width = async (name: string) => (await page.getByRole("main").getByRole(name === "Sign in" ? "link" : "button", { name, exact: true }).boundingBox())!.width;
+  expect(await width("Sign in")).toBe(await width("Export backup"));
   await page.goto("/workout");
   await page.getByRole("button", { name: "Finish" }).click();
   await reachesAccount(page, [new URL(page.url()).pathname]);
   await page.setViewportSize(WIDE.viewport);
   await reachesAccount(page, [], { tabs: ["/", "/session", "/exercises", "/routines"] });
+  await page.goto("/account");
+  expect(await width("Sign in")).toBe(await width("Export backup"));
+});
+
+test("every screen has a name and a heading, and an address that doesn't exist says so", async ({ page }) => {
+  await start(page, "Squat");
+  await expect(page).toHaveTitle("Workout");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await logSet(page, 80, 5);
+  await page.getByRole("button", { name: "Finish" }).click();
+  const past = new URL(page.url()).pathname;
+  const names = { "/": "Workout", "/overview": "Overview · Workout", "/session": "Workouts · Workout", "/exercises": "Exercises · Workout", "/routines": "Routines · Workout", "/routines/new": "New routine · Workout", "/account": "Account · Workout" };
+  for (const [path, name] of Object.entries(names)) {
+    await page.goto(path);
+    await expect(page).toHaveTitle(name);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  }
+  await expect(page.getByRole("heading", { level: 1, name: "Account" })).toBeVisible();
+  await page.goto(past);
+  await expect(page).toHaveTitle(/^Today.* · Workout$/);
+
+  // A workout that's gone, or an address that never was, leads home and says why.
+  await page.goto("/session/gone");
+  await expect(page.getByRole("status").filter({ hasText: "That page doesn’t exist" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start workout" })).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/");
+  // A workout that's over is no surprise.
+  await page.goto("/workout");
+  await expect(page.getByRole("button", { name: "Start workout" })).toBeVisible();
+  await expect(page.getByText("That page doesn’t exist")).toBeHidden();
+});
+
+test("the account has what every app has, and deleting it ends on the start screen", async ({ browser }) => {
+  const page = await signIn(browser, unique("Kim"));
+  await leavesAccount(page, { saving: "“Export backup” under Account", today: new Date().toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) }); // the browser's language
+  await expect(page.getByRole("link", { name: "Sign in to sync" })).toBeVisible();
 });
 
 test.describe("with passkeys only", () => {
