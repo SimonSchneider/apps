@@ -29,6 +29,8 @@ A pull request runs the tests of the apps it changes, and those of every app if 
 
 Building an app's image needs this folder as its context, as `make -C apps/<app> image` does.
 
+Dependabot opens one pull request a month with the updates of all packages and actions, as `.github/dependabot.yml` says. Node and npm have their versions in `.github/actions/setup/action.yml`, and Node in the Dockerfiles too. Move those, and `@types/node`, by hand when there's a new long-term version of Node.
+
 ## Deploying
 
 GitHub Actions deploys the apps that changed on `main` to Cloudflare, once their tests pass. If a pull request was up to date with `main` and passed, its tests don't run again. To test and deploy every app, run the workflow CI by hand.
