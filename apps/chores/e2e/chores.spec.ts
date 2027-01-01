@@ -41,6 +41,7 @@ test("one tap does a chore, one moves it, and both can be undone", async ({ page
   await group(page, "Done today").locator("summary").click();
   await group(page, "Done today").getByRole("button", { name: "Vacuum is done, undo" }).click();
   await expect(group(page, "Today").getByText("Vacuum")).toBeVisible();
+  await expect(toast).toBeHidden();
 });
 
 test("the message after a tap lets taps through to the chore under it, and its Undo still works", async ({ page }) => {
@@ -295,7 +296,26 @@ test("certain days, once, and changing a chore", async ({ page }) => {
   await page.getByLabel("Name", { exact: true }).fill("Plants");
   await page.getByLabel("Time between").fill("2x");
   await expect(page.getByRole("button", { name: "Add chore" })).toBeDisabled();
+  // What is missing is said, in red once it was there and is gone or wrong.
   await page.getByText("On certain days").click();
+  const missing = page.getByText("Choose at least one day");
+  await expect(missing).toBeVisible();
+  await expect(missing).not.toHaveClass(/error/);
+  await page.getByRole("checkbox", { name: "Monday" }).check();
+  await expect(missing).toBeHidden();
+  await page.getByRole("checkbox", { name: "Monday" }).uncheck();
+  await expect(missing).toHaveClass(/error/);
+  await expect(page.getByRole("button", { name: "Add chore" })).toBeDisabled();
+  await page.getByText("Every month").click();
+  await expect(page.getByText("31 is the last day of every month")).toBeVisible();
+  await page.getByLabel("Day of the month").fill("32");
+  await expect(page.getByText("Type a day from 1 to 31")).toBeVisible();
+  await page.getByText("Every week").click();
+  await page.getByLabel("Name", { exact: true }).fill("");
+  await expect(page.getByText("A chore needs a name")).toBeVisible();
+  // The field is then called by what it needs, too.
+  await page.getByLabel(/^Name/).fill("Plants");
+  await expect(page.getByText("A chore needs a name")).toBeHidden();
   for (const day of ["Monday", "Thursday"]) await page.getByRole("checkbox", { name: day }).check();
   await page.getByRole("button", { name: "Add chore" }).click();
   await page.getByRole("link", { name: /^Plants/ }).click();
