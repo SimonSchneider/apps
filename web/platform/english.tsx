@@ -1,6 +1,7 @@
 // What the shared code says in an app that's in English. An app in another
 // language has all of it in its shared.tsx, and one that wants something
 // different says only that there.
+import type { ComponentChildren } from "preact";
 import type { FilesInApp, Texts } from "./app.ts";
 
 /** "1 change", "2 changes". */
@@ -125,6 +126,43 @@ export const english = ({ name, onlyHere, kind = (type) => type }: Words): Texts
     action: "Delete my account",
     confirm: { title: "Delete your account?", text: "This can’t be undone.", action: "Delete account" },
   },
+});
+
+export interface AgentWords {
+  /** What people call the app. */
+  name: string;
+  /** What an assistant is good for: "Let an assistant such as Claude …". */
+  text: string;
+  /** What to think of before one changes something. */
+  hint: string;
+  /** What someone allows. */
+  can: ComponentChildren;
+  /** What it works on: "your recipes". */
+  what: string;
+}
+
+/** For an app that has tools for AI assistants. texts.account.agents says it in a few words. */
+export const englishAgents = ({ name: app, text, hint, can, what }: AgentWords): NonNullable<Texts["agents"]> => ({
+  title: "AI assistants",
+  text,
+  address: { label: "Address for assistants", text: "Add this address in the assistant, as a custom connector or MCP server. It then sends you back here to allow it." },
+  hint,
+  connected: "Connected assistants",
+  dates: (created, used) => `Added ${created}, last used ${used}`,
+  remove: "Remove",
+  removeLabel: (name) => `Remove ${name}`,
+  confirm: { title: (name) => `Remove ${name}?`, text: `It can’t read or change ${what} anymore. What it changed stays.`, action: "Remove" },
+  connect: "Connect an assistant",
+  asks: ({ name, user }) => (
+    <>
+      <strong>{name}</strong> wants to use {app} as {user}.
+    </>
+  ),
+  can,
+  where: ({ local, host }) => `${local ? "It’s a program on this computer." : `Your answer goes to ${host}.`} Only allow it if you just asked for this yourself. You can remove it under Account.`,
+  allow: "Allow",
+  deny: "Don’t allow",
+  invalid: "This request isn’t valid. Try to connect again from the assistant.",
 });
 
 /** For an app where people share one kind of thing, such as a "list". */

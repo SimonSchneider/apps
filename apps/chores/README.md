@@ -4,7 +4,14 @@ Lists of chores that work offline and that you can share. A chore comes back a w
 
 - **A tap on the circle** says that it's done today. **A tap on the other side** moves it to tomorrow, or to today if it's for later. Both can be undone. Hold either button, or click it with the right mouse button, for other days.
 - **Time between** is typed as `2w4d`: `d`, `w`, `m` and `y` are days, weeks, 30 days and 365 days.
+- **AI assistants** such as Claude can [look after your chores](#let-an-assistant-look-after-your-chores), if you let them.
 - **Calendars** can subscribe to a list, with a link from its settings. The link works until someone turns it off, or until who made it leaves the list.
+
+## Let an assistant look after your chores
+
+Chores is an [MCP](https://modelcontextprotocol.io) server, so you can ask an AI assistant what's due, have it tick off what you did, and have it add, change, move and delete chores. It can't make, share or delete lists. It takes an account.
+
+Under Account, then AI assistants, is the address to add in the assistant, as a custom connector. In Claude that's under Settings, then Connectors. Chores then asks you to allow it. What the assistant reads goes to whoever runs it. The same place shows what's connected, and lets you remove it.
 
 ## Move from Chore Tracker
 

@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
-import { address } from "../chores.ts";
+import { address, type Values } from "../chores.ts";
 import { show } from "../days.ts";
 import { weekdays } from "../due.ts";
 import { describeInterval, formatInterval, parseInterval } from "../interval.ts";
-import { maxLength, type Types } from "../schema.ts";
-
-export type Values = Pick<Types["chore"], "name" | "link" | "repeat" | "interval" | "on" | "date" | "times">;
+import { maxLength } from "../schema.ts";
 
 const kinds = [
   ["days", "After a while"],

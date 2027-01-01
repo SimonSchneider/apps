@@ -5,6 +5,7 @@
 import { Clock, newDeviceId } from "../web/platform/sync/clock.ts";
 import type { Op } from "../web/platform/sync/protocol.ts";
 import { Store as Data } from "../web/platform/sync/store.ts";
+import { first } from "./database.ts";
 import type { Body } from "./http.ts";
 import { Problem, type ToolInfo } from "./mcp.ts";
 import type { Store } from "./store.ts";
@@ -12,6 +13,8 @@ import type { Store } from "./store.ts";
 export interface Use {
   /** As the web app has it. Edits to it are saved after the tool, all or none of them. */
   data: Data;
+  /** What the user is called. */
+  name: string;
   /** Has edits not be saved, for when the agent only wants to know what would happen. */
   discard(): void;
 }
@@ -38,8 +41,9 @@ export async function useTool(store: Store, app: string, user: string, tool: Too
     applyUpdate: async () => {},
   };
   const data = await Data.open(user, kept, undefined, new Clock(newDeviceId(), store.now));
+  const { name } = first<{ name: string }>(store.db, "SELECT name FROM users WHERE id = ?", user)!;
   let keep = true;
-  const answer = await tool.call({ data, discard: () => (keep = false) }, args as never);
+  const answer = await tool.call({ data, name, discard: () => (keep = false) }, args as never);
   await data.saved();
   if (!keep || ops.length === 0) return { answer, affected: [] };
   if (tool.readOnly) throw new Error(`${tool.name} says that it's read-only, but it made edits`);

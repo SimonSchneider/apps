@@ -1,30 +1,8 @@
-import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import { connect as connectTo } from "platform/e2e/agents.ts";
 import { addPeriod, newPlan, signIn, synced, unique } from "./helpers.ts";
 
-const redirect = "http://localhost:3118/callback";
-
-/** Connects a program the way that Claude does it, and returns what calls its tools. */
-async function connect(page: Page, name: string) {
-  const { client_id } = await (await page.request.post("/auth/agents/register", { data: { client_name: "Claude", redirect_uris: ["http://localhost/callback"] } })).json();
-  const verifier = randomBytes(32).toString("base64url");
-  const query = new URLSearchParams({ response_type: "code", client_id, redirect_uri: redirect, code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" });
-  // The program would be listening there.
-  await page.route(`${redirect}?*`, (route) => route.fulfill({ body: "Back in the program" }));
-  await page.goto(`/connect?${query}`);
-  await expect(page.getByText(`Claude vill använda Parplan som ${name}`)).toBeVisible();
-  await page.getByRole("button", { name: "Tillåt", exact: true }).click();
-  await expect(page.getByText("Back in the program")).toBeVisible();
-  const code = new URL(page.url()).searchParams.get("code")!;
-  const form = { grant_type: "authorization_code", code, client_id, redirect_uri: redirect, code_verifier: verifier };
-  const { access_token } = await (await page.request.post("/auth/agents/token", { form })).json();
-  return async (tool: string, args: object = {}) => {
-    const res = await page.request.post("/mcp", { headers: { Authorization: `Bearer ${access_token}` }, data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: tool, arguments: args } } });
-    const { result } = await res.json();
-    const text = result.content[0].text as string;
-    return result.isError ? text : JSON.parse(text);
-  };
-}
+const connect = (page: Page, name: string) => connectTo(page, `Claude vill använda Parplan som ${name}`, "Tillåt");
 
 const number = (text: string) => Number(text.replace("−", "-").replace(/[^\d-]/g, ""));
 
