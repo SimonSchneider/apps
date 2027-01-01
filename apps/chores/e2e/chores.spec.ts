@@ -319,6 +319,25 @@ test("certain days, once, and changing a chore", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Plants" })).toBeVisible();
 });
 
+test("a chore added from all lists starts in the list that it most likely belongs to", async ({ page }) => {
+  await newList(page, "Attic");
+  await newList(page, "Home");
+  await add(page, "Bins");
+  await page.goto("/");
+  await page.getByRole("link", { name: "New chore" }).click();
+  // Not the first in the alphabet, but the one with the most chores.
+  const list = page.getByLabel("List");
+  await expect(list.locator("option:checked")).toHaveText("Home");
+  await list.selectOption({ label: "Attic" });
+  await page.getByLabel("Name", { exact: true }).fill("Boxes");
+  await page.getByLabel("Time between").fill("1y");
+  await page.getByRole("button", { name: "Add chore" }).click();
+  await expect(page.getByRole("link", { name: /^Boxes/ })).toContainText("Attic");
+  // Then the one that the last chore went to.
+  await page.getByRole("link", { name: "New chore" }).click();
+  await expect(list.locator("option:checked")).toHaveText("Attic");
+});
+
 test("two people share a list, also when one is offline", async ({ browser }) => {
   // The list starts out without an account, and comes along when signing in.
   const context = await browser.newContext();
