@@ -117,7 +117,8 @@ export function ChooseDay(props: { what: "done" | "move"; chore: Chore; now: str
   const [day, setDay] = useState("");
   const done = props.what === "done";
   const days = done
-    ? [0, 1, 2, 3].map((n) => ({ label: near(add(now, -n), now), day: add(now, -n) }))
+    ? // The days before yesterday by their weekday, as the line under it has the date.
+      [0, 1, 2, 3].map((n) => ({ label: n < 2 ? near(add(now, -n), now) : show(add(now, -n), { weekday: "long" }), day: add(now, -n) }))
     : [...(props.chore.due && props.chore.due !== now ? [{ label: "Today", day: now }] : []), ...laterDays(now)];
   const allowed = day && (done ? day <= now : day >= now);
   return (

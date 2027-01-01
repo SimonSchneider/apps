@@ -447,6 +447,12 @@ select:disabled {
   background: var(--text);
 }
 
+/* A long word breaks, so that the button stays on the screen. */
+.toast span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .toast button {
   /* As high as a finger needs, without making the message higher. */
   min-height: 2.75rem;
@@ -722,7 +728,8 @@ small.late {
 
 .days {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* As wide as each other, also when one says more than fits. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
   margin: 0.75rem 0;
 }
@@ -732,6 +739,7 @@ small.late {
   align-content: center;
   gap: 0;
   min-height: 3.5rem;
+  white-space: normal;
 }
 
 .days small {
@@ -744,12 +752,16 @@ small.late {
   gap: 0.5rem;
 }
 
+/* Next to each other, and under each other where the phone is too narrow for that. */
 .pair {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.625rem;
+}
+
+.pair > * {
+  flex: 1 1 auto;
 }
 
 /* A chore's form */
