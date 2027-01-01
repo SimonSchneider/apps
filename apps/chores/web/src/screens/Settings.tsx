@@ -5,7 +5,7 @@ import { useApp, useStore } from "../ui/context.tsx";
 import { NameField } from "platform/ui/fields.tsx";
 import { Leave, People } from "platform/ui/people.tsx";
 import { useSharing } from "platform/ui/sharing.ts";
-import { navigate } from "platform/ui/router.tsx";
+import { goBack } from "platform/ui/router.tsx";
 import { Calendars } from "../ui/calendars.tsx";
 import { Confirm, Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
@@ -46,7 +46,8 @@ function SettingsOf({ list }: { list: Row<"list"> }) {
           onClose={() => setConfirming(false)}
           onConfirm={() => {
             store.remove(list);
-            navigate("/");
+            // Back to the list it was opened from, which is gone too, so the lists take its place.
+            goBack("/", "/");
           }}
         />
       )}

@@ -524,6 +524,24 @@ test("someone who may only view a list is told so, and has no form to fill in", 
   await bert.getByRole("link", { name: /^Dehumidifier/ }).click();
   await expect(bert.getByRole("heading", { name: "Change it" })).toBeVisible();
   await expect(told).toBeHidden();
+  await bert.goto("/");
+  await expect(tick(bert, "Dehumidifier")).toBeEnabled();
+  await expect(among).toBeHidden();
+});
+
+test("after deleting a list, Back doesn’t lead to where it was", async ({ page }) => {
+  await newList(page, "Attic");
+  await newList(page, "Home");
+  await page.getByRole("link", { name: "Settings and sharing of the list" }).click();
+  await expect(page.getByRole("heading", { name: "List settings" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete the list" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  // The one list that is left.
+  await expect(page.getByRole("heading", { name: "Attic" })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Attic" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Not here" })).toHaveCount(0);
 });
 
 test("a calendar can read a list until its link is turned off", async ({ browser, request }) => {
