@@ -592,7 +592,7 @@ test("signing out clears the device", async ({ browser }) => {
   await newList(page, "Groceries");
   await synced(page);
   await page.goto("/account");
-  await expect(page.getByText("Up to date")).toBeVisible();
+  await expect(page.getByText("Everything is synced")).toBeVisible();
   // A sync meanwhile finds that the session has ended, which is nothing to tell them.
   await page.route("/auth/logout", async (route) => {
     const response = await route.fetch();
@@ -600,7 +600,7 @@ test("signing out clears the device", async ({ browser }) => {
     await page.evaluate(() => dispatchEvent(new Event("online")));
     await refused;
     // The status stays as it was, and there may have been a sync under way.
-    await expect(page.getByText(/^(Up to date|Syncing…)$/)).toBeVisible();
+    await expect(page.getByText(/^(Everything is synced|Syncing…)$/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Sign in" })).toBeHidden();
     await route.fulfill({ response });
   });

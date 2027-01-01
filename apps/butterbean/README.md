@@ -116,7 +116,7 @@ On Cloudflare's free plan, importing a few hundred recipes takes roughly a third
 
 ### Automatic backups of your own data
 
-`butterbean backup` is for whoever runs the server. Anyone with an account can also have a program download what they can see, wherever the server runs. Under Account, then Export and import, create a backup token. Then:
+`butterbean backup` is for whoever runs the server. Anyone with an account can also have a program download what they can see, wherever the server runs. Under Account, create a backup token. Then:
 
 ```sh
 curl --fail -H "Authorization: Bearer $TOKEN" https://food.example.com/api/backup -o butterbean.json

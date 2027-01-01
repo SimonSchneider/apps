@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect } from "preact/hooks";
 import { useApp, useStore } from "./context.tsx";
+import { count } from "platform/english.tsx";
 import { Banner, type BannerTexts } from "platform/ui/banner.tsx";
 import { Dialog } from "platform/ui/dialog.tsx";
 import { Link } from "platform/ui/router.tsx";
@@ -143,5 +144,4 @@ export function Icon(props: { name: IconName }) {
   );
 }
 
-/** "1 change", "2 changes". */
-export const count = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
+export { count };

@@ -1,5 +1,6 @@
 // What Workout's server adds to the one that all apps share.
 import type { App } from "../../../server/app.ts";
+import { english } from "../../../server/english.ts";
 import { toEntity } from "../../../server/store.ts";
 import { logId, toRecord } from "../web/src/log/records.ts";
 import { schema } from "../web/src/schema.ts";
@@ -27,18 +28,5 @@ export const app: App = {
     if (!config.provider) routes.add("GET /auth/login", leadTo("/signin"));
     routes.add("GET /auth/account", leadTo("/account"));
   },
-  texts: {
-    failed: "Couldn’t sign you in",
-    back: "Back to Workout",
-    unreachable: "The login provider can't be reached right now. Try again in a moment.",
-    expired: "This login attempt has expired.",
-    refused: "The login provider turned down the request.",
-    incomplete: "The login could not be completed.",
-    unnamed: "Unnamed",
-    unknownPasskey: "This passkey isn’t known here, or it took too long. If you removed it from your account, delete it from this device too.",
-    setupCode: "That isn’t the setup code.",
-    late: "This took too long, or the link was already used. Try again.",
-    lastPasskey: "This is your only way to sign in. Add another passkey first.",
-    badPasskey: "That passkey couldn’t be checked. Try again.",
-  },
+  texts: english("Workout"),
 };

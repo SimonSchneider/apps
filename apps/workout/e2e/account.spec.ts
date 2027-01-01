@@ -72,7 +72,7 @@ test("a backup token downloads the log in the format of the files", async ({ bro
   await expect(other.getByRole("button", { name: "Resume workout" })).toBeVisible();
 
   await page.getByRole("button", { name: /^Remove the backup token/ }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Remove token" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
   await expect(page.getByRole("list", { name: "Backup tokens" })).toBeHidden();
 });
 
@@ -132,7 +132,7 @@ test.describe("with passkeys only", () => {
     await anna.reload();
     await expect(passkeys).toHaveCount(2);
     await passkeys.last().getByRole("button").click();
-    await anna.getByRole("dialog").getByRole("button", { name: "Remove passkey" }).click();
+    await anna.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
     await expect(passkeys).toHaveCount(1);
   });
 });

@@ -4,7 +4,6 @@ import type { RootTypeName, TypeName } from "../schema.ts";
 import type { Row, Store } from "platform/sync/store.ts";
 import { exportFile, importFile, isHere, isRoot, NotAnExport, previewReplacement, readExport, ReplacementChanged, transferable, type ExportFile, type Replacement } from "../transfer.ts";
 import { useApp, useStore } from "../ui/context.tsx";
-import { Backups } from "platform/ui/account.tsx";
 import { navigate } from "platform/ui/router.tsx";
 import { saveFile } from "platform/ui/save.ts";
 import { count, Screen, Sheet } from "../ui/widgets.tsx";
@@ -15,7 +14,6 @@ export function Move() {
     <Screen title="Export and import" back="/account">
       <Export />
       <Import />
-      <Backups />
     </Screen>
   );
 }

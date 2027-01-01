@@ -51,7 +51,7 @@ test("Add a copy preserves newer household and personal rules", async ({ browser
   await a.getByLabel("A file from Butterbean").setInputFiles(file);
   await a.getByRole("button", { name: "Add a copy" }).click();
   await a.getByRole("button", { name: "Import", exact: true }).click();
-  await expect(a.getByText("Up to date")).toBeVisible();
+  await expect(a.getByText("Everything is synced")).toBeVisible();
   await synced(a);
   await a.goto("/account/ingredients");
   await expect(rules.filter({ hasText: "dill" })).toHaveCount(1);
@@ -162,7 +162,7 @@ test("Replacement preview discloses deletion of a custom category", async ({ bro
   await expect(dialog).not.toContainText("nothing is deleted");
   await expect(dialog.getByRole("list", { name: "What will be deleted" })).toContainText("1 categoryGarden");
   await dialog.getByRole("button", { name: "Replace", exact: true }).click();
-  await expect(a.getByText("Up to date")).toBeVisible();
+  await expect(a.getByText("Everything is synced")).toBeVisible();
   await categories();
   await expect(a.getByLabel("Add a category")).toBeVisible();
   await expect(a.getByRole("listitem").filter({ hasText: "Garden" })).toHaveCount(0);

@@ -57,7 +57,7 @@ test("an export replaces what it came from, for everyone in the household", asyn
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await anna.getByRole("button", { name: "Check and replace" }).click();
   await dialog.getByRole("button", { name: "Replace" }).click();
-  await expect(anna.getByText("Up to date")).toBeVisible();
+  await expect(anna.getByText("Everything is synced")).toBeVisible();
 
   // Bert still sees the book, as it was, with the same rating.
   await expect(bert.getByRole("region", { name: "Ingredients" }).getByRole("listitem")).toHaveText(["2 dl beans", "1 onion"]);

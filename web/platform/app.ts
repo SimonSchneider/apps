@@ -1,6 +1,6 @@
-// What the shared code has to be told about an app. It has no words and no look
-// of its own, so each app has a shared.tsx with all of this, and calls describe
-// with it before anything else.
+// What the shared code has to be told about an app: what to say and how to look.
+// Each app has a shared.tsx with all of this, and calls describe with it before
+// anything else. english.tsx and ui/look.tsx have what most apps have in common.
 import type { ComponentChildren, FunctionComponent } from "preact";
 import type { AgentRequest, InvitePreview } from "./api.ts";
 import type { AppData } from "./schema.ts";
@@ -141,6 +141,27 @@ export interface Texts {
     confirm: ToConfirm & { title: (name: string) => string };
   };
 
+  /** The screen with what's under an account. */
+  account: {
+    title: string;
+    /** For people without an account: that everything is only on this device, and what an account does. */
+    onlyHere: string;
+    signIn: string;
+    sync: string;
+    status: { synced: string; syncing: string; offline: string; signedOut: string };
+    waiting: (changes: number) => string;
+    /** What one can do about passkeys. */
+    passkeys: string;
+    /** And about AI assistants, in an app that has tools for them. */
+    agents?: string;
+    signOut: string;
+    /** Before signing out loses something: changes, and what else the app says is waiting. */
+    leave: { title: string; text: (changes: number, more?: string) => string; action: string };
+  };
+
+  /** Inviting someone to an account and nothing else, in an app where people share nothing. */
+  inviteToAccount?: { title: string; text: string; create: string; link: ToCopy };
+
   /** Tokens that let programs download what the user can see. */
   backups: {
     title: string;
@@ -171,7 +192,7 @@ export interface Texts {
     connect: string;
     /** who wants to do what. The second says what that means. */
     asks: (request: AgentRequest) => ComponentChildren;
-    can: string;
+    can: ComponentChildren;
     /** Where the answer goes, and to only allow what one asked for. */
     where: (request: AgentRequest) => string;
     allow: string;

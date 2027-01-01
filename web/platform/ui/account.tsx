@@ -1,25 +1,171 @@
-// What people manage under their account, besides what's the app's own.
+// What people have under their account in every app, and the screens that it
+// leads to. An app adds what's its own.
+import type { ComponentChildren, VNode } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import { api, type BackupToken, type Passkey, type SignInOptions } from "../api.ts";
+import { api, loginUrl, type BackupToken, type Passkey, type SignInOptions, type User } from "../api.ts";
 import { app } from "../app.ts";
 import { errorMessage, passkeyError } from "../errors.ts";
 import { canUsePasskeys, createPasskey } from "../passkeys.ts";
+import type { Store } from "../sync/store.ts";
+import type { SyncStatus } from "../sync/syncer.ts";
+import { Agents, Connect } from "./agents.tsx";
+import { Files } from "./files.tsx";
+import { useChanges } from "./hooks.ts";
+import { Link, match } from "./router.tsx";
+import { Invite } from "./signin.tsx";
 import { showToast } from "./toast.tsx";
 
 const say = (text: string) => showToast({ text });
 
 /** What this server has, once that's known. */
-export function useOffered(): Partial<SignInOptions> {
+function useOffered(): Partial<SignInOptions> {
   const [offered, setOffered] = useState<Partial<SignInOptions>>({});
   useEffect(() => void api.signInOptions().then(setOffered, () => {}), []);
   return offered;
 }
 
-/** Whether this server has passkeys, once that's known. */
-export const usePasskeysOffered = (): boolean => useOffered().passkeys ?? false;
+/** What's at an address that every app has, or undefined for the app's own. */
+export function sharedScreen(path: string, { account, onJoined }: { account: VNode; onJoined: () => void }): VNode | undefined {
+  if (path === "/account") return account;
+  if (path === "/account/passkeys") return <Passkeys />;
+  if (app.texts.agents && path === "/account/assistants") return <Agents />;
+  if (app.texts.agents && path === "/connect") return <Connect />;
+  const invite = app.joined && match("/invite/:token", path);
+  return invite && <Invite token={invite["token"]!} onAccepted={onJoined} />;
+}
+
+export interface AccountProps {
+  user: User | undefined;
+  /** "local" is without an account. */
+  status: SyncStatus | "local";
+  store: Store;
+  signOut: () => Promise<void>;
+  /** Where its back button goes. null is for an app that has the account as one of its tabs. */
+  back?: string | null;
+  /** The app's own entries in the list, for people who are signed in. */
+  rows?: ComponentChildren;
+  /** What the app has for everyone, with or without an account. */
+  children?: ComponentChildren;
+  /** What else would be lost by signing out now, such as "2 photos". */
+  waiting?: string | undefined;
+}
+
+/** Who is signed in, and everything that's about them. Without an account, what people can do without one. */
+export function Account({ user, status, signOut, back = "/", rows, children, waiting, ...props }: AccountProps) {
+  const store = useChanges(props.store);
+  const { look, texts } = app;
+  const { classes } = look;
+  const t = texts.account;
+  const changes = store.unsyncedCount;
+  const offered = useOffered();
+  const [confirming, setConfirming] = useState(false);
+  const screen = { title: t.title, ...(back !== null && { back }) };
+  const files = app.files !== "own" && <Files store={store} />;
+  if (!user || status === "local") {
+    return (
+      <look.Screen {...screen}>
+        <p class="lead">{t.onlyHere}</p>
+        <a class={`${classes.link} ${classes.primary} wide`.trim()} href={loginUrl("/")}>
+          {t.signIn}
+        </a>
+        {children}
+        {files}
+      </look.Screen>
+    );
+  }
+  const leave = () => void signOut().catch((err) => say(errorMessage(err)));
+  return (
+    <look.Screen {...screen}>
+      <ul class="rows">
+        <li>
+          <span>
+            {user.name}
+            {user.email && <small>{user.email}</small>}
+          </span>
+        </li>
+        <li>
+          <span>{t.sync}</span>
+          <span class="hint">{changes > 0 ? t.waiting(changes) : t.status[status]}</span>
+        </li>
+        {rows}
+        {offered.agents && texts.agents && <AccountRow href="/account/assistants" title={texts.agents.title} text={t.agents} />}
+        {offered.passkeys && <AccountRow href="/account/passkeys" title={texts.passkeys.title} text={t.passkeys} />}
+      </ul>
+      {children}
+      {files}
+      {status !== "signedOut" && (
+        <>
+          {offered.passkeys && texts.inviteToAccount && <InviteToAccount />}
+          <Backups />
+        </>
+      )}
+      <button type="button" class={classes.below} onClick={() => (changes > 0 || waiting ? setConfirming(true) : leave())}>
+        {t.signOut}
+      </button>
+      {confirming && (
+        <look.Confirm
+          title={t.leave.title}
+          text={t.leave.text(changes, waiting)}
+          action={t.leave.action}
+          onClose={() => setConfirming(false)}
+          onConfirm={() => {
+            setConfirming(false);
+            leave();
+          }}
+        />
+      )}
+    </look.Screen>
+  );
+}
+
+/** An entry in the list that leads to a screen of its own, or does something. */
+export function AccountRow(props: { title: string; text?: string | undefined } & ({ href: string } | { onClick: () => void })) {
+  const inside = (
+    <>
+      <span>
+        {props.title}
+        {props.text && <small>{props.text}</small>}
+      </span>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 5l7 7-7 7" />
+      </svg>
+    </>
+  );
+  return (
+    <li>
+      {"href" in props ? (
+        <Link href={props.href} class="row-link">
+          {inside}
+        </Link>
+      ) : (
+        <button type="button" class="row-link" onClick={props.onClick}>
+          {inside}
+        </button>
+      )}
+    </li>
+  );
+}
+
+function InviteToAccount() {
+  const { look, texts } = app;
+  const t = texts.inviteToAccount!;
+  const [link, setLink] = useState<string>();
+  const invite = () => api.createAccountInvite().then(({ token }) => setLink(`${location.origin}/invite/${token}`), (err) => say(errorMessage(err)));
+  return (
+    <look.Section title={t.title} text={t.text}>
+      {link ? (
+        <look.Copy {...t.link} what="link" value={link} />
+      ) : (
+        <button type="button" class={look.classes.plain} onClick={() => void invite()}>
+          {t.create}
+        </button>
+      )}
+    </look.Section>
+  );
+}
 
 /** The user's passkeys, and ways to add another. */
-export function Passkeys() {
+function Passkeys() {
   const { look, texts } = app;
   const { classes, date } = look;
   const t = texts.passkeys;
@@ -81,7 +227,7 @@ export function Passkeys() {
 }
 
 /** Tokens that let programs download what the user can see. */
-export function Backups() {
+function Backups() {
   const { look, texts } = app;
   const { classes, date } = look;
   const t = texts.backups;

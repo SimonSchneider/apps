@@ -1,6 +1,7 @@
 // What Butterbean's server adds to the one that all apps share: photos, recipes
 // from websites, the stores' offers, and tools for AI agents.
 import type { App, Server } from "../../../server/app.ts";
+import { english } from "../../../server/english.ts";
 import { Invalid } from "../../../server/errors.ts";
 import { json, nothing, readBytes, readJson, textIn } from "../../../server/http.ts";
 import { DAY } from "../../../server/store.ts";
@@ -68,18 +69,5 @@ export const app: App = {
   backup,
   tools,
   routes,
-  texts: {
-    failed: "Couldn’t sign you in",
-    back: "Back to Butterbean",
-    unreachable: "The login provider can't be reached right now. Try again in a moment.",
-    expired: "This login attempt has expired.",
-    refused: "The login provider turned down the request.",
-    incomplete: "The login could not be completed.",
-    unnamed: "Unnamed",
-    unknownPasskey: "This passkey isn’t known here, or it took too long. If you removed it from your account, delete it from this device too.",
-    setupCode: "That isn’t the setup code.",
-    late: "This took too long, or the link was already used. Try again.",
-    lastPasskey: "This is your only way to sign in. Add another passkey first.",
-    badPasskey: "That passkey couldn’t be checked. Try again.",
-  },
+  texts: english("Butterbean"),
 };
