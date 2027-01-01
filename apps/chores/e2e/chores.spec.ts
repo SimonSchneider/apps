@@ -7,6 +7,8 @@ test("one tap does a chore, one moves it, and both can be undone", async ({ page
   await add(page, "Bins");
   await add(page, "Vacuum", "2w4d");
   await expect(group(page, "Today").getByRole("listitem")).toHaveCount(2);
+  // On a phone nothing rests on a button, and a screen reader says its name once.
+  await expect(tick(page, "Bins")).not.toHaveAttribute("title");
 
   // It stays in its place for a moment, so that the next tap hits what's there, and says so.
   const place = await tick(page, "Vacuum").boundingBox();
@@ -42,6 +44,21 @@ test("one tap does a chore, one moves it, and both can be undone", async ({ page
   await group(page, "Done today").getByRole("button", { name: "Vacuum is done, undo" }).click();
   await expect(group(page, "Today").getByText("Vacuum")).toBeVisible();
   await expect(toast).toBeHidden();
+});
+
+test.describe("with a mouse", () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+  test("the drawings in a row say what they are for", async ({ page }) => {
+    await newList(page, "Home");
+    await add(page, "Bins");
+    await page.getByRole("link", { name: /^Bins/ }).click();
+    await page.getByLabel("Link to a page").fill("example.com/bins");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(tick(page, "Bins")).toHaveAttribute("title", "Done: Bins");
+    await expect(page.getByRole("button", { name: "Move Bins to tomorrow" })).toHaveAttribute("title", "Move Bins to tomorrow");
+    await expect(page.getByRole("link", { name: "Open the link of Bins" })).toHaveAttribute("title", "Open the link of Bins");
+  });
 });
 
 test("the message after a tap lets taps through to the chore under it, and its Undo still works", async ({ page }) => {

@@ -4,7 +4,7 @@ import { Link } from "platform/ui/router.tsx";
 import { address, complete, laterDays, move, type Chore } from "../chores.ts";
 import { add, between, near, show, today } from "../days.ts";
 import { useApp } from "./context.tsx";
-import { HoldButton } from "./hold.tsx";
+import { hint, HoldButton } from "./hold.tsx";
 import { Icon, Sheet } from "./widgets.tsx";
 
 /**
@@ -97,7 +97,7 @@ export function ChoreRow(props: {
         <small class={late ? "late" : ""}>{[text, props.list].filter(Boolean).join(" · ")}</small>
       </Link>
       {link && (
-        <a class="icon-button quiet" href={link} target="_blank" rel="noopener noreferrer" aria-label={`Open the link of ${row.name}`}>
+        <a class="icon-button quiet" href={link} target="_blank" rel="noopener noreferrer" aria-label={`Open the link of ${row.name}`} title={hint(`Open the link of ${row.name}`)}>
           <Icon name="link" />
         </a>
       )}

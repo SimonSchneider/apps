@@ -4,6 +4,12 @@ import { useRef } from "preact/hooks";
 const LONG = 450; // milliseconds
 const SLOP = 10; // pixels that a finger may move meanwhile
 
+/**
+ * What a button that is only a drawing says to a mouse that rests on it. Not on
+ * a phone, where nothing rests, and a screen reader would say the label twice.
+ */
+export const hint = (label: string): string | undefined => (matchMedia("(hover: hover)").matches ? label : undefined);
+
 /** How long after the finger lifted its click may still come, in milliseconds. */
 const AFTER = 500;
 
@@ -69,6 +75,7 @@ export function HoldButton(props: { label: string; class: string; disabled?: boo
       type="button"
       class={props.class}
       aria-label={props.label}
+      title={hint(props.label)}
       aria-pressed={props.pressed}
       disabled={props.disabled}
       onPointerDown={(e) => {
