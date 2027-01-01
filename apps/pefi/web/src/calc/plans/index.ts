@@ -2,7 +2,7 @@
 export { type Ways, PEFI, PEFIGO, waysOf } from "../ways.ts";
 export { type Given, type PlainGiven, type AnsweredGiven, type ForecastSettings, givenOf, ratesOf, defaultCurrency, forecastSettings, settingsError } from "./given.ts";
 export { type Household, household } from "./household.ts";
-export { type Baseline, type EventShown, baseline, forecastStart } from "./baseline.ts";
+export { type Baseline, type EventShown, baseline, forecastStart, startSkipped } from "./baseline.ts";
 export { type AccountShown, type NetWorth, accounts, netWorth, worthOf, forecastError } from "./accounts.ts";
 export { type StartupShown, type StartupValued, type AfterRound, type Point, startupShares, startupSharesHistory, startupValued, afterRound } from "./startups.ts";
 export { type TransferTemplates, type TemplateShown, type RowShown, type LeftOut, type SourceShown, type UnavailableShown, transferTemplates } from "./templates.ts";

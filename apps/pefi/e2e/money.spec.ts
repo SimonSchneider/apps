@@ -207,41 +207,47 @@ for (const [size, device] of Object.entries(sizes)) {
       await expect(toMove).toContainText("All done");
     });
 
-    test("Payday records what the accounts hold, and works out the moves with it", async ({ page }) => {
+    test("Payday records what the accounts hold after the transfers", async ({ page }) => {
       await page.clock.setFixedTime(new Date(2026, 5, 27, 12));
       await openMade(page, tables());
       // A day without transfers has nothing to do, and leads to one that has.
       await page.goto("/money/payday?day=2026-06-26");
       await expect(page.getByRole("button", { name: "Go to 27 Jun 2026" })).toBeVisible();
-      await expect(page.getByRole("region", { name: "1. Record balances" })).toBeHidden();
+      await expect(page.getByRole("region", { name: "2. Record balances" })).toBeHidden();
       await page.getByRole("button", { name: "Go to 27 Jun 2026" }).click();
       await expect(page).toHaveURL(/\/money\/payday$/);
 
-      // The saving is a tenth of what Checking holds after the rent and the streaming, counted with its last balance.
-      const moves = page.getByRole("region", { name: "To move" }).getByRole("listitem");
+      // The saving is a tenth of what Checking holds after the rent and the streaming.
+      const toMove = page.getByRole("region", { name: "To move" });
+      const moves = toMove.getByRole("listitem");
       await expect(moves).toHaveText([has(`Checking → to Savings${amount(3087)}`)]);
+      await moves.first().getByLabel("Done").check();
       const total = page.getByRole("complementary", { name: "The day’s total" });
       await expect(total).toContainText("Recorded 0 of 2");
 
+      // What is typed afterwards is the balance of the day.
       const before = (await written(page)).length;
-      const balances = page.getByRole("region", { name: "1. Record balances" });
+      const balances = page.getByRole("region", { name: "2. Record balances" });
+      await expect(balances).not.toContainText("The forecast will start");
       await balances.getByLabel("Checking, balance on 27 Jun 2026").focus();
-      await page.keyboard.type("91000-41000");
+      await page.keyboard.type("27784");
       await page.keyboard.press("Enter");
       await expect(balances.getByLabel("Savings, balance on 27 Jun 2026")).toBeFocused();
-      await page.keyboard.type("101000");
+      await page.keyboard.type("103087");
       await page.keyboard.press("Enter");
       await expect(total).toContainText("Recorded 2 of 2");
-      await expect(moves).toHaveText([has(`Checking → to Savings${amount(4087)}`)]);
-      await expect.poll(async () => (await written(page)).slice(before).map((edit) => [edit.type, edit.fields["date"], edit.fields["amount"]])).toEqual([["balance", "2026-06-27", "50000"], ["balance", "2026-06-27", "101000"]]);
+      await expect.poll(async () => (await written(page)).slice(before).map((edit) => [edit.type, edit.fields["date"], edit.fields["amount"]])).toEqual([["balance", "2026-06-27", "27784"], ["balance", "2026-06-27", "103087"]]);
 
-      // Making the moves changes no balance, and both are there when the page is opened again, in Balances too.
-      await moves.first().getByLabel("Done").check();
+      // It changes nothing about the transfers that were made, and both are there when the page is opened again.
+      await expect(moves).toHaveText([has(`Checking → to Savings${amount(3087)}`)]);
       await page.reload();
-      await expect(page.getByRole("region", { name: "To move" })).toContainText("All done");
+      await expect(toMove).toContainText("All done");
       await expect(total).toContainText("Recorded 2 of 2");
-      await places(page).getByRole("link", { name: "Balances" }).click();
-      await expect(page.getByLabel("Checking, balance on 27 Jun 2026")).toHaveValue(exactly("50 000"));
+      await page.goto("/balances?day=2026-06-27");
+      await expect(page.getByLabel("Checking, balance on 27 Jun 2026")).toHaveValue(exactly("27 784"));
+      // The Net Worth has them at once.
+      await places(page).getByRole("link", { name: "Overview" }).click();
+      await expect(page.getByRole("region", { name: "Net worth", exact: true })).toContainText(has(amount(27784 + 103087)));
     });
 
     test("the Cashflows are drawn and listed, by account and by account type", async ({ page }) => {
@@ -344,9 +350,9 @@ test("on a phone, Payday leads to each of its parts, and nothing is in the way o
   await page.clock.setFixedTime(new Date(2026, 5, 25, 12));
   await openMade(page, tables());
   await page.goto("/money/payday");
-  await page.getByRole("button", { name: "2. Transfers" }).click();
-  await expect(page.getByRole("heading", { name: "2. Make the transfers" })).toBeInViewport();
-  await expect(page.getByRole("button", { name: "2. Transfers" })).not.toBeInViewport();
+  await page.getByRole("button", { name: "2. Balances" }).click();
+  await expect(page.getByRole("heading", { name: "2. Record balances" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "2. Balances" })).not.toBeInViewport();
 
   const total = page.getByRole("complementary", { name: "The day’s total" });
   await expect(total).toBeVisible();

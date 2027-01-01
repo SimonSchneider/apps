@@ -189,7 +189,8 @@ test("a household's forecast takes Skatteverket's tax from an ISK, with the year
   const after = (ways?: Ways) => {
     const h = household(book, givenOf({ today: dayOf("2026-01-10"), tax: { rates: {}, tables: {} }, rates: ratesOf(book), ways }));
     const prepared = prepareForecast(h, { through: "2027-01-01", interval: "2027-01-01", groupBy: "none", quantiles: [], samples: 8 });
-    assert.equal(prepared.setup.start, "2026-01-01");
+    // The day after the balance, and in pefigo its own. Either way 1 January's balance is the first quarter's.
+    assert.equal(prepared.setup.start, ways === PEFIGO ? "2026-01-01" : "2026-01-02");
     const run = runOf(prepared);
     while (!run.done) run.step();
     const series = run.result().series.find((s) => s.id === id(ids.isk))!;
@@ -203,7 +204,7 @@ test("a household's forecast takes Skatteverket's tax from an ISK, with the year
 // The first year of a forecast that starts in the middle of it: the quarters
 // that began before the forecast are what was recorded.
 
-/** An ISK with these recorded balances, and 10,000 paid in on the 15th of every month. 3 % and 300,000 tax-free. The forecast starts on its latest balance. */
+/** An ISK with these recorded balances, and 10,000 paid in on the 15th of every month. 3 % and 300,000 tax-free. The forecast starts the day after its latest balance. */
 function recordedIsk(snapshots: [string, string][]) {
   return bookOfTables({
     account: [row.account(ids.isk, { name: "Funds", is_isk: 1 })],
@@ -225,9 +226,9 @@ function afterFirstYear(snapshots: [string, string][], ways?: Ways, params: { mo
 }
 
 test("a forecast from 25 June: the quarters of January and April are the balances recorded as of those days", () => {
-  // Recorded: 900,000 on 25 December, 950,000 on 2 January, 1,000,000 on 1 April and 1,100,000 on 25 June, where the forecast starts.
+  // Recorded: 900,000 on 25 December, 950,000 on 2 January, 1,000,000 on 1 April and 1,100,000 on 25 June, and the forecast starts the day after.
   // At the start of 1 January the latest one is 25 December's: 900,000. 2 January's is a day too late.
-  // At the start of 1 April it is that day's own: 1,000,000. A recorded balance is what the account held when its day started.
+  // At the start of 1 April it is that day's own: 1,000,000, which is closer than one from before.
   // 1 July starts with 1,100,000, as nothing is paid in between 25 June and then, and 1 October with 30,000 more: 1,130,000.
   // Paid in from 25 June on: July to December, 60,000. What was paid in before isn't known, and isn't counted.
   // (900,000 + 1,000,000 + 1,100,000 + 1,130,000 + 60,000) / 4 = 1,047,500. Less 300,000 is 747,500, times 3 % is 22,425, and 30 % of that 6,727.50.
@@ -239,7 +240,7 @@ test("a forecast from 25 June: the quarters of January and April are the balance
     ["2026-06-25", "fixed(1100000)"],
   ];
   const got = afterFirstYear(snapshots);
-  assert.equal(got.start, "2026-06-25");
+  assert.equal(got.start, "2026-06-26");
   assert.ok(near(got.mean, 1_153_272.5), String(got.mean));
   // Redrawing as pefigo runs a forecast, by pefi's rule: the same.
   assert.ok(near(afterFirstYear(snapshots, undefined, { mode: "redraw" }).mean, 1_153_272.5));
@@ -258,14 +259,14 @@ test("a quarter that began before the first recorded balance counts 0", () => {
   assert.ok(near(got.mean, 1_155_297.5), String(got.mean));
 });
 
-test("a forecast from exactly 1 July: that quarter is the Starting Balance, and the two before it are what was recorded", () => {
+test("a balance of exactly 1 July: that quarter is that balance, and the two before it are what was recorded", () => {
   // Recorded: 900,000 on 25 December, 1,000,000 on 25 March and 1,100,000 on 1 July. The same sum as from 25 June: 6,727.50 of tax.
   const got = afterFirstYear([
     ["2025-12-25", "fixed(900000)"],
     ["2026-03-25", "fixed(1000000)"],
     ["2026-07-01", "fixed(1100000)"],
   ]);
-  assert.equal(got.start, "2026-07-01");
+  assert.equal(got.start, "2026-07-02");
   assert.ok(near(got.mean, 1_153_272.5), String(got.mean));
 });
 

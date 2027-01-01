@@ -2,8 +2,8 @@
  * The Baseline: which Events are placed and which are left out, and the
  * Forecast Start.
  */
-import { dateOf } from "../day.ts";
-import type { Household } from "./household.ts";
+import { type Day, dateOf } from "../day.ts";
+import { type Household, firstStartDay } from "./household.ts";
 import { compareText } from "./text.ts";
 
 export interface EventShown {
@@ -29,7 +29,7 @@ export function baseline(h: Household): Baseline {
 }
 
 /**
- * The Forecast Start: the first Forecast Start Day on or after the latest
+ * The Forecast Start: the first Forecast Start Day after the latest
  * recorded balance of an account that isn't a Startup Share account. null
  * without one: then there is no forecast. It throws when the stored Forecast
  * Start Days aren't a date pattern.
@@ -37,4 +37,16 @@ export function baseline(h: Household): Baseline {
 export function forecastStart(h: Household): string | null {
   const start = h.forecastStart();
   return start === undefined ? null : dateOf(start);
+}
+
+/**
+ * Where a forecast starts with the balances that Payday records on a day, if
+ * the Forecast Start Days have the day itself and then skip some. undefined
+ * when nothing is skipped.
+ */
+export function startSkipped(h: Household, day: Day): string | undefined {
+  const { startDays } = h.settings;
+  if (firstStartDay(day, startDays) !== day) return undefined;
+  const start = firstStartDay(day + 1, startDays);
+  return start === day + 1 ? undefined : dateOf(start);
 }

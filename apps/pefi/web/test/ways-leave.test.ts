@@ -190,13 +190,13 @@ test("the forecast in the Web Worker gets column 5 with its plain data, and pays
   const job = (tax: TaxAnswers) => startForecast({ book: b, given: structuredClone({ today: TODAY, tax, rates: {} }), params: { duration: 120, interval: "*-*-01", groupBy: "total", quantiles: [], samples: 256 } });
   const { run, missing: lacked, setup } = job(answers(ROWS));
   assert.deepEqual(lacked, []);
-  assert.equal(setup.start, "2026-06-01");
+  assert.equal(setup.start, "2026-06-02");
   while (!run.done) run.step();
   const result = run.result();
   // 10 000 on 1 June. The 25th of June, July and August pay 24 040 each, and the 25th of September 30 000.
-  assert.deepEqual(result.days, ["2026-06-01", "2026-07-01", "2026-08-01", "2026-09-01"].map(dayOf));
+  assert.deepEqual(result.days, ["2026-07-01", "2026-08-01", "2026-09-01"].map(dayOf));
   const mean = [...result.series[0]!.mean];
-  for (const [i, want] of [10000, 34040, 58080, 82120].entries()) near(mean[i], want, `on ${result.days[i]}`);
+  for (const [i, want] of [34040, 58080, 82120].entries()) near(mean[i], want, `on ${result.days[i]}`);
 
   // Without the column, it doesn't run on a tax of 0: it fails, and says what to fetch.
   assert.throws(() => job(answers(OLD_ROWS)), /kolumn 5 of tax table 30 of 2026/);

@@ -98,7 +98,8 @@ test("several share changes on one day add up in the order they were made, in th
   assert.deepEqual(startupSharesHistory(shown(), startup), [
     { date: "2025-06-01", balance: 2050 },
     { date: "2026-03-01", balance: 2350 },
-    { date: "2026-05-01", balance: 2350 },
+    // The Forecast Start: the day after Checking's balance.
+    { date: "2026-05-02", balance: 2350 },
   ]);
 });
 

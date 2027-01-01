@@ -1,7 +1,7 @@
 // Payday: everything to do on the day money comes in, on one screen. First
-// what every account holds, which is Balances' own check-in, and then what to
-// move between them. In that order, as a balance is what an account held
-// before the day's transfers, and what some transfers move depends on it.
+// what to move between the accounts, and then what every account holds, which
+// is Balances' own check-in: a balance is what an account held after its day's
+// transfers, and the forecast goes on from the day after.
 // It is made for a phone held next to a bank's app: each move has its amount
 // large, a button that copies it, and a tick for when it is made. pefigo's
 // Transfer Calculator shows its result only after an amount was typed. This
@@ -10,7 +10,7 @@ import { useMemo, useRef } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { Link, navigate, useSearch } from "platform/ui/router.tsx";
 import { type Day, dateOf, parseDate } from "../../../calc/day.ts";
-import { type Household, type Payday as Result, type PaydayTransfer, chargedDay, payday } from "../../../calc/plans/index.ts";
+import { type Household, type Payday as Result, type PaydayTransfer, chargedDay, payday, startSkipped } from "../../../calc/plans/index.ts";
 import { answer, useHousehold } from "../../../model/useHousehold.ts";
 import { useApp, useCurrency } from "../../../ui/context.tsx";
 import { DayPicker, WHOLE_DATE } from "../../../ui/DayPicker.tsx";
@@ -47,6 +47,7 @@ export function Payday({ economy }: { economy: Row<"economy"> }) {
   const transfers = useRef<HTMLElement>(null);
   const result = useMemo(() => (h && day !== undefined ? answer(() => payday(h, day, kept.entered)) : undefined), [h, day, kept]);
   if (!h || day === undefined || !result) return null;
+  const skipped = answer(() => startSkipped(h, day)).value;
   // The day is in the address, so that it stays when the page is loaded again. Today has none.
   const go = (to: Day) => navigate(to === h.today ? HERE : `${HERE}?day=${dateOf(to)}`, { replace: true });
   const step = (by: 1 | -1) => {
@@ -83,30 +84,38 @@ export function Payday({ economy }: { economy: Row<"economy"> }) {
         <>
           {/* On a phone one is below the other, and there may be many accounts. */}
           <div class="payday-parts" role="group" aria-label="Go to">
-            <button type="button" onClick={() => balances.current?.scrollIntoView()}>
-              1. Balances
-            </button>
             <button type="button" onClick={() => transfers.current?.scrollIntoView()}>
-              2. Transfers
+              1. Transfers
+            </button>
+            <button type="button" onClick={() => balances.current?.scrollIntoView()}>
+              2. Balances
             </button>
           </div>
           <div class="payday">
-            <section ref={balances} aria-labelledby="payday-balances">
-              <h2 id="payday-balances" class="payday-part">
-                1. Record balances
-              </h2>
-              <p class="hint">What each account holds before the day’s transfers. If your pay has already come in, take it off as you type: 45000-32000.</p>
-              <CheckInDay economy={economy} date={date} />
-            </section>
             <section ref={transfers} aria-labelledby="payday-transfers">
               <h2 id="payday-transfers" class="payday-part">
-                2. Make the transfers
+                1. Make the transfers
               </h2>
               {result.error !== undefined ? (
                 <Unworked what="The day’s transfers" error={result.error} />
               ) : (
                 <Day result={result.value} kept={kept} keeping={keeping} name={name} onCopy={copy} />
               )}
+            </section>
+            <section ref={balances} aria-labelledby="payday-balances">
+              <h2 id="payday-balances" class="payday-part">
+                2. Record balances
+              </h2>
+              <p class="hint">What each account holds once the day’s transfers are made, so also what you moved for bills and cards to come. The forecast goes on from the day after.</p>
+              {skipped !== undefined && (
+                <p class="note">
+                  <Icon name="warning" />
+                  <span>
+                    The forecast will start on {shortDate(skipped)} with these balances, as <Link href="/more/forecast">its settings</Link> say which days it may start on. What happens before that is left out.
+                  </span>
+                </p>
+              )}
+              <CheckInDay economy={economy} date={date} />
             </section>
           </div>
         </>

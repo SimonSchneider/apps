@@ -37,7 +37,7 @@ export function ForecastSettings({ economy }: { economy: Row<"economy"> }) {
           {...startDays}
           value={startDays.value || DEFAULT_START_DAYS}
           recurring
-          hint="A forecast starts on the first of these days on or after the latest balance of any account. With the 1st of every month, one made in the middle of a month starts at the next."
+          hint="A forecast starts on the first of these days after the latest balance of any account. With the 1st of every month, one made in the middle of a month starts at the next."
         />
       </Card>
     </Screen>

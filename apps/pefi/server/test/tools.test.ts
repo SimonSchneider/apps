@@ -84,7 +84,8 @@ test("an agent forecasts, also with events elsewhere", async () => {
   const { use } = await home();
   const forecast = (more: object = {}) => use<{ starts: string; series: Series[] }>("forecast", { today: TODAY, through: "2030-06-15", ...more });
   const usual = await forecast();
-  assert.equal(usual.starts, "2026-06-01");
+  // The day after the latest balance.
+  assert.equal(usual.starts, "2026-06-02");
   const [total] = usual.series;
   assert.deepEqual([usual.series.length, total!.name, total!.points.at(-1)!.date], [1, "Net worth", "2030-06-15"]);
   for (const p of total!.points) assert.ok(p.low <= p.mean && p.mean <= p.high, JSON.stringify(p));

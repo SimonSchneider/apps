@@ -9,7 +9,7 @@ import type { GrowthModel } from "../growth.ts";
 import { type IskParamsFrom, quartersBefore } from "../isk.ts";
 import { patternError } from "../pattern.ts";
 import { type Value, fixed } from "../uncertain.ts";
-import { type Ways, waysOf } from "../ways.ts";
+import { type Ways, heldUpTo, waysOf } from "../ways.ts";
 import type { Household } from "./household.ts";
 import type { PlanAccount, Placements, Plans } from "./place.ts";
 import { yearlyParamsOf } from "./salaries.ts";
@@ -91,8 +91,8 @@ function latestBalance(balances: readonly { day: Day; balance: Value }[] | undef
  * What an ISK held at the start of the quarters of a forecast's first year
  * that began before the forecast, for the year's tax: its recorded balance as
  * of 1 January, 1 April and so on, which is the latest one on or before that
- * day, as a Snapshot is what an account held when its day started. 0 without
- * one. What was paid in before the forecast isn't recorded anywhere, so the
+ * day: what was recorded on the day itself is closer than one from long
+ * before. 0 without one. What was paid in before the forecast isn't recorded anywhere, so the
  * first year's deposits are only the forecast's own.
  */
 function quarterStarts(balances: readonly { day: Day; balance: Value }[] | undefined, start: Day): { day: Day; balance: Value }[] {
@@ -102,9 +102,10 @@ function quarterStarts(balances: readonly { day: Day; balance: Value }[] | undef
 /** The Starting Balance of every placed account in a forecast that starts on a day, by account. */
 export function startingBalances(f: Loaded, day: Day): Map<string, Value> {
   const starting = new Map<string, Value>();
+  const held = heldUpTo(f.ways, day);
   for (const account of f.plans.accounts) {
     const startup = f.plans.startups.get(account.id);
-    starting.set(account.id, startup === undefined ? latestBalance(f.balances.get(account.id), day) : fixed(startingBalance(startup, day)));
+    starting.set(account.id, startup === undefined ? latestBalance(f.balances.get(account.id), held) : fixed(startingBalance(startup, held)));
   }
   return starting;
 }
@@ -118,7 +119,7 @@ export function accountInputs(f: Loaded, day: Day): AccountInput[] {
       id: account.id,
       snapshots: [{ day, balance: starting.get(account.id)! }],
       upperLimit: account.upperLimit === null ? undefined : fixed(account.upperLimit),
-      growth: startup === undefined ? { kind: "models", models: f.growth.get(account.id) ?? [] } : growthOn(startup, day),
+      growth: startup === undefined ? { kind: "models", models: f.growth.get(account.id) ?? [] } : growthOn(startup, heldUpTo(f.ways, day)),
       cashFlow: account.payoutPattern !== "" || account.payoutTo !== "" ? { frequency: account.payoutPattern, destinationId: account.payoutTo } : undefined,
       tax: account.isk ? { kind: "isk", params: f.isk, quarterStarts: f.ways.iskByQuarterEnd || startup !== undefined ? undefined : quarterStarts(f.balances.get(account.id), day) } : undefined,
     };
