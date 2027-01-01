@@ -115,14 +115,23 @@ small {
   padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
 }
 
+/* A title that doesn't fit takes a second line before it's cut off. */
 .top h1 {
+  display: -webkit-box;
   flex: 1;
   min-width: 0;
   overflow: hidden;
   font-size: 1.5rem;
   line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* A chore's own screen has all of its name, as its row in a list has. */
+.top h1.whole {
+  display: block;
 }
 
 .banner {

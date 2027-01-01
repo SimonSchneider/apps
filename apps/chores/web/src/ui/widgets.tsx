@@ -13,6 +13,8 @@ export function Screen(props: {
   action?: ComponentChildren;
   /** A form with a button that saves it. It has no way to the account, which would be tapped by mistake. */
   saves?: boolean;
+  /** The title is someone's own words, and this is the screen to read all of them on. */
+  whole?: boolean;
   children: ComponentChildren;
 }) {
   useEffect(() => {
@@ -26,7 +28,7 @@ export function Screen(props: {
             <Icon name="back" />
           </BackLink>
         )}
-        <h1>{props.title}</h1>
+        <h1 class={props.whole ? "whole" : undefined}>{props.title}</h1>
         {props.action}
         {!props.saves && <AccountLink class="icon-button" />}
       </header>

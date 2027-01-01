@@ -25,7 +25,7 @@ export function Chore({ id }: { id: string }) {
   const back = `/lists/${row.scope}`;
   const link = address(row.link);
   return (
-    <Screen title={row.name} back={back} saves={canEdit}>
+    <Screen title={row.name} back={back} saves={canEdit} whole>
       <p class="lead">
         {describe(row)}. {due ? `Due ${lower(near(due, now))}.` : "Finished."}
       </p>

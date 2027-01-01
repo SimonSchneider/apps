@@ -15,7 +15,7 @@ export function Import() {
   const adds = addOld(store, chosen, "count");
   const nothing = adds.lists + adds.chores + adds.dones === 0;
   return (
-    <Screen title="Import from the old app" back="/">
+    <Screen title="Import" back="/">
       <p class="lead">Choose the file that you exported from Chore Tracker. Doing it again later only adds what’s new since.</p>
       <label class="field">
         <span>Exported file</span>
