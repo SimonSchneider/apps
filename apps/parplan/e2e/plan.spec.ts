@@ -43,8 +43,37 @@ test("it warns when a plan breaks the rules", async ({ page }) => {
   await addPeriod(page, "Robin", "2027-02-01", "2027-05-31");
   await expect(page.getByRole("region", { name: "Kontroll mot reglerna" }).getByText(/60/).first()).toBeVisible();
   await expect(page.getByText("Inget bryter mot reglerna")).toBeHidden();
+  // In words too, not only by the color of the triangle.
+  await expect(page.getByRole("region", { name: "Kontroll mot reglerna" }).getByRole("listitem").filter({ hasText: "För många dubbeldagar" }).getByText("Går inte")).toBeVisible();
   await page.getByRole("link", { name: "Så räknar vi" }).click();
   await expect(page.getByRole("row", { name: /Mest per dag/ })).toContainText("1 267 kr");
+});
+
+test("a warning leads to its days in the calendar, which marks them", async ({ page }) => {
+  await newPlan(page);
+  await addPeriod(page, "Kim", "2027-01-04", "2027-06-30");
+  await addPeriod(page, "Robin", "2027-02-01", "2027-05-31"); // 60 days together until 1 April
+  await addPeriod(page, "Robin", "2028-01-10", "2028-03-05", 4); // after the first birthday
+  const rules = page.getByRole("region", { name: "Kontroll mot reglerna" });
+  const day = (label: RegExp) => page.getByRole("button", { name: label });
+
+  await rules.getByRole("listitem").filter({ hasText: "För många dubbeldagar" }).getByRole("link", { name: "Visa april 2027 i kalendern" }).click();
+  await expect(page.getByRole("heading", { name: "2027", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "April 2027" })).toBeInViewport();
+  await expect(day(/ 2 april/)).toHaveAccessibleName(/Robin: ledig med Ada \(går inte: För många dubbeldagar\)/);
+  await expect(day(/ 2 april/)).toHaveClass(/wrong/);
+  await expect(day(/ 1 april/)).not.toHaveAccessibleName(/går inte/);
+
+  // Another year than the calendar opens with.
+  await page.goBack();
+  await rules.getByRole("listitem").filter({ hasText: "Robin kan förlora sin SGI" }).getByRole("link", { name: "Visa januari 2028 i kalendern" }).click();
+  await expect(page.getByRole("heading", { name: "2028", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Vecka 2 i januari, se upp: Robin kan förlora sin SGI" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Vecka 2 i januari" })).toHaveClass(/caution/);
+  await page.getByRole("button", { name: "Förra året" }).click();
+  await expect(page.getByRole("heading", { name: "2027", exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "2027", exact: true })).toBeVisible();
 });
 
 test("a plan counts from what was used on a date", async ({ page }) => {
@@ -101,7 +130,7 @@ test("the days per year show what they're for", async ({ page }) => {
   await page.getByRole("navigation").getByRole("link", { name: "Dagar" }).click();
   // 480 - 240 in the plan - 96 that can be saved.
   const split = page.locator(".split dl > div");
-  await expect(split).toHaveText([/^I planen240$/, /^Förslag före 4-årsdagen, januari 2031.*144$/, /^Förslag därefter, till januari 2039.*96$/]);
+  await expect(split).toHaveText([/^I planen240$/, /^Förslag före 4-årsdagen, januari 2031.*144$/, /^Förslag efter 4-årsdagen, till januari 2039.*96$/]);
   const year = (n: number) => page.locator(".years > li").filter({ hasText: new RegExp(`^${n}`) });
   await expect(year(2027)).toContainText("Ada, i planen: 240");
   await expect(year(2031)).toContainText("Ada fyller 4 i januari");
@@ -122,6 +151,31 @@ test("the days per year show what they're for", async ({ page }) => {
   await expect(page.getByText("hinner inte tas ut")).toBeHidden();
 });
 
+test("a goal is added with Enter from either field, and a mistake is said in words", async ({ page }) => {
+  const plan = await newPlan(page);
+  await page.goto(`${plan}/days`);
+  const goals = page.locator("section").filter({ hasText: "Egna mål" });
+  const sheet = page.getByRole("dialog");
+  await goals.getByRole("button", { name: "Lägg till" }).click();
+  await sheet.getByLabel("År").fill("1999");
+  await sheet.getByLabel("År").press("Enter");
+  await expect(sheet.getByRole("alert")).toHaveText("Ange ett år mellan 2000 och 2100.");
+  await sheet.getByLabel("År").fill("2030");
+  await expect(sheet.getByRole("alert")).toBeHidden();
+  await sheet.getByLabel("Dagar").fill("");
+  await sheet.getByRole("button", { name: "Lägg till" }).click();
+  await expect(sheet.getByRole("alert")).toHaveText("Ange ett antal dagar från 1 till 480.");
+  await sheet.getByLabel("Dagar").fill("30");
+  await sheet.getByLabel("Dagar").press("Enter");
+  await expect(sheet).toBeHidden();
+  await expect(goals.getByText("2030: 30 dagar")).toBeVisible();
+
+  await goals.getByRole("button", { name: "Lägg till" }).click();
+  await sheet.getByLabel("År").fill("2031");
+  await sheet.getByLabel("År").press("Enter");
+  await expect(goals.getByText("2031: 20 dagar")).toBeVisible();
+});
+
 test("days change in the calendar by tapping, by week and by dragging", async ({ page }) => {
   await newPlan(page);
   await addPeriod(page, "Kim", "2027-02-01", "2027-02-05", 5);
@@ -135,6 +189,9 @@ test("days change in the calendar by tapping, by week and by dragging", async ({
   await page.getByRole("button", { name: "Vecka 10 i mars" }).click();
   await expect(day(/ 8 mars/)).toHaveAccessibleName(/Kim: ledig med Ada/);
   await expect(page.getByRole("row", { name: /Dagar med föräldrapenning/ })).toContainText("11");
+  // February is in the vacation year that began the April before, and the year has a part of the next one too.
+  await expect(page.getByRole("row", { name: /Semesterdagar april 2026 – mars 2027/ }).getByRole("cell")).toHaveText(["1", "0"]);
+  await expect(page.getByRole("row", { name: /Semesterdagar april 2027 – mars 2028/ }).getByRole("cell")).toHaveText(["0", "0"]);
 
   await page.getByRole("radio", { name: "Robin" }).check();
   await day(/ 5 april/).scrollIntoViewIfNeeded();
@@ -151,6 +208,9 @@ test("days change in the calendar by tapping, by week and by dragging", async ({
   await expect(day(/ 1 februari/)).toHaveAccessibleName(/Kim: semester/);
   await page.getByRole("navigation").getByRole("link", { name: "Dagar" }).click();
   await expect(page.getByRole("table", { name: "Semester per år" }).getByRole("row", { name: /april 2026 – mars 2027/ })).toContainText(/1.*0/);
+  // A single day is one date, not from it to itself.
+  await page.getByRole("navigation").getByRole("link", { name: "Plan" }).click();
+  await expect(page.getByRole("img", { name: /^Semester 1 feb\.? 2027, 1 dag$/ })).toBeVisible();
 });
 
 test("the calendar tells work from being at home on the days without föräldrapenning", async ({ page }) => {
@@ -161,7 +221,8 @@ test("the calendar tells work from being at home on the days without föräldrap
   await tab("Kalender").click();
   await expect(day(/ 5 februari/)).toHaveAccessibleName(/Kim: hemma obetalt/);
   await tab("Plan").click();
-  await page.getByRole("button", { name: /^Kim med Ada.*Hemma övriga vardagar/ }).click();
+  await page.getByRole("button", { name: /^Kim med Ada.*Hemma obetalt övriga vardagar/ }).click();
+  await expect(page.getByRole("dialog").getByRole("radio", { name: "Hemma obetalt" })).toBeChecked();
   await page.getByRole("dialog").getByRole("radio", { name: "Jobbar" }).check();
   await page.getByRole("dialog").getByRole("button", { name: /^Spara/ }).click();
   await expect(page.getByRole("button", { name: /^Kim med Ada.*Jobbar övriga vardagar/ })).toBeVisible();

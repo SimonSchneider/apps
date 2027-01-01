@@ -4,7 +4,7 @@ import { addDays, addYears, isPlanYear, parseDate, toYMD } from "../plan/dates.t
 import { goalsOf } from "../plan/model.ts";
 import { dailyRate, LAGSTA, LAST_AGE, SAVE_UNTIL_AGE, saveable } from "../plan/rules.ts";
 import { useApp } from "../ui/context.tsx";
-import { count, formatNumber, Icon, NumberField, Sheet, TextField } from "../ui/widgets.tsx";
+import { count, formatNumber, Icon, parseNumber, Sheet, TextField } from "../ui/widgets.tsx";
 import { CurrentState } from "./CurrentState.tsx";
 import type { PlanView } from "./usePlan.ts";
 
@@ -196,7 +196,7 @@ function Split({ years, plan }: { years: SuggestedYear[]; plan: PlanView }) {
           { kind: "before4", label: `Förslag före 4-årsdagen, ${monthOf(addYears(born, SAVE_UNTIL_AGE))}`, why: `Högst ${saveable(c.births)} dagar får sparas längre än så.` },
           {
             kind: "saved",
-            label: `Förslag därefter, till ${monthOf(addYears(born, LAST_AGE))}`,
+            label: `Förslag efter 4-årsdagen, till ${monthOf(addYears(born, LAST_AGE))}`,
             why: last && last.birthDate > c.birthDate ? `Väntar till ${genitive(last.name)} 4-årsdag, eftersom ${last.name} har dagar som måste tas ut före den.` : `Kan tas ut tills ${c.name} fyller ${LAST_AGE}.`,
           },
         ];
@@ -319,20 +319,44 @@ function Stack(props: { title: string; total: number; parts: { key: string; clas
   );
 }
 
+/** What a goal can be: a year that a plan can be about, and at most the days of one child. */
+const FIRST_YEAR = 2000;
+const MOST_DAYS = 480;
+
 function GoalSheet({ plan, onClose }: { plan: PlanView; onClose: () => void }) {
   const { data, store, row } = plan;
   const [child, setChild] = useState(data.children[0]!.id);
-  const [year, setYear] = useState<number | null>(new Date().getFullYear() + 1);
-  const [days, setDays] = useState<number | null>(20);
-  const valid = year !== null && isPlanYear(year) && days !== null && days > 0;
+  // As they're typed. Enter in either field adds the goal, and a mistake is said in words.
+  const [typed, setTyped] = useState({ year: `${new Date().getFullYear() + 1}`, days: "20" });
+  const [error, setError] = useState<string>();
+  const field = (name: keyof typeof typed, label: string) => (
+    <label class="field">
+      <span>{label}</span>
+      <input
+        inputMode="numeric"
+        autocomplete="off"
+        enterKeyHint="done"
+        value={typed[name]}
+        onInput={(e) => {
+          setTyped({ ...typed, [name]: e.currentTarget.value });
+          setError(undefined);
+        }}
+      />
+    </label>
+  );
+  const add = () => {
+    const [year, days] = [parseNumber(typed.year), parseNumber(typed.days)];
+    if (year === undefined || year < FIRST_YEAR || !isPlanYear(year)) return setError(`Ange ett år mellan ${FIRST_YEAR} och 2100.`);
+    if (days === undefined || days < 1 || days > MOST_DAYS) return setError(`Ange ett antal dagar från 1 till ${MOST_DAYS}.`);
+    store.create("yearGoal", row.id, { child, year, days, createdAt: Date.now() });
+    onClose();
+  };
   return (
     <Sheet title="Nytt mål" onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!valid) return;
-          store.create("yearGoal", row.id, { child, year, days, createdAt: Date.now() });
-          onClose();
+          add();
         }}
       >
         {data.children.length > 1 && (
@@ -348,14 +372,16 @@ function GoalSheet({ plan, onClose }: { plan: PlanView; onClose: () => void }) {
           </label>
         )}
         <div class="pair">
-          <label class="field">
-            <span>År</span>
-            <input type="number" min={2000} max={2100} value={year ?? ""} onInput={(e) => setYear(e.currentTarget.value === "" ? null : Number(e.currentTarget.value))} />
-          </label>
-          <NumberField label="Dagar" value={days} min={1} max={480} onSave={setDays} />
+          {field("year", "År")}
+          {field("days", "Dagar")}
         </div>
+        {error && (
+          <p class="error" role="alert">
+            {error}
+          </p>
+        )}
         <div class="buttons">
-          <button type="submit" class="primary" disabled={!valid}>
+          <button type="submit" class="primary">
             Lägg till
           </button>
         </div>

@@ -23,6 +23,8 @@
   --p1-soft: light-dark(#fbe9e0, #45291c);
   --track: light-dark(#e6eaf1, #2c343f);
   --radius: 0.875rem;
+  /* The height of the tabs in a wide window, where they stay at the top. */
+  --tabs: 3.625rem;
   font: 1.0625rem/1.45 system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -55,6 +57,8 @@ main,
 main {
   flex: 1;
   padding: 0.5rem 1rem 2.5rem;
+  /* Whatever is too wide is cut off, so that the page never gets wider than the window and the tabs stay in place. */
+  overflow-x: clip;
 }
 
 h1,
@@ -133,14 +137,18 @@ small {
   padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
 }
 
+/* A name that doesn't fit takes a second line before it's cut off. */
 .top h1 {
+  display: -webkit-box;
   flex: 1;
   min-width: 0;
   overflow: hidden;
   font-size: 1.5rem;
-  line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .top:has(~ .planner),
@@ -206,7 +214,10 @@ small {
   .tabs {
     position: sticky;
     top: 0;
+    align-items: center;
     gap: 0.25rem;
+    /* As tall as where the calendar's choices stop under it. */
+    height: var(--tabs);
     margin: 0 0 1rem;
     padding: 0.5rem 0;
     border-top: 0;
@@ -313,6 +324,15 @@ button,
 
 .danger {
   color: var(--danger);
+}
+
+/* A name that someone wrote can be longer than the line. */
+.named {
+  max-width: 100%;
+  padding-block: 0.375rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
 }
 
 .wide {
@@ -434,18 +454,20 @@ select:disabled {
   margin-inline-end: auto;
 }
 
+/* Choices that don't fit next to each other go on more lines, so that none is out of sight. */
 .segments {
   display: flex;
+  flex-wrap: wrap;
   max-width: 100%;
   padding: 0.1875rem;
-  overflow-x: auto;
   border-radius: 0.75rem;
   background: var(--track);
 }
 
 .segments label {
   position: relative;
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+  min-width: 0;
   cursor: pointer;
 }
 
@@ -463,10 +485,13 @@ select:disabled {
   justify-content: center;
   gap: 0.375rem;
   min-height: 2.375rem;
-  padding: 0 0.625rem;
+  padding: 0.25rem 0.625rem;
   border-radius: 0.625rem;
   font-size: 0.9375rem;
   font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-align: center;
   color: var(--muted);
 }
 
@@ -791,8 +816,33 @@ summary {
     grid-column: 1 / -1;
   }
 
+  .money .tiles span {
+    white-space: normal;
+  }
+
+  /* A sum in the millions fits its half of a small phone, whatever the font. */
+  .money .tiles strong {
+    font-size: min(1.625rem, 6.5vw);
+    overflow-wrap: anywhere;
+  }
+
   .top h1 {
     font-size: 1.25rem;
+  }
+
+  .share {
+    gap: 0.25rem;
+    min-width: 2.75rem;
+    padding: 0 0.625rem;
+  }
+
+  .share span span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -894,6 +944,32 @@ summary {
 .issues .icon {
   margin-top: 0.0625rem;
   color: var(--muted);
+}
+
+/* Leads to the days it's about. Tall enough for a thumb, without pushing the text apart. */
+.issues .where {
+  display: inline-block;
+  margin-bottom: -0.5rem;
+  padding-block: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* Whether it breaks a rule or is something to look out for, in words as well as by color. */
+.issues .kind {
+  display: block;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.issues .error .kind {
+  color: var(--danger);
+}
+
+.issues .warn .kind {
+  color: var(--warn);
 }
 
 .issues .error {
@@ -999,7 +1075,7 @@ summary {
 }
 
 .bars button {
-  grid-template-columns: 3.25rem 1fr 5.5rem;
+  grid-template-columns: 3.25rem 1fr 5.5rem 1rem;
   min-height: 2.75rem;
   padding: 0 0.25rem;
   border: 0;
@@ -1009,6 +1085,18 @@ summary {
 
 .bars button:hover {
   background: var(--track);
+}
+
+/* Points down while there is more to open, and up to close it. */
+.bars button .icon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--muted);
+  rotate: 90deg;
+}
+
+.bars button[aria-expanded="true"] .icon {
+  rotate: -90deg;
 }
 
 .bars button > span:first-child {
@@ -1134,6 +1222,20 @@ summary {
   background: var(--text);
 }
 
+.legend + .hint {
+  margin-top: 0.25rem;
+}
+
+/* The same line, where it's explained. */
+.legend .usual {
+  display: inline-block;
+  width: 2px;
+  height: 1rem;
+  margin-inline: 0.3125rem;
+  vertical-align: -0.1875rem;
+  background: var(--text);
+}
+
 .hero {
   color: var(--muted);
 }
@@ -1184,6 +1286,11 @@ summary {
   white-space: nowrap;
 }
 
+/* Names and labels give way to the numbers, in the middle of a word if they have to. */
+.numbers th {
+  overflow-wrap: anywhere;
+}
+
 .numbers tbody th {
   font-weight: 400;
   text-align: start;
@@ -1191,6 +1298,45 @@ summary {
 
 .numbers + :is(.hint, .prose) {
   margin-top: 0.75rem;
+}
+
+/*
+ * On a phone, a label that doesn't fit next to its numbers goes above them, and
+ * the numbers share the line. The large factor makes a width jump from one to the other.
+ */
+@media (max-width: 30rem) {
+  .numbers {
+    --stacked: (21.5rem - 100%) * 999;
+  }
+
+  .numbers,
+  .numbers :is(thead, tbody) {
+    display: block;
+  }
+
+  .numbers tr {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.125rem 0;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .numbers :is(th, td) {
+    flex: 0 0 clamp(6.5rem, var(--stacked), 50%);
+    padding-block: 0;
+    border-bottom: 0;
+  }
+
+  .numbers tbody th {
+    flex: 1 1 max(8.5rem, var(--stacked));
+  }
+
+  .numbers thead td {
+    flex: 1 1 0;
+    padding: 0;
+  }
 }
 
 .details {
@@ -1220,8 +1366,13 @@ summary {
 
 @media (min-width: 48rem) {
   .brush {
-    top: 3.9375rem;
+    top: var(--tabs);
   }
+}
+
+/* A little tighter, so that two choices more often share a line on a small phone. */
+.brush .segments label > span {
+  padding-inline: 0.5rem;
 }
 
 .year {
@@ -1262,6 +1413,33 @@ summary {
   grid-template-columns: 1.75rem repeat(7, 1fr);
   gap: 2px;
   margin-top: 0.375rem;
+}
+
+/* A week is a row of its own for screen readers, in the columns of the month. */
+.week-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+@supports not (grid-template-columns: subgrid) {
+  .week-row {
+    display: contents;
+  }
+}
+
+.week-row > [role] {
+  display: grid;
+}
+
+/* A day that the arrow keys lead to comes out from under what stays at the top and the bottom, and the days next to it don't cover the line around it. */
+.months button {
+  scroll-margin: 10rem 0 5rem;
+}
+
+.months button:focus-visible {
+  position: relative;
+  z-index: 1;
 }
 
 .weekday,
@@ -1339,16 +1517,54 @@ summary {
   background: var(--parent);
 }
 
-.day:has(i:not(:empty)) {
+/* What a warning is about has a line around it: whole for what's against the rules, dashed for what to look out for. */
+.months .wrong,
+.legend .wrong {
+  padding: 0;
+  border: 2px solid var(--danger);
+}
+
+.months .caution,
+.legend .caution {
+  padding: 0;
+  border: 2px dashed var(--warn);
+}
+
+.week.caution {
+  border-radius: 0.375rem;
+}
+
+.legend :is(.wrong, .caution) {
+  background: none;
+}
+
+/* With several children the bars say which one, and all of them are as tall as the letters. */
+.lettered .day {
   grid-template-rows: 1fr 0.8125rem 0.8125rem;
 }
 
-.day i:not(:empty) {
-  font-size: 0.625rem;
+.day i:not(:empty),
+.legend .letter {
+  font-size: 0.6875rem;
   font-style: normal;
   font-weight: 700;
   line-height: 0.8125rem;
   color: light-dark(#fff, #10151c);
+}
+
+/* White is too faint on the orange. */
+.day i.p1:not(:empty) {
+  color: #10151c;
+}
+
+.legend .letter {
+  display: inline-block;
+  min-width: 1rem;
+  padding: 0 0.1875rem;
+  border-radius: 2px;
+  text-align: center;
+  color: var(--card);
+  background: var(--muted);
 }
 
 /* Dialogs and messages */
@@ -1438,7 +1654,8 @@ summary {
 }
 
 @media (max-width: 59.99rem) {
-  .columns > * + * {
+  /* Not a sheet, which has margins of its own that put it at the bottom. */
+  .columns > * + *:not(dialog) {
     margin-top: 1.25rem;
   }
 }

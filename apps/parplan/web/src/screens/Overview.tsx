@@ -56,7 +56,7 @@ export function Overview({ plan }: { plan: PlanView }) {
         </ul>
         <Timeline plan={plan} />
       </div>
-      <Issues issues={result.issues} />
+      <Issues issues={result.issues} plan={row.id} />
         <section>
           <div class="with-action">
             <h2>Perioder</h2>
@@ -108,7 +108,7 @@ function restOf({ children }: PlanData, period: PeriodFields): Rest | "both" {
   return asRest(period.rest) ?? (!parseDate(preschool) || preschool! > period.end ? "home" : preschool! <= period.start ? "work" : "both");
 }
 
-const restText = { work: "Jobbar övriga vardagar", home: "Hemma övriga vardagar", both: "Hemma övriga vardagar, jobbar från förskolestarten" };
+const restText = { work: "Jobbar övriga vardagar", home: "Hemma obetalt övriga vardagar", both: "Hemma obetalt övriga vardagar, jobbar från förskolestarten" };
 
 const perWeek = (n: number) => (n === 7 ? "Alla dagar i veckan" : `${count(n, "dag", "dagar")} i veckan`);
 
@@ -119,9 +119,16 @@ function dates(start: string, end: string): string {
   return `${format(from, from.getFullYear() !== to.getFullYear())} – ${format(to, true)}`;
 }
 
-const kinds = { error: "Går inte", warn: "Se upp", info: "Tänk på" };
+export const kinds = { error: "Går inte", warn: "Se upp", info: "Tänk på" };
 
-function Issues({ issues }: { issues: Issue[] }) {
+/** Where the calendar shows the first of the days that something is about. */
+function inCalendar(plan: string, issue: Issue): { href: string; month: string } | undefined {
+  const first = parseDate(issue.days?.[0] ?? issue.weeks?.[0]);
+  if (!first) return undefined;
+  return { href: `/plans/${plan}/calendar?year=${first.getFullYear()}&month=${first.getMonth() + 1}`, month: first.toLocaleDateString("sv-SE", { month: "long", year: "numeric" }) };
+}
+
+function Issues({ issues, plan }: { issues: Issue[]; plan: string }) {
   return (
     <section aria-label="Kontroll mot reglerna">
       <h2>Kontroll mot reglerna</h2>
@@ -134,18 +141,29 @@ function Issues({ issues }: { issues: Issue[] }) {
             </div>
           </li>
         )}
-        {issues.map((i) => (
-          <li key={i.title + i.text} class={i.type}>
-            <Icon name={i.type === "info" ? "info" : "alert"} />
-            <div>
-              <strong>
-                <span class="unseen">{kinds[i.type]}: </span>
-                {i.title}
-              </strong>
-              <p>{i.text}</p>
-            </div>
-          </li>
-        ))}
+        {issues.map((i) => {
+          const where = inCalendar(plan, i);
+          return (
+            <li key={i.title + i.text} class={i.type}>
+              <Icon name={i.type === "info" ? "info" : "alert"} />
+              <div>
+                <strong>
+                  <span class="kind">
+                    {kinds[i.type]}
+                    <span class="unseen">: </span>
+                  </span>
+                  {i.title}
+                </strong>
+                <p>{i.text}</p>
+                {where && (
+                  <Link href={where.href} class="where">
+                    Visa {where.month} i kalendern
+                  </Link>
+                )}
+              </div>
+            </li>
+          );
+        })}
       </ul>
       <p class="hint">
         Planen är en hjälp, och Försäkringskassan avgör. <Link href="/rules">Så räknar vi</Link>
@@ -189,7 +207,7 @@ function Timeline({ plan }: { plan: PlanView }) {
       ...(preschool ? [{ d: preschool, label: `${c.name}: förskola` }] : []),
     ].filter((m) => m.d >= start && m.d < end);
   });
-  const text = (r: { from: Date; to: Date; days: number }) => `${dates(toYMD(r.from), toYMD(r.to))}, ${count(r.days, "dag", "dagar")}`;
+  const text = (r: { from: Date; to: Date; days: number }) => `${+r.from === +r.to ? swedishDate(toYMD(r.from)) : dates(toYMD(r.from), toYMD(r.to))}, ${count(r.days, "dag", "dagar")}`;
   return (
     <section aria-label="Tidslinje">
       <h2>Vem är hemma när</h2>
@@ -302,7 +320,7 @@ function PeriodSheet({ plan, period, onClose }: { plan: PlanView; period: Row<"r
               label="Övriga vardagar"
               value={restOf(data, draft)}
               onChange={(rest) => change({ rest: rest === "both" ? "" : rest })}
-              options={[{ value: "work", label: "Jobbar" }, { value: "home", label: "Hemma" }, ...(restOf(data, { ...draft, rest: "" }) === "both" ? [{ value: "both" as const, label: "Hemma till förskolan" }] : [])]}
+              options={[{ value: "work", label: "Jobbar" }, { value: "home", label: "Hemma obetalt" }, ...(restOf(data, { ...draft, rest: "" }) === "both" ? [{ value: "both" as const, label: "Hemma till förskolan" }] : [])]}
             />
             <small>{weekHint(plan, draft)}</small>
           </div>

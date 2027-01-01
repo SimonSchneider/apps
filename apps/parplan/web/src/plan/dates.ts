@@ -58,12 +58,12 @@ export function isoWeek(date: Date): { week: number; year: number } {
 }
 
 /** The weeks of a year from Monday to Sunday, without the days of other years. */
-export function weekRows(year: number): { week: number; days: (string | undefined)[] }[] {
+export function weekRows(year: number): { week: number; monday: string; days: (string | undefined)[] }[] {
   const rows = [];
   const last = new Date(year, 11, 31);
   for (let monday = mondayOf(new Date(year, 0, 1)); monday <= last; monday = addDays(monday, 7)) {
     const days = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(monday, i)).map((d) => (d.getFullYear() === year ? toYMD(d) : undefined));
-    rows.push({ week: isoWeek(monday).week, days });
+    rows.push({ week: isoWeek(monday).week, monday: toYMD(monday), days });
   }
   return rows;
 }

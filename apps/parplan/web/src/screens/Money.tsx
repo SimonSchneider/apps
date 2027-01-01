@@ -4,7 +4,7 @@ import { monthName } from "../plan/dates.ts";
 import { dailyRate, LAST_KNOWN_YEAR } from "../plan/rules.ts";
 import { taxData } from "../plan/tax.ts";
 import { Link } from "platform/ui/router.tsx";
-import { count, formatNumber } from "../ui/widgets.tsx";
+import { count, formatNumber, Icon } from "../ui/widgets.tsx";
 import type { PlanView } from "./usePlan.ts";
 
 /** What the leave does to the family's income, month by month. */
@@ -41,6 +41,7 @@ export function Money({ plan }: { plan: PlanView }) {
                 {formatNumber(a + b)}
                 {all > 0 && <small>{Math.round(((a + b) / all) * 100)} %</small>}
               </strong>
+              <Icon name="next" />
             </button>
             {open === key && <Details month={m} plan={plan} net={net} />}
           </li>
@@ -74,7 +75,7 @@ export function Money({ plan }: { plan: PlanView }) {
       )}
       {!net && (
         <p class="note">
-          {taxData.failed ? "Skattetabellerna gick inte att hämta, så beloppen är före skatt." : <>Beloppen är före skatt. Välj kommun och församling för er båda under <Link href={family}>Familj</Link> för att se efter skatt.</>}
+          {taxData.failed ? "Skattetabellerna gick inte att hämta, så beloppen är före skatt." : <>Beloppen är före skatt. Välj kommun för er båda under <Link href={family}>Familj</Link> för att se efter skatt.</>}
         </p>
       )}
       <section>
@@ -85,7 +86,11 @@ export function Money({ plan }: { plan: PlanView }) {
               <i class={`dot p${pi}`} /> {data.parents[pi].name}
             </li>
           ))}
+          <li>
+            <i class="usual" /> Som vanligt
+          </li>
         </ul>
+        <p class="hint">Tryck på en månad för att se vad den består av.</p>
         {bars(months)}
         {past.length > 0 && (
           <details>
@@ -163,7 +168,7 @@ function Details({ month, plan, net }: { month: Month; plan: PlanView; net: bool
       </thead>
       <tbody>
         {line("Dagar med föräldrapenning", (p) => p.days)}
-        {line("Lediga dagar utan ersättning", (p) => p.unpaid)}
+        {line("Föräldradagar utan ersättning", (p) => p.unpaid)}
         {line("Lön", (p) => p.salary, " kr")}
         {line("Föräldrapenning", (p) => p.benefit, " kr")}
         {line("Föräldralön från arbetsgivaren", (p) => p.topup, " kr")}

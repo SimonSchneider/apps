@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { PARENTS, usualIncome, type Pi } from "../plan/calc.ts";
 import { parseDate } from "../plan/dates.ts";
 import { addChild, childrenOf, parentOf, removeChild, saveParent, topupsOf } from "../plan/model.ts";
@@ -15,19 +15,21 @@ import type { PlanView } from "./usePlan.ts";
 /** What the plan needs to know about everyone in it. */
 export function Family({ plan }: { plan: PlanView }) {
   const { store, row, canEdit } = plan;
+  // The one that was just added, which is below what's on the screen.
+  const [added, setAdded] = useState<string>();
   return (
     <div class="columns">
       <div>
         <div class="with-action">
           <h2>Barn</h2>
           {canEdit && (
-            <button type="button" class="small" onClick={() => addChild(store, row.id)}>
+            <button type="button" class="small" onClick={() => setAdded(addChild(store, row.id))}>
               <Icon name="plus" /> Lägg till barn
             </button>
           )}
         </div>
         {childrenOf(store, row.id).map((c) => (
-          <ChildCard key={c.id} child={c} plan={plan} />
+          <ChildCard key={c.id} child={c} plan={plan} added={c.id === added} />
         ))}
       </div>
       <div>
@@ -43,9 +45,18 @@ export function Family({ plan }: { plan: PlanView }) {
   );
 }
 
-function ChildCard({ child, plan }: { child: Row<"child">; plan: PlanView }) {
+function ChildCard({ child, plan, added }: { child: Row<"child">; plan: PlanView; added: boolean }) {
   const { store, data, canEdit } = plan;
   const [removing, setRemoving] = useState(false);
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!added) return;
+    // Shows the new child, ready for its name instead of the one it was given.
+    card.current!.scrollIntoView({ block: "center" });
+    const name = card.current!.querySelector("input")!;
+    name.focus({ preventScroll: true });
+    name.select();
+  }, [added]);
   const disabled = !canEdit;
   const save = (fields: Partial<Types["child"]>) => store.update(child, fields);
   const saveDate = (name: "birthDate" | "preschoolDate") => (text: string) => (text === "" || parseDate(text)) && save({ [name]: text });
@@ -58,10 +69,10 @@ function ChildCard({ child, plan }: { child: Row<"child">; plan: PlanView }) {
   ] as const;
   const anyUsed = usedFields.flat().some((f) => child[f]);
   return (
-    <section class="panel" aria-label={child.name}>
+    <section ref={card} class="panel" aria-label={child.name}>
       <TextField label="Namn" value={child.name} maxLength={maxLength.child.name} disabled={disabled} onSave={(name) => name && save({ name })} />
       <div class="pair">
-        <TextField label="Född, eller beräknat" type="date" value={child.birthDate} disabled={disabled} onSave={saveDate("birthDate")} />
+        <TextField label="Född, eller beräknad födsel" type="date" value={child.birthDate} disabled={disabled} onSave={saveDate("birthDate")} />
         <TextField label="Börjar förskolan" type="date" value={child.preschoolDate} disabled={disabled} onSave={saveDate("preschoolDate")} />
       </div>
       <p class="hint">Från förskolestarten räknar vi med att föräldern jobbar de dagar i en period som är utan föräldrapenning.</p>
@@ -83,7 +94,7 @@ function ChildCard({ child, plan }: { child: Row<"child">; plan: PlanView }) {
         </details>
       )}
       {canEdit && (
-        <button type="button" class="danger small" onClick={() => setRemoving(true)}>
+        <button type="button" class="danger small named" onClick={() => setRemoving(true)}>
           Ta bort {child.name}
         </button>
       )}

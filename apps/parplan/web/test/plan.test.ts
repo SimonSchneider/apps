@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import lz from "lz-string";
 import { data } from "../src/data.ts";
-import { calculate, Schedule } from "../src/plan/calc.ts";
+import { calculate, initials, Schedule } from "../src/plan/calc.ts";
 import { childrenOf, clearOwnLeave, createPlan, daysOf, hasOwnLeave, paint, planData, removeChild } from "../src/plan/model.ts";
 import { importOldPlan, readOldLink } from "../src/plan/oldlink.ts";
 import { adoptLocal, LOCAL } from "platform/sync/local.ts";
@@ -106,4 +106,12 @@ test("a plan made without an account moves to the one that signs in", async () =
   assert.equal(store.get("plan", id)?.name, "Vår plan");
   assert.equal(store.pending().length, 4);
   assert.deepEqual((await open(LOCAL)).all("plan"), []);
+});
+
+test("children are told apart by a letter, or by more if they start alike", () => {
+  assert.deepEqual(initials(["Elsa", "Lillen"]), ["E", "L"]);
+  assert.deepEqual(initials(["Alexandra och Max", "anton", "Elsa"]), ["Al", "An", "El"]);
+  // What the app calls them until they have names.
+  assert.deepEqual(initials(["Barnet", "Barn 2"]), ["B1", "B2"]);
+  assert.deepEqual(initials(["Åke", "åke"]), ["Å1", "Å2"]);
 });

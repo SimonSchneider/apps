@@ -38,7 +38,17 @@ export function Planner(props: { id: string; tab: string | undefined }) {
       action={
         <Link href={`/plans/${props.id}/sharing`} class="button share">
           <Icon name="people" />
-          <span>{status !== "local" && members > 1 ? `${members} med` : "Dela"}</span>
+          {/* On a phone only the number is left, so that the plan's name fits. */}
+          {status !== "local" && members > 1 ? (
+            <span>
+              {members}
+              <span> med</span>
+            </span>
+          ) : (
+            <span>
+              <span>Dela</span>
+            </span>
+          )}
         </Link>
       }
     >
