@@ -39,6 +39,25 @@ export function niceTicks(lo: number, hi: number, count: number): number[] {
   return ticks;
 }
 
+/**
+ * An axis that ends close to the values from lo to hi, and the round numbers
+ * on it. Up to the next round number there can be almost a whole step, which
+ * is a large part of a low chart. So the axis ends on one only when that is
+ * as near as the little room that it otherwise leaves. Steps are smaller than
+ * asked for when fewer than three numbers would be left.
+ */
+export function closeTicks(lo: number, hi: number, count: number): { ticks: number[]; floor: number; ceiling: number } {
+  const room = (hi - lo) * 0.03;
+  for (let n = count; ; n++) {
+    const ticks = niceTicks(lo, hi, n);
+    const [first, last] = [ticks[0]!, ticks.at(-1)!];
+    if (!(room > 0) || !Number.isFinite(room)) return { ticks, floor: first, ceiling: last };
+    const [floor, ceiling] = [Math.max(first, lo - room), Math.min(last, hi + room)];
+    const on = ticks.filter((t) => t >= floor && t <= ceiling);
+    if (on.length >= 3) return { ticks: on, floor, ceiling };
+  }
+}
+
 export interface TimeTick {
   day: Day;
   label: string;

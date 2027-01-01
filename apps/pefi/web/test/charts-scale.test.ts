@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dateOf, dayOf } from "../src/calc/day.ts";
-import { linear, niceTicks, tickCount, timeTicks } from "../src/ui/charts/scale.ts";
+import { closeTicks, linear, niceTicks, tickCount, timeTicks } from "../src/ui/charts/scale.ts";
 
 test("a scale goes from values to pixels and back", () => {
   const y = linear(0, 100, 200, 0);
@@ -83,4 +83,13 @@ test("labels never come closer than their gap", () => {
       assert.ok(xs.length >= 1, `${from} to ${to} at ${width}`);
     }
   }
+});
+
+test("a close axis ends a little after the values, on a round number only when that is as near", () => {
+  assert.deepEqual(closeTicks(0, 100, 5), { ticks: [0, 20, 40, 60, 80, 100], floor: 0, ceiling: 100 });
+  assert.deepEqual(closeTicks(0, 120, 2), { ticks: [0, 50, 100], floor: 0, ceiling: 123.6 });
+  // Nothing but zero would be left of -5, 0 and 5 million, so the steps are smaller.
+  assert.deepEqual(closeTicks(-3_000_000, 4_000_000, 2).ticks, [-2_500_000, 0, 2_500_000]);
+  // Without a range, the axis is the round numbers.
+  assert.deepEqual(closeTicks(0, 0, 4), { ticks: [0, 0.25, 0.5, 0.75, 1], floor: 0, ceiling: 1 });
 });
