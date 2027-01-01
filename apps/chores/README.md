@@ -31,7 +31,6 @@ You need https, because browsers only allow offline apps and passkeys there (or 
 make image
 docker run -d --name chores -p 127.0.0.1:8080:8080 -v chores:/data \
   -e CHORES_URL=https://chores.example.com \
-  -e CHORES_PASSKEYS=on \
   -e CHORES_SETUP_CODE=... \
   chores
 ```
@@ -41,7 +40,7 @@ Then point a reverse proxy at port 8080.
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `CHORES_URL` | Address people open in the browser | required |
-| `CHORES_PASSKEYS` | `on` to let people sign in with passkeys | `off`, on Cloudflare `on` without a login provider |
+| `CHORES_PASSKEYS` | `off` to let people sign in only through the login provider | `on` where the address starts with `https` and isn't an IP address |
 | `CHORES_SETUP_CODE` | A secret of 16 characters or more, for creating the first account | |
 | `CHORES_OIDC_ISSUER` | Address of an OpenID Connect provider, to use instead of passkeys or next to them. Its callback URL is `/auth/callback`. | |
 | `CHORES_OIDC_CLIENT_ID`, `CHORES_OIDC_CLIENT_SECRET` | | |

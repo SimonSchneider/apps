@@ -43,17 +43,19 @@ export function readConfig({ id, sessionTtl = "2160h" }: { id: string; sessionTt
   if (address && (!/^https?:\/\//.test(address) || !URL.canParse(address) || publicUrl.pathname !== "/")) {
     wrong.push(`${name("URL")} must look like https://${id}.example.com, got "${address}"`);
   }
-  const passkeys = get("PASSKEYS", "off");
-  if (passkeys !== "on" && passkeys !== "off") wrong.push(`${name("PASSKEYS")} must be on or off, got "${passkeys}"`);
+  // They're on wherever they can work.
+  const passkeys = get("PASSKEYS");
+  const hasProvider = !!(get("OIDC_ISSUER") || get("OIDC_CLIENT_ID"));
+  if (passkeys && passkeys !== "on" && passkeys !== "off") wrong.push(`${name("PASSKEYS")} must be on or off, got "${passkeys}"`);
   const config: Config = { publicUrl, sessionTtl: readDuration(get("SESSION_TTL", sessionTtl)), setupCode: secret("SETUP_CODE"), setting: secret };
-  if (passkeys === "on" && address) {
+  if (passkeys !== "off" && address) {
     try {
       config.site = siteOf(publicUrl);
     } catch (err) {
-      wrong.push(`${name("URL")}: ${(err as Error).message}`);
+      if (passkeys || !hasProvider) wrong.push(`${name("URL")}: ${(err as Error).message}`);
     }
   }
-  if (passkeys !== "on" || get("OIDC_ISSUER") || get("OIDC_CLIENT_ID")) {
+  if (passkeys === "off" || hasProvider) {
     config.provider = { issuer: required("OIDC_ISSUER"), id: required("OIDC_CLIENT_ID"), secret: secret("OIDC_CLIENT_SECRET") };
   }
   if (config.setupCode && config.setupCode.length < MIN_SETUP_CODE) wrong.push(`${name("SETUP_CODE")} must have at least ${MIN_SETUP_CODE} characters`);

@@ -52,7 +52,7 @@ test("an invitation to a household creates an account in it", async ({ browser }
 
 test("signing out and in again takes only the passkey", async () => {
   await anna.goto("/account");
-  await anna.getByRole("button", { name: "Sign out" }).click();
+  await anna.getByRole("button", { name: "Sign out", exact: true }).click();
   await anna.getByRole("button", { name: "Sign in" }).click();
   await anna.getByRole("link", { name: "Households" }).click();
   await expect(anna.getByRole("link", { name: /Home/ })).toBeVisible();
@@ -144,7 +144,7 @@ test("a household moves here from another server, with its photos", async ({ bro
   await synced(anna);
 
   // Seen from a device that has everything from the server.
-  await anna.getByRole("button", { name: "Sign out" }).click();
+  await anna.getByRole("button", { name: "Sign out", exact: true }).click();
   await anna.getByRole("button", { name: "Sign in" }).click();
   await anna.getByRole("link", { name: "Households" }).click();
   await expect(anna.getByRole("link", { name: /Home/ })).toHaveCount(1);

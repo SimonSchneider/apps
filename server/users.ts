@@ -43,16 +43,32 @@ export function createSession(store: Store, user: string, ttl: number, passkey: 
   return token;
 }
 
-export function findSession(store: Store, token: string): { user: User; expires: number } | undefined {
-  const row = first<User & { expires: number }>(
+export function findSession(store: Store, token: string): { user: User; created: number; expires: number } | undefined {
+  const row = first<User & { created: number; expires: number }>(
     store.db,
-    "SELECT u.id, u.name, u.email, s.expires_at AS expires FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?",
+    "SELECT u.id, u.name, u.email, s.created_at AS created, s.expires_at AS expires FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?",
     hashToken(token), store.now(),
   );
-  return row && { user: { id: row.id, name: row.name, email: row.email }, expires: row.expires };
+  return row && { user: { id: row.id, name: row.name, email: row.email }, created: row.created, expires: row.expires };
 }
 
 export const deleteSession = (store: Store, token: string): void => void store.db.all("DELETE FROM sessions WHERE token_hash = ?", hashToken(token));
+
+/**
+ * Signs out all of a user's devices but the one with this token. Whatever such
+ * a device may have started, to get in again another way, stops working too.
+ */
+export function deleteOtherSessions(store: Store, user: string, token: string): void {
+  store.transaction(() => {
+    store.db.all("DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?", user, hashToken(token));
+    forgetStarted(store, user);
+  });
+}
+
+function forgetStarted(store: Store, user: string): void {
+  store.db.all("DELETE FROM passkey_links WHERE user_id = ?", user);
+  store.db.all("DELETE FROM passkey_challenges WHERE user_id = ?", user);
+}
 
 // Passkeys
 
@@ -184,8 +200,7 @@ export const passkeysOf = (store: Store, user: string): Passkey[] =>
 export function removePasskey(store: Store, user: string, id: string, canLogin: boolean, last: string): void {
   store.transaction(() => {
     if (!change(store.db, "DELETE FROM passkeys WHERE id = ? AND user_id = ?", id, user)) throw new NotFound();
-    store.db.all("DELETE FROM passkey_links WHERE user_id = ?", user);
-    store.db.all("DELETE FROM passkey_challenges WHERE user_id = ?", user);
+    forgetStarted(store, user);
     const { issuer } = first<{ issuer: string }>(store.db, "SELECT issuer FROM users WHERE id = ?", user)!;
     if (passkeysOf(store, user).length === 0 && (issuer === PASSKEY_ISSUER || !canLogin)) throw new Refusal(422, last);
   });

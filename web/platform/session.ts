@@ -44,7 +44,8 @@ export interface Session {
   live: LiveSync | undefined;
   /** For whoever wants to know, besides useStatus. */
   onSynced: () => void;
-  signOut: () => Promise<void>;
+  /** Takes everything off the device, once the server did its part: signing out, unless it says otherwise. */
+  signOut: (first?: () => Promise<void>) => Promise<void>;
   onStatus: (status: SyncStatus) => void;
 }
 
@@ -82,13 +83,13 @@ export async function openSession(user: User | undefined, options: SessionOption
   });
   return session;
 
-  async function signOut(): Promise<void> {
+  async function signOut(first = api.logout): Promise<void> {
     if (!user) return;
     // A sync meanwhile may find that the session has ended. They know, and it isn't done yet.
     const { onStatus } = session;
     session.onStatus = () => {};
     try {
-      await api.logout();
+      await first();
     } catch (err) {
       session.onStatus = onStatus;
       throw err;

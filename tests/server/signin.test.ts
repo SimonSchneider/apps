@@ -146,7 +146,7 @@ test("other websites can't act for someone", async () => {
   assert.equal((await anna.request("POST", "/auth/logout", { headers: { Origin: server.url, "Sec-Fetch-Site": "same-origin" } })).status, 204);
 });
 
-test("passkeys are off unless they're turned on", async () => {
+test("passkeys can be turned off", async () => {
   const nobody = server.browser();
   assert.deepEqual(await nobody.call("GET", "/auth/options", 200), { provider: true, passkeys: false, setup: false, agents: true });
   await nobody.call("POST", "/auth/passkeys/signin/challenge", 404);

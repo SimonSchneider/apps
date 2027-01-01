@@ -35,7 +35,7 @@ test("an account by the setup code, another by an invitation, and a backup", asy
   const backup = await request.get("/api/backup", { headers: { Authorization: `Bearer ${token}` } });
   expect((await backup.json()).entities).toHaveLength(3);
 
-  await anna.getByRole("button", { name: "Sign out" }).click();
+  await anna.getByRole("button", { name: "Sign out", exact: true }).click();
   // It ends on the start page. Going elsewhere before that would be overtaken by it.
   await expect(anna.getByRole("button", { name: "New list" })).toBeVisible();
   await anna.goto("/signin");

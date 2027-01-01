@@ -1,4 +1,5 @@
 import { createContext, type ComponentChildren } from "preact";
+import type { Session } from "platform/session.ts";
 import type { Store } from "platform/sync/store.ts";
 import type { SyncStatus } from "platform/sync/syncer.ts";
 import { appContext, useChanges } from "platform/ui/hooks.ts";
@@ -16,7 +17,7 @@ export interface App {
   toast: (text: string, undo?: () => void) => void;
   /** Shows a dialog, or closes the one that's open. */
   show: (dialog?: ComponentChildren) => void;
-  signOut: () => Promise<void>;
+  signOut: Session["signOut"];
 }
 
 export const { AppContext, useApp, useStore } = appContext<App>();

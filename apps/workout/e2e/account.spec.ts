@@ -37,7 +37,7 @@ test("signing out takes everything off the device, but asks if some isn't on the
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("link", { name: "Account", exact: true }).click();
   await expect(page.getByText("Everything is synced")).toBeVisible();
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("link", { name: "Sign in to sync" })).toBeVisible();
   await expect(page.getByText("Your workouts will show up here.")).toBeVisible();
   expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).toEqual(["workout2-local"]);
@@ -47,7 +47,7 @@ test("signing out takes everything off the device, but asks if some isn't on the
   await again.context().setOffline(true);
   await start(again);
   await again.goto("/account");
-  await again.getByRole("button", { name: "Sign out" }).click();
+  await again.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(again.getByRole("dialog")).toContainText("haven’t reached the server");
   await again.getByRole("button", { name: "Cancel" }).click();
 });

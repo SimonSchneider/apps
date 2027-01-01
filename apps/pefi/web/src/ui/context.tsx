@@ -1,3 +1,4 @@
+import type { Session } from "platform/session.ts";
 import type { User } from "../api.ts";
 import type { Row, Store } from "platform/sync/store.ts";
 import type { SyncStatus } from "platform/sync/syncer.ts";
@@ -17,7 +18,7 @@ export interface App {
   /** Opens another economy, on this device. */
   open: (economyId: string) => void;
   toast: (toast: Toast) => void;
-  signOut: () => Promise<void>;
+  signOut: Session["signOut"];
 }
 
 export const { AppContext, useApp, useStore } = appContext<App>();

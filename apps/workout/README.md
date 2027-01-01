@@ -94,7 +94,7 @@ It is configured with environment variables:
 | `WORKOUT_OIDC_ISSUER` | Issuer URL of your OpenID Connect provider (required without passkeys) |
 | `WORKOUT_OIDC_CLIENT_ID` | Client id registered there (required without passkeys) |
 | `WORKOUT_OIDC_CLIENT_SECRET` | Client secret; leave empty for a public client (PKCE only). `WORKOUT_OIDC_CLIENT_SECRET_FILE` can name a file with it instead |
-| `WORKOUT_PASSKEYS` | `on` to let people sign in with [passkeys](#passkeys), default `off` |
+| `WORKOUT_PASSKEYS` | `off` to turn [passkeys](#passkeys) off. Default `on` where the address starts with `https` and isn't an IP address |
 | `WORKOUT_SETUP_CODE` | A secret of 16 characters or more, for creating the first account with a passkey |
 | `WORKOUT_ADDR` | Listen address, default `:8080` |
 | `WORKOUT_DB` | Database file, default `workout.db` |
@@ -108,7 +108,7 @@ limit who may use the client at the provider.
 
 ### Passkeys
 
-With `WORKOUT_PASSKEYS=on` people sign in with their face, finger or screen
+With passkeys, people sign in with their face, finger or screen
 lock, and no provider is needed. `WORKOUT_SETUP_CODE` lets you create the first
 account, in the app under *Sign in to sync*. Everyone else needs an invitation
 from someone who has one, made under *Account*. Everyone's workouts stay separate.
@@ -220,7 +220,7 @@ iPhone, add the app to the home screen from Safari's share menu. The installed
 app keeps its own data, so sign in once more there.
 
 - **Bringing your workouts along:** in the old app choose *Export backup*, and in the new one, once signed in, *Import backup*. Do this once per person.
-- **Settings** are the variables above, except `WORKOUT_ADDR` and `WORKOUT_DB`. Put them under `vars` in `server/wrangler.jsonc`, or in the dashboard if they're secret. Passkeys are on by default, unless you set up a provider.
+- **Settings** are the variables above, except `WORKOUT_ADDR` and `WORKOUT_DB`. Put them under `vars` in `server/wrangler.jsonc`, or in the dashboard if they're secret. Passkeys are on by default.
 - **Your setup code** is the secret `SETUP_CODE` of the repository. What everyone stores counts towards your Cloudflare plan. On the free plan, syncing stops until the next day if the daily limit is used up; the app itself keeps working.
 - **Your own domain:** set it up before anyone opens the app, or set `WORKOUT_URL` to it before anyone creates a passkey. Otherwise the first address that is opened is the one that's kept.
 - **Lost every passkey?** Set `WORKOUT_RECOVER` to the person's name and open the app. The link is then in the Worker's logs. Remove the setting afterwards, as it makes a new link every time the server starts.

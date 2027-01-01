@@ -16,14 +16,24 @@ test("a secret can be in a file", () => {
 });
 
 test("either way to sign in is enough, and both may be on", () => {
-  assert.equal(read(provider).site, undefined);
+  assert.equal(read({ ...provider, MY_APP_PASSKEYS: "off" }).site, undefined);
   assert.equal(read(passkeys).provider, undefined);
   const both = read({ ...provider, ...passkeys });
   assert.ok(both.site && both.provider);
 });
 
+test("passkeys are on where they can work, unless they're turned off", () => {
+  assert.ok(read({ MY_APP_URL: "https://my.example.com" }).site);
+  assert.ok(read(provider).site);
+  // A server at home that always had a login provider goes on as it was.
+  assert.equal(read({ ...provider, MY_APP_URL: "http://192.168.1.2:8080" }).site, undefined);
+  assert.throws(() => read({ MY_APP_URL: "http://192.168.1.2:8080" }), /MY_APP_URL: passkeys need a host name/);
+  assert.throws(() => read({ ...provider, MY_APP_URL: "http://my.home", MY_APP_PASSKEYS: "on" }), /MY_APP_URL: passkeys need https/);
+  assert.throws(() => read({ MY_APP_URL: "https://my.example.com", MY_APP_PASSKEYS: "off" }), /OIDC_ISSUER is not set/);
+});
+
 test("everything that's wrong is said at once", () => {
-  assert.throws(() => read({}), { message: "MY_APP_URL is not set\nMY_APP_OIDC_ISSUER is not set\nMY_APP_OIDC_CLIENT_ID is not set" });
+  assert.throws(() => read({}), { message: "MY_APP_URL is not set" });
   for (const [settings, message] of [
     [{ ...provider, MY_APP_URL: "my.example.com" }, /MY_APP_URL must look like/],
     [{ ...provider, MY_APP_URL: "https://example.com/my" }, /MY_APP_URL must look like/],

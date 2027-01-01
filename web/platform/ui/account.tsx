@@ -2,16 +2,17 @@
 // leads to. An app adds what's its own.
 import type { ComponentChildren, VNode } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import { api, loginUrl, type BackupToken, type Passkey, type SignInOptions, type User } from "../api.ts";
+import { api, loginUrl, type BackupToken, type LeavingAccount, type Passkey, type SignInOptions, type User } from "../api.ts";
 import { app } from "../app.ts";
 import { errorMessage, passkeyError } from "../errors.ts";
 import { canUsePasskeys, createPasskey } from "../passkeys.ts";
+import type { Session } from "../session.ts";
 import type { Store } from "../sync/store.ts";
 import type { SyncStatus } from "../sync/syncer.ts";
 import { Agents, Connect } from "./agents.tsx";
 import { Files } from "./files.tsx";
 import { useChanges } from "./hooks.ts";
-import { Link, match } from "./router.tsx";
+import { Link, match, usePath } from "./router.tsx";
 import { Invite } from "./signin.tsx";
 import { showToast } from "./toast.tsx";
 
@@ -24,9 +25,11 @@ function useOffered(): Partial<SignInOptions> {
   return offered;
 }
 
+const DELETE = "/account/delete";
+
 /** What's at an address that every app has, or undefined for the app's own. */
 export function sharedScreen(path: string, { account, onJoined }: { account: VNode; onJoined: () => void }): VNode | undefined {
-  if (path === "/account") return account;
+  if (path === "/account" || path === DELETE) return account;
   if (path === "/account/passkeys") return <Passkeys />;
   if (app.texts.agents && path === "/account/assistants") return <Agents />;
   if (app.texts.agents && path === "/connect") return <Connect />;
@@ -39,7 +42,7 @@ export interface AccountProps {
   /** "local" is without an account. */
   status: SyncStatus | "local";
   store: Store;
-  signOut: () => Promise<void>;
+  signOut: Session["signOut"];
   /** Where its back button goes. null is for an app that has the account as one of its tabs. */
   back?: string | null;
   /** The app's own entries in the list, for people who are signed in. */
@@ -51,14 +54,19 @@ export interface AccountProps {
 }
 
 /** Who is signed in, and everything that's about them. Without an account, what people can do without one. */
-export function Account({ user, status, signOut, back = "/", rows, children, waiting, ...props }: AccountProps) {
+export function Account(props: AccountProps) {
+  const { user, signOut } = props;
+  return usePath() === DELETE && user ? <DeleteAccount user={user} signOut={signOut} /> : <Overview {...props} />;
+}
+
+function Overview({ user, status, signOut, back = "/", rows, children, waiting, ...props }: AccountProps) {
   const store = useChanges(props.store);
   const { look, texts } = app;
   const { classes } = look;
   const t = texts.account;
   const changes = store.unsyncedCount;
   const offered = useOffered();
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<"leave" | "others">();
   const screen = { title: t.title, ...(back !== null && { back }) };
   const files = app.files !== "own" && <Files store={store} />;
   if (!user || status === "local") {
@@ -99,21 +107,95 @@ export function Account({ user, status, signOut, back = "/", rows, children, wai
           <Backups />
         </>
       )}
-      <button type="button" class={classes.below} onClick={() => (changes > 0 || waiting ? setConfirming(true) : leave())}>
+      <button type="button" class={classes.below} onClick={() => (changes > 0 || waiting ? setConfirming("leave") : leave())}>
         {t.signOut}
       </button>
-      {confirming && (
+      {status !== "signedOut" && (
+        <>
+          <button type="button" class={classes.below} onClick={() => setConfirming("others")}>
+            {t.signOutOthers}
+          </button>
+          <Link href={DELETE} class={`${classes.link} ${classes.below}`.trim()}>
+            {texts.deleteAccount.title}
+          </Link>
+        </>
+      )}
+      {confirming === "others" && (
+        <look.Confirm
+          title={t.others.title}
+          text={t.others.text}
+          action={t.others.action}
+          onClose={() => setConfirming(undefined)}
+          onConfirm={() => {
+            setConfirming(undefined);
+            void api.signOutOthers().then(() => say(t.others.done), (err) => say(errorMessage(err)));
+          }}
+        />
+      )}
+      {confirming === "leave" && (
         <look.Confirm
           title={t.leave.title}
           text={t.leave.text(changes, waiting)}
           action={t.leave.action}
-          onClose={() => setConfirming(false)}
+          onClose={() => setConfirming(undefined)}
           onConfirm={() => {
-            setConfirming(false);
+            setConfirming(undefined);
             leave();
           }}
         />
       )}
+    </look.Screen>
+  );
+}
+
+/** What deleting the account does, and the way to do it. It takes signing in first, unless that was just now. */
+function DeleteAccount({ user, signOut }: { user: User; signOut: Session["signOut"] }) {
+  const { look, texts } = app;
+  const { classes } = look;
+  const t = texts.deleteAccount;
+  const [leaving, setLeaving] = useState<LeavingAccount>();
+  const [error, setError] = useState<string>();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const load = () => api.account().then(setLeaving, (err) => setError(errorMessage(err)));
+  useEffect(() => void load(), []);
+  const remove = () => {
+    setConfirming(false);
+    setBusy(true);
+    signOut(() => api.deleteAccount(user.id)).catch((err) => {
+      say(errorMessage(err));
+      setBusy(false);
+      void load(); // signing in may be too long ago by now
+    });
+  };
+  return (
+    <look.Screen title={t.title} back="/account">
+      <p>{t.text}</p>
+      {error && <p class={classes.error}>{error}</p>}
+      {leaving && leaving.handovers.length > 0 && (
+        <>
+          <p>{t.shared}</p>
+          <ul class="rows">
+            {leaving.handovers.map(({ name, to }, i) => (
+              <li key={i}>{t.takesOver(name, to)}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {leaving && !leaving.recent && (
+        <>
+          <p>{t.signInAgain}</p>
+          <a class={`${classes.link} ${classes.main}`.trim()} href={loginUrl(DELETE)}>
+            {t.signIn}
+          </a>
+        </>
+      )}
+      {leaving?.recent && (
+        <button type="button" class={classes.below} disabled={busy} onClick={() => setConfirming(true)}>
+          {t.action}
+        </button>
+      )}
+      {confirming && <look.Confirm {...t.confirm} onClose={() => setConfirming(false)} onConfirm={remove} />}
     </look.Screen>
   );
 }

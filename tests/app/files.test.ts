@@ -1,6 +1,7 @@
 // What everyone can count on in every app: what they have can be saved as a
 // file, by the app and by a program with a backup token, and opening that file
-// in an account that has nothing gives them all of it back.
+// in an account that has nothing gives them all of it back. And it's gone once
+// they delete their account.
 //
 // It runs in an app's folder, as part of `make test`, and takes what's special
 // about the app from its web/test/files.ts.
@@ -130,6 +131,20 @@ test("another app's file isn't opened", async () => {
   await assert.rejects(async () => open(other.store, "{}"));
   await assert.rejects(async () => open(other.store, "not JSON"));
   assert.deepEqual(thingsIn(other.store), []);
+});
+
+test("deleting an account leaves nothing of it on the server", async () => {
+  const server = start(app);
+  const anna = await someone(server, "Anna");
+  await withEverything(anna.store);
+  await anna.sync();
+  await anna.person.backup(); // which makes a token
+  await anna.person.call("DELETE", "/api/account", 204, { user: anna.person.id });
+  const { db } = server.store;
+  assert.deepEqual(db.all<{ left: string }>("SELECT DISTINCT fields || stamps AS left FROM entities").map((e) => e.left), ['{"deleted":true}{}']);
+  for (const { name } of db.all<{ name: string }>("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT IN ('entities', 'scopes')")) { // which keep ids
+    assert.ok(!JSON.stringify(db.all(`SELECT * FROM "${name}"`)).includes(anna.person.id), name);
+  }
 });
 
 // Files that older versions saved. Never change one, as people have such files.

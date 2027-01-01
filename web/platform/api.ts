@@ -72,6 +72,14 @@ export interface AgentRequest {
   user: string;
 }
 
+/** What deleting the account takes, and does. */
+export interface LeavingAccount {
+  /** They signed in just now. Otherwise they have to again. */
+  recent: boolean;
+  /** What someone else takes over, as the user is its only owner. */
+  handovers: { type: string; name: string; to: string }[];
+}
+
 export interface InvitePreview {
   /** Empty for an invitation to an account only. */
   scope: string;
@@ -106,6 +114,10 @@ export const id = encodeURIComponent;
 export const api = {
   me: () => call<User>("GET", "/api/me"),
   sync: (req: SyncRequest) => call<SyncResponse>("POST", "/api/sync", req),
+  signOutOthers: () => call<void>("DELETE", "/auth/sessions"),
+  account: () => call<LeavingAccount>("GET", "/api/account"),
+  /** Names the user, in case someone else is signed in by now. */
+  deleteAccount: (user: string) => call<void>("DELETE", "/api/account", { user }),
   logout: () => call<void>("POST", "/auth/logout"),
 
   signInOptions: () => call<SignInOptions>("GET", "/auth/options"),

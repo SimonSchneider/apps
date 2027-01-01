@@ -20,7 +20,6 @@ You need https, because browsers only allow offline apps and passkeys there (or 
 make image
 docker run -d --name pefi -p 127.0.0.1:8080:8080 -v pefi:/data \
   -e PEFI_URL=https://pefi.example.com \
-  -e PEFI_PASSKEYS=on \
   -e PEFI_SETUP_CODE=... \
   pefi
 ```
@@ -30,7 +29,7 @@ Then point a reverse proxy at port 8080.
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `PEFI_URL` | Address people open in the browser | required |
-| `PEFI_PASSKEYS` | `on` to let people sign in with passkeys | `off`, on Cloudflare `on` without a login provider |
+| `PEFI_PASSKEYS` | `off` to let people sign in only through the login provider | `on` where the address starts with `https` and isn't an IP address |
 | `PEFI_SETUP_CODE` | A secret of 16 characters or more, for creating the first account | |
 | `PEFI_OIDC_ISSUER` | Address of an OpenID Connect provider, to use instead of passkeys or next to them. Its callback URL is `/auth/callback`. | |
 | `PEFI_OIDC_CLIENT_ID`, `PEFI_OIDC_CLIENT_SECRET` | | |

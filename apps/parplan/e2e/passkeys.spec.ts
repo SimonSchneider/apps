@@ -53,7 +53,7 @@ test("an invitation creates an account in the plan", async ({ browser }) => {
 
 test("signing out and in again takes only the passkey", async () => {
   await anna.goto("/account");
-  await anna.getByRole("button", { name: "Logga ut" }).click();
+  await anna.getByRole("button", { name: "Logga ut", exact: true }).click();
   // It ends on the start page. Going elsewhere before that would be overtaken by it.
   await expect(anna.getByRole("button", { name: "Skapa en plan" })).toBeVisible();
   await anna.goto("/signin");

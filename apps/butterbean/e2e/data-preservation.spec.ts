@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { goOffline, signIn, synced, unique } from "./helpers.ts";
 
@@ -57,6 +58,24 @@ test("Add a copy preserves newer household and personal rules", async ({ browser
   await expect(rules.filter({ hasText: "dill" })).toHaveCount(1);
   await expect(rules).toHaveCount(4);
   for (const name of ["koriander", "parsley", "milk"]) await expect(rules.filter({ hasText: name })).toHaveCount(1);
+});
+
+test("An export asked for during a sync has what the sync brings", async ({ browser }) => {
+  const { a, b } = await pair(browser);
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await a.route("**/api/sync", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await add(b, "Milk");
+  await synced(b);
+  await a.goto("/account/move");
+  const download = a.waitForEvent("download");
+  await a.getByRole("button", { name: "Export", exact: true }).click();
+  await expect(a.getByRole("button", { name: "Exporting…" })).toBeDisabled();
+  release();
+  expect(await readFile(await (await download).path(), "latin1")).toContain("Milk");
 });
 
 test("Replace requires fresh confirmation when a second device adds an item", async ({ browser }) => {

@@ -157,6 +157,23 @@ export interface Texts {
     signOut: string;
     /** Before signing out loses something: changes, and what else the app says is waiting. */
     leave: { title: string; text: (changes: number, more?: string) => string; action: string };
+    signOutOthers: string;
+    others: ToConfirm & { title: string; done: string };
+  };
+
+  /** The screen for deleting one's account. */
+  deleteAccount: {
+    title: string;
+    /** What happens, and that it can't be undone. */
+    text: string;
+    /** Before what others take over, and each of those. */
+    shared: string;
+    takesOver: (name: string, to: string) => string;
+    /** For someone who didn't sign in just now. */
+    signInAgain: string;
+    signIn: string;
+    action: string;
+    confirm: ToConfirm & { title: string };
   };
 
   /** Inviting someone to an account and nothing else, in an app where people share nothing. */
