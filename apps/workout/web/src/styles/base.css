@@ -627,8 +627,13 @@ span.chip {
   scrollbar-width: none;
 }
 
-.last-set.warm {
-  opacity: 0.6;
+/* Marked as a set that was done is, and as easy to read as the others. */
+.last-set.warm::before {
+  content: 'W';
+  margin-right: 3px;
+  color: var(--warm);
+  font-size: 12px;
+  font-weight: 800;
 }
 
 .last-set.now {

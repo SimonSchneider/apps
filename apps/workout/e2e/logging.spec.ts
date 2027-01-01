@@ -202,6 +202,22 @@ test("no weight is bodyweight where it's dialled in too", async ({ page }) => {
   await expect(page.getByRole("dialog").getByLabel("kg", { exact: true })).toHaveValue("BW");
 });
 
+test("last time's warm-up is marked as one, and as easy to read as the other sets", async ({ page }) => {
+  await start(page, "Squat");
+  await page.getByRole("button", { name: "Warm-up", exact: true }).click();
+  await logSet(page, 40, 5);
+  await logSet(page, 60, 5);
+  await page.getByRole("button", { name: "Finish" }).click();
+  await page.getByRole("link", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Start workout" }).click();
+  await expect(page.getByText("Last time")).toBeVisible();
+  const [warm, working] = [page.getByText("40 × 5", { exact: true }), page.getByText("60 × 5", { exact: true })];
+  expect(await warm.evaluate((set) => getComputedStyle(set, "::before").content)).toBe('"W"');
+  expect(await working.evaluate((set) => getComputedStyle(set, "::before").content)).toBe("none");
+  // And not dimmed.
+  await expect(warm).toHaveCSS("opacity", "1");
+});
+
 test("a routine is made, and leads through a workout", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Plan with routines" }).click();
