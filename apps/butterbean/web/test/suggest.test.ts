@@ -55,7 +55,9 @@ test("unrated recipes count as much as the best, and can be seen alone", async (
   assert.deepEqual(titles({ unrated: true }), []);
 });
 
-test("what was cooked lately comes last", async () => {
+test("what was cooked lately comes last", async (t) => {
+  // Dates outside the current year are written with their year.
+  t.mock.timers.enable({ apis: ["Date"], now });
   const { store, plan, recipe, titles, reasons } = await setUp();
   addMeal(store, plan, addDays(today, -2), { recipe: recipe("Yesterday's") });
   addMeal(store, plan, addDays(today, -120), { recipe: recipe("Forgotten") });
