@@ -179,6 +179,7 @@ function ToDo({ list, lists }: { list: Row<"list"> | undefined; lists: Row<"list
         onUndo={() => {
           stay(id);
           leaving!.undo();
+          actions.undone(id);
         }}
         onDone={() => actions.done(chore)}
         onMove={(day) => actions.move(chore, day)}
@@ -221,6 +222,7 @@ function ToDo({ list, lists }: { list: Row<"list"> | undefined; lists: Row<"list
                   onClick={() => {
                     release();
                     store.remove(dones[0]!);
+                    actions.undone(row.id);
                   }}
                 >
                   <Icon name="check" />

@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import type { Store } from "platform/sync/store.ts";
 import { Link } from "platform/ui/router.tsx";
 import { address, complete, laterDays, move, type Chore } from "../chores.ts";
@@ -13,6 +13,8 @@ import { Icon, Sheet } from "./widgets.tsx";
  */
 export function useActions(store: Store, follow?: { changed: (id: string, done: boolean, undo: () => void) => void; undoing: (id: string) => void }) {
   const { user, toast } = useApp();
+  /** The chore that the message on screen is about. */
+  const about = useRef<string>(undefined);
   const change = ({ row }: Chore, done: boolean, text: string, make: () => () => void) => {
     const undo = make();
     follow?.changed(row.id, done, undo);
@@ -20,12 +22,18 @@ export function useActions(store: Store, follow?: { changed: (id: string, done: 
       follow?.undoing(row.id);
       undo();
     };
+    about.current = row.id;
     toast({ text: `${row.name}: ${text}`, action: { label: "Undo", run } });
   };
   return {
-    done: (chore: Chore, day = today()) =>
-      change(chore, true, day === today() ? "done" : `done ${near(day, today()).toLowerCase()}`, () => complete(store, chore, user?.name ?? "", day)),
-    move: (chore: Chore, day: string) => change(chore, false, lower(near(day, today())), () => move(store, chore, day)),
+    done: (chore: Chore, day = today()) => change(chore, true, day === today() ? "done" : `done ${lower(near(day, today()))}`, () => complete(store, chore, user?.name ?? "", day)),
+    move: (chore: Chore, day: string) => change(chore, false, `moved to ${lower(near(day, today()))}`, () => move(store, chore, day)),
+    /** Takes the message about a chore away, as what it says was undone without it. */
+    undone: (id: string) => {
+      if (about.current !== id) return;
+      about.current = undefined;
+      toast(undefined);
+    },
   };
 }
 

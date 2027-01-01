@@ -21,7 +21,11 @@ test("one tap does a chore, one moves it, and both can be undone", async ({ page
 
   await page.getByRole("button", { name: "Move Bins to tomorrow" }).click();
   await expect(group(page, "Today").getByText("Moves to tomorrow")).toBeVisible();
+  // The message says what happened, and goes when the row's own button undoes it.
+  const toast = page.locator(".toast");
+  await expect(toast).toContainText("Bins: moved to tomorrow");
   await page.getByRole("button", { name: "Bins moves to tomorrow, undo" }).click();
+  await expect(toast).toBeHidden();
   await page.getByRole("button", { name: "Move Bins to tomorrow" }).click();
   await expect(group(page, "Tomorrow").getByText("Bins")).toBeVisible();
   await page.getByRole("button", { name: "Do Bins today" }).click();
@@ -33,6 +37,7 @@ test("one tap does a chore, one moves it, and both can be undone", async ({ page
   await expect(tick(page, "Vacuum")).toBeVisible();
   await tick(page, "Vacuum").click();
   await expect(group(page, "This month").locator("summary")).toBeVisible();
+  await expect(toast).toContainText("Vacuum: done");
   await group(page, "Done today").locator("summary").click();
   await group(page, "Done today").getByRole("button", { name: "Vacuum is done, undo" }).click();
   await expect(group(page, "Today").getByText("Vacuum")).toBeVisible();
@@ -162,6 +167,19 @@ test("holding a button offers other days", async ({ page }) => {
   await page.getByRole("button", { name: "Do Bins today" }).click({ delay: 700 });
   await page.getByRole("dialog").getByRole("button", { name: /^In a week/ }).click();
   await expect(group(page, "This week").getByText("Bins")).toBeVisible();
+});
+
+test("a message names a day as the app writes days", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2027, 0, 1, 12));
+  await newList(page, "Home");
+  await add(page, "Bins", "10d");
+  await page.getByRole("link", { name: /^Bins/ }).click();
+  await page.getByRole("button", { name: "Done earlier…" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /30 Dec/ }).click();
+  await expect(page.locator(".toast")).toContainText("Bins: done 30 December 2026");
+  await page.getByRole("button", { name: "Move…" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Monday/ }).click();
+  await expect(page.locator(".toast")).toContainText("Bins: moved to Monday");
 });
 
 test("a sheet is called by its title, and gives the keyboard back to what opened it", async ({ page }) => {
