@@ -19,9 +19,9 @@ async function kommuner(page: Page): Promise<void> {
 /** The last day of 2026, at noon, so that what is next and what applies today is known. */
 const NOW = new Date(2026, 11, 31, 12);
 
-/** Opens the kit in a new economy and makes its samples. */
-async function samples(page: Page): Promise<void> {
-  await page.clock.setFixedTime(NOW);
+/** Opens the kit in a new economy and makes its samples. A test can have the clock to itself, to see what happens after a while. */
+async function samples(page: Page, clock?: "own"): Promise<void> {
+  await (clock ? page.clock.install({ time: NOW }) : page.clock.setFixedTime(NOW));
   await kommuner(page);
   await startEmpty(page);
   await page.goto("/more/fields");
@@ -356,6 +356,55 @@ function kit(): void {
     await expect(salary).toBeVisible();
     await expect(group(page, "A transfer")).toBeHidden();
     await expect(group(page, "An account")).toBeHidden();
+  });
+
+  test("the message about a deleted account stays ten seconds, and longer while the pointer or the focus is on it", async ({ page }) => {
+    await samples(page, "own");
+    const toast = page.locator(".toast");
+    const undo = toast.getByRole("button", { name: "Undo" });
+    const after = (seconds: number) => page.clock.runFor(seconds * 1000);
+    await page.clock.pauseAt(new Date(NOW.getTime() + 60_000));
+    await page.getByRole("button", { name: "Delete the account" }).click();
+    await expect(toast).toContainText("Sample checking is deleted, with 2 balances and 2 transfers");
+    // A finger finds the button.
+    expect((await undo.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await after(9.5);
+    await expect(toast).toBeVisible();
+
+    // It waits for someone who is reading it, and then has all its time again.
+    await toast.hover();
+    await after(15);
+    await expect(toast).toBeVisible();
+    await page.mouse.move(0, 0);
+    await after(9.5);
+    await expect(toast).toBeVisible();
+    // The same for someone who got to its button with the keyboard.
+    await undo.focus();
+    await after(15);
+    await expect(toast).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(toast).toBeHidden();
+    await expect(group(page, "An account")).toBeVisible();
+
+    // Left alone, it goes.
+    await page.getByRole("button", { name: "Delete the account" }).click();
+    await expect(toast).toBeVisible();
+    await after(9.5);
+    await expect(toast).toBeVisible();
+    await after(1);
+    await expect(toast).toBeHidden();
+  });
+
+  test("a message that the pointer was left on goes after a minute, so that a new version of the app isn't kept waiting", async ({ page }) => {
+    await samples(page, "own");
+    const toast = page.locator(".toast");
+    await page.clock.pauseAt(new Date(NOW.getTime() + 60_000));
+    await page.getByRole("button", { name: "Delete the account" }).click();
+    await toast.hover();
+    await page.clock.runFor(59_000);
+    await expect(toast).toBeVisible();
+    await page.clock.runFor(2000);
+    await expect(toast).toBeHidden();
   });
 
   test("the dated parts of something are a list that is added to, edited in and deleted from", async ({ page }) => {

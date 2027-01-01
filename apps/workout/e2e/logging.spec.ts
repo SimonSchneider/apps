@@ -71,15 +71,44 @@ test("a routine is made, and leads through a workout", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Next ›/ })).toBeHidden();
 });
 
-test("backups come in and go out as files", async ({ page }) => {
+test("a message stays as long as it takes to read, and Undo is big enough for a finger", async ({ page }) => {
+  await page.clock.install();
   await page.goto("/");
   await importFile(page, { app: "something else" });
-  await expect(page.getByText("That file is not a workout backup")).toBeVisible();
+  const message = page.getByText("That file is not a workout backup");
+  await expect(message).toBeVisible();
+  // Six seconds for its six words.
+  await page.clock.fastForward(3500);
+  await expect(message).toBeVisible();
+  await page.clock.fastForward(3000);
+  await expect(message).toBeHidden();
+
+  await start(page, "Squat");
+  await logSet(page, 60, 5);
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Discard workout" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Discard workout" }).click();
+  const undo = page.getByRole("button", { name: "Undo" });
+  expect((await undo.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await undo.click();
+  await expect(page.getByRole("button", { name: "Resume workout" })).toBeVisible();
+});
+
+test("backups come in and go out as files", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/");
+  /** A message lies on the buttons until it has been read, which a test needn't wait for. */
+  const said = async (text: string) => {
+    await expect(page.getByText(text)).toBeVisible();
+    await page.clock.fastForward(10_000);
+  };
+  await importFile(page, { app: "something else" });
+  await said("That file is not a workout backup");
   const file = { app: "workout", version: 1, records: backup(3) };
   await importFile(page, file);
-  await expect(page.getByText("Imported 13 records")).toBeVisible();
+  await said("Imported 13 records");
   await importFile(page, file);
-  await expect(page.getByText("Nothing new in that file")).toBeVisible();
+  await said("Nothing new in that file");
 
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export backup" }).click();

@@ -122,7 +122,7 @@ test("a failed device write holds a new version until the user can retry", async
       await changed;
     });
     // Navigate again once the transient message has gone. This would usually reload.
-    await expect(page.getByText(/Couldn’t save changes/)).toBeHidden({ timeout: 9000 });
+    await expect(page.getByText(/Couldn’t save changes/)).toBeHidden({ timeout: 11_000 });
     await page.getByRole("link", { name: "Back" }).click();
     await page.getByRole("link", { name: "Account" }).click();
     await page.waitForTimeout(800);
