@@ -33,6 +33,14 @@ The home screen has the ten latest workouts, and the *Workouts* tab all of
 them. *Export backup* / *Import backup* on the home screen save and restore all
 data as a JSON file.
 
+### Apple Health
+
+A web app can't reach Apple Health. [The app for iPhone](../../ios/README.md), a
+prototype, shows Workout inside it and can: under Account, *Save workouts to
+Apple Health* saves every workout you finish from then on as strength training,
+with when it began and ended. What you lifted stays in Workout, as Health has
+no place for it.
+
 ### Let an assistant help
 
 Workout is an [MCP](https://modelcontextprotocol.io) server, so you can ask an

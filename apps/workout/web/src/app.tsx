@@ -2,9 +2,11 @@ import { render, type ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { openSession as openShared, useStatus, type Session as SharedSession } from "platform/session.ts";
 import { sharedScreen } from "platform/ui/account.tsx";
+import { native } from "platform/native.ts";
 import { navigate, onNavigate, usePath } from "platform/ui/router.tsx";
 import { showToast, Toasts } from "platform/ui/toast.tsx";
 import type { User } from "./api.ts";
+import { forgetHealth, Health } from "./health.ts";
 import { Log } from "./log/log.ts";
 import { adopt } from "./log/records.ts";
 import { Account } from "./screens/Account.tsx";
@@ -32,6 +34,8 @@ import { isWide, useWide } from "./ui/wide.ts";
 /** Besides what every app has: the training that's in the store. */
 export interface Session extends SharedSession {
   training: Training;
+  /** Saving workouts to Apple Health, in the app for iPhone. */
+  health: Health | undefined;
   /** What came over from the app before this one, if anything did. */
   brought: BroughtOver | undefined;
   /** Whether a dialog is showing. */
@@ -47,14 +51,18 @@ export async function openSession(user: User | undefined): Promise<Session> {
       before = await readBefore(owner);
       await fillFrom(before, owner);
     },
-    forget() {
+    forget(user) {
       forgetHome();
       forgetOpenWorkout();
+      forgetHealth(user);
     },
   });
   const training = new Training(new Log(session.store));
   const brought = await bringOver(before!, training.log, () => session.store.saved()).catch((err) => void console.error("couldn't bring over the old data", err));
-  return Object.assign(session, { training, brought, busy: false });
+  const ask = native("health");
+  const health = ask && new Health(ask, training.log, session.owner);
+  health?.follow(session.store);
+  return Object.assign(session, { training, health, brought, busy: false });
 }
 
 export function App({ session }: { session: Session }) {
@@ -64,8 +72,8 @@ export function App({ session }: { session: Session }) {
 
   const value = useMemo<AppValue>(() => {
     const toast = (text: string, undo?: () => void) => showToast({ text, action: undo && { label: "Undo", run: undo } });
-    const { user, store, training } = session;
-    return { user, store, training, log: training.log, toast, show: (content) => setDialog(content ? { content } : undefined), signOut: session.signOut };
+    const { user, store, training, health } = session;
+    return { user, store, training, health, log: training.log, toast, show: (content) => setDialog(content ? { content } : undefined), signOut: session.signOut };
   }, [session]);
 
   useEffect(() => {

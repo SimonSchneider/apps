@@ -4,12 +4,14 @@
 #   tools/changed <from> <to>
 #
 # What's outside apps/ is shared, so it counts for every app, except for the
-# documentation at the top. Without a commit to compare with, it lists them all.
+# documentation at the top, and for the apps for iPhone in ios/, which aren't
+# deployed and which CI builds by themselves. Without a commit to compare with,
+# it lists them all.
 set -eu
 cd "$(dirname "$0")/.."
 
 if git cat-file -e "$1^{commit}" 2>/dev/null; then
-	files=$(git diff --name-only --no-renames "$1" "$2" | grep -vE '^(docs/.*|[^/]*)\.md$' || true)
+	files=$(git diff --name-only --no-renames "$1" "$2" | grep -vE '^(docs/.*|[^/]*)\.md$|^ios/' || true)
 else
 	files=everything
 fi
