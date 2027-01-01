@@ -57,13 +57,13 @@ export type SignedIn = (session: Session, request: Request, params: Params) => R
 
 export class Auth {
   /** The names of its cookies start with this, so changing it signs everyone out. */
-  private readonly app: { id: string; name: string; texts: Texts };
+  private readonly app: { id: string; name: string; texts: Texts; tools?: unknown };
   private readonly config: AuthConfig;
   private readonly store: Store;
   private readonly live: Live;
   private readonly provider: Provider | undefined;
 
-  constructor(app: { id: string; name: string; texts: Texts }, config: AuthConfig, store: Store, live: Live) {
+  constructor(app: { id: string; name: string; texts: Texts; tools?: unknown }, config: AuthConfig, store: Store, live: Live) {
     this.app = app;
     this.config = config;
     this.store = store;
@@ -91,7 +91,7 @@ export class Auth {
       routes.add(`GET ${CALLBACK}`, (request) => this.callback(this.provider!, request));
     }
     if (this.config.site) this.registerPasskeys(routes, this.config.site);
-    routes.add("GET /auth/options", () => json({ provider: !!this.provider, passkeys: !!this.config.site, setup: !!this.config.site && !!this.config.setupCode && needsSetup(this.store) }));
+    routes.add("GET /auth/options", () => json({ provider: !!this.provider, passkeys: !!this.config.site, setup: !!this.config.site && !!this.config.setupCode && needsSetup(this.store), ...(this.app.tools ? { agents: true } : {}) }));
     routes.add("POST /auth/logout", (request) => {
       const token = cookieOf(request, `${this.app.id}_session`);
       if (token) deleteSession(this.store, token);

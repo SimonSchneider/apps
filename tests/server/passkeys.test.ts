@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, randomBytes } from "node:crypto";
 import { test } from "node:test";
 import { Device as Passkey, rs256, type Created, type Used } from "./passkey.ts";
-import { Device, newId, Server, setupCode, type Browser, type Challenged } from "./server.ts";
+import { agents, Device, newId, Server, setupCode, type Browser, type Challenged } from "./server.ts";
 
 const minute = 60;
 
@@ -25,7 +25,7 @@ async function join(name: string): Promise<{ browser: Browser; passkey: Passkey 
 }
 
 test("the first account takes the setup code, which works once", async () => {
-  assert.deepEqual(await anna.call("GET", "/auth/options", 200), { provider: false, passkeys: true, setup: true });
+  assert.deepEqual(await anna.call("GET", "/auth/options", 200), { provider: false, passkeys: true, setup: true, ...agents });
   await challenge(anna, { setup: "wrong", name: "Anna" }, 422);
   await challenge(anna, { setup: setupCode, name: "  " }, 400);
   await challenge(anna, { name: "Anna" }, 401);
@@ -35,7 +35,7 @@ test("the first account takes the setup code, which works once", async () => {
   assert.equal(anna.user.name, "Anna");
   await answer(mallory, new Passkey(server.url).create(late.challenge), 422);
   await challenge(mallory, { setup: setupCode, name: "Mallory" }, 404);
-  assert.deepEqual(await anna.call("GET", "/auth/options", 200), { provider: false, passkeys: true, setup: false });
+  assert.deepEqual(await anna.call("GET", "/auth/options", 200), { provider: false, passkeys: true, setup: false, ...agents });
 });
 
 test("there's no login provider", async () => {

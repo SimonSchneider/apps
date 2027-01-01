@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  // For the tests of the TypeScript server. It's the Go one that's deployed, with
+  // ../cloudflare/wrangler.jsonc, and this has the same names.
+  "name": "parplan",
+  "main": "../dist/worker.js",
+  "no_bundle": true,
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": { "bindings": [{ "name": "PARPLAN", "class_name": "Parplan" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Parplan"] }],
+  "send_metrics": false
+}

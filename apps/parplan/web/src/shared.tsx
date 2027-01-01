@@ -101,5 +101,27 @@ export const parplan: App = {
       address: { label: "Adress för säkerhetskopior", text: "Programmet laddar ner från den här adressen." },
       confirm: { title: "Ta bort koden?", text: "Det som använder den kan inte ladda ner dina planer längre. Kopior som redan finns blir kvar.", action: "Ta bort" },
     },
+    agents: {
+      title: "AI-assistenter",
+      text: "Låt en assistent, till exempel Claude, svara på frågor om era planer och prova andra upplägg. Den räknar precis som Parplan.",
+      address: { label: "Adress för assistenter", text: "Lägg till adressen i assistenten, som en egen anslutning (MCP-server). Den skickar dig hit för att godkänna." },
+      hint: "Det den ändrar syns direkt för alla som är med i planen. Spara en fil först om den ska ändra mycket.",
+      connected: "Anslutna assistenter",
+      dates: (created, used) => `Tillagd ${created}, senast använd ${used}`,
+      remove: "Ta bort",
+      removeLabel: (name) => `Ta bort ${name}`,
+      confirm: { title: (name) => `Ta bort ${name}?`, text: "Den kan inte läsa eller ändra dina planer längre. Det den har ändrat finns kvar.", action: "Ta bort" },
+      connect: "Anslut en assistent",
+      asks: ({ name, user }) => (
+        <>
+          <strong>{name}</strong> vill använda Parplan som {user}.
+        </>
+      ),
+      can: "Den kan läsa alla planer som du ser, även lönerna i dem, och ändra dem som du får ändra.",
+      where: ({ local, host }) => `${local ? "Det är ett program på den här datorn." : `Svaret går till ${host}.`} Tillåt den bara om du själv just bad om det. Du kan ta bort den under Konto.`,
+      allow: "Tillåt",
+      deny: "Tillåt inte",
+      invalid: "Förfrågan är inte giltig. Försök ansluta igen från assistenten.",
+    },
   },
 };

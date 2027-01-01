@@ -55,6 +55,8 @@ export type RootsOf<D extends Record<string, Declared>> = { [T in keyof D as D[T
 export interface Declaration<D extends Record<string, Declared>> extends Schema {
   declared: D;
   defaults: TypesOf<D>;
+  /** Longest value the server accepts, for use as an input's maxLength. */
+  maxLength: { [T in keyof D]: { [F in keyof D[T]["fields"] as D[T]["fields"][F]["default"] extends string ? F : never]: number } };
 }
 
 const RESERVED = ["deleted", "id", "scope", "type"];

@@ -1,6 +1,6 @@
 // What people manage under their account, besides what's the app's own.
 import { useEffect, useState } from "preact/hooks";
-import { api, type BackupToken, type Passkey } from "../api.ts";
+import { api, type BackupToken, type Passkey, type SignInOptions } from "../api.ts";
 import { app } from "../app.ts";
 import { errorMessage, passkeyError } from "../errors.ts";
 import { canUsePasskeys, createPasskey } from "../passkeys.ts";
@@ -8,12 +8,15 @@ import { showToast } from "./toast.tsx";
 
 const say = (text: string) => showToast({ text });
 
-/** Whether this server has passkeys, once that's known. */
-export function usePasskeysOffered(): boolean {
-  const [offered, setOffered] = useState(false);
-  useEffect(() => void api.signInOptions().then((o) => setOffered(o.passkeys), () => {}), []);
+/** What this server has, once that's known. */
+export function useOffered(): Partial<SignInOptions> {
+  const [offered, setOffered] = useState<Partial<SignInOptions>>({});
+  useEffect(() => void api.signInOptions().then(setOffered, () => {}), []);
   return offered;
 }
+
+/** Whether this server has passkeys, once that's known. */
+export const usePasskeysOffered = (): boolean => useOffered().passkeys ?? false;
 
 /** The user's passkeys, and ways to add another. */
 export function Passkeys() {

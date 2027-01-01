@@ -1,6 +1,7 @@
 import { useMemo } from "preact/hooks";
 import { useStatus, type Session } from "platform/session.ts";
 import { Passkeys } from "platform/ui/account.tsx";
+import { Agents, Connect } from "platform/ui/agents.tsx";
 import { match, usePath } from "platform/ui/router.tsx";
 import { Invite } from "platform/ui/signin.tsx";
 import { showToast, Toasts } from "platform/ui/toast.tsx";
@@ -38,6 +39,8 @@ function CurrentScreen(props: { onJoined: () => void }) {
   if ((params = match("/plans/:id/:tab", path)) && isTab(params["tab"]!)) return <Planner key={params["id"]} id={params["id"]!} tab={params["tab"]} />;
   if (path === "/account") return <Account />;
   if (path === "/account/passkeys") return <Passkeys />;
+  if (path === "/account/assistants") return <Agents />;
+  if (path === "/connect") return <Connect />;
   if ((params = match("/invite/:token", path))) return <Invite token={params["token"]!} onAccepted={props.onJoined} />;
   return <Missing />;
 }

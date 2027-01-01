@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { otherKey, type Answer } from "./provider.ts";
-import { newId, Server } from "./server.ts";
+import { agents, newId, Server } from "./server.ts";
 
 const server = await Server.start();
 
@@ -148,7 +148,7 @@ test("other websites can't act for someone", async () => {
 
 test("passkeys are off unless they're turned on", async () => {
   const nobody = server.browser();
-  assert.deepEqual(await nobody.call("GET", "/auth/options", 200), { provider: true, passkeys: false, setup: false });
+  assert.deepEqual(await nobody.call("GET", "/auth/options", 200), { provider: true, passkeys: false, setup: false, ...agents });
   await nobody.call("POST", "/auth/passkeys/signin/challenge", 404);
 });
 

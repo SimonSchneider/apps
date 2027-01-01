@@ -20,6 +20,9 @@ export const runtime = process.env["E2E_RUNTIME"] ?? "go";
 /** Whether to test the version for Cloudflare Workers instead. */
 export const worker = !!process.env["E2E_WORKER"];
 
+/** What a server with tools for AI agents says more about signing in. */
+export const agents = runtime === "go" ? {} : { agents: true };
+
 const COMMANDS: Record<string, string[]> = {
   go: ["build/test"],
   node: ["node", "build/server.js"],

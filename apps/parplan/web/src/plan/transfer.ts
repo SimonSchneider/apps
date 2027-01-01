@@ -2,7 +2,7 @@
 // a program gets with a backup token too, see store.Export on the server.
 import type { Fields } from "platform/sync/protocol.ts";
 import type { Store } from "platform/sync/store.ts";
-import { defaults, maxLength, type Types } from "../schema.gen.ts";
+import { defaults, maxLength, type Types } from "../schema.ts";
 import { parseDate } from "./dates.ts";
 import { asPi, dayId, parentId } from "./model.ts";
 

@@ -4,7 +4,7 @@ import { parseDate } from "../plan/dates.ts";
 import { addChild, childrenOf, parentOf, removeChild, saveParent, topupsOf } from "../plan/model.ts";
 import { daysFor, reservedFor } from "../plan/rules.ts";
 import { taxData } from "../plan/tax.ts";
-import { maxLength, type Types } from "../schema.gen.ts";
+import { maxLength, type Types } from "../schema.ts";
 import type { Row } from "platform/sync/store.ts";
 import { useApp } from "../ui/context.tsx";
 import { Link } from "platform/ui/router.tsx";

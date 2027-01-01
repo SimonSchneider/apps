@@ -1,7 +1,7 @@
 // Before there were accounts, a plan lived in its address: everything as JSON,
 // compressed, after the "#". Those links still open, as a new plan.
 import lz from "lz-string";
-import type { Types } from "../schema.gen.ts";
+import type { Types } from "../schema.ts";
 import type { Store } from "platform/sync/store.ts";
 import { PARENTS, type Pi } from "./calc.ts";
 import { addDays, isPlanYear, parseDate, toYMD } from "./dates.ts";

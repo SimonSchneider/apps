@@ -18,6 +18,8 @@ export const passkeysUrl = `http://localhost:${port + 2}`;
 export const setupCode = "setup-code-for-tests";
 
 const worker = !!process.env["E2E_WORKER"];
+/** Set to "node" for the TypeScript server, where the app has one. */
+const runtime = process.env["E2E_RUNTIME"] ?? "go";
 
 /** The binary, or the version for Cloudflare Workers, with a fresh database. */
 function server(url: string, settings: Record<string, string>) {
@@ -26,13 +28,13 @@ function server(url: string, settings: Record<string, string>) {
   const named = (all: Record<string, string>) => Object.fromEntries(Object.entries(all).map(([name, value]) => [`${prefix}_${name}`, value]));
   const ready = `${url}/healthz`;
   if (!worker) {
-    return { url: ready, cwd: "..", command: `bin/${app}`, env: named({ PASSKEYS: "on", ...settings, URL: url, ADDR: host, DB: join(data, "test.db") }) };
+    return { url: ready, cwd: "..", command: runtime === "go" ? `bin/${app}` : `${runtime} dist/server.js`, env: named({ PASSKEYS: "on", ...settings, URL: url, ADDR: host, DB: join(data, "test.db") }) };
   }
   // It finds out its address by itself, and that it needs passkeys.
   const vars = Object.entries(named(settings)).map(([name, value]) => `--var ${name}:${value}`);
   return {
     url: ready,
-    cwd: "../cloudflare",
+    cwd: runtime === "go" ? "../cloudflare" : "../server",
     command: `../../../node_modules/.bin/wrangler dev --port ${port} --inspector-port 0 --persist-to ${data} --show-interactive-dev-session=false ${vars.join(" ")}`,
   };
 }

@@ -371,7 +371,7 @@ export interface Result {
   issues: Issue[];
 }
 
-export function calculate(plan: PlanData, schedule = new Schedule(plan)): Result {
+export function calculate(plan: PlanData, schedule = new Schedule(plan), now = new Date()): Result {
   const { from } = plan;
   const pools: Pools = new Map(plan.children.map((c) => [c.id, new Pool(c, from)]));
   // What's before the first day that counts has a count of its own, just for the income then.
@@ -415,7 +415,7 @@ export function calculate(plan: PlanData, schedule = new Schedule(plan)): Result
       months.push({ year, month, parents: both((pi) => income(plan.parents[pi], year, byChild[pi], unpaid[pi], workdays[pi] / allWorkdays, topups[pi])) });
     }
   }
-  return { months, pools: [...pools.values()], issues: findIssues(schedule, [...pools.values()], [...refused.values()]) };
+  return { months, pools: [...pools.values()], issues: findIssues(schedule, [...pools.values()], [...refused.values()], now) };
 }
 
 function income(parent: Parent, year: number, byChild: Record<string, Days>, unpaid: number, working: number, topups: Topup[]): ParentMonth {
@@ -437,13 +437,47 @@ export function usualIncome(parent: Parent): { gross: number; net: number | unde
   return { gross: parent.salary, net: parent.taxTable && parent.salary - taxOn(parent.salary, 0, parent.taxTable) };
 }
 
+export interface Totals {
+  /** Days in the plan by parent, and those that are left. */
+  planned: Both<number>;
+  left: number;
+  /** The months that count. */
+  months: Month[];
+  /** Whether the amounts are after tax. That takes both parents' tables. */
+  net: boolean;
+  /** What each parent has in a month without leave, and what the leave costs them in all. */
+  usual: Both<number>;
+  lost: Both<number>;
+  /** Of the household, in a month. */
+  average: number;
+}
+
+/** What a month gives a parent, after tax if that's known for both. */
+export const incomeOf = (month: ParentMonth, net: boolean): number => (net ? month.net! : month.gross);
+
+/** What the plan comes to. */
+export function totals(plan: PlanData, { pools, months: all }: Result): Totals {
+  const months = all.filter((m) => monthCounts(plan, m));
+  const net = plan.parents.every((p) => p.taxTable);
+  const usual = both((pi) => (net ? usualIncome(plan.parents[pi]).net! : usualIncome(plan.parents[pi]).gross));
+  return {
+    planned: both((pi) => pools.reduce((n, p) => n + p.planned(pi), 0)),
+    left: pools.reduce((n, p) => n + p.left(), 0),
+    months,
+    net,
+    usual,
+    lost: both((pi) => months.reduce((n, m) => n + usual[pi] - incomeOf(m.parents[pi], net), 0)),
+    average: months.length === 0 ? 0 : months.reduce((n, m) => n + incomeOf(m.parents[0], net) + incomeOf(m.parents[1], net), 0) / months.length,
+  };
+}
+
 // Checking the rules
 
 export const swedishDate = (date: string): string => parseDate(date)?.toLocaleDateString("sv-SE", { day: "numeric", month: "short", year: "numeric" }) ?? date;
 export const genitive = (name: string): string => (/[sxz]$/i.test(name) ? name : `${name}s`);
 const nDays = (n: number): string => (n === 1 ? "1 dag" : `${n} dagar`);
 
-function findIssues(schedule: Schedule, pools: Pool[], refused: { pi: Pi; pool: Pool; why: Refusal; dates: string[] }[]): Issue[] {
+function findIssues(schedule: Schedule, pools: Pool[], refused: { pi: Pi; pool: Pool; why: Refusal; dates: string[] }[], now: Date): Issue[] {
   const { plan } = schedule;
   const issues: Issue[] = [];
   for (const { pi, pool, why, dates } of refused) {
@@ -475,7 +509,7 @@ function findIssues(schedule: Schedule, pools: Pool[], refused: { pi: Pi; pool: 
     }
     const age4 = toYMD(addYears(born, SAVE_UNTIL_AGE));
     const lost = pool.tooMany();
-    if (toYMD(new Date()) < age4 && lost > 0) {
+    if (toYMD(now) < age4 && lost > 0) {
       issues.push({ type: "info", title: `${nDays(lost)} till före 4-årsdagen`, text: `Från ${swedishDate(age4)} kan ni bara ha ${most} dagar kvar för ${pool.child.name}. Planera in ${nDays(lost)} till innan dess, annars försvinner de.` });
     }
   }
