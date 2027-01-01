@@ -8,6 +8,7 @@
 import type { Book } from "../../model/book.ts";
 import type { Day } from "../day.ts";
 import { compile, patternError } from "../pattern.ts";
+import { heldUpTo, waysOf } from "../ways.ts";
 import { type ForecastSettings, type Given, forecastSettings } from "./given.ts";
 import { type PlacedEvent, type Placements, type Plans, atOwnDates, eventsOf, place } from "./place.ts";
 import { type Schedule, type Scheduled, scheduleOf, scheduleOn } from "./schedule.ts";
@@ -16,11 +17,11 @@ import { type Stored, storedOf } from "./stored.ts";
 /** How long after the latest balance a Forecast Start Day is looked for: four years have every day of the year. */
 const DAYS_SEARCHED = 4 * 365 + 1;
 
-/** pefigo's firstForecastStartDay: the first of the start days on or after the latest balance, or that day without one. */
-export function firstStartDay(latest: Day, startDays: string): Day {
+/** pefigo's firstForecastStartDay: the first of the start days on or after a day, or that day without one. */
+export function firstStartDay(from: Day, startDays: string): Day {
   const matches = compile(startDays);
-  for (let day = latest; day < latest + DAYS_SEARCHED; day++) if (matches(day)) return day;
-  return latest;
+  for (let day = from; day < from + DAYS_SEARCHED; day++) if (matches(day)) return day;
+  return from;
 }
 
 /** The plans an entry shows what it does by, and whether they are the Baseline's. */
@@ -63,8 +64,8 @@ export class Household {
   }
 
   /**
-   * The Forecast Start: the first Forecast Start Day on or after the latest
-   * balance of an account that isn't a Startup Share account. undefined
+   * The Forecast Start: the first Forecast Start Day after the latest balance
+   * (in pefigo also the balance's own day) of an account that isn't a Startup Share account. undefined
    * without such a balance: then there is no forecast. No Event changes it.
    * It throws when the stored Forecast Start Days aren't a date pattern.
    */
@@ -75,7 +76,7 @@ export class Household {
       const startups = new Set(this.stored.startups.map((a) => a.id));
       let latest: Day | undefined;
       for (const b of this.stored.balances) if (!startups.has(b.accountId) && (latest === undefined || b.day > latest)) latest = b.day;
-      this.start = { day: latest === undefined ? undefined : firstStartDay(latest, this.settings.startDays) };
+      this.start = { day: latest === undefined ? undefined : firstStartDay(waysOf(this.given).balanceBeforeTransfers ? latest : latest + 1, this.settings.startDays) };
     }
     return this.start.day;
   }
@@ -86,8 +87,9 @@ export class Household {
     const h = this;
     const needsStart = this.stored.shareChanges.some((c) => c.cash !== null);
     return place(this.stored, this.events, placements, {
-      get start() {
-        return needsStart ? h.forecastStart() : undefined;
+      get held() {
+        const start = needsStart ? h.forecastStart() : undefined;
+        return start === undefined ? undefined : heldUpTo(waysOf(h.given), start);
       },
     });
   }

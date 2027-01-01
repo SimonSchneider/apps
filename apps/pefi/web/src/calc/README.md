@@ -54,6 +54,7 @@ The screens show more than pefigo's pages did. These are worked out here too, fr
 | Function | What it gives |
 | --- | --- |
 | `payday(h, day?, entered?): Payday` | A day's transfers in the order they are charged, each with its `kind` (`fixed`, `percent` or `typed`), what is `expected` and what was `entered`, what the day does to every account (`accounts`), and the `moves`. It is the Transfer Calculator's day with **one difference**: an amount that nobody typed counts as what is expected, where `transferCalculator` has no moves until one is entered. The moves of both are whole numbers (`movesHaveFractions` below). |
+| `startSkipped(h, day): string \| undefined` | Where a forecast starts with the balances that Payday records on a day, if the Forecast Start Days skip what comes right after it |
 | `chargedDay(h, from, step?): Day \| undefined` | The nearest day after `from`, or before it, on which something is charged |
 | `salaries(h)` | A segment also says `taxedBy`: the Tax Table and its year (`TaxedBy` and `taxTableFor` in `tax.ts`), and whether it is another year's because Skatteverket has none for its own |
 | `billAccounts(h)`, `billTotals(h)` | A Bill says whether it is `counted`: in the Baseline, enabled, and of an enabled Bill account. An account's `monthly` and `yearly` add up the counted ones, and `billTotals` adds up the accounts. A Bill account that has Bills by the year and doesn't pay once a month (`oncePerMonth`) says so in `yearlyOff`: the numbers are pefigo's, and the Bills' screens warn. |
@@ -117,7 +118,7 @@ All 476 match, with nothing set aside. Two of them have Transfer Templates that 
 
 ## What pefigo does that one wouldn't guess
 
-A difference from pefigo is a bug here or a decision for the owner. The owner has decided seven of them: each is a switch in `ways.ts`, named after what pefigo does. The app counts pefi's way (`PEFI`), and a Given with `ways: PEFIGO` counts as pefigo did, which is what the tests against the reference ask for.
+A difference from pefigo is a bug here or a decision for the owner. The owner has decided eight of them: each is a switch in `ways.ts`, named after what pefigo does. The app counts pefi's way (`PEFI`), and a Given with `ways: PEFIGO` counts as pefigo did, which is what the tests against the reference ask for.
 
 Changed, with pefigo's way first:
 
@@ -127,6 +128,7 @@ Changed, with pefigo's way first:
 - A tax rate that ends in ,50 has the Tax Table above it: 31,50 has table 32. pefi counts another way (`halfRateRoundsUp` in `ways.ts`): the table below, as Skatteverket says ("32:50 = tabell 32", "32:51 = tabell 33") and as Parplan does, with the rule they share (`tableNumberOf` in `platform/swe/skatteverket.ts`).
 - The budget counts every recurring Transfer Template in full, also one that is charged once a year. pefi counts another way (`budgetCountsEveryCharge` in `ways.ts`): its charge times the days its recurrence matches in the twelve months that start with this month (`chargesInYear` in `plans/charges.ts`), a twelfth of it. An item that isn't charged twelve times says so in `share`. Which templates are in the budget is as in pefigo: those that apply today.
 - The cashflows leave out every Transfer Template with "Matkort" in its name, a Salary's and a Bill's too. pefi counts another way (`cashflowsSkipMatkort` in `ways.ts`): a stored Transfer Template says itself that it is left out (`noCashflow`), which the import turns on for those names, and `cashflows` lists them as `leftOut`.
+- A recorded balance is what the account held before its day's transfers, and a forecast starts on the day of the latest one. pefi counts another way (`balanceBeforeTransfers` in `ways.ts`): it is what the account held after them, as its owner records it, so a forecast starts the day after, from the balances, rounds and share changes up to the day before its start (`heldUpTo`). `payday` and `transferCalculator` likewise count from what was held before the day. For the tax on an ISK, a balance recorded on the first day of a quarter still counts as what it held when the quarter began.
 - What to move between two accounts on a day is the exact sum, with its fractions. pefi counts another way (`movesHaveFractions` in `ways.ts`): the sum rounded to the nearest whole number, a half away from zero, and no move if that is 0. Only the moves are rounded. The transfers, what they do to each account and the forecast stay exact.
 
 Carried over as it is:

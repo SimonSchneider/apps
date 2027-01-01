@@ -104,7 +104,7 @@ test("the Dashboard Forecast runs through the last Special Date with the stored 
   assert.deepEqual(plans.dashboardForecastParams(h), { through: "2045-01-01", samples: 2000, quantiles: [], interval: "*-01-01", groupBy: "type" });
   const prepared = plans.prepareForecast(h, { ...plans.dashboardForecastParams(h), samples: 4 });
   // Through the last Special Date: the chart ends the day after it, and a year's first day is reported up to it.
-  assert.equal(prepared.setup.start, "2026-12-03");
+  assert.equal(prepared.setup.start, "2026-12-04");
   assert.equal(prepared.setup.max, "2045-01-02");
   const result = finished(prepared);
   assert.equal(dateOf(result.days[0]!), "2027-01-01");
@@ -160,7 +160,7 @@ test("a forecast starts from plain data, as a Web Worker gets it, and is stepped
   const started = plans.startForecast(job);
   assert.deepEqual(started.missing, []);
   assert.deepEqual(structuredClone(started.setup), started.setup);
-  assert.equal(started.setup.start, "2026-12-03");
+  assert.equal(started.setup.start, "2026-12-04");
   // In small steps, with a result to show after each chunk of futures.
   let steps = 0;
   let shown = 0;
@@ -199,7 +199,7 @@ test("without a recorded balance, or ending before it starts, a forecast has no 
   // Through a day on or before the Forecast Start: the chart ends on the Forecast Start.
   const h = plans.household(ownerBook(), ownerGiven());
   const before = plans.prepareForecast(h, { through: "2026-06-01" });
-  assert.equal(before.setup.max, "2026-12-03");
+  assert.equal(before.setup.max, "2026-12-04");
   const run = plans.runOf(before);
   run.step();
   assert.ok(run.done);

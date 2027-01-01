@@ -63,7 +63,7 @@ test("the made-up household is of the owner's size", () => {
   assert.equal(plans.salaries(h).filter((s) => s.segmentsError === null).length, 2);
   assert.equal(plans.transferTemplates(h).unavailable.length, 0);
   assert.equal(plans.baseline(h).events.length, 5);
-  assert.equal(plans.forecastStart(h), "2026-12-03");
+  assert.equal(plans.forecastStart(h), "2026-12-04");
   assert.ok(OWNER_TODAY > plans.forecastStart(h)!);
   // The payday has amounts to enter, and the Transfer Calculator moves money once they are.
   const asked = plans.transferCalculator(h, PAYDAY);

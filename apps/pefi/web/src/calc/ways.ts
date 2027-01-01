@@ -15,6 +15,8 @@
  * way behind it, turn it off in `PEFI`, and prove the new way with a test
  * whose numbers are worked out by hand.
  */
+import type { Day } from "./day.ts";
+
 export interface Ways {
   /**
    * A transfer into an account that is already above its upper limit turns
@@ -55,6 +57,12 @@ export interface Ways {
    * 3 087,10. Off: the nearest whole number, as people move whole kronor.
    */
   readonly movesHaveFractions: boolean;
+  /**
+   * A recorded balance is what the account held before its day's transfers,
+   * so a forecast starts on that day and makes them. Off: it is what the
+   * account held after them, and a forecast starts the day after.
+   */
+  readonly balanceBeforeTransfers: boolean;
 }
 
 export const PEFIGO: Ways = {
@@ -65,6 +73,7 @@ export const PEFIGO: Ways = {
   budgetCountsEveryCharge: true,
   cashflowsSkipMatkort: true,
   movesHaveFractions: true,
+  balanceBeforeTransfers: true,
 };
 
 export const PEFI: Ways = {
@@ -75,9 +84,15 @@ export const PEFI: Ways = {
   budgetCountsEveryCharge: false,
   cashflowsSkipMatkort: false,
   movesHaveFractions: false,
+  balanceBeforeTransfers: false,
 };
 
 /** The ways to count by: pefi's, unless something says otherwise. */
 export function waysOf(given: { readonly ways?: Ways | undefined }): Ways {
   return given.ways ?? PEFI;
+}
+
+/** The last day whose balances, rounds and share changes are in what a forecast starts from: the day itself in pefigo, and the day before in pefi. */
+export function heldUpTo(ways: Ways, start: Day): Day {
+  return ways.balanceBeforeTransfers ? start : start - 1;
 }

@@ -12,7 +12,7 @@ Pefi replaced pefigo, an older app. It was first made to give pefigo's numbers e
 - `web/src/calc` has the calculations, without UI, and its README lists them. Every number on a screen comes from `calc/plans`, worked out from a `Household`: a Book with today, the device's tax answers and the exchange rates. Screens get it with `useHousehold()`, and never work out a number of their own.
 - `web/src/ui/fields` is what every form is made of: a field saves by itself when it's left, writes only what changed, and shows its error next to itself. It has two indexes: `index.ts` for the screens, and `plain.ts` for what has no UI (how an amount or a recurrence is said, colors, date patterns), which is all that a file without JSX and a test import. `ui/edit.ts` deletes a thing with what depends on it, with one Undo. `web/src/ui/charts` draws.
 - The five places (Overview, Balances, Money, Future, More) are one file each in `web/src/screens`, and `Screen` in `ui/widgets.tsx` puts the bar or the rail around them. What belongs to a place is in a folder next to it: `overview`, `balances` and `accounts`, `money` (one folder each for transfers, salaries, bills, budget, cashflows and payday), `future` (events, forecast, dates) and `settings`.
-- Payday has the day's check-in (`CheckInDay` of `balances`) before its transfers, and not after: a balance is what an account held before them.
+- Payday has the transfers first and then the check-in (`CheckInDay` of `balances`), as that is how its owner does it. What it records is what the accounts hold after the transfers, and the forecast starts the day after.
 - Back leads to where a screen was opened from, and to the place above it only when the app was opened there (`goBack`). A sheet that closes and a page whose thing is deleted go the same way.
 - AI assistants get their numbers from `calc/plans` too (`server/tools.ts`), and read Skatteverket's tables with the same `TaxTables`. They can only write balances.
 - A forecast is worked out on the device, in a Web Worker (`web/src/worker.ts`). `web/src/forecast` starts it, shares one run between the screens that ask for the same forecast, and keeps finished ones on the device. A screen asks with `useForecast()`.
@@ -26,7 +26,7 @@ One word for one thing, on every screen.
 
 | Word | What it is | Type |
 | --- | --- | --- |
-| Snapshot, shown as a balance | What an account held at the start of a day, before that day's transfers | `balance` |
+| Snapshot, shown as a balance | What an account held on a day, after that day's transfers | `balance` |
 | Account Type | Groups accounts. Without one, an account is Uncategorized. | `accountType` |
 | Startup Share Account | An account of shares in a startup. It has no balances: its value follows from investment rounds and Share Changes. | `account` with `startup` |
 | Transfer Template | Money that moves on a recurrence. Without `from` it is income, without `to` an expense. | `transfer` |
@@ -37,7 +37,7 @@ One word for one thing, on every screen.
 | Baseline | The plans as they are stored: everything outside an Event, and the planned Events | |
 | Special Date | A day to see in the charts. The last one ends the forecast on the overview. | `specialDate` |
 | Net Worth, Assets, Liabilities | The sum of every account's current balance, and its positive and its other part | |
-| Forecast, Forecast Start | The projection of every balance, and its first day: on or after the latest Snapshot of any account | |
+| Forecast, Forecast Start | The projection of every balance, and its first day: after the latest Snapshot of any account | |
 
 ## Ids
 

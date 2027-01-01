@@ -6,10 +6,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dayOf } from "../src/calc/day.ts";
-import { chargedDay, household, payday, transferCalculator } from "../src/calc/plans/index.ts";
+import { chargedDay, forecastStart, household, payday, startSkipped, transferCalculator } from "../src/calc/plans/index.ts";
 import { moveKey, readKept, writeKept } from "../src/screens/money/payday/kept.ts";
 import { bookOf, cases, givenOf, pefiTemplateId } from "./calc-cases-read.ts";
-import { id, ids, made } from "./money-made.ts";
+import { row } from "./made.ts";
+import { bookOfTables, id, ids, made, on, tables } from "./money-made.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const recordedMoves = (moves: any[]) => moves.map((m) => ({ from: pefiTemplateId(m.from_account_id), to: pefiTemplateId(m.to_account_id), amount: m.amount }));
@@ -130,6 +131,25 @@ test("a share is of what the account holds when its turn comes, and a move is on
   );
   // 3 087,10 as a whole number.
   assert.deepEqual(day.moves, [{ from: id(ids.checking), to: id(ids.savings), amount: 3087 }]);
+});
+
+test("balances recorded after the day's transfers leave the forecast without those transfers", () => {
+  const day = dayOf("2026-06-27");
+  const given = tables();
+  given["account_snapshot"]!.push(row.snapshot(ids.checking, day, "fixed(27784)"), row.snapshot(ids.savings, day, "fixed(103087)"));
+  const h = on(bookOfTables(given), day);
+  assert.equal(forecastStart(h), "2026-06-28");
+  // Payday itself still says what was moved, from what the accounts held before.
+  assert.deepEqual(payday(h, day), payday(made(), day));
+});
+
+test("Forecast Start Days that skip what comes after a payday are said", () => {
+  const withStart = (days: string) => on(bookOfTables({ ...tables(), app_setting: [row.setting("forecast_start_days", days)] }), dayOf("2026-06-25"));
+  const paid = dayOf("2026-06-25");
+  assert.equal(startSkipped(made(), paid), undefined);
+  assert.equal(startSkipped(withStart("*-*-25"), paid), "2026-07-25");
+  // It would have started on the 1st with the day's own balances too.
+  assert.equal(startSkipped(withStart("*-*-01"), paid), undefined);
 });
 
 test("a day without transfers has none, and the nearest days with some are found", () => {

@@ -355,7 +355,7 @@ export const tools: Tools = {
       title: "Record balances",
       destructive: true,
       idempotent: true,
-      description: "Records what accounts held at the start of a day, before that day's transfers. It replaces what was recorded for the same account and day, and says what that was.",
+      description: "Records what accounts held on a day, after that day's transfers. The forecast starts the day after the latest one. It replaces what was recorded for the same account and day, and says what that was.",
       input: {
         type: "object",
         properties: {

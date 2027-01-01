@@ -23,7 +23,7 @@ test("following futures: the setup, a first whole forecast, more of them, and th
   const params = { samples: 1000, duration: 120 };
   const { updates, results } = worked({ book, given, params }, EVERY_MS);
   assert.ok("setup" in updates[0]!);
-  assert.equal((updates[0] as { setup: { start: string } }).setup.start, "2026-12-03");
+  assert.equal((updates[0] as { setup: { start: string } }).setup.start, "2026-12-04");
   assert.deepEqual(results.map((r) => r.samples), [256, 512, 768, 1000]);
   assert.deepEqual(results.map((r) => r.done), [false, false, false, true]);
   for (const r of results) {

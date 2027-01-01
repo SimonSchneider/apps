@@ -94,7 +94,7 @@ export const schema = define({
     },
   },
   /**
-   * What an account held at the start of a day. Its id follows from the
+   * What an account held on a day, after the day's transfers. Its id follows from the
    * account and the day, so there is at most one. See web/src/model/ids.ts.
    */
   balance: {

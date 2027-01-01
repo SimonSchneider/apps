@@ -30,7 +30,8 @@ export function atOwnDates(events: readonly PlacedEvent[]): Placements {
 
 /** What placing needs to know of the Forecast Start, which only a share change with a Cash Account asks for. */
 export interface StartKnown {
-  readonly start: Day | undefined;
+  /** The last day that is in what the forecast starts from (`heldUpTo`). undefined without a forecast. */
+  readonly held: Day | undefined;
 }
 
 /** pefigo's placeEntries. */
@@ -339,8 +340,8 @@ const DEFAULT_DISCOUNT = 0.5;
 
 /**
  * pefigo's placeStartupShares. An option paid from a left-out account is left
- * out with it. So is a share change after the Forecast Start whose Cash
- * Account is left out. One on or before it is taken to be in the balances
+ * out with it. So is a share change whose Cash Account is left out, if it is
+ * after what the forecast starts from. One before that is in the balances
  * already, so its Cash Account plays no part and it stays.
  */
 function placeStartups(stored: Stored, placed: (eventId: string | null) => Day | undefined, leftOutAccounts: Set<string>, forecastStart: StartKnown): { startupAccounts: Set<string>; startups: Map<string, Startup> } {
@@ -361,7 +362,7 @@ function placeStartups(stored: Stored, placed: (eventId: string | null) => Day |
     const startup = startups.get(row.account ?? "");
     if (day === undefined || startup === undefined) continue;
     const change: ShareChange = { id: row.id, day: day + storedDay(row.event !== null, row.date, row.offset), madeAt: row.createdAt ?? 0, shares: row.shares ?? 0, price: row.price ?? 0, cashId: row.cash ?? "" };
-    if (leftOutAccounts.has(change.cashId) && forecastStart.start !== undefined && change.day > forecastStart.start) continue;
+    if (leftOutAccounts.has(change.cashId) && forecastStart.held !== undefined && change.day > forecastStart.held) continue;
     startup.changes.push(change);
   }
   for (const row of stored.options) {
