@@ -19,7 +19,7 @@ export function NewChore(props: { list?: string }) {
   if (!list) return <Missing list />;
   const back = props.list ? `/lists/${props.list}` : "/";
   return (
-    <Screen title="New chore" back={back}>
+    <Screen title="New chore" back={back} saves>
       {!props.list && lists.length > 1 && (
         <label class="field">
           <span>List</span>

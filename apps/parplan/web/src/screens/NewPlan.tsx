@@ -28,7 +28,7 @@ export function NewPlan() {
     navigate(`/plans/${plan}`, { replace: true });
   };
   return (
-    <Screen title="Ny plan" back="/plans">
+    <Screen title="Ny plan" back="/plans" saves>
       <form
         class="setup"
         onSubmit={(e) => {

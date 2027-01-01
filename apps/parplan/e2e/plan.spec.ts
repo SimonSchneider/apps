@@ -247,8 +247,8 @@ test("a new version loads by itself, or is offered to someone who is busy", asyn
   await expect(old).toHaveCount(0);
 });
 
-test("every screen leads to the account, and back", async ({ page }) => {
+test("every screen but a form leads to the account, and back", async ({ page }) => {
   const plan = await newPlan(page);
-  const paths = ["/", "/plans", "/new", "/rules", plan, ...["calendar", "days", "money", "family", "sharing"].map((tab) => `${plan}/${tab}`), "/nowhere"];
-  await reachesAccount(page, paths, { account: "Konto", back: "Tillbaka" });
+  const paths = ["/", "/plans", "/rules", plan, ...["calendar", "days", "money", "family", "sharing"].map((tab) => `${plan}/${tab}`), "/nowhere"];
+  await reachesAccount(page, paths, { account: "Konto", back: "Tillbaka", forms: ["/new"] });
 });
