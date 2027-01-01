@@ -99,8 +99,12 @@ export function SignIn(props: { returnTo: string; asked?: boolean; offline?: boo
   );
 }
 
-/** Opened from a link that adds a passkey to an account. */
-export function AddByLink({ token }: { token: string }) {
+/**
+ * Opened from a link that adds a passkey to an account. toApp is for an app that
+ * needs an account: a link that's no good then leads on to the app. In the other
+ * apps, Welcome has the way on already, for going on without an account.
+ */
+export function AddByLink({ token, toApp }: { token: string; toApp: boolean }) {
   const { texts, look } = app;
   const { classes, Welcome } = look;
   const t = texts.link;
@@ -117,9 +121,11 @@ export function AddByLink({ token }: { token: string }) {
   if (error) {
     return (
       <Welcome text={error}>
-        <a class={`${classes.link} ${classes.other}`.trim()} href="/">
-          {t.toApp}
-        </a>
+        {toApp && (
+          <a class={`${classes.link} ${classes.other}`.trim()} href="/">
+            {t.toApp}
+          </a>
+        )}
       </Welcome>
     );
   }

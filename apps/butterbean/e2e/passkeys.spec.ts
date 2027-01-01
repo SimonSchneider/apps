@@ -99,6 +99,7 @@ test("another device gets in by a link, until its passkey is removed", async ({ 
   await expect(laptop.getByText("You’re signed out")).toBeVisible();
   await laptop.goto(link);
   await expect(laptop.getByText("already used")).toBeVisible();
+  await expect(laptop.getByRole("link")).toHaveText(["Go to Butterbean"]);
 });
 
 /** A small picture, unlike any other in the tests. */

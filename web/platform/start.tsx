@@ -35,7 +35,7 @@ async function open<S extends Session>(root: HTMLElement, options: StartOptions<
   // These come before anyone's data is opened, as they may be for someone else.
   if (location.pathname === "/signin") return render(<SignIn returnTo={safeReturn(new URLSearchParams(location.search).get("return"), location.origin)} asked />, root);
   const link = match("/passkey/:token", location.pathname);
-  if (link) return render(<AddByLink token={link["token"]!} />, root);
+  if (link) return render(<AddByLink token={link["token"]!} toApp={!!options.needsAccount} />, root);
 
   const said = takeSaid();
   let user = savedUser();

@@ -104,4 +104,5 @@ test("another device gets in by a link, until its passkey is removed", async ({ 
   await expect(laptop.getByText("utloggad")).toBeVisible();
   await laptop.goto(link);
   await expect(laptop.getByText("redan använd")).toBeVisible();
+  await expect(laptop.getByRole("link")).toHaveText(["Fortsätt utan konto"]);
 });
