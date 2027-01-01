@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { openPlan, today } from "../plan.ts";
 import type { RootTypeName, TypeName } from "../schema.ts";
 import type { Row, Store } from "platform/sync/store.ts";
@@ -55,11 +55,12 @@ function Export() {
   const store = useStore();
   const { photos, status, toast } = useApp();
   const [left, setLeft] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
+  // A short sync can start at any moment. A tap during it counts, and the export waits for what comes.
+  const [busy, setBusy] = useState<false | "waiting" | "exporting">(false);
   const things = transferable(store).map(({ id, type, name }): Thing => ({ id, type, name, hint: usedBy(store, id) }));
   const wanted = things.filter((t) => !left.includes(t.id)).map((t) => t.id);
   const save = async () => {
-    setBusy(true);
+    setBusy("exporting");
     try {
       const { file, missing } = await exportFile(store, photos, wanted);
       saveFile(`butterbean-${today()}.butterbean`, file);
@@ -71,6 +72,9 @@ function Export() {
       setBusy(false);
     }
   };
+  useEffect(() => {
+    if (busy === "waiting" && status !== "syncing") void save();
+  }, [busy, status]);
   return (
     <>
       <h2>Export</h2>
@@ -81,7 +85,7 @@ function Export() {
           <p>Makes one file with everything in these, photos included. Nothing changes here.</p>
           <Things label="What to export" things={things} left={left} onChange={setLeft} />
           {(status === "offline" || status === "signedOut") && <p class="hint">Without a connection, the file has what’s on this device.</p>}
-          <button type="button" class="primary wide" disabled={busy || wanted.length === 0 || status === "syncing"} onClick={() => void save()}>
+          <button type="button" class="primary wide" disabled={!!busy || wanted.length === 0} onClick={() => setBusy("waiting")}>
             {busy ? "Exporting…" : "Export"}
           </button>
         </>
