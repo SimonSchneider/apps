@@ -41,4 +41,12 @@ else
 	make -C "apps/$app" build-ts
 	cd "apps/$app/server"
 fi
-../../../node_modules/.bin/wrangler deploy "$@"
+log=$(mktemp)
+trap 'rm -f "$log" "${secrets:-$log}"' EXIT
+WRANGLER_OUTPUT_FILE_PATH=$log ../../../node_modules/.bin/wrangler deploy "$@"
+
+# Opens the database with the new version, so that a failure shows here first.
+for url in $(grep -o 'https://[^"]*\.workers\.dev' "$log" | sort -u); do
+	sleep 10 # until the old version no longer answers
+	curl -fsS --retry 5 --retry-all-errors --retry-delay 5 "$url/healthz"
+done

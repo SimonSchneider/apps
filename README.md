@@ -42,7 +42,7 @@ It needs two secrets, once for all apps. They're under Settings, then Secrets an
 
 With a terminal, `tools/deploy <app>` does the same after `npx wrangler login`.
 
-**Never change an app's Worker name or Durable Object class** in `cloudflare/wrangler.jsonc`, as its data belongs to them. Passkeys stop working if the address changes.
+**Never change an app's Worker name or Durable Object class** in its `wrangler.jsonc`, as its data belongs to them. Passkeys stop working if the address changes.
 
 ## Back up
 

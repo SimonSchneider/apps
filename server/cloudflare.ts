@@ -66,6 +66,7 @@ export function worker(app: App, built: Built) {
       if (!settings[name("OIDC_ISSUER")]) settings[name("PASSKEYS")] ??= "on"; // or nobody could sign in
       settings[name("URL")] ||= await this.address(opened);
       const config = readConfig(app, settings);
+      await this.markBackup();
       const server = new Server(app, built, config, open(this.ctx.storage), fetchFromWorker);
       if (server.work) {
         server.wake = () => {
@@ -84,6 +85,23 @@ export function worker(app: App, built: Built) {
         }
       }
       return server;
+    }
+
+    /**
+     * Notes what the database was like before this server first used it.
+     * Cloudflare can take it back to there for 30 days. See docs/framework.md.
+     */
+    private async markBackup(): Promise<void> {
+      const { storage } = this.ctx;
+      if (await storage.get("before-typescript")) return;
+      let bookmark = "none"; // other computers don't have them
+      try {
+        bookmark = (await storage.getCurrentBookmark?.()) ?? bookmark;
+      } catch (err) {
+        console.warn("no bookmark of the database", String(err));
+      }
+      await storage.put("before-typescript", bookmark);
+      console.log("before the TypeScript server, the database was at", bookmark);
     }
 
     /** Without a setting, it's the first address that somebody opened. That's kept, as passkeys belong to an address. */

@@ -20,6 +20,8 @@ interface DurableObjectStorage {
   put(key: string, value: unknown): Promise<void>;
   getAlarm(): Promise<number | null>;
   setAlarm(time: number): Promise<void>;
+  /** Not there on other computers. */
+  getCurrentBookmark?(): Promise<string>;
   sql: { exec(query: string, ...values: (string | number | null | Uint8Array)[]): { toArray(): Record<string, unknown>[] } };
   transactionSync<T>(f: () => T): T;
 }
