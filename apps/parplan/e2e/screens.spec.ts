@@ -28,6 +28,39 @@ test("the sheets for a period and a goal open at the bottom of a phone", async (
   expect(await bottom()).toBe(page.viewportSize()!.height);
 });
 
+for (const width of [320, 360, 412]) {
+  test.describe(`at ${width} px`, () => {
+    test.use({ viewport: { width, height: 700 } });
+
+    test("no page is wider than the window, with long names and high salaries", async ({ page }) => {
+      await page.goto("/new");
+      await page.getByLabel("Namn").first().fill("Alexandra-Josefina och Maximilian");
+      await page.getByLabel("Född, eller beräknad födsel").first().fill("2027-03-01");
+      const [one, other] = [page.getByRole("group", { name: "Ena föräldern" }), page.getByRole("group", { name: "Andra föräldern" })];
+      await one.getByLabel("Namn").fill("Maximiliana-Josefin Lindqvist-Österberg");
+      await one.getByLabel("Månadslön").fill("987 654");
+      await other.getByLabel("Namn").fill("Bartholomeus");
+      await other.getByLabel("Månadslön").fill("123 456");
+      await page.getByRole("button", { name: "Skapa planen" }).click();
+      await expect(page).toHaveURL(/\/plans\/[^/]+$/);
+      await addPeriod(page, "Maximiliana", "2027-03-01", "2028-02-29");
+      await addPeriod(page, "Bartholomeus", "2028-03-01", "2028-12-31", 4);
+      expect(await tooWide(page)).toEqual([0]);
+      for (const name of ["Kalender", "Dagar", "Inkomst", "Familj"]) {
+        // The tabs are at the bottom of the window, which they wouldn't be on a page that is too wide.
+        await tab(page, name).click();
+        await expect(tab(page, name)).toHaveAttribute("aria-current", "page");
+        if (name === "Inkomst") await page.getByRole("button", { name: /^mar/ }).first().click();
+        expect(await tooWide(page), name).toEqual([0]);
+      }
+      await expect(page.getByRole("button", { name: "Ta bort Alexandra-Josefina och Maximilian" })).toBeVisible();
+      await page.goto("/rules");
+      await expect(page.getByRole("row", { name: /Mest per dag/ })).toBeVisible();
+      expect(await tooWide(page)).toEqual([0]);
+    });
+  });
+}
+
 test("with two children, every choice in the calendar is on the screen", async ({ page }) => {
   const plan = await newPlan(page);
   await addPeriod(page, "Kim", "2027-02-01", "2027-02-05", 5);

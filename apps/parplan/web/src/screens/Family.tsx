@@ -83,7 +83,7 @@ function ChildCard({ child, plan }: { child: Row<"child">; plan: PlanView }) {
         </details>
       )}
       {canEdit && (
-        <button type="button" class="danger small" onClick={() => setRemoving(true)}>
+        <button type="button" class="danger small named" onClick={() => setRemoving(true)}>
           Ta bort {child.name}
         </button>
       )}
