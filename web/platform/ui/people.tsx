@@ -6,7 +6,7 @@ import { useState } from "preact/hooks";
 import { api, loginUrl } from "../api.ts";
 import { app } from "../app.ts";
 import type { Role } from "../sync/protocol.ts";
-import { navigate } from "./router.tsx";
+import { goBack } from "./router.tsx";
 import type { useSharing } from "./sharing.ts";
 
 interface Props {
@@ -140,7 +140,8 @@ export function Leave({ sharing, name, user, to, ask }: Props & { to: string; as
       await first?.();
       await api.removeMember(scope.id, me.id);
     };
-    void sharing.attempt(go).then((left) => left && navigate(to));
+    // Out of what was left, as by the arrows of this screen and of the one it was opened from: no step is left that leads back into it.
+    void sharing.attempt(go).then((left) => left && goBack(to, to));
   };
   return (
     <>

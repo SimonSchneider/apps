@@ -94,13 +94,19 @@ test("someone who may only look can't change anything", async ({ browser }) => {
   // The only owner can't leave. Whoever was invited can, and needs a new invitation after that.
   await expect(kim.getByText("Du är ensam ägare. Gör någon annan till ägare först om du vill lämna planen.")).toBeVisible();
   await expect(kim.getByRole("button", { name: "Lämna planen" })).toBeHidden();
-  await viewer.goto(`${plan}/sharing`);
+  await viewer.goto("/plans");
+  await viewer.getByRole("link", { name: /Ledighet med Ada/ }).click();
+  await viewer.getByRole("link", { name: "2 med" }).click();
   await viewer.getByRole("button", { name: "Lämna planen" }).click();
   const question = viewer.getByRole("dialog", { name: "Lämna Ledighet med Ada?" });
   await expect(question).toContainText("Du behöver en ny inbjudan för att komma tillbaka.");
   await question.getByRole("button", { name: "Lämna" }).click();
   await expect(viewer).toHaveURL(/\/plans$/);
   await expect(viewer.getByRole("link", { name: /Ledighet med Ada/ })).toHaveCount(0);
+  // The way back doesn't lead into the plan that was left.
+  await viewer.goBack();
+  await expect(viewer).toHaveURL(/\/plans$/);
+  await expect(viewer.getByRole("heading", { name: "Finns inte här" })).toHaveCount(0);
   await expect(kim.getByRole("list", { name: "Personer" }).getByRole("listitem")).toHaveCount(1);
 });
 
