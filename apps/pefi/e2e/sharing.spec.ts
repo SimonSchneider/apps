@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { endSession } from "platform/e2e/helpers.ts";
+import { endSession, readInvitation } from "platform/e2e/helpers.ts";
 import { openFile, places, signIn, startEmpty, synced, unique } from "./helpers.ts";
 
 test("two people share an economy, only those who may edit change it, and a saved file opens next to it", async ({ browser }) => {
@@ -13,7 +13,8 @@ test("two people share an economy, only those who may edit change it, and a save
   await expect(first.getByText("Sign in to invite others.")).toBeVisible();
   await synced(first, 2);
   await first.close();
-  const anna = await signIn(context, unique("Anna"));
+  const annaName = unique("Anna");
+  const anna = await signIn(context, annaName);
   await synced(anna);
   await anna.goto("/more/sharing");
   await expect(anna.getByLabel("Name of the economy")).toHaveValue("Home");
@@ -21,6 +22,8 @@ test("two people share an economy, only those who may edit change it, and a save
   await anna.getByRole("button", { name: "Invite someone" }).click();
   const link = await anna.getByLabel("Invitation link").inputValue();
 
+  // Whoever follows the link reads what it's for before signing in.
+  await readInvitation(browser, link, `${annaName} invited you to the economy Home`);
   const name = unique("Bert");
   const bert = await signIn(browser, name, new URL(link).pathname);
   await expect(bert.getByText("invited you to the economy Home")).toBeVisible();

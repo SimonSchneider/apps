@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { endSession, logIn } from "platform/e2e/helpers.ts";
+import { endSession, logIn, readInvitation } from "platform/e2e/helpers.ts";
 import { add, goOffline, group, newList, reachesAccount, signIn, synced, tick, unique } from "./helpers.ts";
 
 test("one tap does a chore, one moves it, and both can be undone", async ({ page }) => {
@@ -243,17 +243,21 @@ test("two people share a list, also when one is offline", async ({ browser }) =>
   await add(first, "Bins");
   await synced(first, 2);
   await first.close();
-  const anna = await signIn(context, unique("Anna"));
+  const annaName = unique("Anna");
+  const anna = await signIn(context, annaName);
   await synced(anna);
   await anna.goto(`${list}/settings`);
   await anna.getByRole("button", { name: "Invite someone" }).click();
   const link = await anna.getByLabel("Invitation link").inputValue();
 
+  // Whoever follows the link reads what it's for before signing in.
+  await readInvitation(browser, link, `${annaName} invited you to the list Home`);
   const name = unique("Bert");
   const bert = await signIn(browser, name, new URL(link).pathname);
   await bert.getByRole("button", { name: "Join Home" }).click();
   await expect(bert).toHaveURL(new RegExp(`${list}$`));
   await expect(tick(bert, "Bins")).toBeVisible();
+  await readInvitation(browser, link, "This invitation was already used, or has expired.");
 
   await anna.goto(list);
   await goOffline(bert);

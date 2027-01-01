@@ -152,6 +152,25 @@ test("passkeys can be turned off", async () => {
   await nobody.call("POST", "/auth/passkeys/signin/challenge", 404);
 });
 
+test("an invitation says who it's from before anyone signs in, without passkeys too", async () => {
+  const [anna, bert] = await server.people("anna", "bert");
+  const list = await anna.start("list", "Food");
+  const token = await anna.browser.invite(list, "viewer");
+  const nobody = server.browser();
+  // As much as with passkeys, and as someone who is signed in gets.
+  const invitation = { scope: list, type: "list", name: "Food", role: "viewer", invitedBy: anna.browser.user.name };
+  assert.deepEqual(await nobody.call("GET", `/auth/invites/${token}`, 200), invitation);
+  assert.deepEqual(await bert.browser.call("GET", `/api/invites/${token}`, 200), invitation);
+  assert.equal(nobody.cookies.size, 0);
+  await nobody.call("GET", "/auth/invites/made-up", 404);
+  await nobody.call("GET", `/auth/invites/${token.slice(0, -1)}`, 404);
+  // Reading it doesn't use it up, and doesn't let anyone in.
+  await nobody.call("GET", `/api/scopes/${list}/sharing`, 401);
+  await nobody.call("POST", `/api/invites/${token}/accept`, 401, {});
+  await bert.browser.call("POST", `/api/invites/${token}/accept`, 200);
+  await nobody.call("GET", `/auth/invites/${token}`, 404);
+});
+
 test("a session ends", async () => {
   const server = await Server.start();
   const anna = await server.login("anna");

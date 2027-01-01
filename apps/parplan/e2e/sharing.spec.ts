@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { endSession } from "platform/e2e/helpers.ts";
+import { endSession, readInvitation } from "platform/e2e/helpers.ts";
 import { addPeriod, goOffline, newPlan, signIn, synced, unique } from "./helpers.ts";
 
 test("two people plan together, also when one is offline", async ({ browser }) => {
@@ -9,12 +9,15 @@ test("two people plan together, also when one is offline", async ({ browser }) =
   const plan = await newPlan(first);
   await synced(first, 4);
   await first.close();
-  const kim = await signIn(context, unique("Kim"));
+  const kimName = unique("Kim");
+  const kim = await signIn(context, kimName);
   await synced(kim);
   await kim.goto(`${plan}/sharing`);
   await kim.getByRole("button", { name: "Bjud in någon" }).click();
   const link = await kim.getByLabel("Inbjudningslänk").inputValue();
 
+  // Whoever follows the link reads what it's for before signing in.
+  await readInvitation(browser, link, `${kimName} har bjudit in dig till planen`, "Logga in");
   const name = unique("Robin");
   const robin = await signIn(browser, name, new URL(link).pathname);
   await robin.getByRole("button", { name: /Gå med i/ }).click();

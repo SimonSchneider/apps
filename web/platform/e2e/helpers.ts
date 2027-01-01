@@ -47,6 +47,20 @@ export async function goOffline(page: Page): Promise<void> {
 }
 
 /**
+ * Opens an invitation as someone who isn't signed in. It says who it's from and
+ * what it's to before the login provider asks for anything, or that it's used up.
+ */
+export async function readInvitation(browser: Browser, link: string, text: string | RegExp, signIn = "Sign in"): Promise<void> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(link);
+  await expect(page.getByText(text)).toBeVisible();
+  await expect(page.getByRole("link", { name: signIn, exact: true })).toBeVisible();
+  expect(page.url()).toContain(new URL(link).pathname.split("/").pop()!);
+  await context.close();
+}
+
+/**
  * Ends the session as the server would, and checks that the screen says so, with
  * a way to sign in that's big enough for a finger.
  */

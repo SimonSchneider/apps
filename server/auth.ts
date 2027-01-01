@@ -97,6 +97,8 @@ export class Auth {
     }
     if (this.config.site) this.registerPasskeys(routes, this.config.site);
     routes.add("GET /auth/options", () => json({ provider: !!this.provider, passkeys: !!this.config.site, setup: !!this.config.site && !!this.config.setupCode && needsSetup(this.store), ...(this.app.tools ? { agents: true } : {}) }));
+    // What an invitation is to and who it's from, for someone who has its link and isn't signed in yet.
+    routes.add("GET /auth/invites/:token", (_, { token }) => json(findInvite(this.store, hashToken(token!))));
     routes.add("POST /auth/logout", (request) => {
       const token = cookieOf(request, `${this.app.id}_session`);
       if (token) deleteSession(this.store, token);
@@ -201,7 +203,6 @@ export class Auth {
       const res = json({ user, scope, type });
       return token ? this.withSession(res, token) : res;
     }));
-    routes.add("GET /auth/invites/:token", (_, { token }) => json(findInvite(store, hashToken(token!))));
     routes.add("GET /auth/links/:token", (_, { token }) => json({ name: findLink(store, hashToken(token!)).name }));
 
     routes.add("GET /auth/passkeys", this.signedIn(({ user }) => json(passkeysOf(store, user.id))));

@@ -27,8 +27,9 @@ export function SignIn(props: { returnTo: string; asked?: boolean; offline?: boo
     void (async () => {
       try {
         const got = await api.signInOptions();
-        if (props.asked && got.provider && !got.passkeys) return location.replace(providerUrl(returnTo));
-        if (got.passkeys && token) {
+        // Where the provider is the only way, whoever chose to sign in goes straight to it. Someone with an invitation first reads who it's from.
+        if (props.asked && got.provider && !got.passkeys && !token) return location.replace(providerUrl(returnTo));
+        if (token) {
           await api.previewInviteToNewcomer(token).then(setInvite, (err) => {
             if (!isMissing(err)) throw err;
             setError(texts.invite.usedUp);
@@ -56,7 +57,14 @@ export function SignIn(props: { returnTo: string; asked?: boolean; offline?: boo
       {label}
     </a>
   );
-  if (!options.passkeys) return <Welcome>{provider(t.signIn, classes.primary)}</Welcome>;
+  if (!options.passkeys) {
+    return (
+      <Welcome text={invite && texts.invite.to(invite)}>
+        {error && <p class={classes.error}>{error}</p>}
+        {provider(t.signIn, classes.primary)}
+      </Welcome>
+    );
+  }
   if (!canUsePasskeys()) {
     return <Welcome text={options.provider ? undefined : t.unsupported}>{options.provider && provider(t.signIn, classes.primary)}</Welcome>;
   }

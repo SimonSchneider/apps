@@ -8,8 +8,9 @@ export async function signIn(on: Browser | BrowserContext, name: string, path = 
   const context = "newContext" in on ? await on.newContext() : on;
   const page = await context.newPage();
   await page.goto(path);
-  // Invitations lead here by themselves.
-  if (!path.startsWith("/invite")) await page.getByRole("link", { name: "Logga in" }).first().click();
+  // An invitation leads to the screen for signing in by itself, and says who it's from there.
+  if (path.startsWith("/invite")) await page.waitForURL(/\/signin\?/);
+  await page.getByRole("link", { name: "Logga in" }).first().click();
   await logIn(page, name);
   await expect(page.getByRole("banner")).toBeVisible();
   return page;
