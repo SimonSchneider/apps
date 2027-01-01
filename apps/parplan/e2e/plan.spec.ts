@@ -162,6 +162,9 @@ test("days change in the calendar by tapping, by week and by dragging", async ({
   await page.getByRole("button", { name: "Vecka 10 i mars" }).click();
   await expect(day(/ 8 mars/)).toHaveAccessibleName(/Kim: ledig med Ada/);
   await expect(page.getByRole("row", { name: /Dagar med föräldrapenning/ })).toContainText("11");
+  // February is in the vacation year that began the April before, and the year has a part of the next one too.
+  await expect(page.getByRole("row", { name: /Semesterdagar april 2026 – mars 2027/ }).getByRole("cell")).toHaveText(["1", "0"]);
+  await expect(page.getByRole("row", { name: /Semesterdagar april 2027 – mars 2028/ }).getByRole("cell")).toHaveText(["0", "0"]);
 
   await page.getByRole("radio", { name: "Robin" }).check();
   await day(/ 5 april/).scrollIntoViewIfNeeded();

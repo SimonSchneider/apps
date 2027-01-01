@@ -254,14 +254,17 @@ export function Calendar({ plan }: { plan: PlanView }) {
               <td key={p}>{stats.leave[p]}</td>
             ))}
           </tr>
-          <tr>
-            <th>
-              Semesterdagar <small>april {year} – mars {year + 1}</small>
-            </th>
-            {PARENTS.map((p) => (
-              <td key={p}>{stats.vacation[p]}</td>
-            ))}
-          </tr>
+          {/* Vacation is counted from April to March, so a calendar year has a part of two such years. */}
+          {[year - 1, year].map((from) => (
+            <tr key={from}>
+              <th>
+                Semesterdagar <small>april {from} – mars {from + 1}</small>
+              </th>
+              {PARENTS.map((p) => (
+                <td key={p}>{(from === year ? stats : yearStats(schedule, from, result.months)).vacation[p]}</td>
+              ))}
+            </tr>
+          ))}
         </tbody>
       </table>
       {plan.canEdit && hasOwnLeave(store, row.id) && (
