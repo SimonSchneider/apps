@@ -22,12 +22,12 @@ export function Section(props: { title: string; text: string; children: Componen
   );
 }
 
-/** Something to pass on. */
-export function Copy(props: { label: string; text: string; value: string }) {
+/** Something to pass on. The button says what it copies, as there may be two of them. */
+export function Copy(props: { label: string; text: string; value: string; what: "link" | "token" | "address" }) {
   const { toast } = useApp();
   const copy = () =>
     navigator.clipboard.writeText(props.value).then(
-      () => toast("Copied"),
+      () => toast(`${props.what[0]!.toUpperCase()}${props.what.slice(1)} copied`),
       () => toast("That couldn’t be copied. Select it instead."),
     );
   return (
@@ -36,8 +36,8 @@ export function Copy(props: { label: string; text: string; value: string }) {
         <span>{props.text}</span>
         <input readOnly value={props.value} aria-label={props.label} onFocus={(e) => e.currentTarget.select()} />
       </label>
-      <button type="button" class="btn small" aria-label={`Copy: ${props.label}`} onClick={() => void copy()}>
-        Copy
+      <button type="button" class="btn small" onClick={() => void copy()}>
+        Copy {props.what}
       </button>
     </div>
   );

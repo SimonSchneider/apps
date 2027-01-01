@@ -62,6 +62,7 @@ test("a backup token downloads the log in the format of the files", async ({ bro
   await page.goto("/account");
   await page.getByRole("button", { name: "Create a backup token" }).click();
   const token = await page.getByRole("textbox", { name: "Backup token" }).inputValue();
+  await expect(page.getByRole("button", { name: /^Copy/ })).toHaveText(["Copy token", "Copy address"]);
   const res = await request.get(await page.getByRole("textbox", { name: "Address for backups" }).inputValue(), { headers: { Authorization: `Bearer ${token}` } });
   const backup = await res.json();
   expect(backup).toMatchObject({ app: "workout", version: 1 });
