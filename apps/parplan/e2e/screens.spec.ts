@@ -109,3 +109,17 @@ test("the income chart says what its line is, and that a month opens", async ({ 
   await page.getByRole("button", { name: /^jan/ }).click();
   await expect(page.getByRole("row", { name: /^Dagar med föräldrapenning/ })).toBeVisible();
 });
+
+test.describe("in a wide window", () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+  test("the calendar's choices stay right under the tabs", async ({ page }) => {
+    const plan = await newPlan(page);
+    await page.goto(`${plan}/calendar`);
+    await expect(page.getByRole("radio", { name: "Semester" })).toBeVisible();
+    await page.evaluate(() => scrollTo(0, 600));
+    const edges = await page.evaluate(() => [document.querySelector(".tabs")!.getBoundingClientRect().bottom, document.querySelector(".brush")!.getBoundingClientRect().top]);
+    expect(edges[0]).toBeGreaterThan(0);
+    expect(edges[1]).toBe(edges[0]);
+  });
+});

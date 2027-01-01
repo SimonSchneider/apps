@@ -23,6 +23,8 @@
   --p1-soft: light-dark(#fbe9e0, #45291c);
   --track: light-dark(#e6eaf1, #2c343f);
   --radius: 0.875rem;
+  /* The height of the tabs in a wide window, where they stay at the top. */
+  --tabs: 3.625rem;
   font: 1.0625rem/1.45 system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -212,7 +214,10 @@ small {
   .tabs {
     position: sticky;
     top: 0;
+    align-items: center;
     gap: 0.25rem;
+    /* As tall as where the calendar's choices stop under it. */
+    height: var(--tabs);
     margin: 0 0 1rem;
     padding: 0.5rem 0;
     border-top: 0;
@@ -1355,7 +1360,7 @@ summary {
 
 @media (min-width: 48rem) {
   .brush {
-    top: 3.9375rem;
+    top: var(--tabs);
   }
 }
 
