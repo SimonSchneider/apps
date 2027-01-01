@@ -133,6 +133,7 @@ It's taking the Go one's place, one app at a time (issue #32). It's in `server`,
 - `routes` in `app.ts` adds what only this app answers, and can set `server.work`: what the app does in the background, a small part at a time. On Cloudflare each part is an alarm, as the program doesn't keep running there. `server.wake()` asks for the next part soon.
 - Use `server.fetchPublic` for addresses that people give. It never connects to private ones: in Node it checks what a name leads to, and workerd by itself only connects to public addresses.
 - `server/testing.ts` starts an app's server inside a test. Such tests are in `apps/<app>/server/test`, for what only that app answers.
+- When it first starts with an app's database on Cloudflare, it notes under `before-typescript` in the object's storage, and in the logs, what Cloudflare calls a bookmark. `onNextSessionRestoreBookmark` can take the whole database back to there for 30 days. That loses later edits, so first try bringing the Go server back, which can go on with the same database.
 - It passes the tests in `tests/server` and the app's browser tests: `E2E_RUNTIME=node` picks it. `node tests/server/compare.ts` sends the same random edits to both servers.
 
 ## On Cloudflare Workers
