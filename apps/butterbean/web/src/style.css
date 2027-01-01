@@ -3073,6 +3073,12 @@ main:has(.swipe, .days) {
     font-size: 1.875rem;
   }
 
+  /* Next to a search field the title keeps its width, up to half the header, and the field takes what's left. */
+  .top.full:has(.search) h1 {
+    flex: none;
+    max-width: 50%;
+  }
+
   .top.full h1 small {
     overflow: hidden;
     font-size: 0.875rem;
@@ -3085,8 +3091,9 @@ main:has(.swipe, .days) {
   }
 
   .top.full .search {
-    flex: 0 1 30rem;
-    min-width: 0;
+    flex: 1 1 0;
+    min-width: 8rem;
+    max-width: 30rem;
     margin: 0 auto;
   }
 
@@ -3435,9 +3442,12 @@ main:has(.swipe, .days) {
     min-width: 0;
   }
 
+  /* One column as wide as the day, so that a picture in place of a photo is as large as a photo. */
   .columns-of-days .meal {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
+    justify-content: stretch;
     gap: 0.5rem;
     width: 100%;
     min-height: 0;

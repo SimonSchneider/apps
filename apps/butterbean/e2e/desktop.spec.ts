@@ -176,3 +176,36 @@ test("swiping shows the ingredients next to the card", async ({ browser }) => {
   await page.getByRole("link", { name: "Queue · 1" }).click();
   await expect(page.getByRole("list", { name: "Queue" }).getByRole("listitem")).toHaveCount(1);
 });
+
+for (const width of [1024, 1280]) {
+  test(`at ${width} px a book's name is whole beside the search, and a week's tiles are alike`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height: 800 } });
+    const page = await signIn(context, unique("Anna"));
+    await newBook(page, "Baking & sweets");
+    await synced(page);
+    await newRecipe(page, "Stew");
+    await newRecipe(page, "A long-simmered stew of beans with a name that goes on");
+    await page.goto("/recipes");
+    await page.getByRole("link", { name: "Baking & sweets" }).first().click();
+    const title = page.getByRole("banner").getByRole("heading", { level: 1 });
+    await expect(title).toContainText("Baking & sweets");
+    await expect(page.getByLabel("Search recipes")).toBeVisible();
+    // Nothing of the name is cut off, and the page is no wider than the window.
+    expect(await title.evaluate((h) => h.scrollWidth <= h.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
+    // Without a photo, a meal's picture is as wide as its day, whatever its name.
+    await page.goto("/plan");
+    await page.getByRole("button", { name: "Start a meal plan" }).click();
+    await page.getByRole("button", { name: "Create plan" }).click();
+    for (const name of [/^Stew/, /^A long-simmered/]) {
+      await page.getByRole("button", { name: /^Add to/ }).first().click();
+      await page.getByRole("list", { name: "Recipes" }).getByRole("button", { name }).click();
+    }
+    const pictures = page.locator(".columns-of-days .thumbnail");
+    await expect(pictures).toHaveCount(2);
+    const [one, other] = await pictures.evaluateAll((all) => all.map((p) => p.getBoundingClientRect().width));
+    expect(one).toBeGreaterThan(80);
+    expect(other).toBe(one);
+  });
+}
