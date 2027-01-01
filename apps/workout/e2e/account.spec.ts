@@ -56,8 +56,15 @@ test("signing out takes everything off the device, but asks if some isn't on the
   await logSet(again, 85, 5);
   await again.goto("/account");
   await again.getByRole("button", { name: "Sign out", exact: true }).click();
-  await expect(again.getByRole("dialog")).toContainText("2 changes on this device haven’t reached the server yet, and will be lost.");
-  await again.getByRole("button", { name: "Cancel" }).click();
+  const dialog = again.getByRole("dialog");
+  await expect(dialog).toContainText("2 changes on this device haven’t reached the server yet, and will be lost.");
+  // They can arrive while it asks, and then it says so.
+  await again.context().setOffline(false);
+  await again.evaluate(() => void dispatchEvent(new Event("online")));
+  await expect(dialog).toContainText("Everything on this device has reached the server now.");
+  await expect(dialog.getByRole("button", { name: "Sign out anyway" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(again.getByRole("status").filter({ hasText: "You’re signed out" })).toBeVisible();
 });
 
 test("a backup token downloads the log in the format of the files", async ({ browser, request }) => {

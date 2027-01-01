@@ -104,6 +104,8 @@ function Overview({ user, status, signOut, back = "/", rows, children, waiting, 
     );
   }
   const leave = () => void signOut().catch((err) => say(errorMessage(err)));
+  // What was waiting can arrive while the question is open, and then nothing is lost.
+  const lost = changes > 0 || !!waiting;
   return (
     <look.Screen {...screen}>
       <ul class="rows">
@@ -130,7 +132,7 @@ function Overview({ user, status, signOut, back = "/", rows, children, waiting, 
         </>
       )}
       <div class={classes.last}>
-        <button type="button" class={classes.plain} onClick={() => (changes > 0 || waiting ? setConfirming("leave") : leave())}>
+        <button type="button" class={classes.plain} onClick={() => (lost ? setConfirming("leave") : leave())}>
           {t.signOut}
         </button>
         {status !== "signedOut" && (
@@ -159,8 +161,8 @@ function Overview({ user, status, signOut, back = "/", rows, children, waiting, 
       {confirming === "leave" && (
         <look.Confirm
           title={t.leave.title}
-          text={t.leave.text(changes, waiting)}
-          action={t.leave.action}
+          text={lost ? t.leave.text(changes, waiting) : t.leave.sent}
+          action={lost ? t.leave.action : t.signOut}
           onClose={() => setConfirming(undefined)}
           onConfirm={() => {
             setConfirming(undefined);
