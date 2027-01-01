@@ -118,9 +118,17 @@ export async function reachesAccount(page: Page, paths: string[], { account = "A
   }
 }
 
+/** Whether the server that the page is from lets people sign in with passkeys. */
+const passkeysOn = (page: Page): Promise<boolean> => page.evaluate(async () => ((await (await fetch("/auth/options")).json()) as { passkeys: boolean }).passkeys);
+
 /** What the account's screens say, where a test has to find it. An app in another language passes its own. */
 const inEnglish = {
   signOut: "Sign out",
+  signOutOthers: "Sign out other devices",
+  /** A word that only stands where the text is about passkeys, and what their screen is called. */
+  passkey: "passkey",
+  passkeys: "Passkeys",
+  cancel: "Cancel",
   createToken: "Create a backup token",
   deleteAccount: "Delete account",
   deleteMine: "Delete my account",
@@ -139,6 +147,20 @@ export async function leavesAccount(page: Page, words: Partial<typeof inEnglish>
   // What a section is for stands clear of the button under it.
   const create = page.getByRole("button", { name: t.createToken });
   expect(await create.evaluate((b) => b.getBoundingClientRect().top - b.previousElementSibling!.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(8);
+
+  // Where people sign in without passkeys, nothing speaks of them or offers what only they can do.
+  if (!(await passkeysOn(page))) {
+    await page.getByRole("button", { name: t.signOutOthers }).click();
+    const asked = page.getByRole("dialog");
+    await expect(asked).toBeVisible();
+    await expect(asked).not.toContainText(t.passkey);
+    await asked.getByRole("button", { name: t.cancel }).click();
+    await page.goto("/account/passkeys");
+    await expect(page.getByRole("heading", { name: t.passkeys }).or(page.locator("header").getByText(t.passkeys, { exact: true }))).toBeVisible();
+    await expect(page.locator("body")).not.toContainText(t.passkey);
+    await expect(page.locator("button:disabled:visible")).toHaveCount(0);
+    await page.goto("/account");
+  }
 
   // What deletes the account looks like what the app's own dialog has for deleting, and not like signing out.
   const toDelete = page.getByRole("link", { name: t.deleteAccount });

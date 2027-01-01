@@ -121,7 +121,7 @@ export const parplan: App = {
       signOutOthers: "Logga ut andra enheter",
       others: {
         title: "Logga ut alla andra enheter?",
-        text: "Den här förblir inloggad. Om du har förlorat en enhet, ta bort dess nyckel också.",
+        text: (passkeys) => `Den här förblir inloggad.${passkeys ? " Om du har förlorat en enhet, ta bort dess nyckel också." : ""}`,
         action: "Logga ut andra",
         done: "Alla andra enheter är utloggade",
       },

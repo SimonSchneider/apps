@@ -75,6 +75,10 @@ test("another device gets in by a link, until its passkey is removed", async ({ 
   const remove = anna.getByRole("button", { name: /^Ta bort/ });
   const confirm = anna.getByRole("dialog").getByRole("button", { name: "Ta bort" });
   await anna.goto("/account");
+  // With passkeys, signing out a lost device isn't enough.
+  await anna.getByRole("button", { name: "Logga ut andra enheter" }).click();
+  await expect(anna.getByRole("dialog")).toContainText("ta bort dess nyckel också");
+  await anna.getByRole("dialog").getByRole("button", { name: "Avbryt" }).click();
   await anna.getByRole("link", { name: "Nycklar" }).click();
   await remove.click();
   await confirm.click();

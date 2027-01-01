@@ -168,7 +168,8 @@ export interface Texts {
     /** Before signing out loses something: changes, and what else the app says is waiting. */
     leave: { title: string; text: (changes: number, more?: string) => string; action: string };
     signOutOthers: string;
-    others: ToConfirm & { title: string; done: string };
+    /** The text says what to do about a lost device as well, where people sign in with passkeys. */
+    others: { title: string; text: (passkeys: boolean) => string; action: string; done: string };
   };
 
   /** The screen for deleting one's account. */

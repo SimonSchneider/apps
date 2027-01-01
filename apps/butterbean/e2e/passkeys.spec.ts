@@ -70,6 +70,10 @@ test("an ended session leads back to where they were", async () => {
 
 test("another device gets in by a link, until its passkey is removed", async ({ browser }) => {
   await anna.goto("/account");
+  // With passkeys, signing out a lost device isn't enough.
+  await anna.getByRole("button", { name: "Sign out other devices" }).click();
+  await expect(anna.getByRole("dialog")).toContainText("If you lost a device, remove its passkey too.");
+  await anna.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
   await anna.getByRole("link", { name: "Passkeys" }).click();
   await anna.getByRole("button", { name: "Remove" }).click();
   await anna.getByRole("dialog").getByRole("button", { name: "Remove" }).click();

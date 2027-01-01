@@ -112,7 +112,7 @@ export const english = ({ name, onlyHere, kind = (type) => type }: Words): Texts
     signOutOthers: "Sign out other devices",
     others: {
       title: "Sign out all other devices?",
-      text: "This one stays signed in. If you lost a device, remove its passkey too.",
+      text: (passkeys) => `This one stays signed in.${passkeys ? " If you lost a device, remove its passkey too." : ""}`,
       action: "Sign out others",
       done: "All other devices are signed out",
     },

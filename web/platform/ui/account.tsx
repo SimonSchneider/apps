@@ -147,7 +147,7 @@ function Overview({ user, status, signOut, back = "/", rows, children, waiting, 
       {confirming === "others" && (
         <look.Confirm
           title={t.others.title}
-          text={t.others.text}
+          text={t.others.text(!!offered.passkeys)}
           action={t.others.action}
           onClose={() => setConfirming(undefined)}
           onConfirm={() => {
@@ -300,6 +300,14 @@ function Passkeys() {
     setRemoving(undefined);
     void api.removePasskey(passkey.id).then(load, (err) => say(errorMessage(err)));
   };
+  // Without the list there's nothing to do here: the server has no passkeys, or can't be reached.
+  if (error && !passkeys) {
+    return (
+      <look.Screen title={t.title} back="/account" returns>
+        <p class="empty">{error}</p>
+      </look.Screen>
+    );
+  }
   return (
     <look.Screen title={t.title} back="/account">
       <p class="hint lead">{t.text}</p>
