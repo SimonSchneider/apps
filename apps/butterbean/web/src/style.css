@@ -141,6 +141,7 @@ small {
 
 .banner {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
   margin: 0 1rem 0.5rem;
@@ -151,8 +152,16 @@ small {
   background: var(--butter);
 }
 
+/* As high as the banner, so that it's as easy to hit as a button. */
 .banner a {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  align-self: stretch;
+  min-height: 2.75rem;
+  margin: -0.625rem;
+  padding: 0 0.625rem;
+  border-radius: 0.75rem;
   font-weight: 600;
   color: inherit;
 }

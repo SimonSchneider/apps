@@ -638,6 +638,9 @@ test("an ended session doesn't lose edits", async ({ browser }) => {
   await phone.context().clearCookies();
   await add(phone, "Milk");
   await expect(phone.getByText("You’re signed out")).toBeVisible();
+  // The way to sign in is as easy to hit as a button.
+  const signInAgain = (await phone.getByRole("link", { name: "Sign in" }).boundingBox())!;
+  expect(Math.min(signInAgain.width, signInAgain.height)).toBeGreaterThanOrEqual(44);
   await phone.reload();
   await expect(phone.getByText("Milk")).toBeVisible();
 
