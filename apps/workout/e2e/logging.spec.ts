@@ -3,9 +3,9 @@ import { backup, importFile, logSet, pick, start, synced } from "./helpers.ts";
 
 test("a workout is logged without an account", async ({ page }) => {
   await start(page, "Squat");
+  await expect(page.getByText("Rest", { exact: true })).toBeVisible();
   await logSet(page, 60, 5);
   await expect(page.getByRole("button", { name: "Edit set 1: 60 × 5" })).toBeVisible();
-  await expect(page.getByText("Rest", { exact: true })).toBeVisible();
   // The next one is like it, and can be changed with the buttons.
   await page.getByRole("button", { name: "Increase kg" }).click();
   await page.getByRole("button", { name: "Decrease reps" }).click();
@@ -32,6 +32,42 @@ test("a workout is logged without an account", async ({ page }) => {
   await page.getByRole("button", { name: "Back" }).click();
   await expect(page.getByRole("button", { name: /^Today.*Squat.*Farmer walk/ })).toBeVisible();
 });
+
+for (const size of [
+  { width: 320, height: 568 },
+  { width: 360, height: 640 },
+  { width: 375, height: 667 },
+]) {
+  test.describe(`on a phone of ${size.width} by ${size.height}`, () => {
+    test.use({ viewport: size });
+
+    test("the Log button stays where it is and in sight", async ({ page }) => {
+      await start(page, "Squat");
+      const log = page.getByRole("button", { name: /^Log / });
+      const sets = page.getByRole("group", { name: "Sets done" }).getByRole("button");
+      const before = await log.boundingBox();
+      await log.click();
+      await expect(sets).toHaveCount(1);
+      for (let n = 2; n <= 7; n++) {
+        await page.getByRole("button", { name: "Increase kg" }).click();
+        await log.click();
+        await expect(sets).toHaveCount(n);
+        expect(await log.boundingBox()).toEqual(before);
+      }
+      expect(before!.y + before!.height).toBeLessThanOrEqual(size.height);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+      // The latest is the one in sight, and the first a swipe away.
+      await expect(sets.last()).toBeInViewport();
+      await expect(sets.first()).not.toBeInViewport();
+
+      // An exercise with a name of several lines changes nothing about it.
+      await page.getByRole("button", { name: "Next exercise" }).click();
+      await pick(page, "Single-arm dumbbell row with a pause at the top, left side first");
+      await page.evaluate(() => scrollTo(0, 0));
+      expect(await log.boundingBox()).toEqual(before);
+    });
+  });
+}
 
 test("a discarded workout can come back", async ({ page }) => {
   await start(page, "Squat");

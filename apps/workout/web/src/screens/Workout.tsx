@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "preact/hooks";
 import { goBack, navigate, scroller } from "platform/ui/router.tsx";
 import { fmtClock, fmtDuration, fmtSet, inferWarmup, prSetIds, sessionSets, summarize } from "../log/logic.ts";
 import type { Session, WorkoutSet } from "../log/types.ts";
@@ -8,9 +8,14 @@ import { adjustRest, primeAudio, REST_STEP, restTarget } from "../ui/alerts.ts";
 import { useApp, useTraining } from "../ui/context.tsx";
 import { Header, SetChip, Stepper, WarmupToggle, WEIGHT_STEP } from "../ui/widgets.tsx";
 
-const REST_HIDE_AFTER = 15 * 60 * 1000;
+const REST_IDLE_AFTER = 15 * 60 * 1000;
+const LONG_NAME = 24; // characters from which an exercise's name is set smaller, to fit
 
-/** Logging a workout. */
+/**
+ * Logging a workout. The Log button is pressed without looking, so everything
+ * above it has a height that never changes: what can be long is cut or scrolls
+ * sideways.
+ */
 export function Workout({ session }: { session: Session }) {
   const training = useTraining();
   const { nameOf } = training;
@@ -72,23 +77,17 @@ export function Workout({ session }: { session: Session }) {
       <Rest last={inSession.at(-1)} />
       {/* Changing an exercise of the plan before doing it means doing another one instead. */}
       <button type="button" class="exercise" aria-label={`Exercise: ${nameOf(current)}. Change`} onClick={() => openPicker(!done.length && session.plan?.includes(current) ? current : undefined)}>
-        <span class="exercise-name">{nameOf(current)}</span>
+        <span class={`exercise-name${nameOf(current).length >= LONG_NAME ? " long" : ""}`}>{nameOf(current)}</span>
         <span class="exercise-change">Change</span>
       </button>
-      <div class="chips" role="group" aria-label="Sets done">
-        {done.length ? done.map((s, i) => <SetChip key={s.id} set={s} prs={prs} edit={i + 1} />) : <span class="hint">No sets yet</span>}
-      </div>
-      {previous.length > 0 && (
-        <div class="last">
-          <span class="last-label">Last time</span>
-          {previous.map((s) => (
-            <span key={s.id} class={`last-set${s.warmup ? " warm" : ""}${s === template ? " now" : ""}`}>
-              {fmtSet(s)}
-            </span>
-          ))}
-        </div>
-      )}
-      <NextSet key={draft.key} draft={draft} number={done.filter((s) => !s.warmup).length + 1} onLog={() => training.logSet(session, current, draft)} />
+      <SetsDone sets={done} prs={prs} />
+      <LastTime sets={previous} like={template} at={Math.min(done.length, previous.length - 1)} />
+      <NextSet
+        key={draft.key}
+        draft={draft}
+        number={done.filter((s) => !s.warmup).length + 1}
+        onLog={() => training.logSet(session, current, draft)}
+      />
       {(previousId || nextId) && (
         <div class="switch">
           {previousId && switchButton(previousId, "‹ Previous", "to-previous")}
@@ -116,6 +115,40 @@ export function Workout({ session }: { session: Session }) {
         </>
       )}
     </main>
+  );
+}
+
+/** The sets of this exercise, on one row. The latest is in view, and the others are a swipe away. */
+function SetsDone({ sets, prs }: { sets: WorkoutSet[]; prs: Set<string> }) {
+  const row = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    row.current!.scrollLeft = row.current!.scrollWidth;
+  }, [sets.at(-1)?.id]);
+  return (
+    <div ref={row} class="chips one-row" role="group" aria-label="Sets done">
+      {sets.length ? sets.map((s, i) => <SetChip key={s.id} set={s} prs={prs} edit={i + 1} />) : <span class="hint">No sets yet</span>}
+    </div>
+  );
+}
+
+/** What was done the last time, on one row. The set that the next one is like is bold, and the one at its place is in view. */
+function LastTime({ sets, like, at }: { sets: WorkoutSet[]; like: WorkoutSet | null; at: number }) {
+  const row = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const set = row.current?.children[at] as HTMLElement | undefined;
+    if (set) row.current!.scrollLeft = set.offsetLeft - (row.current!.clientWidth - set.offsetWidth) / 2;
+  }, [sets[at]?.id]);
+  return (
+    <div class="last">
+      <span class="last-label">{sets.length ? "Last time" : "First time"}</span>
+      <span ref={row} class="last-sets">
+        {sets.map((s) => (
+          <span key={s.id} class={`last-set${s.warmup ? " warm" : ""}${s === like ? " now" : ""}`}>
+            {fmtSet(s)}
+          </span>
+        ))}
+      </span>
+    </div>
   );
 }
 
@@ -171,22 +204,26 @@ function Elapsed({ since }: { since: number }) {
   return <span class="num">{fmtDuration(Math.max(0, useNow() - since))}</span>;
 }
 
-/** How long ago the last set was, and how long to rest after it. */
+/**
+ * How long ago the last set was, and how long to rest after it. It's there
+ * before the first set too, so that nothing moves when that is logged.
+ */
 function Rest({ last }: { last: WorkoutSet | undefined }) {
   const { training } = useApp();
   const [target, setTarget] = useState(restTarget);
-  const since = Math.max(0, useNow() - (last?.at ?? -Infinity));
-  if (since > REST_HIDE_AFTER) return null;
+  const now = useNow();
+  const since = Math.max(0, now - (last?.at ?? -Infinity));
+  const idle = since > REST_IDLE_AFTER;
   const adjust = (by: number) => {
     adjustRest(training, by);
     setTarget(restTarget());
   };
-  const part = since / (target * 1000);
+  const part = idle ? 0 : since / (target * 1000);
   return (
-    <section class={part >= 1 ? "rest ready" : "rest"}>
+    <section class={idle ? "rest idle" : part >= 1 ? "rest ready" : "rest"}>
       <div class="rest-fill" style={{ width: `${Math.min(100, part * 100)}%` }} />
       <span class="rest-label">Rest</span>
-      <span class="rest-time num">{fmtClock(since)}</span>
+      <span class="rest-time num">{fmtClock(idle ? 0 : since)}</span>
       <div class="rest-goal">
         <button type="button" aria-label="Shorter rest" onClick={() => adjust(-REST_STEP)}>
           −

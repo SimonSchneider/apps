@@ -423,6 +423,11 @@ h2 {
   font-size: 24px;
 }
 
+/* Before the first set, and long after the last. */
+.rest.idle .rest-time {
+  color: var(--muted);
+}
+
 .rest.ready {
   border-color: var(--accent);
 }
@@ -438,24 +443,40 @@ h2 {
 
 /* ---- current exercise ---- */
 
+/* As high for every name, so that what's below it stays where it is. */
 .exercise {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  min-height: 60px;
-  padding: 4px 0;
+  height: 66px;
+  padding: 0;
   border: 0;
   background: none;
   text-align: left;
 }
 
+/* Two lines, and a long name three smaller ones. More than that is cut. */
 .exercise-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
   font-size: 30px;
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.02em;
+}
+
+.exercise-name.long {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  font-size: 20px;
+  letter-spacing: 0;
 }
 
 .exercise-change {
@@ -473,6 +494,21 @@ h2 {
   align-items: center;
   gap: 8px;
   min-height: 44px;
+}
+
+/* On one row whatever their number: they scroll sideways, out to the edges of the screen. */
+.chips.one-row {
+  flex: none;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  min-height: 54px;
+  margin: -5px -16px; /* room for the outline of a chip that has the focus */
+  padding: 5px 16px;
+  scrollbar-width: none;
+}
+
+.chips.one-row > * {
+  flex: none;
 }
 
 .chip {
@@ -518,17 +554,31 @@ span.chip {
   font-weight: 800;
 }
 
+/* One row as well. */
 .last {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+  flex: none;
+  gap: 12px;
   color: var(--muted);
   font-size: 15px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .last-label {
+  flex: none;
   font-weight: 600;
+}
+
+.last-sets {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  min-width: 0;
+  margin-right: -16px;
+  padding-right: 16px;
+  scrollbar-width: none;
 }
 
 .last-set.warm {
@@ -868,15 +918,52 @@ span.chip {
     font-size: 38px;
   }
   .exercise {
-    min-height: 48px;
+    height: 58px;
   }
   .exercise-name {
     font-size: 26px;
+  }
+  .exercise-name.long {
+    font-size: 17px;
   }
   .toggle {
     min-height: 48px;
   }
   .btn.huge {
     min-height: 80px;
+  }
+}
+
+/* The shortest ones, such as a small iPhone in its browser. */
+@media (max-height: 610px) {
+  :root {
+    --gap: 8px;
+  }
+  .workout {
+    padding-top: calc(env(safe-area-inset-top) + 8px);
+  }
+  .workout .bar {
+    min-height: 48px;
+  }
+  .workout .icon-btn {
+    height: 48px;
+  }
+  .rest {
+    min-height: 48px;
+  }
+  .exercise {
+    height: 48px;
+  }
+  .exercise-name {
+    font-size: 21px;
+  }
+  .exercise-name.long {
+    font-size: 14px;
+  }
+  .stepper {
+    height: 64px;
+  }
+  .stepper-value {
+    font-size: 34px;
   }
 }
