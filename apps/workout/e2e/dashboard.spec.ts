@@ -140,6 +140,14 @@ test("a phone's home screen has the ten latest workouts, and the way to all of t
   await expect(page.getByRole("region", { name: "Workouts" }).getByRole("link")).toHaveCount(12);
 });
 
+test("a phone's home screen leads to the routines during a workout too", async ({ page }) => {
+  await start(page, "Squat");
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page.getByRole("button", { name: "Resume workout" })).toBeVisible();
+  await page.getByRole("button", { name: "Plan with routines" }).click();
+  await expect(page.getByRole("button", { name: "New routine" })).toBeVisible();
+});
+
 test("addresses of the app before this one still work", async ({ page }) => {
   await page.goto("/#/exercises");
   await expect(page.getByRole("heading", { name: "Exercises" })).toBeVisible();

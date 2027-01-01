@@ -33,6 +33,9 @@ export function Home() {
           <button type="button" class="btn ghost discard" onClick={() => actions.discard(active)}>
             Discard workout
           </button>
+          <div class="starts">
+            <RoutinesLink />
+          </div>
         </>
       ) : (
         <>
@@ -73,15 +76,19 @@ export function Home() {
   );
 }
 
+/** The way to the routines, whether there's a workout going on or not. */
+function RoutinesLink() {
+  const training = useTraining();
+  return (
+    <button type="button" class="link" onClick={() => navigate("/routines")}>
+      {training.routines().length ? "Edit routines" : "Plan with routines"}
+    </button>
+  );
+}
+
 function OtherStarts() {
   const training = useTraining();
   const { start } = useWorkoutActions();
-  const manage = (text: string) => (
-    <button type="button" class="link" onClick={() => navigate("/routines")}>
-      {text}
-    </button>
-  );
-  if (!training.routines().length) return <div class="starts">{manage("Plan with routines")}</div>;
   const others = training.otherStarts();
   return (
     <div class="starts">
@@ -91,7 +98,7 @@ function OtherStarts() {
           <span class="cut">{label}</span>
         </button>
       ))}
-      {manage("Edit routines")}
+      <RoutinesLink />
     </div>
   );
 }
