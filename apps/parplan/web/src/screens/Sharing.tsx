@@ -5,7 +5,7 @@ import { useApp, useStore } from "../ui/context.tsx";
 import { NameField } from "platform/ui/fields.tsx";
 import { Leave, People } from "platform/ui/people.tsx";
 import { useSharing } from "platform/ui/sharing.ts";
-import { navigate } from "platform/ui/router.tsx";
+import { goBack } from "platform/ui/router.tsx";
 import { Confirm, Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
 
@@ -44,7 +44,8 @@ function SharingOf({ plan }: { plan: Row<"plan"> }) {
           onClose={() => setConfirming(false)}
           onConfirm={() => {
             store.remove(plan);
-            navigate("/plans");
+            // Out of the plan, as by the arrows of this screen and of the plan: no step is left that leads back into it.
+            goBack(`/plans/${plan.id}`, "/plans");
           }}
         />
       )}
