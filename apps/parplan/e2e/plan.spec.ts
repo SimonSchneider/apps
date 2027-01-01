@@ -206,6 +206,9 @@ test("days change in the calendar by tapping, by week and by dragging", async ({
   await expect(day(/ 1 februari/)).toHaveAccessibleName(/Kim: semester/);
   await page.getByRole("navigation").getByRole("link", { name: "Dagar" }).click();
   await expect(page.getByRole("table", { name: "Semester per år" }).getByRole("row", { name: /april 2026 – mars 2027/ })).toContainText(/1.*0/);
+  // A single day is one date, not from it to itself.
+  await page.getByRole("navigation").getByRole("link", { name: "Plan" }).click();
+  await expect(page.getByRole("img", { name: /^Semester 1 feb\.? 2027, 1 dag$/ })).toBeVisible();
 });
 
 test("the calendar tells work from being at home on the days without föräldrapenning", async ({ page }) => {

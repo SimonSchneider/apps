@@ -506,7 +506,7 @@ function findIssues(schedule: Schedule, pools: Pool[], refused: { pi: Pi; pool: 
   const issues: Issue[] = [];
   for (const { pi, pool, why, dates } of refused) {
     const [me, other, child] = [plan.parents[pi].name, plan.parents[pi === 0 ? 1 : 0].name, pool.child.name];
-    const which = `${nDays(dates.length)} för ${me}, från ${swedishDate(dates[0]!)}, ger därför ingen ersättning.`;
+    const which = `${nDays(dates.length)} för ${me}, ${dates.length === 1 ? "den" : "från"} ${swedishDate(dates[0]!)}, ger därför ingen ersättning.`;
     const [title, text] = ({
       early: ["För tidigt före födseln", `Föräldrapenning kan tas ut tidigast ${DAYS_BEFORE_BIRTH} dagar före beräknad födsel. ${which}`],
       old: [`${child} har fyllt ${LAST_AGE}`, `Dagarna måste i regel tas ut före ${LAST_AGE}-årsdagen. ${which}`],
@@ -560,7 +560,7 @@ function freeDays(schedule: Schedule, pi: Pi): Issue[] {
     {
       type: "warn",
       title: "Helg utan arbetsdag intill",
-      text: `${name} har föräldrapenning på ${nDays(wrong.length)} då man normalt är ledig, den första ${swedishDate(wrong[0]!)}. Det kräver föräldrapenning även arbetsdagen före eller efter, till exempel fredag eller måndag.`,
+      text: `${name} har föräldrapenning ${wrong.length === 1 ? `den ${swedishDate(wrong[0]!)}, en dag` : `på ${nDays(wrong.length)}`} då man normalt är ledig${wrong.length === 1 ? "" : `, den första ${swedishDate(wrong[0]!)}`}. Det kräver föräldrapenning även arbetsdagen före eller efter, till exempel fredag eller måndag.`,
       parent: pi,
       days: wrong,
     },
@@ -592,12 +592,14 @@ function shortWeeks(schedule: Schedule, pi: Pi): Issue[] {
   const [first, last] = [short[0], short.at(-1)];
   if (!first || !last) return [];
   const weekName = (d: Date) => `vecka ${isoWeek(d).week} ${isoWeek(d).year}`;
-  const when = first === last ? weekName(first.monday) : `${short.length} veckor mellan ${weekName(first.monday)} och ${weekName(last.monday)}`;
+  const when = first === last ? `V${weekName(first.monday).slice(1)}` : `I ${short.length} veckor mellan ${weekName(first.monday)} och ${weekName(last.monday)}`;
+  // The weeks may be about one child or several.
+  const whose = short.every((w) => w.child === first.child) ? genitive(first.child.name) : "barnets";
   return [
     {
       type: "warn",
       title: `${parents[pi].name} kan förlora sin SGI`,
-      text: `Efter ${genitive(first.child.name)} 1-årsdag behövs minst ${DAYS_FOR_SGI} dagar föräldrapenning i veckan för den som inte jobbar. Så är det inte ${when}. SGI:n avgör även sjukpenning och vab. Jobbar ${parents[pi].name} de andra dagarna? Ange det på perioden eller i kalendern.`,
+      text: `Efter ${whose} 1-årsdag behövs minst ${DAYS_FOR_SGI} dagar föräldrapenning i veckan för den som inte jobbar. ${when} är det färre. SGI:n avgör även sjukpenning och vab. Jobbar ${parents[pi].name} de andra dagarna? Ange det på perioden eller i kalendern.`,
       parent: pi,
       weeks: short.map((w) => toYMD(w.monday)),
     },

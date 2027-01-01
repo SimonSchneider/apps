@@ -204,7 +204,7 @@ function Timeline({ plan }: { plan: PlanView }) {
       ...(preschool ? [{ d: preschool, label: `${c.name}: förskola` }] : []),
     ].filter((m) => m.d >= start && m.d < end);
   });
-  const text = (r: { from: Date; to: Date; days: number }) => `${dates(toYMD(r.from), toYMD(r.to))}, ${count(r.days, "dag", "dagar")}`;
+  const text = (r: { from: Date; to: Date; days: number }) => `${+r.from === +r.to ? swedishDate(toYMD(r.from)) : dates(toYMD(r.from), toYMD(r.to))}, ${count(r.days, "dag", "dagar")}`;
   return (
     <section aria-label="Tidslinje">
       <h2>Vem är hemma när</h2>

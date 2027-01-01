@@ -116,11 +116,15 @@ test("no days from the twelfth birthday, or more than 60 days before the birth",
   assert.deepEqual([used(old, 0).sjuk, unpaid(old, 0)], [1, 6]);
   const early = calculate(plan({ periods: [period(0, "2026-11-02", "2026-11-08")] })); // the 60th day before is 5 November
   assert.deepEqual([used(early, 0).sjuk, unpaid(early, 0)], [4, 3]);
+  assert.match(early.issues[0]!.text, / 3 dagar för Kim, från 2 nov\.? 2026, ger därför ingen ersättning\.$/);
+  const oneDay = calculate(plan({ periods: [period(0, "2026-11-04", "2026-11-08")] }));
+  assert.match(oneDay.issues[0]!.text, / 1 dag för Kim, den 4 nov\.? 2026, ger därför ingen ersättning\.$/);
 });
 
 test("weekends need a workday next to them", () => {
   const weekend = calculate(plan({ leave: [new Map([["2027-02-06", "ada"], ["2027-02-07", "ada"]]), new Map()] }));
   assert.deepEqual(titles(weekend, "warn"), ["Helg utan arbetsdag intill"]);
+  assert.match(weekend.issues[0]!.text, /^Kim har föräldrapenning på 2 dagar då man normalt är ledig, den första 6 feb\.? 2027\. /);
   for (const workday of ["2027-02-05", "2027-02-08"]) {
     const r = calculate(plan({ leave: [new Map([["2027-02-06", "ada"], ["2027-02-07", "ada"], [workday, "ada"]]), new Map()] }));
     assert.deepEqual(titles(r, "warn"), [], workday);
@@ -128,6 +132,7 @@ test("weekends need a workday next to them", () => {
   // Easter is four free days, and needs one too.
   const easter = calculate(plan({ leave: [new Map([["2027-03-27", "ada"]]), new Map()] }));
   assert.deepEqual(titles(easter, "warn"), ["Helg utan arbetsdag intill"]);
+  assert.match(easter.issues[0]!.text, /^Kim har föräldrapenning den 27 mars 2027, en dag då man normalt är ledig\. /);
 });
 
 test("a warning says whose days or weeks it's about, for the calendar to show", () => {
@@ -147,6 +152,8 @@ test("five days a week protect the SGI after the first birthday", () => {
   assert.equal(warned(5), false);
   assert.equal(warned(3, { birthDate: "2027-06-01" }), false); // not one yet
   assert.equal(warned(3, { preschoolDate: "2028-01-10" }), false); // works the other days
+  const text = calculate(plan({ periods: [period(1, "2028-01-10", "2028-03-05", 4)] })).issues.find((i) => i.type === "warn")!.text;
+  assert.match(text, /^Efter Adas 1-årsdag behövs minst 5 dagar föräldrapenning i veckan för den som inte jobbar\. I 8 veckor mellan vecka 2 2028 och vecka 9 2028 är det färre\. /);
   // Starting or ending in the middle of a week is fine, as they work before and after.
   assert.deepEqual(titles(calculate(plan({ periods: [period(1, "2028-01-12", "2028-02-15", 5)] })), "warn"), []);
 });
@@ -168,7 +175,7 @@ test("a period says whether the other weekdays are work or at home, and a day ca
   for (const r of [go("home"), go("work")]) assert.equal(used(r, 0).sjuk, 8);
   // Only work protects the SGI on the fifth day.
   assert.deepEqual([titles(go("home"), "warn"), titles(go("work"), "warn")], [["Kim kan förlora sin SGI"], []]);
-  assert.match(go("work", [["2028-02-11", "home"]]).issues.find((i) => i.type === "warn")!.text, /inte vecka 6 2028/);
+  assert.match(go("work", [["2028-02-11", "home"]]).issues.find((i) => i.type === "warn")!.text, /\. Vecka 6 2028 är det färre\./);
 });
 
 test("a week marked as at home has no salary, also without any föräldrapenning", () => {
