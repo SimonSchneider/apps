@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { initials, PARENTS, swedishDate, yearStats, type Issue, type Pi } from "../plan/calc.ts";
-import { holidays, isPlanYear, isWeekday, parseDate, toYMD, weekRows } from "../plan/dates.ts";
+import { addDays, holidays, isPlanYear, isWeekday, parseDate, toYMD, weekRows } from "../plan/dates.ts";
 import { clearOwnLeave, hasOwnLeave, paint, paintable, painted, type Brush } from "../plan/model.ts";
 import { Link, navigate, scroller, useSearch } from "platform/ui/router.tsx";
 import { Confirm, Icon, Segments } from "../ui/widgets.tsx";
@@ -55,6 +55,41 @@ export function Calendar({ plan }: { plan: PlanView }) {
     }
     return { days, weeks };
   }, [result]);
+  // In each month, one day or week is in the order of the Tab key: the one that was last used there. The arrow keys lead to the others.
+  const [stops, setStops] = useState<Record<string, string>>({});
+  const remember = (e: FocusEvent) => {
+    const at = (e.target as Element).closest<HTMLElement>("[data-stop]");
+    const month = at?.closest<HTMLElement>("[data-month]")?.dataset["month"];
+    if (at && month && stops[month] !== at.dataset["stop"]) setStops({ ...stops, [month]: at.dataset["stop"]! });
+  };
+  const move = (e: KeyboardEvent) => {
+    const at = (e.target as Element).closest<HTMLButtonElement>("button[data-stop]");
+    if (!at || e.altKey || e.ctrlKey || e.metaKey) return;
+    const all = [...grid.current!.querySelectorAll<HTMLButtonElement>("button[data-stop]")];
+    const weeks = all.filter((b) => !b.dataset["date"]);
+    const row = [...at.closest("[role=row]")!.querySelectorAll<HTMLButtonElement>("button")];
+    const day = parseDate(at.dataset["date"]);
+    const on = (d: Date) => grid.current!.querySelector<HTMLButtonElement>(`[data-date="${toYMD(d)}"]`);
+    // The same day of another month, or its last one.
+    const inMonth = (n: number) => {
+      const section = at.closest("section")!;
+      if (!day) return (n < 0 ? section.previousElementSibling : section.nextElementSibling)?.querySelector<HTMLButtonElement>("button");
+      const last = new Date(day.getFullYear(), day.getMonth() + n + 1, 0);
+      return on(new Date(last.getFullYear(), last.getMonth(), Math.min(day.getDate(), last.getDate())));
+    };
+    let to: HTMLButtonElement | null | undefined;
+    if (e.key === "ArrowLeft") to = all[all.indexOf(at) - 1];
+    else if (e.key === "ArrowRight") to = all[all.indexOf(at) + 1];
+    else if (e.key === "ArrowUp") to = day ? on(addDays(day, -7)) : weeks[weeks.indexOf(at) - 1];
+    else if (e.key === "ArrowDown") to = day ? on(addDays(day, 7)) : weeks[weeks.indexOf(at) + 1];
+    else if (e.key === "Home") to = row[0];
+    else if (e.key === "End") to = row.at(-1);
+    else if (e.key === "PageUp") to = inMonth(-1);
+    else if (e.key === "PageDown") to = inMonth(1);
+    else return;
+    e.preventDefault();
+    to?.focus();
+  };
   const why = (issue: Issue) => `${kinds[issue.type].toLowerCase()}: ${issue.title}`;
   const look = (issues: (Issue | undefined)[]) => (issues.some((i) => i?.type === "error") ? "wrong" : issues.some(Boolean) ? "caution" : "");
   const children = data.children;
@@ -182,58 +217,74 @@ export function Calendar({ plan }: { plan: PlanView }) {
           // The mouse was dealt with above. Keyboards make clicks without a pointer.
           if (plan.canEdit && date && (e as unknown as PointerEvent).pointerType !== "mouse") toggle([date]);
         }}
+        onFocusCapture={remember}
+        onKeyDown={move}
       >
-        {monthsOf(year).map(({ name, weeks }) => (
-          <section key={name} aria-label={`${name} ${year}`}>
-            <h3>{name}</h3>
-            <div class="month">
-              <span />
-              {["M", "T", "O", "T", "F", "L", "S"].map((d, i) => (
-                <span key={i} class="weekday" aria-hidden="true">
-                  {d}
-                </span>
-              ))}
-              {weeks.map((w) => [
-                <button
-                  key={w.week}
-                  type="button"
-                  class={`week ${look(marks.weeks.get(w.monday) ?? [])}`}
-                  disabled={!plan.canEdit}
-                  aria-label={[`Vecka ${w.week} i ${name.toLowerCase()}`, ...(marks.weeks.get(w.monday) ?? []).map(why)].join(", ")}
-                  title={(marks.weeks.get(w.monday) ?? []).map(why).join(", ")}
-                  onClick={() => toggleWeek(w.days.filter((d) => d !== undefined))}
-                >
-                  {w.week}
-                </button>,
-                ...w.days.map((date, i) => {
-                  if (!date) return <span key={`${w.week}-${i}`} />;
-                  const does = (p: Pi) => {
-                    const id = onLeave(p, date);
-                    if (onVacation(p, date)) return "semester";
-                    if (id) return `ledig med ${children.find((c) => c.id === id)?.name ?? ""}`;
-                    if (atHome(p, date)) return "hemma obetalt";
-                    // In other weeks it goes without saying.
-                    return i < 5 && !free.has(date) && schedule.leaveInWeek(p, date) ? "jobbar" : "";
-                  };
-                  const issues = PARENTS.map((p) => (onLeave(p, date) && !onVacation(p, date) ? marks.days.get(`${p} ${date}`) : undefined));
-                  const what = PARENTS.map((p) => does(p) && `${data.parents[p].name}: ${does(p)}${issues[p] ? ` (${why(issues[p])})` : ""}`).filter(Boolean);
-                  const label = [parseDate(date)!.toLocaleDateString("sv-SE", { weekday: "short", day: "numeric", month: "long" }), free.get(date), ...what].filter(Boolean).join(", ");
-                  const classes = ["day", (i > 4 || free.has(date)) && "free", free.has(date) && "holiday", date === today && "today", data.from && date < data.from && "past", look(issues)].filter(Boolean).join(" ");
-                  return (
-                    <button key={date} type="button" class={classes} data-date={date} disabled={!plan.canEdit} title={label} aria-label={label}>
-                      <span>{Number(date.slice(8))}</span>
-                      {PARENTS.map((p) => {
+        {monthsOf(year).map(({ name, prefix, weeks }) => {
+          // Where Tab stops: the place that was used last, or else today or the first of the month.
+          const here = stops[prefix];
+          const stop = here && weeks.some((w) => `w${w.monday}` === here || w.days.includes(here)) ? here : today.startsWith(prefix) ? today : `${prefix}-01`;
+          return (
+            <section key={name} aria-label={`${name} ${year}`} data-month={prefix}>
+              <h3>{name}</h3>
+              <div class="month" role="grid" aria-label={`${name} ${year}`}>
+                <div class="week-row" aria-hidden="true">
+                  <span />
+                  {["M", "T", "O", "T", "F", "L", "S"].map((d, i) => (
+                    <span key={i} class="weekday">
+                      {d}
+                    </span>
+                  ))}
+                </div>
+                {weeks.map((w) => (
+                  <div key={w.week} class="week-row" role="row">
+                    <span role="rowheader">
+                      <button
+                        type="button"
+                        class={`week ${look(marks.weeks.get(w.monday) ?? [])}`}
+                        disabled={!plan.canEdit}
+                        data-stop={`w${w.monday}`}
+                        tabIndex={stop === `w${w.monday}` ? 0 : -1}
+                        aria-label={[`Vecka ${w.week} i ${name.toLowerCase()}`, ...(marks.weeks.get(w.monday) ?? []).map(why)].join(", ")}
+                        title={(marks.weeks.get(w.monday) ?? []).map(why).join(", ")}
+                        onClick={() => toggleWeek(w.days.filter((d) => d !== undefined))}
+                      >
+                        {w.week}
+                      </button>
+                    </span>
+                    {w.days.map((date, i) => {
+                      if (!date) return <span key={`${w.week}-${i}`} role="gridcell" />;
+                      const does = (p: Pi) => {
                         const id = onLeave(p, date);
-                        const vacation = onVacation(p, date);
-                        return <i key={p} class={vacation ? `p${p} vacation` : id ? `p${p}` : atHome(p, date) ? `p${p} home` : ""}>{!vacation && id && initial(id)}</i>;
-                      })}
-                    </button>
-                  );
-                }),
-              ])}
-            </div>
-          </section>
-        ))}
+                        if (onVacation(p, date)) return "semester";
+                        if (id) return `ledig med ${children.find((c) => c.id === id)?.name ?? ""}`;
+                        if (atHome(p, date)) return "hemma obetalt";
+                        // In other weeks it goes without saying.
+                        return i < 5 && !free.has(date) && schedule.leaveInWeek(p, date) ? "jobbar" : "";
+                      };
+                      const issues = PARENTS.map((p) => (onLeave(p, date) && !onVacation(p, date) ? marks.days.get(`${p} ${date}`) : undefined));
+                      const what = PARENTS.map((p) => does(p) && `${data.parents[p].name}: ${does(p)}${issues[p] ? ` (${why(issues[p])})` : ""}`).filter(Boolean);
+                      const label = [parseDate(date)!.toLocaleDateString("sv-SE", { weekday: "short", day: "numeric", month: "long" }), free.get(date), ...what].filter(Boolean).join(", ");
+                      const classes = ["day", (i > 4 || free.has(date)) && "free", free.has(date) && "holiday", date === today && "today", data.from && date < data.from && "past", look(issues)].filter(Boolean).join(" ");
+                      return (
+                        <span key={date} role="gridcell">
+                          <button type="button" class={classes} data-date={date} data-stop={date} tabIndex={stop === date ? 0 : -1} disabled={!plan.canEdit} title={label} aria-label={label}>
+                            <span>{Number(date.slice(8))}</span>
+                            {PARENTS.map((p) => {
+                              const id = onLeave(p, date);
+                              const vacation = onVacation(p, date);
+                              return <i key={p} class={vacation ? `p${p} vacation` : id ? `p${p}` : atHome(p, date) ? `p${p} home` : ""}>{!vacation && id && initial(id)}</i>;
+                            })}
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </section>
+          );
+        })}
       </div>
       <h2>Under {year}</h2>
       <table class="numbers">
@@ -294,6 +345,6 @@ function monthsOf(year: number) {
     const prefix = `${year}-${String(m + 1).padStart(2, "0")}`;
     const name = new Date(year, m, 1).toLocaleDateString("sv-SE", { month: "long" });
     const weeks = rows.map((r) => ({ ...r, days: r.days.map((d) => (d?.startsWith(prefix) ? d : undefined)) })).filter((r) => r.days.some(Boolean));
-    return { name: name[0]!.toUpperCase() + name.slice(1), weeks };
+    return { name: name[0]!.toUpperCase() + name.slice(1), prefix, weeks };
   });
 }

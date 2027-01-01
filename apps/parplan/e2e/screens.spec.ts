@@ -127,4 +127,38 @@ test.describe("in a wide window", () => {
     expect(edges[0]).toBeGreaterThan(0);
     expect(edges[1]).toBe(edges[0]);
   });
+
+  test("each month has one stop for the Tab key, and the arrow keys lead to the other days", async ({ page }) => {
+    const plan = await newPlan(page);
+    await page.goto(`${plan}/calendar?year=2030`);
+    const at = (name: RegExp | string) => page.getByRole("button", { name });
+    await expect(page.getByRole("grid", { name: "Januari 2030" }).getByRole("row")).toHaveCount(5);
+    await expect(page.locator(".months [tabindex='0']")).toHaveCount(12);
+    await page.getByRole("button", { name: "Nästa år" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(at(/^tis 1 januari/)).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(at(/^fre 1 februari/)).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowDown");
+    await expect(at(/^ons 9 januari/)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(at(/^ons 9 januari/)).toHaveAccessibleName(/Kim: semester/);
+    await expect(at(/^ons 9 januari/)).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(at("Vecka 2 i januari")).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(at(/^sön 13 januari/)).toBeFocused();
+    // Tab leaves the month, and comes back to the day it left.
+    await page.keyboard.press("Tab");
+    await expect(at(/^fre 1 februari/)).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(at(/^sön 13 januari/)).toBeFocused();
+    await page.keyboard.press("PageDown");
+    await expect(at(/^ons 13 februari/)).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowUp");
+    await expect(at(/^ons 30 januari/)).toBeFocused();
+  });
 });
