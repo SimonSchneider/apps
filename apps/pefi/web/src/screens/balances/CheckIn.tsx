@@ -1,6 +1,8 @@
 // The check-in: every account with what it held last, and a field for what
 // it holds on the chosen day. Typing in a field and leaving it saves that
 // account's balance of the day. A field that isn't touched writes nothing.
+// Balances has it for any day, and Payday for the day that is paid.
+import type { ComponentChildren } from "preact";
 import { useMemo, useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { Link, navigate, useSearch } from "platform/ui/router.tsx";
@@ -41,12 +43,23 @@ export function spread(recorded: Pick<Recorded, "value">, currency: string | und
   return undefined;
 }
 
+/** The check-in of the day in the address, which is today without one. */
 export function CheckIn({ economy }: { economy: Row<"economy"> }) {
+  const today = dateOf(todayIs());
+  const date = dayIn(useSearch()) ?? today;
+  const pick = (next: string) => navigate(next === today ? "/balances" : `/balances?day=${next}`, { replace: true });
+  return (
+    <CheckInDay economy={economy} date={date}>
+      <DayPicker date={date} today={today} onPick={pick} />
+    </CheckInDay>
+  );
+}
+
+/** Every account's balance on one day, with the day's total. The children stand above the accounts. */
+export function CheckInDay({ economy, date, children }: { economy: Row<"economy">; date: string; children?: ComponentChildren }) {
   const currency = useCurrency();
   const book = useBook();
   const { store, toast } = useApp();
-  const today = dateOf(todayIs());
-  const date = dayIn(useSearch()) ?? today;
   const [hidden, setHidden] = useHidden(economy.id);
   // What is typed in a field and not saved, by account, for the day it was typed for: as it would be stored, or null for what can't be.
   const [typing, setTyping] = useState<{ date: string; values: ReadonlyMap<string, string | null> }>({ date, values: new Map() });
@@ -64,7 +77,6 @@ export function CheckIn({ economy }: { economy: Row<"economy"> }) {
   const day = useMemo(() => book && checkIn(book, dayOf(date), hidden, typed), [book, date, hidden, typed]);
   if (!book || !day) return null;
   const editable = store.can("editor", economy.id);
-  const pick = (next: string) => navigate(next === today ? "/balances" : `/balances?day=${next}`, { replace: true });
 
   const setTyped = (account: string, value: string | null | undefined) => {
     const values = new Map(typing.date === date ? typing.values : []);
@@ -107,7 +119,7 @@ export function CheckIn({ economy }: { economy: Row<"economy"> }) {
   return (
     <div class="checkin">
       <div class="checkin-main">
-        <DayPicker date={date} today={today} onPick={pick} />
+        {children}
         {rows.length === 0 && day.quiet.length === 0 && (
           <div class="empty">
             <p>There are no accounts yet. Add the first one, and record what it holds.</p>
@@ -156,7 +168,8 @@ export function CheckIn({ economy }: { economy: Row<"economy"> }) {
           </div>
         )}
       </div>
-      <aside class="total-bar" aria-label="The day’s total" data-typing={keys.typing ? "" : undefined} style={inset > 0 ? { bottom: `${Math.round(inset)}px` } : undefined}>
+      {/* While a field that isn't one of these is typed in, as Payday has, the keys of that one are above the keyboard. */}
+      <aside class="total-bar" hidden={inset > 0 && !keys.typing} aria-label="The day’s total" data-typing={keys.typing ? "" : undefined} style={inset > 0 ? { bottom: `${Math.round(inset)}px` } : undefined}>
         {keys.row}
         <dl>
           <div>

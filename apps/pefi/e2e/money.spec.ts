@@ -210,6 +210,43 @@ for (const [size, device] of Object.entries(sizes)) {
       await expect(toMove).toContainText("All done");
     });
 
+    test("Payday records what the accounts hold, and works out the moves with it", async ({ page }) => {
+      await page.clock.setFixedTime(new Date(2026, 5, 27, 12));
+      await openMade(page, tables());
+      // A day without transfers has nothing to do, and leads to one that has.
+      await page.goto("/money/payday?day=2026-06-26");
+      await expect(page.getByRole("button", { name: "Go to 27 Jun 2026" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "1. Record balances" })).toBeHidden();
+      await page.getByRole("button", { name: "Go to 27 Jun 2026" }).click();
+      await expect(page).toHaveURL(/\/money\/payday$/);
+
+      // The saving is a tenth of what Checking holds after the rent and the streaming, counted with its last balance.
+      const moves = page.getByRole("region", { name: "To move" }).getByRole("listitem");
+      await expect(moves).toHaveText([has(`Checking → to Savings${decimal(3087.1)}`)]);
+      const total = page.getByRole("complementary", { name: "The day’s total" });
+      await expect(total).toContainText("Recorded 0 of 2");
+
+      const before = (await written(page)).length;
+      const balances = page.getByRole("region", { name: "1. Record balances" });
+      await balances.getByLabel("Checking, balance on 27 Jun 2026").focus();
+      await page.keyboard.type("91000-41000");
+      await page.keyboard.press("Enter");
+      await expect(balances.getByLabel("Savings, balance on 27 Jun 2026")).toBeFocused();
+      await page.keyboard.type("101000");
+      await page.keyboard.press("Enter");
+      await expect(total).toContainText("Recorded 2 of 2");
+      await expect(moves).toHaveText([has(`Checking → to Savings${decimal(4087.1)}`)]);
+      await expect.poll(async () => (await written(page)).slice(before).map((edit) => [edit.type, edit.fields["date"], edit.fields["amount"]])).toEqual([["balance", "2026-06-27", "50000"], ["balance", "2026-06-27", "101000"]]);
+
+      // Making the moves changes no balance, and both are there when the page is opened again, in Balances too.
+      await moves.first().getByLabel("Done").check();
+      await page.reload();
+      await expect(page.getByRole("region", { name: "To move" })).toContainText("All done");
+      await expect(total).toContainText("Recorded 2 of 2");
+      await places(page).getByRole("link", { name: "Balances" }).click();
+      await expect(page.getByLabel("Checking, balance on 27 Jun 2026")).toHaveValue(exactly("50 000"));
+    });
+
     test("the Cashflows are drawn and listed, by account and by account type", async ({ page }) => {
       const c = reference(CASE);
       await openCase(page, c);
@@ -294,4 +331,36 @@ test("a transfer that is left out of the Cashflows says so on its page, and any 
   await page.goto("/money/cashflows");
   await expect(picture).toContainText("1 transfer is left out, as its page says: Rent.");
   await expect(fromChecking).not.toContainText("Rent");
+});
+
+test("on a phone, Payday leads to each of its parts, and nothing is in the way of an amount that is typed", async ({ page }) => {
+  // A phone's keyboard, which a test browser doesn't have: it covers the bottom of what is seen.
+  await page.addInitScript(() => {
+    const seen = Object.assign(new EventTarget(), { height: innerHeight, width: innerWidth, offsetTop: 0, offsetLeft: 0, scale: 1 });
+    Object.defineProperty(window, "visualViewport", { get: () => seen });
+    (window as unknown as { keyboard: (height: number) => void }).keyboard = (height) => {
+      seen.height = innerHeight - height;
+      seen.dispatchEvent(new Event("resize"));
+    };
+  });
+  const keyboard = (height: number) => page.evaluate((h) => (window as unknown as { keyboard: (height: number) => void }).keyboard(h), height);
+  await page.clock.setFixedTime(new Date(2026, 5, 25, 12));
+  await openMade(page, tables());
+  await page.goto("/money/payday");
+  await page.getByRole("button", { name: "2. Transfers" }).click();
+  await expect(page.getByRole("heading", { name: "2. Make the transfers" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "2. Transfers" })).not.toBeInViewport();
+
+  const total = page.getByRole("complementary", { name: "The day’s total" });
+  await expect(total).toBeVisible();
+  // The day's total makes way for the keys of an amount that isn't a balance, and has those of one that is.
+  await page.getByLabel("Top-up", { exact: true }).focus();
+  await keyboard(300);
+  await expect(page.getByRole("group", { name: "Signs" })).toBeVisible();
+  await expect(total).toBeHidden();
+  await page.getByLabel("Checking, balance on 25 Jun 2026").focus();
+  await expect(total.getByRole("group", { name: "Signs" })).toBeVisible();
+  await page.getByLabel("Checking, balance on 25 Jun 2026").blur();
+  await keyboard(0);
+  await expect(total).toBeVisible();
 });
