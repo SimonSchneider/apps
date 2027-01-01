@@ -51,9 +51,6 @@ export function Chores(props: { list?: string }) {
               <Icon name="people" />
             </Link>
           )}
-          <Link href="/account" class="icon-button" aria-label="Account">
-            <Icon name="account" />
-          </Link>
         </>
       }
     >

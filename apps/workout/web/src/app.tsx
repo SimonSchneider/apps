@@ -141,7 +141,8 @@ function CurrentScreen() {
   if ((id = idIn("/routines/:id/add", path))) return own(<AddToRoutine key={id} id={id} />, "routines");
   if (idIn("/invite/:id", path)) return own(<Invite />);
   const shared = sharedScreen(path, { account: <Account />, onJoined: () => {} });
-  return shared ? own(shared) : <GoHome />;
+  if (!shared) return <GoHome />;
+  return path === "/account" ? at("account", shared) : own(shared, "account");
 }
 
 /** For what isn't there, such as a workout that was deleted or is over. */

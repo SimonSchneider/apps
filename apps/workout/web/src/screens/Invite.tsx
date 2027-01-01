@@ -11,7 +11,7 @@ export function Invite() {
   }, []);
   if (!user) return null;
   return (
-    <Screen title="Invitation">
+    <Screen title="Invitation" back="/">
       <p class="empty">This link is for someone who has no account yet. You’re signed in as {user.name}, so there’s nothing to do. Send it to who it’s for.</p>
     </Screen>
   );

@@ -1,7 +1,7 @@
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { logIn } from "platform/e2e/helpers.ts";
 
-export { deviceWithPasskeys, goOffline, synced, unique } from "platform/e2e/helpers.ts";
+export { deviceWithPasskeys, goOffline, reachesAccount, synced, unique } from "platform/e2e/helpers.ts";
 
 /** Signs in on a device of its own, or the given one. */
 export async function signIn(on: Browser | BrowserContext, name: string, path = "/"): Promise<Page> {

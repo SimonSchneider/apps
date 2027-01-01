@@ -2,13 +2,16 @@ import type { ComponentChildren } from "preact";
 import { useEffect } from "preact/hooks";
 import { useApp, useStore } from "./context.tsx";
 import { count } from "platform/english.tsx";
+import { AccountLink } from "platform/ui/account.tsx";
 import { Banner, type BannerTexts } from "platform/ui/banner.tsx";
 import { Dialog } from "platform/ui/dialog.tsx";
-import { Link } from "platform/ui/router.tsx";
+import { goBack, Link, navigate } from "platform/ui/router.tsx";
 
 export function Screen(props: {
   title: string;
   back?: string;
+  /** Back leads to where the user came from instead, if that's in the app. */
+  returns?: boolean;
   action?: ComponentChildren;
   children: ComponentChildren;
 }) {
@@ -19,12 +22,13 @@ export function Screen(props: {
     <>
       <header class="top">
         {props.back && (
-          <Link href={props.back} class="icon-button back" aria-label="Back">
+          <Link href={props.back} class="icon-button back" aria-label="Back" onFollow={props.returns ? (href) => goBack(href) : navigate}>
             <Icon name="back" />
           </Link>
         )}
         <h1>{props.title}</h1>
         {props.action}
+        <AccountLink class="icon-button" />
       </header>
       <SyncBanner />
       <main>{props.children}</main>
@@ -128,7 +132,6 @@ const icons = {
   back: "M15 5l-7 7 7 7",
   close: "M6 6l12 12M18 6L6 18",
   plus: "M12 5v14M5 12h14",
-  account: "M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20.500c.5-4 3.5-6 7.5-6s7 2 7.5 6",
   next: "M9 5l7 7-7 7",
   check: "M5 12.500l4.500 4.500L19 7.500",
   snooze: "M4 13h6l-6 7h6M13 4h7l-7 8h7",

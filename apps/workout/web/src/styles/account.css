@@ -5,6 +5,11 @@
   font-size: 17px;
 }
 
+/* In the shared screens it's a wide button, not one for wide windows. */
+.btn.wide {
+  display: flex;
+}
+
 a.btn {
   color: inherit;
   text-decoration: none;

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addPeriod, newPlan, synced } from "./helpers.ts";
+import { addPeriod, newPlan, reachesAccount, synced } from "./helpers.ts";
 
 test("a plan is made, checked and changed without an account", async ({ page }) => {
   await page.goto("/");
@@ -243,4 +243,10 @@ test("a new version loads by itself, or is offered to someone who is busy", asyn
   await mark();
   await deploy("3");
   await expect(old).toHaveCount(0);
+});
+
+test("every screen leads to the account, and back", async ({ page }) => {
+  const plan = await newPlan(page);
+  const paths = ["/", "/plans", "/new", "/rules", plan, ...["calendar", "days", "money", "family", "sharing"].map((tab) => `${plan}/${tab}`), "/nowhere"];
+  await reachesAccount(page, paths, { account: "Konto", back: "Tillbaka" });
 });

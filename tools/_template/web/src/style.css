@@ -209,6 +209,15 @@ button:disabled {
   margin-left: -0.75rem;
 }
 
+/* Next to each other they need no gap, and the last one's drawing ends where the page does. */
+.top .icon-button + .icon-button {
+  margin-left: -0.5rem;
+}
+
+.top > .icon-button:last-child {
+  margin-right: -0.625rem;
+}
+
 .quiet {
   color: var(--muted);
 }

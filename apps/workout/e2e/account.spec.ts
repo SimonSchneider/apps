@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { deviceWithPasskeys, importFile, logSet, signIn, start, synced, unique } from "./helpers.ts";
+import { deviceWithPasskeys, importFile, logSet, reachesAccount, signIn, start, synced, unique, WIDE } from "./helpers.ts";
 import { passkeysUrl, setupCode } from "platform/e2e/config.ts";
 
 test("workouts from before signing in go along, and to other devices", async ({ browser }) => {
@@ -76,6 +76,19 @@ test("a backup token downloads the log in the format of the files", async ({ bro
   await expect(page.getByRole("list", { name: "Backup tokens" })).toBeHidden();
 });
 
+test("every screen leads to the account, without one too", async ({ page }) => {
+  await start(page, "Squat");
+  await logSet(page, 80, 5);
+  await reachesAccount(page, ["/workout", "/pick", "/routines"], { tabs: ["/", "/overview", "/session", "/exercises"] });
+  await page.goto("/account");
+  await expect(page.getByRole("main").getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+  await page.goto("/workout");
+  await page.getByRole("button", { name: "Finish" }).click();
+  await reachesAccount(page, [new URL(page.url()).pathname]);
+  await page.setViewportSize(WIDE.viewport);
+  await reachesAccount(page, [], { tabs: ["/", "/session", "/exercises", "/routines"] });
+});
+
 test.describe("with passkeys only", () => {
   // The first account can only be made once, so these run in order.
   test.describe.configure({ mode: "serial" });
@@ -92,7 +105,7 @@ test.describe("with passkeys only", () => {
     await expect(anna.getByRole("alert")).toBeVisible();
     await anna.getByLabel("Setup code").fill(setupCode);
     await anna.getByRole("button", { name: "Create account" }).click();
-    await expect(anna.getByRole("link", { name: "Account", exact: true })).toBeVisible();
+    await expect(anna.getByText("Synced", { exact: true })).toBeVisible();
   });
 
   test("everyone after that needs an invitation", async ({ browser }) => {
@@ -111,6 +124,7 @@ test.describe("with passkeys only", () => {
     await expect(bert.getByText("Anna invited you")).toBeVisible();
     await bert.getByLabel("Your name").fill("Bert");
     await bert.getByRole("button", { name: "Create account" }).click();
+    await expect(bert.getByText("Synced", { exact: true })).toBeVisible();
     await bert.getByRole("link", { name: "Account", exact: true }).click();
     await expect(bert.getByText("Bert", { exact: true })).toBeVisible();
 
@@ -127,7 +141,7 @@ test.describe("with passkeys only", () => {
     const laptop = await deviceWithPasskeys(browser);
     await laptop.goto(await anna.getByRole("textbox", { name: "Passkey link" }).inputValue());
     await laptop.getByRole("button", { name: "Add passkey" }).click();
-    await expect(laptop.getByRole("link", { name: "Account", exact: true })).toBeVisible();
+    await expect(laptop.getByText("Synced", { exact: true })).toBeVisible();
 
     await anna.reload();
     await expect(passkeys).toHaveCount(2);

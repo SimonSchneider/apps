@@ -9,14 +9,9 @@ export function Plans() {
   const { status } = useApp();
   const plans = store.all("plan").sort((a, b) => a.name.localeCompare(b.name, "sv"));
   const create = () => navigate("/new");
-  const account = (
-    <Link href="/account" class="icon-button" aria-label="Konto">
-      <Icon name="account" />
-    </Link>
-  );
   if (plans.length === 0) {
     return (
-      <Screen title="Parplan" action={account}>
+      <Screen title="Parplan">
         <div class="empty start">
           <img src="/icon.svg" alt="" width="88" height="88" />
           <p>Planera föräldraledigheten tillsammans: dagar, semester och vad det gör med inkomsten.</p>
@@ -40,7 +35,7 @@ export function Plans() {
     );
   }
   return (
-    <Screen title="Planer" action={account}>
+    <Screen title="Planer">
       <ul class="cards">
         {plans.map((p) => {
           const members = store.scope(p.id)?.members ?? 1;

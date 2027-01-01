@@ -38,6 +38,7 @@ export function Rules() {
     <Screen
       title="Ingredients"
       back="/account"
+      returns
       action={
         <button type="button" class="primary" onClick={() => setEditing({})}>
           <Icon name="plus" /> Add

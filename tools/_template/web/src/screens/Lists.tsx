@@ -12,14 +12,7 @@ export function Lists() {
   const [adding, setAdding] = useState(false);
   const lists = store.all("list").sort((a, b) => a.name.localeCompare(b.name));
   return (
-    <Screen
-      title="New app"
-      action={
-        <Link href="/account" class="icon-button" aria-label="Account">
-          <Icon name="account" />
-        </Link>
-      }
-    >
+    <Screen title="New app">
       {lists.length === 0 && (
         <div class="empty start">
           <img src="/icon.svg" alt="" width="88" height="88" />

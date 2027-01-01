@@ -179,6 +179,15 @@ button,
   margin-left: -0.75rem;
 }
 
+/* Next to each other they need no gap, and the last one's drawing ends where the page does. */
+.top:not(.floating) .icon-button + .icon-button {
+  margin-left: -0.5rem;
+}
+
+.top:not(.floating) > .icon-button:last-child {
+  margin-right: -0.625rem;
+}
+
 .quiet {
   color: var(--muted);
 }
@@ -1440,7 +1449,6 @@ input:not(:checked) ~ .wanted {
 }
 
 .top.floating {
-  justify-content: space-between;
   height: 0;
   min-height: 0;
   padding: 0 0.75rem;
@@ -1453,6 +1461,10 @@ input:not(:checked) ~ .wanted {
   border-radius: 50%;
   background: var(--card);
   box-shadow: 0 0.125rem 0.625rem rgb(0 0 0 / 0.2);
+}
+
+.top.floating .icon-button.back {
+  margin-right: auto;
 }
 
 .hero {

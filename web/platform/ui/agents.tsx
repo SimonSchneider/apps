@@ -21,7 +21,7 @@ export function Agents() {
     void api.removeAgent(agent.id).then(load, (err) => showToast({ text: errorMessage(err) }));
   };
   return (
-    <look.Screen title={t.title} back="/account">
+    <look.Screen title={t.title} back="/account" returns>
       <p class="hint lead">{t.text}</p>
       <look.Copy {...t.address} what="address" value={`${location.origin}/mcp`} />
       <p class="hint">{t.hint}</p>
@@ -67,7 +67,7 @@ export function Connect() {
     void api.allowAgent(query).then(({ redirect }) => location.assign(redirect), failed);
   };
   return (
-    <look.Screen title={t.connect} back="/account/assistants">
+    <look.Screen title={t.connect} back="/account/assistants" returns>
       {error && <p class="empty">{error}</p>}
       {asked && !error && (
         <>

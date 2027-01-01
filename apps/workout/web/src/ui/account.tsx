@@ -7,7 +7,7 @@ import { Header } from "./widgets.tsx";
 export function Screen(props: { title: string; back?: string; children: ComponentChildren }) {
   return (
     <main class="view account">
-      <Header title={props.title} onBack={() => goBack(props.back ?? "/")} />
+      <Header title={props.title} onBack={props.back === undefined ? undefined : () => goBack(props.back!)} />
       {props.children}
     </main>
   );

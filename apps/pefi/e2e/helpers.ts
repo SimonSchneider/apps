@@ -3,7 +3,7 @@ import { logIn } from "platform/e2e/helpers.ts";
 import { file, household, type Tables } from "../web/test/made.ts";
 import { savedOf } from "../web/test/pefigo.ts";
 
-export { deviceWithPasskeys, goOffline, openedAgain, synced, unique } from "platform/e2e/helpers.ts";
+export { deviceWithPasskeys, goOffline, openedAgain, reachesAccount, synced, unique } from "platform/e2e/helpers.ts";
 
 /** Signs in on a device of its own, or the given one. */
 export async function signIn(on: Browser | BrowserContext, name: string, path = "/account"): Promise<Page> {

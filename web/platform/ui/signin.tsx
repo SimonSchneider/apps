@@ -1,6 +1,6 @@
 // The screens for signing in, and for joining with an invitation.
 import type { ComponentChildren } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { api, loginUrl, providerUrl, type InvitePreview, type SignInOptions } from "../api.ts";
 import { app } from "../app.ts";
 import { errorMessage, passkeyError } from "../errors.ts";
@@ -188,10 +188,13 @@ export function Invite(props: { token: string; onAccepted: () => void }) {
     else setError(isMissing(err) ? t.usedUp : errorMessage(err));
   };
   useEffect(() => void api.previewInvite(props.token).then(setInvite, failed), [props.token]);
+  const here = useRef(true);
+  useEffect(() => () => void (here.current = false), []);
   const join = ({ type, scope }: InvitePreview) =>
     void api.acceptInvite(props.token).then(() => {
       props.onAccepted();
-      navigate(app.joined!(type, scope), { replace: true });
+      // Whoever went elsewhere meanwhile, such as to the account, stays there.
+      if (here.current) navigate(app.joined!(type, scope), { replace: true });
     }, failed);
   let content: ComponentChildren;
   if (error) content = <p class="empty">{error}</p>;

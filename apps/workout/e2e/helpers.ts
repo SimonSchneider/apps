@@ -1,7 +1,7 @@
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { logIn, synced as syncedIn } from "platform/e2e/helpers.ts";
 
-export { deviceWithPasskeys, unique } from "platform/e2e/helpers.ts";
+export { deviceWithPasskeys, reachesAccount, unique } from "platform/e2e/helpers.ts";
 
 /** Waits until the server has all edits, or until this many are stored on the device. */
 export const synced = (page: Page, waiting = 0): Promise<void> => syncedIn(page, waiting, "workout2");
@@ -16,7 +16,7 @@ export async function signIn(on: Browser | BrowserContext, name: string): Promis
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in to sync" }).click();
   await logIn(page, name);
-  await expect(page.getByRole("link", { name: "Account", exact: true })).toBeVisible();
+  await expect(page.getByRole("status").getByText(/^Synced$|waiting to sync/)).toBeVisible();
   return page;
 }
 

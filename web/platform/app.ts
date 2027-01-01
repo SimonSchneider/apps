@@ -64,8 +64,11 @@ export interface Look {
   };
   /** What's shown to people who aren't signed in. Without a text, it says what an account is for. */
   Welcome: FunctionComponent<{ text?: ComponentChildren; children: ComponentChildren }>;
-  /** back is an address. */
-  Screen: FunctionComponent<{ title: string; back?: string; children: ComponentChildren }>;
+  /**
+   * back is an address. With returns, it leads to where the user came from
+   * instead, if that's in the app. Besides, every screen has an AccountLink.
+   */
+  Screen: FunctionComponent<{ title: string; back?: string; returns?: boolean; children: ComponentChildren }>;
   Section: FunctionComponent<{ title: string; text: string; children: ComponentChildren }>;
   /** A dialog that asks before something that can't be undone. */
   Confirm: FunctionComponent<{ title: string; text: string; action: string; onConfirm: () => void; onClose: () => void }>;
