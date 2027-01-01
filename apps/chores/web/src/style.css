@@ -832,8 +832,9 @@ fieldset {
   text-align: center;
 }
 
+/* The chosen one is the lighter one in the dark look too, where the card is darker than the track. */
 .choice :checked + span {
-  background: var(--card);
+  background: light-dark(var(--card), color-mix(in srgb, var(--text) 22%, var(--track)));
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
 }
 
