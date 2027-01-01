@@ -117,3 +117,39 @@ export async function reachesAccount(page: Page, paths: string[], { account = "A
     await expect.poll(() => new URL(page.url()).pathname).toBe(path);
   }
 }
+
+/** What the account's screens say, where a test has to find it. An app in another language passes its own. */
+const inEnglish = {
+  signOut: "Sign out",
+  createToken: "Create a backup token",
+  deleteAccount: "Delete account",
+  deleteMine: "Delete my account",
+};
+
+/**
+ * Goes through what every app has under the account, as someone who is signed in,
+ * and deletes the account at the end: the screens look and say the same things in
+ * every app, each in its own way.
+ */
+export async function leavesAccount(page: Page, words: Partial<typeof inEnglish> = {}): Promise<void> {
+  const t = { ...inEnglish, ...words };
+  const color = (part: Locator) => part.evaluate((e) => getComputedStyle(e).color);
+  await page.goto("/account");
+
+  // What a section is for stands clear of the button under it.
+  const create = page.getByRole("button", { name: t.createToken });
+  expect(await create.evaluate((b) => b.getBoundingClientRect().top - b.previousElementSibling!.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(8);
+
+  // What deletes the account looks like what the app's own dialog has for deleting, and not like signing out.
+  const toDelete = page.getByRole("link", { name: t.deleteAccount });
+  const dangerous = await color(toDelete);
+  expect(await color(page.getByRole("button", { name: t.signOut, exact: true }))).not.toBe(dangerous);
+  await toDelete.click();
+  const mine = page.getByRole("button", { name: t.deleteMine });
+  expect(await color(mine)).toBe(dangerous);
+  await mine.click();
+  const confirm = page.getByRole("dialog").getByRole("button", { name: t.deleteAccount });
+  expect(await color(confirm)).toBe(dangerous);
+  await confirm.click();
+  await expect(page).toHaveURL((url) => url.pathname === "/");
+}

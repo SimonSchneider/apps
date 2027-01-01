@@ -129,19 +129,21 @@ function Overview({ user, status, signOut, back = "/", rows, children, waiting, 
           <Backups />
         </>
       )}
-      <button type="button" class={classes.below} onClick={() => (changes > 0 || waiting ? setConfirming("leave") : leave())}>
-        {t.signOut}
-      </button>
-      {status !== "signedOut" && (
-        <>
-          <button type="button" class={classes.below} onClick={() => setConfirming("others")}>
-            {t.signOutOthers}
-          </button>
-          <Link href={DELETE} class={`${classes.link} ${classes.below}`.trim()}>
-            {texts.deleteAccount.title}
-          </Link>
-        </>
-      )}
+      <div class={classes.last}>
+        <button type="button" class={classes.plain} onClick={() => (changes > 0 || waiting ? setConfirming("leave") : leave())}>
+          {t.signOut}
+        </button>
+        {status !== "signedOut" && (
+          <>
+            <button type="button" class={classes.plain} onClick={() => setConfirming("others")}>
+              {t.signOutOthers}
+            </button>
+            <Link href={DELETE} class={`${classes.link} ${classes.plain} ${classes.danger}`.trim()}>
+              {texts.deleteAccount.title}
+            </Link>
+          </>
+        )}
+      </div>
       {confirming === "others" && (
         <look.Confirm
           title={t.others.title}
@@ -213,7 +215,7 @@ function DeleteAccount({ user, signOut }: { user: User; signOut: Session["signOu
         </>
       )}
       {leaving?.recent && (
-        <button type="button" class={classes.below} disabled={busy} onClick={() => setConfirming(true)}>
+        <button type="button" class={`${classes.below} ${classes.danger}`} disabled={busy} onClick={() => setConfirming(true)}>
           {t.action}
         </button>
       )}

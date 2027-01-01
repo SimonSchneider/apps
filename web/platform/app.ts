@@ -60,8 +60,12 @@ export interface Look {
     below: string;
     plain: string;
     row: string;
+    /** Added to one of those four, for what deletes the account. It looks like the app's other buttons that delete. */
+    danger: string;
     /** The link to signing in, for someone without an account. */
     signIn: string;
+    /** What holds the last buttons of the account, for signing out and deleting it, apart from what's above. */
+    last: string;
     error: string;
   };
   /** What's shown to people who aren't signed in. Without a text, it says what an account is for. */

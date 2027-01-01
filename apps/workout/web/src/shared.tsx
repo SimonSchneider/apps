@@ -18,7 +18,7 @@ export const workout: App = {
   files: "own",
   look: {
     date: shortDate,
-    classes: { primary: "btn primary", other: "btn", link: "", main: "btn small", below: "btn small", plain: "btn small", row: "link", signIn: "btn primary", error: "problem" },
+    classes: { primary: "btn primary", other: "btn", link: "", main: "btn small", below: "btn small", plain: "btn small", row: "link", danger: "danger-text", signIn: "btn primary", last: "account-last", error: "problem" },
     Welcome,
     Screen,
     Section,

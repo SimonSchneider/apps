@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { add, goOffline, newList, reachesAccount, signIn, synced, unique } from "./helpers.ts";
+import { add, goOffline, leavesAccount, newList, reachesAccount, signIn, synced, unique } from "./helpers.ts";
 
 test("a list works without an account", async ({ page }) => {
   await newList(page, "Groceries");
@@ -69,4 +69,10 @@ test("everything can be saved in a file and opened again", async ({ page }) => {
 test("every screen leads to the account, and back", async ({ page }) => {
   const list = await newList(page, "Groceries");
   await reachesAccount(page, ["/", list, `${list}/sharing`, "/nowhere"]);
+});
+
+test("the account has what every app has, and deleting it ends on the start screen", async ({ browser }) => {
+  const page = await signIn(browser, unique("Anna"));
+  await leavesAccount(page);
+  await expect(page.getByRole("button", { name: "New list" })).toBeVisible();
 });

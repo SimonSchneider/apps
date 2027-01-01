@@ -25,6 +25,14 @@ a.btn.primary {
   gap: 10px;
 }
 
+/* Signing out and deleting the account, a little apart from the sections above. */
+.account-last {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  margin-top: 12px;
+}
+
 .rows {
   margin: 0;
   padding: 0;

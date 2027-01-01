@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { deviceWithPasskeys, importFile, logSet, reachesAccount, signIn, start, synced, unique, WIDE } from "./helpers.ts";
+import { deviceWithPasskeys, importFile, leavesAccount, logSet, reachesAccount, signIn, start, synced, unique, WIDE } from "./helpers.ts";
 import { passkeysUrl, setupCode } from "platform/e2e/config.ts";
 import { endSession, logIn } from "platform/e2e/helpers.ts";
 
@@ -153,6 +153,12 @@ test("every screen leads to the account, without one too", async ({ page }) => {
   await reachesAccount(page, [], { tabs: ["/", "/session", "/exercises", "/routines"] });
   await page.goto("/account");
   expect(await width("Sign in")).toBe(await width("Export backup"));
+});
+
+test("the account has what every app has, and deleting it ends on the start screen", async ({ browser }) => {
+  const page = await signIn(browser, unique("Kim"));
+  await leavesAccount(page);
+  await expect(page.getByRole("link", { name: "Sign in to sync" })).toBeVisible();
 });
 
 test.describe("with passkeys only", () => {

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { add, newList, signIn, synced, unique } from "./helpers.ts";
+import { add, leavesAccount, newList, signIn, synced, unique } from "./helpers.ts";
 
 test("signing out other devices", async ({ browser }) => {
   const name = unique("Anna");
@@ -31,4 +31,10 @@ test("deleting the account takes everything off the server and the device", asyn
   const again = await signIn(page.context(), name);
   await again.goto("/");
   await expect(again.getByRole("button", { name: "New list" })).toBeVisible();
+});
+
+test("the account has what every app has, and deleting it ends on the start screen", async ({ browser }) => {
+  const page = await signIn(browser, unique("Anna"));
+  await leavesAccount(page);
+  await expect(page.getByRole("button", { name: "New list" })).toBeVisible();
 });

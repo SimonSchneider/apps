@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { places, reachesAccount, startEmpty } from "./helpers.ts";
+import { leavesAccount, places, reachesAccount, signIn, startEmpty, unique } from "./helpers.ts";
 
 const names = ["Overview", "Balances", "Money", "Future", "More"];
 
@@ -107,4 +107,10 @@ test("every screen leads to the account, and back, also before there is an econo
   await page.goto("/");
   await startEmpty(page);
   await reachesAccount(page, ["/", "/balances", "/balances/table", "/balances/accounts", "/money", "/money/payday", "/money/bills", "/future", "/future/forecast", "/more", "/more/sharing", "/more/currency", "/nowhere"]);
+});
+
+test("the account has what every app has, and deleting it ends on the start screen", async ({ browser }) => {
+  const page = await signIn(browser, unique("Anna"));
+  await leavesAccount(page);
+  await expect(page.getByRole("button", { name: "Start empty" })).toBeVisible();
 });
