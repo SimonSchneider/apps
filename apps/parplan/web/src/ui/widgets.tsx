@@ -5,7 +5,7 @@ import { useApp, useStore } from "./context.tsx";
 import { AccountLink } from "platform/ui/account.tsx";
 import { Banner, type BannerTexts } from "platform/ui/banner.tsx";
 import { Dialog } from "platform/ui/dialog.tsx";
-import { BackLink } from "platform/ui/router.tsx";
+import { BackLink, Link } from "platform/ui/router.tsx";
 
 export function Screen(props: {
   title: string;
