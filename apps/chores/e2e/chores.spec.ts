@@ -37,6 +37,35 @@ test("one tap does a chore, one moves it, and both can be undone", async ({ page
   await expect(group(page, "Today").getByText("Vacuum")).toBeVisible();
 });
 
+test("the message after a tap lets taps through to the chore under it, and its Undo still works", async ({ page }) => {
+  await newList(page, "Home");
+  const names = ["Bins", "Dust", "Fridge", "Mop", "Oven", "Plants", "Sheets", "Stairs", "Vacuum", "Windows"];
+  for (const name of names) await add(page, name);
+  await tick(page, "Bins").click();
+  const toast = page.locator(".toast");
+  await expect(toast).toContainText("Bins: done");
+  // The message lies on a row of a list that is longer than the screen.
+  const message = (await toast.boundingBox())!;
+  const under = async (name: string) => {
+    const box = (await tick(page, name).boundingBox())!;
+    const middle = box.y + box.height / 2;
+    return middle > message.y && middle < message.y + message.height;
+  };
+  let covered: string | undefined;
+  for (const name of names.slice(1)) if (await under(name)) covered = name;
+  expect(covered).toBeDefined();
+  await tick(page, covered!).click({ timeout: 2000 });
+  await expect(toast).toContainText(`${covered}: done`);
+  await expect(page.getByRole("button", { name: `${covered} is done, undo` })).toBeVisible();
+
+  // Its own button takes taps, and is big enough for a finger.
+  const undo = toast.getByRole("button", { name: "Undo" });
+  expect((await undo.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await undo.click();
+  await expect(toast).toBeHidden();
+  await expect(tick(page, covered!)).toBeVisible();
+});
+
 test("holding a button offers other days", async ({ page }) => {
   await newList(page, "Home");
   await add(page, "Bins", "10d");

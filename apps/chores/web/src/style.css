@@ -425,7 +425,9 @@ select:disabled {
 }
 
 .toast button {
-  min-height: 2rem;
+  /* As high as a finger needs, without making the message higher. */
+  min-height: 2.75rem;
+  margin-block: -0.375rem;
   border: 0;
   color: inherit;
   background: none;
@@ -687,6 +689,12 @@ small.late {
 
 .toast {
   bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  /* It lies on a chore of a long list. Taps go through it to the row, and only its button takes them. */
+  pointer-events: none;
+}
+
+.toast button {
+  pointer-events: auto;
 }
 
 .days {

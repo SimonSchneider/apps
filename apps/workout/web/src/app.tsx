@@ -83,7 +83,7 @@ export function App({ session }: { session: Session }) {
       <StatusContext.Provider value={status}>
         {screen}
         {dialog?.content}
-        <Toasts time={(t) => (t.action ? 10_000 : 2600)} actionClass="toast-action" />
+        <Toasts actionClass="toast-action" />
       </StatusContext.Provider>
     </AppContext.Provider>
   );
