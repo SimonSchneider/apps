@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import * as lists from "../lists.ts";
-import { maxLength } from "../schema.gen.ts";
+import { maxLength } from "../schema.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { Sortable } from "../ui/sortable.tsx";
 import { AddBar, Screen, Sheet } from "../ui/widgets.tsx";

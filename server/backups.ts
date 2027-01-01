@@ -1,7 +1,6 @@
 // Programs that download what a user can see, and nothing else, with a token.
 import type { Fields } from "../web/platform/sync/protocol.ts";
 import { first } from "./database.ts";
-import { NotFound } from "./errors.ts";
 import { hashToken, newId, newToken } from "./secrets.ts";
 import type { Store } from "./store.ts";
 
@@ -22,7 +21,9 @@ export const backupTokens = (store: Store, user: string): BackupToken[] =>
 
 export const removeBackupToken = (store: Store, user: string, id: string): void => void store.db.all("DELETE FROM backup_tokens WHERE id = ? AND user_id = ?", id, user);
 
-export const isBackupToken = (store: Store, token: string): boolean => !!first(store.db, "SELECT 1 FROM backup_tokens WHERE hash = ?", hashToken(token));
+/** Whose token it is, if it's one. It also notes that it was used. */
+export const useBackupToken = (store: Store, token: string): string | undefined =>
+  first<{ user_id: string }>(store.db, "UPDATE backup_tokens SET used_at = ? WHERE hash = ? RETURNING user_id", store.now(), hashToken(token))?.user_id;
 
 /** An entity without the fields that have their default value. */
 export interface SavedEntity {
@@ -39,18 +40,16 @@ export interface Export {
   households: Record<string, string>;
 }
 
-/** Everything that the token's user can see. It also notes that the token was used. */
-export function exportAll(store: Store, token: string): Export {
+/** Everything that a user can see. */
+export function exportAll(store: Store, user: string): Export {
   const { db } = store;
   return store.transaction(() => {
-    const owner = first<{ user_id: string }>(db, "UPDATE backup_tokens SET used_at = ? WHERE hash = ? RETURNING user_id", store.now(), hashToken(token));
-    if (!owner) throw new NotFound();
-    const out: Export = { user: owner.user_id, entities: [], households: {} };
+    const out: Export = { user, entities: [], households: {} };
     const household = store.households ? "(SELECT min(g.household_id) FROM grants g WHERE g.scope_id = s.id AND g.household_id IN (SELECT scope_id FROM mine))" : "NULL";
     const scopes = db.all<{ id: string; household: string | null }>(
       `WITH mine AS (SELECT DISTINCT scope_id FROM access WHERE user_id = ?)
        SELECT s.id, ${household} AS household FROM mine JOIN scopes s ON s.id = mine.scope_id ORDER BY s.created_at, s.id`,
-      out.user,
+      user,
     );
     for (const scope of scopes) {
       let any = false;

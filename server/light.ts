@@ -3,10 +3,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { Readable } from "node:stream";
-import { Server, type App, type Built } from "./app.ts";
+import { Server, type App, type Built, type Work } from "./app.ts";
 import { prefixOf, readConfig, recover } from "./config.ts";
 import type { Value } from "./database.ts";
+import { fetchPublic } from "./outside-light.ts";
 import { openFile } from "./sqlite.ts";
+import { DAY, HOUR } from "./store.ts";
 
 /** Does what the command line says. */
 export async function main(app: App, built: Built): Promise<void> {
@@ -14,7 +16,7 @@ export async function main(app: App, built: Built): Promise<void> {
   const get = (setting: string, fallback: string) => process.env[`${prefixOf(app.id)}_${setting}`] || fallback;
   const file = get("DB", `${app.id}.db`);
   const [host, port] = readAddress(get("ADDR", ":8080"));
-  const start = () => new Server(app, built, readConfig(app.id, process.env, (name) => readFileSync(name, "utf8")), openFile(file));
+  const start = () => new Server(app, built, readConfig(app, process.env, (name) => readFileSync(name, "utf8")), openFile(file), fetchPublic);
   try {
     if (args.length === 0) await serve(app, start(), host, port);
     else if (args.length === 1 && args[0] === "healthcheck") {
@@ -52,6 +54,7 @@ async function serve(app: App, server: Server, host: string | undefined, port: n
     });
   });
   await new Promise<void>((listening, failed) => http.once("error", failed).listen(port, host, listening));
+  if (server.work) void keepWorking(server, server.work);
   console.log(`${app.id} is running on port ${port} as ${server.config.publicUrl.origin}`);
   await new Promise((stop) => ["SIGINT", "SIGTERM"].forEach((signal) => process.once(signal, stop)));
   server.stop();
@@ -61,6 +64,31 @@ async function serve(app: App, server: Server, host: string | undefined, port: n
     setTimeout(() => http.closeAllConnections(), 5000);
   });
   process.exit();
+}
+
+/** Works in the background, for as long as the program runs. */
+async function keepWorking(server: Server, work: Work): Promise<void> {
+  let wake = (): void => {};
+  let asked = false;
+  server.wake = () => {
+    asked = true;
+    wake();
+  };
+  let tidied = 0;
+  for (;;) {
+    asked = false;
+    let wait = HOUR; // in case it fails
+    try {
+      if (Date.now() - tidied > DAY) {
+        tidied = Date.now();
+        work.tidy?.();
+      }
+      wait = await work.step();
+    } catch (err) {
+      console.error("work in the background failed", err);
+    }
+    if (!asked) await new Promise<void>((next) => setTimeout((wake = next), wait));
+  }
 }
 
 /** Passes a request on as the web platform has it, and the answer back. */

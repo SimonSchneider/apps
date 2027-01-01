@@ -33,7 +33,7 @@ export function plainText(text: string): string {
 // Some Node runtimes decode those bytes as Latin-1 even with the Windows label.
 const windows1252 = "€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ";
 
-function decode(text: string): string {
+export function decode(text: string): string {
   return text.replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|([a-z][a-z\d]*));/gi, (code, decimal?: string, hex?: string, name?: string) => {
     if (name) return named.get(name) ?? code;
     const n = decimal ? Number(decimal) : parseInt(hex!, 16);

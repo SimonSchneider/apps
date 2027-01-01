@@ -1,7 +1,7 @@
 // The parts of a Bill: what it costs from a day on, and its Ends.
 import type { Row } from "platform/sync/store.ts";
 import { type Household, defaultCurrency } from "../../../calc/plans/index.ts";
-import { maxLength } from "../../../schema.gen.ts";
+import { maxLength } from "../../../schema.ts";
 import { AmountField, ChoiceField, CurrencyPicker, amountSaid } from "../../../ui/fields/index.ts";
 import { type PartKind, Parts } from "../salaries/Parts.tsx";
 import { amountDaysError, currencyError, endDateError, periodError } from "./checks.ts";

@@ -13,7 +13,7 @@ import type { Row, Store } from "platform/sync/store.ts";
 import type { Toast } from "platform/ui/toast.tsx";
 import { dateOf, dayOf, fromParts, parts, type Day } from "../calc/day.ts";
 import { kinds, type Book, type Kind } from "../model/book.ts";
-import type { Types } from "../schema.gen.ts";
+import type { Types } from "../schema.ts";
 import { kindNouns } from "./names.ts";
 
 /** What happens to a row when what one of its references points at is deleted: it goes too, or only loses the reference. */

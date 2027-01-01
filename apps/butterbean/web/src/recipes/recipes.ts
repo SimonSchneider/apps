@@ -1,7 +1,7 @@
 // Everything the app does with recipes, on top of the store.
 import { followRecipeOnLists } from "../lists.ts";
 import { followRecipe, lastCooked, queuedAs } from "../plan.ts";
-import { maxLength, type TypeName, type Types } from "../schema.gen.ts";
+import { maxLength, type TypeName, type Types } from "../schema.ts";
 import type { Row, Store } from "platform/sync/store.ts";
 import { allIngredients, parseIngredient } from "./ingredient.ts";
 import { byPosition, diffLines, type Line } from "./lines.ts";
@@ -43,7 +43,7 @@ export function ingredientFields(line: Line): Partial<Types["ingredient"]> {
 }
 
 /** Only what's different, so that others' edits to the rest survive. */
-function changedIngredient(row: Row<"ingredient">, line: Line): Partial<Types["ingredient"]> {
+export function changedIngredient(row: Row<"ingredient">, line: Line): Partial<Types["ingredient"]> {
   const { text, preparation, ...rest } = ingredientFields(line);
   return {
     ...((text !== row.text || line.heading !== row.heading) && rest),
@@ -52,7 +52,7 @@ function changedIngredient(row: Row<"ingredient">, line: Line): Partial<Types["i
   };
 }
 
-function stepFields(line: Line): Partial<Types["step"]> {
+export function stepFields(line: Line): Partial<Types["step"]> {
   return { text: line.text.slice(0, maxLength.step.text), heading: line.heading };
 }
 

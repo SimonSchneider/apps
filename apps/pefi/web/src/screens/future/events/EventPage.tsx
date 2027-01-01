@@ -6,7 +6,7 @@ import { goBack, Link, match, usePath } from "platform/ui/router.tsx";
 import { dateOf, dayOf } from "../../../calc/day.ts";
 import type { Household } from "../../../calc/plans/index.ts";
 import { useHousehold } from "../../../model/useHousehold.ts";
-import { maxLength } from "../../../schema.gen.ts";
+import { maxLength } from "../../../schema.ts";
 import { useApp } from "../../../ui/context.tsx";
 import { makeWithUndo } from "../../../ui/edit.ts";
 import { DateField, Switch, TextField, useFields } from "../../../ui/fields/index.ts";

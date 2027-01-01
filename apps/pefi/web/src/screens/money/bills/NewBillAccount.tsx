@@ -1,7 +1,7 @@
 // A new Bill account needs a name. Its Bills and the rest are on its page.
 import type { Row } from "platform/sync/store.ts";
 import { navigate } from "platform/ui/router.tsx";
-import { maxLength } from "../../../schema.gen.ts";
+import { maxLength } from "../../../schema.ts";
 import { useStore } from "../../../ui/context.tsx";
 import { AccountPicker, NewSheet, TextField, useDraft } from "../../../ui/fields/index.ts";
 import { DEFAULT_BILL_RECURRENCE, nameError } from "./checks.ts";

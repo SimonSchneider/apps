@@ -13,7 +13,7 @@
 // Who takes part in an economy and what was deleted from it aren't in a file.
 import type { Fields } from "platform/sync/protocol.ts";
 import type { Row, Store } from "platform/sync/store.ts";
-import { defaults, maxLength, type TypeName, type Types } from "../schema.gen.ts";
+import { defaults, maxLength, type TypeName, type Types } from "../schema.ts";
 import { references } from "../ui/edit.ts";
 import { kinds, type Book, type Kind } from "./book.ts";
 import { creation } from "./economy.ts";

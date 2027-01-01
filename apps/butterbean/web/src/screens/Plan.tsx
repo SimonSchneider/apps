@@ -27,7 +27,7 @@ import {
 } from "../plan.ts";
 import { describeNeeds, homeFirst, needsByRecipe, thereNow } from "../recipes/home.ts";
 import { formatMinutes, ratings } from "../recipes/recipes.ts";
-import { maxLength } from "../schema.gen.ts";
+import { maxLength } from "../schema.ts";
 import { savedWeek, saveWeek } from "../session.ts";
 import { suggest } from "../suggest.ts";
 import type { Row } from "platform/sync/store.ts";

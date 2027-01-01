@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { api } from "../api.ts";
 import * as lists from "../lists.ts";
-import { maxLength } from "../schema.gen.ts";
+import { maxLength } from "../schema.ts";
 import type { Branch } from "../offers/offers.ts";
 import type { Row } from "platform/sync/store.ts";
 import { useApp, useStore } from "../ui/context.tsx";

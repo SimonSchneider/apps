@@ -8,7 +8,8 @@ import { Invalid, NotFound } from "./errors.ts";
 import { newId } from "./secrets.ts";
 
 export const MINUTE = 60_000;
-export const DAY = 24 * 60 * MINUTE;
+export const HOUR = 60 * MINUTE;
+export const DAY = 24 * HOUR;
 
 /** How roles are stored. Higher ones include lower ones, and 0 is none. */
 export const ROLES: Role[] = ["viewer", "editor", "owner"];
@@ -24,7 +25,7 @@ const MAX_SKEW = MINUTE;
 /** How long an edit is recognized that a device sends again, and how long a cursor works. */
 const REMEMBERED = 90 * DAY;
 
-const ID = /^[A-Za-z0-9_-]{8,64}$/;
+export const isId = (id: string): boolean => /^[A-Za-z0-9_-]{8,64}$/.test(id);
 const STAMP = /^[0-9a-f]{16}-[0-9a-z]{8}$/;
 
 interface Saved {
@@ -118,7 +119,7 @@ export class Store {
   /** affected gets who should hear about the edit although they can't see it anymore, and changed is for everyone else. */
   private apply(user: string, op: Op, affected: string[]): { rejection: Rejection; changed?: boolean } {
     const type = this.type(op.type);
-    if (!type || !ID.test(op.id) || !STAMP.test(op.stamp) || !!type.root !== (op.id === op.scope)) return { rejection: "invalid" };
+    if (!type || !isId(op.id) || !STAMP.test(op.stamp) || !!type.root !== (op.id === op.scope)) return { rejection: "invalid" };
     if (Object.keys(op.fields).length === 0) return { rejection: "invalid" };
     for (const values of [op.fields, op.was, op.add, op.take]) if (values && !fits(type, values)) return { rejection: "invalid" };
 

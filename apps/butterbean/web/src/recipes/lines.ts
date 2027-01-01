@@ -115,7 +115,7 @@ export function diffLines(before: LineRow[], after: Line[]): LineChanges {
 }
 
 /** Fits new positions in between the known ones, or numbers all anew if there's no room. */
-function fillPositions(known: (number | undefined)[]): number[] {
+export function fillPositions(known: (number | undefined)[]): number[] {
   const out = [...known];
   for (let k = 0; k < out.length; k++) {
     if (out[k] !== undefined) continue;

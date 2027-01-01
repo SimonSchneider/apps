@@ -5,7 +5,7 @@ import { toBlob } from "../photos/photos.ts";
 import { parseServings } from "../recipes/ingredient.ts";
 import { parseIngredientLines, parseStepLines, toText } from "../recipes/lines.ts";
 import { cleanTags, createRecipe, moveRecipe, readRecipe, spellTag, updateRecipe, type FullRecipe, type RecipeContent } from "../recipes/recipes.ts";
-import { maxLength } from "../schema.gen.ts";
+import { maxLength } from "../schema.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { Photo } from "../ui/photo.tsx";
 import { goBack, navigate } from "platform/ui/router.tsx";

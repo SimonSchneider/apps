@@ -8,7 +8,7 @@
 import { aisleId, hashedNames, itemRecipeId, productShopId, remapIngredient } from "./lists.ts";
 import type { Photos } from "./photos/photos.ts";
 import { queuedId, swipeId } from "./plan.ts";
-import { defaults, type RootTypeName, type TypeName, type Types } from "./schema.gen.ts";
+import { defaults, type RootTypeName, type TypeName, type Types } from "./schema.ts";
 import { leftOutId } from "./suggest.ts";
 import type { Fields } from "platform/sync/protocol.ts";
 import type { Row, Store } from "platform/sync/store.ts";

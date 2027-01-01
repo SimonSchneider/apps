@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { openPlan, today } from "../plan.ts";
-import type { RootTypeName, TypeName } from "../schema.gen.ts";
+import type { RootTypeName, TypeName } from "../schema.ts";
 import type { Row, Store } from "platform/sync/store.ts";
 import { exportFile, importFile, isHere, isRoot, NotAnExport, previewReplacement, readExport, ReplacementChanged, transferable, type ExportFile, type Replacement } from "../transfer.ts";
 import { useApp, useStore } from "../ui/context.tsx";

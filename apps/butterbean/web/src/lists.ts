@@ -5,7 +5,7 @@ import { nameKey, readName } from "./names.ts";
 import type { Offer } from "./offers/offers.ts";
 import { addQuantities as add, subtractQuantities } from "platform/sync/quantities.ts";
 import { parseIngredient } from "./recipes/ingredient.ts";
-import { maxLength, type Types } from "./schema.gen.ts";
+import { maxLength, type Types } from "./schema.ts";
 import type { Row, Store } from "platform/sync/store.ts";
 
 export interface Category {

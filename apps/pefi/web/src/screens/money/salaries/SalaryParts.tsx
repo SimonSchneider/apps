@@ -3,7 +3,7 @@
 // Swedish things are Försäkringskassan's own.
 import type { Row } from "platform/sync/store.ts";
 import { type Household, defaultCurrency } from "../../../calc/plans/index.ts";
-import { maxLength } from "../../../schema.gen.ts";
+import { maxLength } from "../../../schema.ts";
 import { AmountField, amountSaid, NumberField } from "../../../ui/fields/index.ts";
 import { num } from "../../../ui/format.ts";
 import { leaveError, startError } from "./checks.ts";

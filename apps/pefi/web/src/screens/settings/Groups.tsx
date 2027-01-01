@@ -4,7 +4,7 @@
 import { useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { useBook } from "../../model/useBook.ts";
-import { maxLength } from "../../schema.gen.ts";
+import { maxLength } from "../../schema.ts";
 import { painted } from "../../ui/charts/colors.ts";
 import { useApp, useStore } from "../../ui/context.tsx";
 import { makeWithUndo, removing } from "../../ui/edit.ts";

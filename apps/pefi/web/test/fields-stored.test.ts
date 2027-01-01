@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { file, row } from "./made.ts";
 import { convert } from "./pefigo.ts";
-import { maxLength } from "../src/schema.gen.ts";
+import { maxLength } from "../src/schema.ts";
 import { restingAmount } from "../src/ui/fields/said.ts";
 import {
   LONGEST,

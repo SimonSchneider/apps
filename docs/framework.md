@@ -124,12 +124,15 @@ work.cancel(); // or: await work.finished
 
 ## The TypeScript server
 
-A pilot of a server that could take the Go one's place (issue #32). It's in `server`, and only Parplan can run on it so far. Nothing deploys it.
+It's taking the Go one's place, one app at a time (issue #32). It's in `server`, and every app can run on it. On Cloudflare, an app without `cloudflare/wrangler.jsonc` has moved: `tools/deploy` then takes `server/wrangler.jsonc` instead. Both servers use the same database.
 
 - An app's part is `apps/<app>/server/app.ts`: its name, texts, policy and types, and what only that app answers. The shared server has all the rest.
 - The types are declared once, in `web/src/schema.ts` with `web/platform/define.ts`, for the server and the web app.
 - `make build-ts` makes `dist/server.js` for Node, Bun or Deno, and `dist/worker.js` for Cloudflare Workers and workerd. Each has the web app and the migrations inside, and no packages.
 - `tools` in `app.ts` are what AI agents can do over MCP. They run the web app's own code, with the same `Store` that the screens use and everything that the user can see in it. Edits go through the same checks as a device's, all or none of them.
+- `routes` in `app.ts` adds what only this app answers, and can set `server.work`: what the app does in the background, a small part at a time. On Cloudflare each part is an alarm, as the program doesn't keep running there. `server.wake()` asks for the next part soon.
+- Use `server.fetchPublic` for addresses that people give. It never connects to private ones: in Node it checks what a name leads to, and workerd by itself only connects to public addresses.
+- `server/testing.ts` starts an app's server inside a test. Such tests are in `apps/<app>/server/test`, for what only that app answers.
 - It passes the tests in `tests/server` and the app's browser tests: `E2E_RUNTIME=node` picks it. `node tests/server/compare.ts` sends the same random edits to both servers.
 
 ## On Cloudflare Workers

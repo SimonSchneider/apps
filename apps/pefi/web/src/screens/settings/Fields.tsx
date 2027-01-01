@@ -12,7 +12,7 @@ import { dateOf, today } from "../../calc/day.ts";
 import type { Book } from "../../model/book.ts";
 import { balanceId } from "../../model/ids.ts";
 import { useBook } from "../../model/useBook.ts";
-import { maxLength } from "../../schema.gen.ts";
+import { maxLength } from "../../schema.ts";
 import { useApp, useStore } from "../../ui/context.tsx";
 import { deleteWithUndo, make, moving } from "../../ui/edit.ts";
 import {

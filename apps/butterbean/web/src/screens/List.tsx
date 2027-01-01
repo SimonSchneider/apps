@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import * as lists from "../lists.ts";
-import { maxLength } from "../schema.gen.ts";
+import { maxLength } from "../schema.ts";
 import { isOver, offersOn, shortDeal, type Found } from "../offers/offers.ts";
 import { hidesCrossedOff, savedShop, savedUnfolded, saveHidesCrossedOff, saveShop, saveUnfolded } from "../session.ts";
 import type { Row } from "platform/sync/store.ts";

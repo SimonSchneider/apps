@@ -9,7 +9,7 @@
 import type { Store } from "platform/sync/store.ts";
 import { createEconomy } from "../src/model/economy.ts";
 import { balanceId, rateId } from "../src/model/ids.ts";
-import { defaults, type Types } from "../src/schema.gen.ts";
+import { defaults, type Types } from "../src/schema.ts";
 
 export const MADE_TODAY = "2026-06-15";
 

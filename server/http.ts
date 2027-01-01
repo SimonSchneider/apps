@@ -60,16 +60,23 @@ export function failure(err: unknown): Response {
   return json({ error: "internal error" }, 500);
 }
 
-/** Reads a request's body, up to this many bytes. */
-export async function readText(request: Request, max = MAX_BODY): Promise<string> {
+/** Reads a body up to this many bytes, and says whether there was more. */
+export async function readBytes({ body }: Request | Response, max: number): Promise<{ data: Uint8Array<ArrayBuffer>; more: boolean }> {
   const chunks: Uint8Array[] = [];
   let size = 0;
-  for await (const chunk of (request.body ?? []) as AsyncIterable<Uint8Array>) {
-    size += chunk.length;
-    if (size > max) throw new Refusal(413, "too large");
+  for await (const chunk of (body ?? []) as AsyncIterable<Uint8Array>) {
     chunks.push(chunk);
+    size += chunk.length;
+    if (size > max) break; // which also ends the connection
   }
-  return new TextDecoder().decode(Buffer.concat(chunks));
+  return { data: new Uint8Array(Buffer.concat(chunks, Math.min(size, max))), more: size > max };
+}
+
+/** Reads a request's body, up to this many bytes. */
+export async function readText(request: Request, max = MAX_BODY): Promise<string> {
+  const { data, more } = await readBytes(request, max);
+  if (more) throw new Refusal(413, "too large");
+  return new TextDecoder().decode(data);
 }
 
 export type Body = Record<string, unknown>;

@@ -4,7 +4,7 @@ import type { Row } from "platform/sync/store.ts";
 import { goBack, Link, match, usePath, useSearch } from "platform/ui/router.tsx";
 import type { Household } from "../../calc/plans/index.ts";
 import { useHousehold } from "../../model/useHousehold.ts";
-import { maxLength } from "../../schema.gen.ts";
+import { maxLength } from "../../schema.ts";
 import { useApp, useCurrency } from "../../ui/context.tsx";
 import { alsoRemoved, deleteWithUndo, make, makeWithUndo, moving, toOrdinary } from "../../ui/edit.ts";
 import { AccountPicker, AccountTypePicker, AmountField, CategoryPicker, ChoiceField, EventPicker, PatternField, Switch, TextField, UNCATEGORIZED, useFields } from "../../ui/fields/index.ts";

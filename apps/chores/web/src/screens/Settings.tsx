@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { api, loginUrl, type Sharing as SharingInfo } from "../api.ts";
-import { maxLength } from "../schema.gen.ts";
+import { maxLength } from "../schema.ts";
 import type { Role } from "platform/sync/protocol.ts";
 import type { Row } from "platform/sync/store.ts";
 import { useApp, useStore } from "../ui/context.tsx";

@@ -2,7 +2,7 @@
 import type { Row } from "platform/sync/store.ts";
 import { navigate, useSearch } from "platform/ui/router.tsx";
 import { useBook } from "../../model/useBook.ts";
-import { maxLength } from "../../schema.gen.ts";
+import { maxLength } from "../../schema.ts";
 import { useStore } from "../../ui/context.tsx";
 import { AccountTypePicker, ChoiceField, EventPicker, NewSheet, TextField, UNCATEGORIZED, useDraft } from "../../ui/fields/index.ts";
 import { STARTUP_DEFAULTS, eventError, nameError } from "./checks.ts";

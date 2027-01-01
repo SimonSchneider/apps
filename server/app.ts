@@ -3,14 +3,16 @@
 import type { Declaration, Declared } from "../web/platform/define.ts";
 import type { Json, Op } from "../web/platform/sync/protocol.ts";
 import { AGENT_PATH, Agents } from "./agents.ts";
-import { Auth, type AuthConfig, type Session, type SignedIn, type Texts } from "./auth.ts";
-import { backupTokens, createBackupToken, exportAll, isBackupToken, removeBackupToken, type Export } from "./backups.ts";
+import { Auth, type Session, type SignedIn, type Texts } from "./auth.ts";
+import { backupTokens, createBackupToken, exportAll, removeBackupToken, useBackupToken } from "./backups.ts";
+import type { Config } from "./config.ts";
 import { migrate, type Database, type Migration } from "./database.ts";
 import { Invalid, NotFound, Refusal } from "./errors.ts";
 import { serveFile, type Files } from "./files.ts";
-import { bearer, failure, isForged, isObject, json, nothing, readJson, Routes, textIn, type Handler } from "./http.ts";
+import { bearer, failure, isForged, isObject, json, nothing, readJson, Routes, textIn, type Handler, type Params } from "./http.ts";
 import { Live } from "./live.ts";
 import { answerAgent } from "./mcp.ts";
+import type { FetchPublic } from "./outside.ts";
 import { hashToken } from "./secrets.ts";
 import { acceptInvite, createAccountInvite, createInvite, deleteInvite, findInvite, readRole, removeMember, setMemberRole, shareWithHousehold, sharing, unshareWithHousehold } from "./sharing.ts";
 import { Store } from "./store.ts";
@@ -28,12 +30,22 @@ export interface App {
   policy: string;
   /** Everyone with an account can invite others to one. For apps that don't share anything. */
   accountInvites?: boolean;
-  /** What programs with a backup token get, if it isn't just everything. */
-  backup?: (all: Export) => unknown;
+  /** How long people stay signed in without using the app, unless a setting says otherwise. */
+  sessionTtl?: string;
+  /** What programs with a user's backup token get, if it isn't just everything that they can see. */
+  backup?: (store: Store, user: string) => unknown;
   /** What AI agents can do for a user who lets them. */
   tools?: Tools;
-  /** Adds what only this app answers. */
+  /** Adds what only this app answers, and what it does in the background. */
   routes?: (server: Server) => void;
+}
+
+/** What an app does in the background, a little at a time. Wherever it runs may end in between. */
+export interface Work {
+  /** Does a small part of what there is to do, and returns how many milliseconds to wait before the next, unless the app wakes it. */
+  step(): Promise<number>;
+  /** Cleans up, once a day. */
+  tidy?(): void;
 }
 
 /** What the build adds to an app. */
@@ -44,19 +56,25 @@ export interface Built {
 
 export class Server {
   readonly store: Store;
-  readonly config: AuthConfig;
+  readonly config: Config;
   readonly routes = new Routes();
   /** The web app. */
   files: Files;
+  /** For addresses that people give. */
+  readonly fetchPublic: FetchPublic;
+  work?: Work;
+  /** Has the next step of the work come soon. Whoever runs the server says how. */
+  wake = (): void => {};
   private readonly app: App;
   private readonly live = new Live();
   private readonly auth: Auth;
 
-  constructor(app: App, built: Built, config: AuthConfig, db: Database) {
+  constructor(app: App, built: Built, config: Config, db: Database, fetchPublic: FetchPublic) {
     migrate(db, built.migrations, tables);
     this.app = app;
     this.config = config;
     this.files = built.files;
+    this.fetchPublic = fetchPublic;
     this.store = new Store(db, app.schema);
     this.auth = new Auth(app, config, this.store, this.live);
     this.auth.register(this.routes);
@@ -140,7 +158,7 @@ export class Server {
       return json(invite);
     });
     if (this.app.accountInvites) this.signedIn("POST /api/invites", ({ user }) => json({ token: createAccountInvite(store, user.id) }, 201));
-    this.registerBackups(this.app.backup ?? ((all) => all));
+    this.registerBackups(this.app.backup ?? exportAll);
     if (this.app.tools) this.registerAgents(this.app.tools);
   }
 
@@ -154,26 +172,31 @@ export class Server {
     return json(response);
   }
 
-  private registerAgents({ instructions, list }: Tools): void {
-    const { store, app } = this;
-    const agents = new Agents(store, app.name, this.config.publicUrl.origin);
+  private registerAgents(tools: Tools): void {
+    const agents = new Agents(this.store, this.app.name, this.config.publicUrl.origin);
     agents.register(this.routes, this.auth);
     this.routes.add(`* ${AGENT_PATH}`, async (request) => {
       const user = agents.userOf(request);
       if (user instanceof Response) return user;
-      const res = await answerAgent(request, { name: app.id, title: app.name, instructions }, list, async (name, args) => {
-        const { answer, affected } = await useTool(store, app.id, user, list.find((t) => t.name === name)!, args);
-        this.notify(affected);
-        return answer;
-      });
+      const res = await this.answerAgent(request, user, tools);
       res.headers.set("Cache-Control", "no-store");
       return res;
     });
   }
 
-  private registerBackups(backup: (all: Export) => unknown): void {
+  /** Answers an agent that works for a user. */
+  answerAgent(request: Request, user: string, { instructions, list }: Tools): Promise<Response> {
+    const { id, name: title } = this.app;
+    return answerAgent(request, { name: id, title, instructions }, list, async (name, args) => {
+      const { answer, affected } = await useTool(this.store, id, user, list.find((t) => t.name === name)!, args);
+      this.notify(affected);
+      return answer;
+    });
+  }
+
+  private registerBackups(backup: (store: Store, user: string) => unknown): void {
     const { store } = this;
-    this.routes.add("GET /api/backup", this.withBackupToken((token) => json(backup(exportAll(store, token)))));
+    this.routes.add("GET /api/backup", this.withBackupToken((user) => json(backup(store, user))));
     this.signedIn("GET /api/backup/tokens", ({ user }) => json(backupTokens(store, user.id)));
     this.signedIn("POST /api/backup/tokens", ({ user }) => json({ token: createBackupToken(store, user.id) }, 201));
     this.signedIn("DELETE /api/backup/tokens/:id", ({ user }, _, { id }) => {
@@ -182,12 +205,12 @@ export class Server {
     });
   }
 
-  /** Only lets a request through that has one. */
-  withBackupToken(handler: (token: string, request: Request) => Response | Promise<Response>): Handler {
-    return (request) => {
-      const token = bearer(request);
-      if (!isBackupToken(this.store, token)) return json({ error: "unknown backup token" }, 401, { "WWW-Authenticate": "Bearer" });
-      return handler(token, request);
+  /** Only lets a request through that has someone's backup token. */
+  withBackupToken(handler: (user: string, request: Request, params: Params) => Response | Promise<Response>): Handler {
+    return (request, params) => {
+      const user = useBackupToken(this.store, bearer(request));
+      if (!user) return json({ error: "unknown backup token" }, 401, { "WWW-Authenticate": "Bearer" });
+      return handler(user, request, params);
     };
   }
 }

@@ -3,7 +3,7 @@
 import type { Row } from "platform/sync/store.ts";
 import { navigate } from "platform/ui/router.tsx";
 import { useBook } from "../../../model/useBook.ts";
-import { maxLength } from "../../../schema.gen.ts";
+import { maxLength } from "../../../schema.ts";
 import { useStore } from "../../../ui/context.tsx";
 import { AccountPicker, ChoiceField, NewSheet, PlaceFields, TextField, eventName, useDraft } from "../../../ui/fields/index.ts";
 import { DEFAULT_SALARY_RECURRENCE, grossError, nameError } from "./checks.ts";

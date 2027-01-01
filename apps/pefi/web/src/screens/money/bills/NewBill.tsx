@@ -5,7 +5,7 @@ import type { Row } from "platform/sync/store.ts";
 import { navigate } from "platform/ui/router.tsx";
 import { dateOf } from "../../../calc/day.ts";
 import { type Household, defaultCurrency } from "../../../calc/plans/index.ts";
-import { maxLength } from "../../../schema.gen.ts";
+import { maxLength } from "../../../schema.ts";
 import { useStore } from "../../../ui/context.tsx";
 import { AmountField, CategoryPicker, ChoiceField, CurrencyPicker, EventPicker, NewSheet, TextField, useDraft } from "../../../ui/fields/index.ts";
 import { periods } from "./BillParts.tsx";

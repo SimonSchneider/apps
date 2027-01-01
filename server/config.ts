@@ -6,14 +6,20 @@ import { createLink, findUsers, RECOVERY_LINK_TTL } from "./users.ts";
 
 export type Settings = Record<string, string | undefined>;
 
+/** What all apps need to know, and whatever else an app has settings for. */
+export interface Config extends AuthConfig {
+  /** An app's own setting, or "" if there's none. Without the start of its name. */
+  setting(name: string): string;
+}
+
 /** Nothing else keeps strangers from trying codes. */
 const MIN_SETUP_CODE = 16;
 
 /** The start of an app's settings, which is also its name in wrangler.jsonc. */
 export const prefixOf = (id: string): string => id.toUpperCase().replaceAll("-", "_");
 
-/** Reads the settings, and says everything that's wrong with them. Where there are files, secrets may be in some. */
-export function readConfig(id: string, settings: Settings, readFile?: (name: string) => string): AuthConfig {
+/** Reads the settings, and says everything that's wrong with them. Where there are files, any may be in one. */
+export function readConfig({ id, sessionTtl = "2160h" }: { id: string; sessionTtl?: string }, settings: Settings, readFile?: (name: string) => string): Config {
   const wrong: string[] = [];
   const name = (setting: string) => `${prefixOf(id)}_${setting}`;
   const get = (setting: string, fallback = "") => settings[name(setting)] || fallback;
@@ -39,7 +45,7 @@ export function readConfig(id: string, settings: Settings, readFile?: (name: str
   }
   const passkeys = get("PASSKEYS", "off");
   if (passkeys !== "on" && passkeys !== "off") wrong.push(`${name("PASSKEYS")} must be on or off, got "${passkeys}"`);
-  const config: AuthConfig = { publicUrl, sessionTtl: readDuration(get("SESSION_TTL", "2160h")), setupCode: secret("SETUP_CODE") };
+  const config: Config = { publicUrl, sessionTtl: readDuration(get("SESSION_TTL", sessionTtl)), setupCode: secret("SETUP_CODE"), setting: secret };
   if (passkeys === "on" && address) {
     try {
       config.site = siteOf(publicUrl);

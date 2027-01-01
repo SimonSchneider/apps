@@ -1,7 +1,7 @@
 // A recipe can use others as its parts, such as the same pastry in every pie.
 // Recipes only store the link. Whatever shows, counts or buys what a recipe
 // takes puts them together with wholeRecipe or ingredientsByUse.
-import { defaults } from "../schema.gen.ts";
+import { defaults } from "../schema.ts";
 import type { Row, Store } from "platform/sync/store.ts";
 import { allIngredients, parseIngredient, scaleIngredient } from "./ingredient.ts";
 import { readRecipe, type FullRecipe } from "./recipes.ts";

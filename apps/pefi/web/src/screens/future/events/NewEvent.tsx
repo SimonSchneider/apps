@@ -1,7 +1,7 @@
 // A new Event needs a name and a date. What it adds is put in it afterwards.
 import type { Row } from "platform/sync/store.ts";
 import { navigate } from "platform/ui/router.tsx";
-import { maxLength } from "../../../schema.gen.ts";
+import { maxLength } from "../../../schema.ts";
 import { useStore } from "../../../ui/context.tsx";
 import { DateField, NewSheet, Switch, TextField, useDraft } from "../../../ui/fields/index.ts";
 import { dateError, nameError } from "./checks.ts";
