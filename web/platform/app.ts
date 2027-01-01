@@ -169,8 +169,8 @@ export interface Texts {
     /** And about AI assistants, in an app that has tools for them. */
     agents?: string;
     signOut: string;
-    /** Before signing out loses something: changes, and what else the app says is waiting. done is said on the start screen afterwards. */
-    leave: { title: string; text: (changes: number, more?: string) => string; action: string; done: string };
+    /** Before signing out loses something: changes, and what else the app says is waiting. sent is the text once all of it has arrived while the question is open, and done is said on the start screen afterwards. */
+    leave: { title: string; text: (changes: number, more?: string) => string; sent: string; action: string; done: string };
     signOutOthers: string;
     /** The text says what to do about a lost device as well, where people sign in with passkeys. */
     others: { title: string; text: (passkeys: boolean) => string; action: string; done: string };

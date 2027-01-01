@@ -117,6 +117,7 @@ export const english = ({ name, onlyHere, saving, kind = (type) => type }: Words
         const one = waiting.length === 1 && waiting[0]!.startsWith("1 ");
         return `${waiting.join(" and ")} on this device ${one ? "hasn’t" : "haven’t"} reached the server yet, and will be lost.`;
       },
+      sent: "Everything on this device has reached the server now.",
       action: "Sign out anyway",
       done: "You’re signed out",
     },

@@ -117,6 +117,7 @@ export const parplan: App = {
       leave: {
         title: "Logga ut nu?",
         text: (changes) => `${count(changes, "ändring", "ändringar")} på den här enheten har inte nått servern än och går ${changes === 1 ? "förlorad" : "förlorade"}.`,
+        sent: "Allt på den här enheten har nått servern nu.",
         action: "Logga ut ändå",
         done: "Du är utloggad",
       },

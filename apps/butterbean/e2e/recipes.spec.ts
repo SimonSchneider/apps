@@ -214,6 +214,7 @@ test("a recipe that is being written is still there after leaving the form", asy
 
   // Signing out forgets what was written.
   await name.fill("Soup");
+  await synced(page); // or it would ask about the changes that are on their way
   await page.goto("/account");
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
