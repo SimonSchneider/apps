@@ -8,7 +8,7 @@ import { useSharing } from "platform/ui/sharing.ts";
 import { navigate } from "platform/ui/router.tsx";
 import { Confirm, Screen } from "../ui/widgets.tsx";
 
-/** The name of the economy, and who takes part in it. */
+/** The economy itself: its name, who takes part in it, and deleting it. */
 export function Sharing({ economy }: { economy: Row<"economy"> }) {
   const store = useStore();
   const { user, status } = useApp();
@@ -17,7 +17,7 @@ export function Sharing({ economy }: { economy: Row<"economy"> }) {
   const isOwner = store.can("owner", economy.id);
 
   return (
-    <Screen title="Sharing" back="/more">
+    <Screen title="Economy and sharing" back="/more">
       <NameField label="Name of the economy" value={economy.name} maxLength={maxLength.economy.name} disabled={!store.can("editor", economy.id)} onSave={(name) => store.update(economy, { name })} />
 
       <People sharing={sharing} name={economy.name} user={user?.id} />
