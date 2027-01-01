@@ -130,21 +130,21 @@ function NewIn({ household, event }: { household: Household; event: Row<"event">
   const inEvent = `?event=${encodeURIComponent(event.id)}`;
   return (
     <div class="event-new">
-      <h3>New in this Event</h3>
+      <h3>Add to this Event</h3>
       <div class="event-new-links">
         <Link href={`/money/transfers/new${inEvent}`} class="button">
-          Transfer
+          A transfer
         </Link>
         <Link href={`/money/salaries/new${inEvent}`} class="button">
-          Salary
+          A salary
         </Link>
         {household.book.billAccount.length > 0 && (
           <Link href={`/money/bills/item/new${inEvent}`} class="button">
-            Bill
+            A bill
           </Link>
         )}
         <Link href={`/balances/accounts/new${inEvent}`} class="button">
-          Account
+          An account
         </Link>
       </div>
       <p class="hint">

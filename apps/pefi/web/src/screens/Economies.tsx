@@ -34,7 +34,7 @@ export function Economies() {
         })}
       </ul>
       <button type="button" class="wide below" onClick={() => setAdding(true)}>
-        <Icon name="plus" /> New economy
+        <Icon name="plus" /> Add an economy
       </button>
       <OpenFile class="wide below" />
       {adding && <NewEconomy onClose={() => setAdding(false)} onMade={go} />}
@@ -58,7 +58,7 @@ function NewEconomy(props: { onClose: () => void; onMade: (id: string) => void }
           <input value={name} maxLength={maxLength.economy.name} autocomplete="off" onInput={(e) => setName(e.currentTarget.value)} />
         </label>
         <button type="submit" class="primary wide" disabled={!name.trim()}>
-          Create economy
+          Add the economy
         </button>
       </form>
     </Sheet>

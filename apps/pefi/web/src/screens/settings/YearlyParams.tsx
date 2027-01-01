@@ -51,6 +51,7 @@ export function YearlyParams({ economy }: { economy: Row<"economy"> }) {
           </>
         )}
         add={{ label: "Add a year", run: () => setAdding(true) }}
+        deleteLabel="Delete this year"
         onDelete={(row) => deleteWithUndo(app, book, row, row.start === "" ? "The year" : `The year from ${shortDate(row.start)}`)}
       >
         {(row) => <ParamFields row={row} />}

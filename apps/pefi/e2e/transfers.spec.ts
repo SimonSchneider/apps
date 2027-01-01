@@ -190,7 +190,7 @@ for (const [size, device] of Object.entries(sizes)) {
       await page.getByRole("button", { name: "Add an End" }).click();
       const end = page.getByRole("dialog", { name: "New End" });
       await expect(end.getByRole("button", { name: "Add the End" })).toBeDisabled();
-      await field(end, "Ends").fill("2027-06-01");
+      await field(end, "End Date").fill("2027-06-01");
       await end.getByRole("button", { name: "Add the End" }).click();
       await expect(ends).toHaveCount(1);
       await expect(ends).toContainText(has("Ends 1 Jun 2027"));
@@ -327,7 +327,7 @@ test("someone who may only look sees every transfer and changes none", async ({ 
   const ends = bert.getByRole("list", { name: "Ends" }).getByRole("listitem");
   await expect(ends).toHaveCount(1);
   await ends.getByRole("button").first().click();
-  await expect(field(ends, "Ends")).toBeDisabled();
+  await expect(field(ends, "End Date")).toBeDisabled();
 
   // The rest of Money is there to read too.
   await bert.goto("/money/budget");

@@ -116,7 +116,7 @@ function screens(): void {
     const sample = types.filter({ hasText: "Sample type" });
     await expect(sample).toContainText("1 account");
     await sample.getByRole("button", { name: /Sample type/ }).click();
-    await sample.getByRole("button", { name: "Delete" }).click();
+    await sample.getByRole("button", { name: "Delete this account type", exact: true }).click();
     await expect(toast(page)).toContainText("Sample type is deleted, and 1 account is now Uncategorized");
     await expect(types).toHaveCount(1);
     await toast(page).getByRole("button", { name: "Undo" }).click();
@@ -152,7 +152,7 @@ function screens(): void {
     await sample.getByRole("button", { name: /Sample category/ }).click();
     await sample.getByRole("button", { name: "Orange" }).click();
     await lastWritten(page, "category", { color: "#f47230" });
-    await sample.getByRole("button", { name: "Delete" }).click();
+    await sample.getByRole("button", { name: "Delete this category", exact: true }).click();
     await expect(toast(page)).toContainText("Sample category is deleted, and 1 entry has no category now");
     await expect(categories).toHaveCount(1);
     await toast(page).getByRole("button", { name: "Undo" }).click();
@@ -197,7 +197,7 @@ function screens(): void {
     await expect(dates.first()).toContainText("Loan paid");
     await dates.first().getByRole("button", { name: /Loan paid/ }).click();
     await expect(field(dates.first(), "Date")).toHaveValue("2041-06-01");
-    await dates.first().getByRole("button", { name: "Delete" }).click();
+    await dates.first().getByRole("button", { name: "Delete this Special Date", exact: true }).click();
     await expect(toast(page)).toContainText("Loan paid is deleted");
     await expect(page.getByText("No Special Dates yet.")).toBeVisible();
     await toast(page).getByRole("button", { name: "Undo" }).click();
@@ -253,7 +253,7 @@ function screens(): void {
     await expect(years).toHaveCount(2);
     await years.nth(1).getByRole("button", { name: /From 1 Jan 2027/ }).click();
     await shown(field(years.nth(1), "ISK fribelopp")).toBe("300 000");
-    await years.nth(1).getByRole("button", { name: "Delete" }).click();
+    await years.nth(1).getByRole("button", { name: "Delete this year", exact: true }).click();
     await expect(toast(page)).toContainText("The year from 1 Jan 2027 is deleted");
     await expect(years).toHaveCount(1);
     await toast(page).getByRole("button", { name: "Undo" }).click();
