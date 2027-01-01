@@ -95,3 +95,13 @@ test("with two children, every choice in the calendar is on the screen", async (
   for (const choice of ["Semester", "Ledig med Ada", "Ledig med Alva", "Hemma obetalt"]) await expect(page.getByRole("radio", { name: choice })).toBeInViewport({ ratio: 1 });
   expect(await tooWide(page)).toEqual([0]);
 });
+
+test("the income chart says what its line is, and that a month opens", async ({ page }) => {
+  const plan = await newPlan(page);
+  await addPeriod(page, "Kim", "2027-01-04", "2027-03-31");
+  await page.goto(`${plan}/money`);
+  await expect(page.locator(".legend").getByText("Som vanligt")).toBeVisible();
+  await expect(page.getByText("Tryck på en månad för att se vad den består av.")).toBeVisible();
+  await page.getByRole("button", { name: /^jan/ }).click();
+  await expect(page.getByRole("row", { name: /^Dagar med föräldrapenning/ })).toBeVisible();
+});

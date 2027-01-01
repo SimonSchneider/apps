@@ -1038,7 +1038,7 @@ summary {
 }
 
 .bars button {
-  grid-template-columns: 3.25rem 1fr 5.5rem;
+  grid-template-columns: 3.25rem 1fr 5.5rem 1rem;
   min-height: 2.75rem;
   padding: 0 0.25rem;
   border: 0;
@@ -1048,6 +1048,18 @@ summary {
 
 .bars button:hover {
   background: var(--track);
+}
+
+/* Points down while there is more to open, and up to close it. */
+.bars button .icon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--muted);
+  rotate: 90deg;
+}
+
+.bars button[aria-expanded="true"] .icon {
+  rotate: -90deg;
 }
 
 .bars button > span:first-child {
@@ -1170,6 +1182,20 @@ summary {
   position: absolute;
   inset-block: -0.25rem;
   width: 2px;
+  background: var(--text);
+}
+
+.legend + .hint {
+  margin-top: 0.25rem;
+}
+
+/* The same line, where it's explained. */
+.legend .usual {
+  display: inline-block;
+  width: 2px;
+  height: 1rem;
+  margin-inline: 0.3125rem;
+  vertical-align: -0.1875rem;
   background: var(--text);
 }
 
