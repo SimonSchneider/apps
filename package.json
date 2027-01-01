@@ -7,7 +7,7 @@
     "packageManager": { "name": "npm", "version": ">=12", "onFail": "warn" }
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
     "fake-indexeddb": "6.2.9",
     "typescript": "7.1.2",
