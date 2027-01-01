@@ -365,6 +365,41 @@ for (const [size, device] of Object.entries(sizes)) {
   });
 }
 
+test.describe("on a phone 320 px wide", () => {
+  test.use({ viewport: { width: 320, height: 740 } });
+
+  test("what a gross salary comes from is read apart: gross, tax and pension don't run into each other", async ({ page }) => {
+    await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
+    await skatteverket(page, { rates: nordvik, tables: flat });
+    await openMade(page, withSalaries());
+    await page.goto("/money/salaries");
+    const gross = salaries(page).first();
+    await expect(gross).toContainText(has(amount(50000)));
+    // Where each amount is written, which may be wider than the room it was given.
+    const written = (what: Locator) =>
+      what.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const { x, y, width, height } = range.getBoundingClientRect();
+        return { x, y, width, height };
+      });
+    const inside = (await gross.locator(".salary-pays").boundingBox())!;
+    const figures = await Promise.all((await gross.locator(".salary-pays dd").all()).map(written));
+    // The net, and the three that it comes from.
+    expect(figures).toHaveLength(4);
+    for (const [i, one] of figures.entries()) {
+      expect(one.x).toBeGreaterThanOrEqual(inside.x - 0.5);
+      expect(one.x + one.width).toBeLessThanOrEqual(inside.x + inside.width + 0.5);
+      // No amount is on top of another: beside it with room between, or on another line.
+      for (const other of figures.slice(i + 1)) {
+        const beside = one.y < other.y + other.height && other.y < one.y + one.height;
+        if (beside) expect(Math.max(one.x, other.x) - Math.min(one.x + one.width, other.x + other.width)).toBeGreaterThanOrEqual(4);
+      }
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  });
+});
+
 test("a salary made for an Event is in it, and so are its parts", async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
   await skatteverket(page, { rates: nordvik, tables: flat });

@@ -10,6 +10,7 @@ import { places, written } from "./helpers.ts";
 const TODAY = new Date(2026, 5, 15, 12);
 const LONG_ACCOUNT = "Children's education and travel savings account at the old bank";
 const LONG_EVENT = "Buy the cabin by the lake and renovate the kitchen";
+const LONG_CATEGORY = "Leisure, subscriptions and memberships";
 
 const acc = { checking: "acc-checking-01", pension: "acc-pension-002", children: "acc-children-03", cabin: "acc-cabinloan04" };
 
@@ -19,7 +20,7 @@ function longNames(): Tables {
   const second = dayOf("2026-06-01");
   return {
     account_type: [row.accountType("type-everyday-1", { name: "Everyday", color: "#2f6fd0" }), row.accountType("type-pension-02", { name: "Pension", color: "#d0a02f" }), row.accountType("type-invest-003", { name: "Investments", color: "#8a4fd0" })],
-    transfer_template_category: [row.category("category-housing-0123456789abcde", { name: "Housing" })],
+    transfer_template_category: [row.category("category-housing-0123456789abcde", { name: "Housing" }), row.category("category-leisure-0123456789abcde", { name: LONG_CATEGORY })],
     event: [row.event("event-cabin-0001", dayOf("2028-06-01"), { name: LONG_EVENT })],
     account: [
       row.account(acc.checking, { name: "Checking", type_id: "type-everyday-1" }),
@@ -38,6 +39,7 @@ function longNames(): Tables {
     transfer_template: [
       row.transfer("transfer-cabin-0123456789abcdef0", { name: "Cabin loan payment", from_account_id: acc.checking, to_account_id: acc.cabin, amount_fixed: "fixed(5200)", recurrence: "*-*-28", start_date: 30, event_id: "event-cabin-0001" }),
       row.transfer("transfer-rent-0123456789abcdef01", { name: "Rent", from_account_id: acc.checking, amount_fixed: "fixed(9000)", recurrence: "*-*-27", start_date: dayOf("2025-01-01") }),
+      row.transfer("transfer-gym-0123456789abcdef012", { name: "Gym", from_account_id: acc.checking, amount_fixed: "fixed(3022)", recurrence: "*-*-27", start_date: dayOf("2025-01-01"), budget_category_id: "category-leisure-0123456789abcde" }),
     ],
     salary: [row.salary("salary-acme-0123456789abcdef0123", { name: "Acme", to_account_id: acc.checking })],
     salary_amount: [row.salaryAmount("amount-acme-0123456789abcdef0123", "salary-acme-0123456789abcdef0123", { amount: "fixed(41000)", start_date: dayOf("2025-01-01") })],
@@ -76,6 +78,22 @@ async function inWindow(page: Page, what: Locator): Promise<void> {
 
 /** How many lines a text takes. */
 const lines = (what: Locator) => what.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
+
+/** The words of a text that are broken inside, each on more than one line. */
+const broken = (what: Locator) =>
+  what.evaluate((el) => {
+    const found: string[] = [];
+    const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+      for (const word of (text.textContent ?? "").matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(text, word.index);
+        range.setEnd(text, word.index + word[0].length);
+        if (new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size > 1) found.push(word[0]);
+      }
+    }
+    return found;
+  });
 
 /** Whether a text is shown whole, and not cut with three dots: at its end, or after its last line. */
 const whole = (what: Locator) => what.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1);
@@ -176,6 +194,21 @@ for (const width of [320, 360, 412]) {
         // The nine digits that were recorded last are whole in the field.
         expect(await whole(row.getByRole("textbox"))).toBe(true);
       }
+
+      // A category's name in the Budget breaks between its words, and its share and its sum are whole inside the card.
+      await open(page, "/money/budget", "Budget");
+      const category = page.getByRole("region", { name: LONG_CATEGORY });
+      expect(await broken(category.locator("h2 > span:not([class])"))).toEqual([]);
+      for (const part of [category.locator("h2 small"), category.locator("h2 .amount")]) {
+        expect(await whole(part)).toBe(true);
+        const [figure, head] = [(await part.boundingBox())!, (await category.locator("h2").boundingBox())!];
+        expect(figure.x + figure.width).toBeLessThanOrEqual(head.x + head.width + 0.5);
+      }
+      expect(await tooWide(page)).toBeLessThanOrEqual(0);
+
+      // The list of accounts breaks no word either.
+      await open(page, "/balances/accounts", "Balances");
+      for (const each of await page.locator(".account-name").all()) expect(await broken(each)).toEqual([]);
 
       // A Bill's name is one line beside or above what it costs.
       await open(page, "/money/bills", "Bills");

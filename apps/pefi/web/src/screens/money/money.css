@@ -270,15 +270,29 @@ div.transfer-row > .icon {
 
 .budget-category > h2 {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--s2);
+  gap: 0 var(--s2);
+}
+
+/*
+ * A long name takes more lines, between its words, and its share and its sum
+ * stay whole: beside it, or under it where its longest word leaves no room.
+ */
+.budget-category > h2 > span:not([class]) {
+  flex: 1 1 0;
+  flex-basis: min-content;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .budget-category > h2 small {
+  flex: none;
   font-weight: 400;
 }
 
 .budget-category > h2 .amount {
+  flex: none;
   margin-left: auto;
 }
 
