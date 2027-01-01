@@ -98,7 +98,7 @@ test("a list can be shared with one person, and unshared", async ({ browser }) =
   await add(bert, "Balloons");
   await expect(anna.getByLabel(`Access for ${bertName}`)).toHaveValue("editor");
 
-  await anna.getByLabel(`Access for ${bertName}`).selectOption("Can view");
+  await anna.getByLabel(`Access for ${bertName}`).selectOption("Can only view");
   await expect(bert.getByLabel("Add an item")).toBeHidden();
   await expect(bert.getByRole("checkbox", { name: "Crisps" })).toBeDisabled();
 
@@ -184,7 +184,7 @@ test("a household's page shows and changes what it can use, and leaving it doesn
   await bert.goto("/households");
   await bert.getByRole("link", { name: /Pea Road 2/ }).click();
   await expect(bert.getByRole("listitem").filter({ hasText: "Older list" })).toContainText("Shared");
-  await bert.getByRole("button", { name: "Leave this household" }).click();
+  await bert.getByRole("button", { name: "Leave the household" }).click();
   await expect(bert.getByRole("dialog").getByRole("listitem")).toHaveText([/Bert's list/]);
   await bert.getByRole("button", { name: "Leave and keep sharing them" }).click();
   await expect(bert.getByRole("link", { name: /Pea Road 2/ })).toBeHidden();
@@ -218,7 +218,7 @@ test("leaving a household can take back what it uses", async ({ browser }) => {
 
   await bert.goto("/households");
   await bert.getByRole("link", { name: /Oat Lane 7/ }).click();
-  const leave = bert.getByRole("button", { name: "Leave this household" });
+  const leave = bert.getByRole("button", { name: "Leave the household" });
 
   // Without a connection nothing changes, not even half of it.
   await leave.click();
@@ -660,7 +660,7 @@ test("nothing is logged as an error in normal use", async ({ browser }) => {
   await page.getByLabel("Name").fill("Food");
   await page.getByLabel("Name").press("Enter");
   await expect(page.getByRole("heading", { name: "Food" })).toBeVisible();
-  await page.getByRole("button", { name: "Delete this list" }).click();
+  await page.getByRole("button", { name: "Delete the list" }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.getByText("No lists yet")).toBeVisible();
   await synced(page);
@@ -682,7 +682,7 @@ test("deleting a list while its members load doesn't ask for them afterwards", a
   });
   await page.getByRole("link", { name: "Sharing and settings" }).click();
   await expect.poll(() => asked.length).toBeGreaterThan(0);
-  await page.getByRole("button", { name: "Delete this list" }).click();
+  await page.getByRole("button", { name: "Delete the list" }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.getByText("No lists yet")).toBeVisible();
   await synced(page);
