@@ -192,6 +192,13 @@ button,
   color: var(--muted);
 }
 
+/* A field that the browser scrolls to, as one that has to be filled in, stays below the header with its label. */
+input,
+textarea,
+select {
+  scroll-margin-top: calc(7rem + env(safe-area-inset-top));
+}
+
 input:not([type="checkbox"]),
 textarea,
 select {

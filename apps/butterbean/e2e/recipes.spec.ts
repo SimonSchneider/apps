@@ -758,3 +758,24 @@ test("groceries start on the list with stores, not the first by name", async ({ 
   await page.getByRole("button", { name: "Add to a shopping list" }).click();
   await expect(list.locator("option:checked")).toHaveText("Party");
 });
+
+test("a recipe without a name points at the name, below the header", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 640 } });
+  const page = await signIn(context, unique("Anna"));
+  await newBook(page, "Weekdays");
+  await page.getByRole("link", { name: "Write a recipe" }).click();
+  await page.getByLabel(/^Notes/).fill("Good");
+  await page.getByLabel(/^Notes/).scrollIntoViewIfNeeded();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  const name = page.getByLabel("Name");
+  await expect(name).toBeFocused();
+  // Its label shows too, under the header that stays at the top.
+  await expect
+    .poll(async () => {
+      const header = (await page.getByRole("banner").boundingBox())!;
+      const label = (await page.getByText("Name", { exact: true }).boundingBox())!;
+      return label.y - (header.y + header.height);
+    })
+    .toBeGreaterThanOrEqual(0);
+});
