@@ -12,7 +12,8 @@ here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 [ $# = 0 ] || exec node --disable-warning=ExperimentalWarning "$here/apps.mjs" "$@"
 
 config=$(node --disable-warning=ExperimentalWarning "$here/apps.mjs" config)
-PATH=$PATH:$here/../node_modules/.bin
+# Not the one in .bin, which may be a script that leaves workerd running when it's stopped.
+for bin in "$here"/../node_modules/@cloudflare/workerd-*/bin; do PATH=$bin:$PATH; done
 # The config names files by their whole paths, which start at the import path /.
 workerd serve -I / "$config" &
 server=$!

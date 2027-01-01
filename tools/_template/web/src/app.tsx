@@ -1,8 +1,7 @@
 import { useMemo } from "preact/hooks";
 import { useStatus, type Session } from "platform/session.ts";
-import { Passkeys } from "platform/ui/account.tsx";
+import { sharedScreen } from "platform/ui/account.tsx";
 import { match, usePath } from "platform/ui/router.tsx";
-import { Invite } from "platform/ui/signin.tsx";
 import { showToast, Toasts } from "platform/ui/toast.tsx";
 import { Account } from "./screens/Account.tsx";
 import { List } from "./screens/List.tsx";
@@ -29,8 +28,5 @@ function CurrentScreen(props: { onJoined: () => void }) {
   if (path === "/") return <Lists />;
   if ((params = match("/lists/:id", path))) return <List key={path} id={params["id"]!} />;
   if ((params = match("/lists/:id/sharing", path))) return <Sharing key={path} id={params["id"]!} />;
-  if (path === "/account") return <Account />;
-  if (path === "/account/passkeys") return <Passkeys />;
-  if ((params = match("/invite/:token", path))) return <Invite token={params["token"]!} onAccepted={props.onJoined} />;
-  return <Missing />;
+  return sharedScreen(path, { account: <Account />, onJoined: props.onJoined }) ?? <Missing />;
 }

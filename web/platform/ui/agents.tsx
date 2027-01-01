@@ -72,7 +72,7 @@ export function Connect() {
       {asked && !error && (
         <>
           <p>{t.asks(asked)}</p>
-          <p>{t.can}</p>
+          {typeof t.can === "string" ? <p>{t.can}</p> : t.can}
           <p class="hint">{t.where(asked)}</p>
           <button type="button" class={classes.main} disabled={busy} onClick={allow}>
             {t.allow}

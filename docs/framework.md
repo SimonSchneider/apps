@@ -5,7 +5,7 @@ What every app here is built on. An app adds its data, its rules, its screens an
 | Shared | |
 | --- | --- |
 | `server` | The HTTP API (`app.ts`), users, sharing and sync (`store.ts`, `users.ts`, `sharing.ts`), sign-in (`auth.ts`, `oidc.ts`, `passkey.ts`), tools for AI agents (`mcp.ts`, `tools.ts`, `agents.ts`), settings (`config.ts`), requests to other websites (`outside.ts`), and what runs it: `light.ts` for one app in Node, Bun or Deno, and `cloudflare.ts` for a Durable Object |
-| `web/platform` | How types are declared (`define.ts`), the on-device database, merging and syncing (`sync`), addresses and unstyled parts of screens, such as dialogs, messages with a way to undo, and the banner for being offline (`ui`), saving everything in a file and opening it (`transfer.ts`, `ui/files.tsx`), starting the app (`start.tsx`) with someone's data (`session.ts`), signing in, passkeys, invitations and backup tokens (`ui/signin.tsx`, `ui/account.tsx`), new versions (`updates.ts`, `sw.ts`), work off the page in a Web Worker (`worker.ts`), the build (`build.mjs`), what browser tests need (`e2e`), Skatteverket's tax rates and tables (`swe`) |
+| `web/platform` | How types are declared (`define.ts`), the on-device database, merging and syncing (`sync`), addresses and unstyled parts of screens, such as dialogs, messages with a way to undo, and the banner for being offline (`ui`), saving everything in a file and opening it (`transfer.ts`, `ui/files.tsx`), starting the app (`start.tsx`) with someone's data (`session.ts`), signing in and invitations (`ui/signin.tsx`), the account with its passkeys and backup tokens (`ui/account.tsx`), what to say in English (`english.tsx`), new versions (`updates.ts`, `sw.ts`), work off the page in a Web Worker (`worker.ts`), the build (`build.mjs`), what browser tests need (`e2e`), Skatteverket's tax rates and tables (`swe`) |
 | `workerd` | Runs several apps in one container at home, from their `wrangler.jsonc` ([README](../workerd/README.md)) |
 | `tests/server` | Tests of the shared server over HTTP, with a small app, a login provider and passkeys of their own, and a small web app (`page`) for what a browser does with what it serves |
 | `tests/app` | Tests that run for every app, of what each of them has to do |
@@ -25,7 +25,7 @@ What every app here is built on. An app adds its data, its rules, its screens an
 
 - **Everything works offline** except what can't, such as signing in and sharing. Write through the store, not through new endpoints.
 - **Stored data stays readable.** Add types and fields, but never rename or remove them, or change what one means. Devices may hold offline edits from months ago. A migration that has run is never edited.
-- **Shared code knows no app.** It has no texts for users, no colors and no names of types. The app passes those in, as `web/platform/app.ts` lists. If two apps need the same thing, it belongs here. If one does, it stays there.
+- **Shared code knows no app.** It has no colors and no names of types. The app passes those in, with what to say, as `web/platform/app.ts` lists. For apps in English, `english.tsx` has the words, and an app only passes those that differ. If two apps need the same thing, it belongs here. If one does, it stays there.
 - **Each app keeps its own** types, screens, look and language.
 - **Test shared code next to it**, and in an app only what's the app's own. `tests/server` has a small app for that, and tests the shared server only by its HTTP interface, in Node and in Cloudflare's runtime. Say there what the server answers and refuses. Tests of what only one app answers are in `apps/<app>/server/test`, and `server/testing.ts` starts the app's server inside them.
 - **Few dependencies.** Use the standard library, the browser and what's already here.
@@ -36,6 +36,8 @@ What every app here is built on. An app adds its data, its rules, its screens an
 ## What every app has
 
 Some things aren't for an app to decide, so that people can count on them everywhere: signing in with a passkey, saving what they have in a file and opening that again, and a token for programs that back up. The shared server and account page have them, and an app that leaves something out fails its type check or `tests/app`.
+
+**The account.** `sharedScreen` in [account.tsx](../web/platform/ui/account.tsx) answers every address that all apps have, and an app's `screens/Account.tsx` adds its own entries. What belongs there in every app goes in the shared part, so that no app can miss it.
 
 **Files.** A file is `{app, version, entities}`, which is also what `GET /api/backup` answers, so a backup opens like a file. Opening one never changes what's there: everything becomes new, with new ids, and belongs to whoever opened it. [transfer.ts](../web/platform/transfer.ts) does that, and the app only says how each type gets its id. Butterbean, Workout and Pefi open files in ways of their own, and say `files: "own"`.
 

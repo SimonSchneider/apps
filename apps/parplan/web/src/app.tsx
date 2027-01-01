@@ -1,9 +1,7 @@
 import { useMemo } from "preact/hooks";
 import { useStatus, type Session } from "platform/session.ts";
-import { Passkeys } from "platform/ui/account.tsx";
-import { Agents, Connect } from "platform/ui/agents.tsx";
+import { sharedScreen } from "platform/ui/account.tsx";
 import { match, usePath } from "platform/ui/router.tsx";
-import { Invite } from "platform/ui/signin.tsx";
 import { showToast, Toasts } from "platform/ui/toast.tsx";
 import { Account } from "./screens/Account.tsx";
 import { Missing } from "./screens/Missing.tsx";
@@ -37,12 +35,7 @@ function CurrentScreen(props: { onJoined: () => void }) {
   if ((params = match("/plans/:id", path))) return <Planner key={params["id"]} id={params["id"]!} tab="" />;
   if ((params = match("/plans/:id/sharing", path))) return <Sharing key={path} id={params["id"]!} />;
   if ((params = match("/plans/:id/:tab", path)) && isTab(params["tab"]!)) return <Planner key={params["id"]} id={params["id"]!} tab={params["tab"]} />;
-  if (path === "/account") return <Account />;
-  if (path === "/account/passkeys") return <Passkeys />;
-  if (path === "/account/assistants") return <Agents />;
-  if (path === "/connect") return <Connect />;
-  if ((params = match("/invite/:token", path))) return <Invite token={params["token"]!} onAccepted={props.onJoined} />;
-  return <Missing />;
+  return sharedScreen(path, { account: <Account />, onJoined: props.onJoined }) ?? <Missing />;
 }
 
 /** Goes right to the plan: the only one, or the one that was open last. */
