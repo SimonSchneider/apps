@@ -153,3 +153,27 @@ test("workouts that were forgotten are closed when the app starts", async () => 
   assert.equal(t.log.get("session", old)!.endedAt, now - 29 * HOUR);
   assert.equal(t.log.get("session", empty), undefined);
 });
+
+test("what was just done is said for ten seconds, and waits while someone is on it", async () => {
+  const t = await training();
+  t.start(null);
+  t.choose("Squat");
+  const session = t.active()!;
+  t.logSet(session, "ex-squat", t.draftFor(session, "ex-squat"));
+  const at = t.said!.at;
+  assert.equal(t.saying(at + 9_000)?.what, "Logged");
+  assert.equal(t.saying(at + 10_000), undefined);
+
+  // Held, it stays past its time, and let go of it has its whole time again.
+  t.hold(true, at + 9_000);
+  assert.equal(t.saying(at + 30_000)?.what, "Logged");
+  t.hold(false, at + 30_000);
+  assert.equal(t.saying(at + 39_000)?.what, "Logged");
+  assert.equal(t.saying(at + 40_000), undefined);
+  // Not for ever, with a pointer left lying on it.
+  t.hold(true, at + 39_000);
+  assert.equal(t.saying(at + 60_000), undefined);
+  // What's gone isn't brought back by touching where it was.
+  t.hold(false, at + 61_000);
+  assert.equal(t.saying(at + 61_000), undefined);
+});

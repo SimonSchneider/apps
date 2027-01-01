@@ -95,6 +95,30 @@ test("a logged set and a deleted one can be taken back", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Edit set 1: 60 × 5" })).toBeVisible();
 });
 
+test("what the rest timer says waits while a pointer or the keyboard is on it", async ({ page }) => {
+  await page.clock.install();
+  await start(page, "Squat");
+  await logSet(page, 60, 5);
+  const said = page.getByRole("status").filter({ hasText: "Logged 60 × 5" });
+  const undo = page.getByRole("button", { name: "Undo" });
+  await expect(said).toBeVisible();
+  await page.clock.fastForward(9_000);
+  await undo.hover();
+  await page.clock.fastForward(20_000);
+  await expect(said).toBeVisible();
+  // Let go of, it has its ten seconds again.
+  await page.getByRole("button", { name: /^Log / }).hover();
+  await page.clock.fastForward(9_000);
+  await expect(said).toBeVisible();
+  await undo.focus();
+  await page.clock.fastForward(20_000);
+  await expect(said).toBeVisible();
+  await undo.blur();
+  await page.clock.fastForward(11_000);
+  await expect(said).toBeHidden();
+  await expect(page.getByText("Rest", { exact: true })).toBeVisible();
+});
+
 test("a workout goes on where it was after the app was closed", async ({ page }) => {
   await start(page, "Squat");
   await logSet(page, 60, 5);

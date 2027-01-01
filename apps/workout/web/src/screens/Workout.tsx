@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "preact
 import { navigate, scroller } from "platform/ui/router.tsx";
 import { fmtClock, fmtDuration, fmtSet, inferWarmup, prSetIds, sessionSets, summarize } from "../log/logic.ts";
 import type { Session, WorkoutSet } from "../log/types.ts";
-import { SAID_FOR, type Draft } from "../training.ts";
+import type { Draft } from "../training.ts";
 import { workoutPath } from "../ui/address.ts";
 import { adjustRest, primeAudio, REST_STEP, restTarget } from "../ui/alerts.ts";
 import { useApp, useTraining } from "../ui/context.tsx";
@@ -212,21 +212,33 @@ function Rest({ last }: { last: WorkoutSet | undefined }) {
   const now = useNow();
   const since = Math.max(0, now - (last?.at ?? -Infinity));
   const idle = since > REST_IDLE_AFTER;
-  const said = training.said && now < training.said.at + SAID_FOR ? training.said : undefined;
+  const said = training.saying(now);
+  // What holds it: a pointer or a finger on it, or the keyboard in it. Not a pointer that was there before it came.
+  const on = useRef({ pointer: false, focus: false, said });
+  if (on.current.said !== said) on.current = { pointer: false, focus: false, said };
+  const hold = (by: { pointer?: boolean; focus?: boolean }) => {
+    Object.assign(on.current, by);
+    training.hold(on.current.pointer || on.current.focus);
+  };
   const adjust = (by: number) => {
     adjustRest(training, by);
     setTarget(restTarget());
   };
   const part = idle ? 0 : since / (target * 1000);
   return (
-    <section class={idle ? "rest idle" : part >= 1 ? "rest ready" : "rest"}>
+    <section
+      class={idle ? "rest idle" : part >= 1 ? "rest ready" : "rest"}
+      onPointerMove={() => on.current.pointer || hold({ pointer: true })}
+      onPointerDown={() => on.current.pointer || hold({ pointer: true })}
+      onPointerLeave={() => hold({ pointer: false })}
+    >
       <div class="rest-fill" style={{ width: `${Math.min(100, part * 100)}%` }} />
       {said ? (
         <>
           <span class="rest-said" role="status">
             <span class="rest-label">{said.what}</span> <span class="cut">{said.set}</span>
           </span>
-          <button type="button" class="rest-undo" onClick={() => training.unsay()}>
+          <button type="button" class="rest-undo" onClick={() => training.unsay()} onFocus={() => hold({ focus: true })} onBlur={() => hold({ focus: false })}>
             Undo
           </button>
         </>
