@@ -2,6 +2,7 @@
 // types, its texts, and whatever it answers itself.
 import type { Declaration, Declared } from "../web/platform/define.ts";
 import type { Json, Op } from "../web/platform/sync/protocol.ts";
+import { AGENT_PATH, Agents } from "./agents.ts";
 import { Auth, type AuthConfig, type Session, type SignedIn, type Texts } from "./auth.ts";
 import { backupTokens, createBackupToken, exportAll, isBackupToken, removeBackupToken, type Export } from "./backups.ts";
 import { migrate, type Database, type Migration } from "./database.ts";
@@ -9,9 +10,12 @@ import { Invalid, NotFound, Refusal } from "./errors.ts";
 import { serveFile, type Files } from "./files.ts";
 import { bearer, failure, isForged, isObject, json, nothing, readJson, Routes, textIn, type Handler } from "./http.ts";
 import { Live } from "./live.ts";
+import { answerAgent } from "./mcp.ts";
 import { hashToken } from "./secrets.ts";
 import { acceptInvite, createAccountInvite, createInvite, deleteInvite, findInvite, readRole, removeMember, setMemberRole, shareWithHousehold, sharing, unshareWithHousehold } from "./sharing.ts";
 import { Store } from "./store.ts";
+import { tables } from "./tables.ts";
+import { useTool, type Tools } from "./tools.ts";
 
 export interface App {
   /** What its settings and cookies start with. Never change it. */
@@ -24,8 +28,10 @@ export interface App {
   policy: string;
   /** Everyone with an account can invite others to one. For apps that don't share anything. */
   accountInvites?: boolean;
-  /** Programs can download what a user can see, as the app's own kind of export file. Its database needs the table backup_tokens. */
+  /** What programs with a backup token get, if it isn't just everything. */
   backup?: (all: Export) => unknown;
+  /** What AI agents can do for a user who lets them. */
+  tools?: Tools;
   /** Adds what only this app answers. */
   routes?: (server: Server) => void;
 }
@@ -47,7 +53,7 @@ export class Server {
   private readonly auth: Auth;
 
   constructor(app: App, built: Built, config: AuthConfig, db: Database) {
-    migrate(db, built.migrations, "");
+    migrate(db, built.migrations, tables);
     this.app = app;
     this.config = config;
     this.files = built.files;
@@ -134,7 +140,8 @@ export class Server {
       return json(invite);
     });
     if (this.app.accountInvites) this.signedIn("POST /api/invites", ({ user }) => json({ token: createAccountInvite(store, user.id) }, 201));
-    if (this.app.backup) this.registerBackups(this.app.backup);
+    this.registerBackups(this.app.backup ?? ((all) => all));
+    if (this.app.tools) this.registerAgents(this.app.tools);
   }
 
   private async sync({ user }: Session, request: Request): Promise<Response> {
@@ -145,6 +152,23 @@ export class Server {
     const { response, affected } = this.store.sync(user.id, readOps(body["ops"]), readCursors(body["cursors"]));
     this.live.notify(affected, textIn(body, "device"));
     return json(response);
+  }
+
+  private registerAgents({ instructions, list }: Tools): void {
+    const { store, app } = this;
+    const agents = new Agents(store, app.name, this.config.publicUrl.origin);
+    agents.register(this.routes, this.auth);
+    this.routes.add(`* ${AGENT_PATH}`, async (request) => {
+      const user = agents.userOf(request);
+      if (user instanceof Response) return user;
+      const res = await answerAgent(request, { name: app.id, title: app.name, instructions }, list, async (name, args) => {
+        const { answer, affected } = await useTool(store, app.id, user, list.find((t) => t.name === name)!, args);
+        this.notify(affected);
+        return answer;
+      });
+      res.headers.set("Cache-Control", "no-store");
+      return res;
+    });
   }
 
   private registerBackups(backup: (all: Export) => unknown): void {

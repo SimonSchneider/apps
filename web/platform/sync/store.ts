@@ -7,6 +7,9 @@ import type { Storage, Update } from "./storage.ts";
 /** An entity as the app sees it: every field present, local edits included. */
 export type Row<T extends TypeName> = Types[T] & { readonly id: string; readonly type: T; readonly scope: string };
 
+/** What the store needs of the on-device database. The server has another one, for agents. */
+export type Kept = Pick<Storage, "app" | "load" | "addOps" | "applyUpdate">;
+
 /** Tells the other tabs that the on-device database changed. */
 export interface Channel {
   postMessage(message: "changed"): void;
@@ -33,7 +36,7 @@ export class Store {
   /** Goes up with every change, for whoever keeps something worked out from the data. */
   version = 0;
 
-  private readonly storage: Storage;
+  private readonly storage: Kept;
   private readonly channel: Channel | undefined;
   private base = new Map<string, Entity>();
   private scopes = new Map<string, Scope>();
@@ -48,7 +51,7 @@ export class Store {
   /** Database operations run one after another, in the order they're made. */
   private queue: Promise<unknown> = Promise.resolve();
 
-  private constructor(userId: string, storage: Storage, channel: Channel | undefined, clock: Clock) {
+  private constructor(userId: string, storage: Kept, channel: Channel | undefined, clock: Clock) {
     this.userId = userId;
     this.app = storage.app.name;
     this.schema = storage.app.schema;
@@ -57,7 +60,7 @@ export class Store {
     this.clock = clock;
   }
 
-  static async open(userId: string, storage: Storage, channel?: Channel, clock = new Clock(newDeviceId())): Promise<Store> {
+  static async open(userId: string, storage: Kept, channel?: Channel, clock = new Clock(newDeviceId())): Promise<Store> {
     const store = new Store(userId, storage, channel, clock);
     await store.reload();
     return store;

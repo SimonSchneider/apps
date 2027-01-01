@@ -185,8 +185,13 @@ export class Store {
     );
   }
 
+  /** All that the user can see. */
+  everything(user: string): Pick<SyncResponse, "scopes" | "changes"> {
+    return this.transaction(() => this.pull(user, new Map(), 1e9));
+  }
+
   /** What the user can see now, and what changed there since the cursors. */
-  private pull(user: string, cursors: Map<string, number>): Pick<SyncResponse, "scopes" | "changes" | "more"> {
+  private pull(user: string, cursors: Map<string, number>, page = PAGE): Pick<SyncResponse, "scopes" | "changes" | "more"> {
     const { seq } = first<{ seq: number }>(this.db, "SELECT seq FROM sync_state")!;
     const households = this.households ? "(SELECT json_group_array(g.household_id) FROM grants g WHERE g.scope_id = s.id AND g.household_id IN (SELECT scope_id FROM mine))" : "'[]'";
     const visible = this.db.all<{ id: string; type: string; role: number; members: number; households: string }>(
@@ -212,7 +217,7 @@ export class Store {
       // Missing, legacy and expired cursors, and those from a discarded branch
       // of a restored database, all need a new snapshot.
       const reset = after === 0;
-      const room = PAGE - changes.length;
+      const room = page - changes.length;
       // One more than fits tells a full page from the end.
       const rows = this.db.all<Saved>("SELECT id, type, scope_id, seq, fields, stamps FROM entities WHERE scope_id = ? AND seq > ? AND NOT (deleted AND ?) ORDER BY seq LIMIT ?", s.id, after, reset, room + 1);
       let next = seq;

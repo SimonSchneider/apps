@@ -1,5 +1,6 @@
 {
   "extends": "../web/platform/tsconfig.base.json",
   "compilerOptions": { "lib": ["ES2024", "DOM", "DOM.Iterable"] },
-  "include": ["."]
+  // With the small app, whose types the shared code needs.
+  "include": [".", "../tests/server/app-ts/app.ts"]
 }

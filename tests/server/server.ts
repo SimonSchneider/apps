@@ -16,7 +16,7 @@ import { Device as PasskeyDevice, type Created } from "./passkey.ts";
 import { clientId, clientSecret, Provider } from "./provider.ts";
 
 /** Which server to test. The Go one is a binary, and the TypeScript one runs in "node", "bun" or "deno". */
-const runtime = process.env["E2E_RUNTIME"] ?? "go";
+export const runtime = process.env["E2E_RUNTIME"] ?? "go";
 /** Whether to test the version for Cloudflare Workers instead. */
 export const worker = !!process.env["E2E_WORKER"];
 
