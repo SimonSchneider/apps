@@ -2,9 +2,7 @@
 
 Personal finances for a household: what every account holds, what comes in and goes out each month, and a forecast of where it is heading. It works offline, and an economy can be shared.
 
-It replaces pefigo, an older app, whose data it imports: under More, choose "Import from pefigo" and the file that pefigo's Settings export, or `tools/export-pefigo.py`, wrote. A newer export can be imported later. It replaces what the older one brought and leaves alone what was changed here since.
-
-Under More, "Export in pefigo's format" saves everything in an economy as a file that can be imported again, here or into another economy.
+Under More, "Save as a file" saves everything in an economy. "Open a saved file", on the start screen and under Economies, makes a new economy of such a file, and changes nothing that is there.
 
 ## Run it on Cloudflare
 
@@ -49,11 +47,11 @@ The secrets can be read from files instead, with `_FILE` after the name.
 
 | | |
 | --- | --- |
-| `internal/schema` | The synced types, one for each of pefigo's tables |
-| `web/src/model` | Reads an economy as a Book, and imports pefigo's exports |
+| `internal/schema` | The synced types |
+| `web/src/model` | Reads an economy as a Book, and saves and opens it as a file |
 | `web/src/calc` | Every number, without UI. Its README lists them. |
 | `web/src/forecast`, `web/src/worker.ts` | The forecast, worked out on the device in a Web Worker, and kept there |
 | `web/src/ui` | What screens are built from: `base.css`, the form kit in `fields`, the charts in `charts` |
 | `web/src/screens` | The five places, and a folder for what belongs to each: `overview`, `balances`, `accounts`, `money`, `future`, `settings` |
-| `e2e` | Browser tests. They reach nothing but the app: the rate server and Skatteverket are served by the tests, and the browser refuses every other address (`playwright.config.ts`). `whole.spec.ts` imports an export with every kind of entry and follows every link. |
-| `testdata/reference` | What pefigo answers for 476 made-up households |
+| `e2e` | Browser tests. They reach nothing but the app: the rate server and Skatteverket are served by the tests, and the browser refuses every other address (`playwright.config.ts`). `whole.spec.ts` opens a file with every kind of entry and follows every link. |
+| `testdata/reference` | What pefigo, the app that Pefi replaced, answered for 476 made-up households. The calculations are tested against it. |

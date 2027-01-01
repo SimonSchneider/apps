@@ -1,7 +1,7 @@
 // What the browser tests of Balances and of the accounts start from. Nothing here is anyone's data.
-import { expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { row, type Tables } from "../web/test/made.ts";
-import { chooseExport } from "./helpers.ts";
+import { startFrom } from "./helpers.ts";
 
 /** A made-up household: two accounts for every day and a loan, with balances of January and February 2026. */
 export function made(): Tables {
@@ -22,11 +22,5 @@ export function made(): Tables {
   };
 }
 
-/** Imports a made-up export on a device, which makes the economy and opens it. */
-export async function importMade(page: Page, tables: Tables = made()): Promise<void> {
-  await page.goto("/");
-  await page.getByRole("link", { name: "Import from pefigo" }).click();
-  await chooseExport(page, tables);
-  await page.getByRole("button", { name: "Import", exact: true }).click();
-  await expect(page.getByText("Everything in the file is here")).toBeVisible();
-}
+/** Starts a device from a made-up household: it is the economy that is open. */
+export const openMade = (page: Page, tables: Tables = made()): Promise<void> => startFrom(page, tables);

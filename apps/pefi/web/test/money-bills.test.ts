@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { type Day, dayOf } from "../src/calc/day.ts";
 import { givenOf, household } from "../src/calc/plans/index.ts";
 import type { Book } from "../src/model/book.ts";
-import { bookOfExport, convert } from "../src/model/pefigo.ts";
+import { bookOfExport, convert } from "./pefigo.ts";
 import { DEFAULT_BILL_RECURRENCE, amountDaysError, billAccountError, currencyError, endDateError, eventError, nameError, periodError, recurrenceError } from "../src/screens/money/bills/checks.ts";
 import { billList, company, listed, missingRates, missingSaid } from "../src/screens/money/bills/list.ts";
 import { ECONOMY, bookOf, cases, givenOf as givenOfCase, pefiId } from "./calc-cases-read.ts";

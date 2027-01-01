@@ -1,9 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { amount, num } from "../web/src/ui/format.ts";
 import { household } from "../web/test/made.ts";
-import { importMade } from "./balances.made.ts";
+import { openMade } from "./balances.made.ts";
 import { lastWritten, places, signIn, sizes, startEmpty, synced, unique, written } from "./helpers.ts";
-import { has, importCase, reference } from "./reference.ts";
+import { has, openCase, reference } from "./reference.ts";
 
 const now = (page: Page) => page.getByRole("region", { name: "Now" });
 const list = (page: Page, name: string) => page.getByRole("list", { name }).getByRole("listitem");
@@ -38,7 +38,7 @@ for (const [size, device] of Object.entries(sizes)) {
     test("a Startup Share account of a reference case shows pefigo's summary, and its rounds, share changes and options", async ({ page }) => {
       // Two Startup Share accounts. One has three rounds, one of them in an unplanned Event, a share change in another, and two options.
       const c = reference("generated/73");
-      await importCase(page, c);
+      await openCase(page, c);
       const accounts = c.export.tables["account"] as { id: string; name: string }[];
       const kinds = new Set<boolean>();
       for (const expected of c.expect.startup_shares) {
@@ -248,7 +248,7 @@ test("a Startup Share account is made and filled in from a phone: a round, share
 });
 
 test("changing a Startup Share account to one that holds money asks first, removes its rounds, share changes and options, and one Undo brings them back", async ({ page }) => {
-  await importMade(page, household());
+  await openMade(page, household());
   await openAccount(page, "Shares");
   const holds = page.getByLabel("What it holds");
   await expect(holds).toHaveValue("shares");
@@ -305,7 +305,7 @@ test("changing a Startup Share account to one that holds money asks first, remov
 
 test("someone who may only look sees the rounds, share changes and options, and changes none", async ({ browser }) => {
   const anna = await signIn(browser, unique("Anna"));
-  await importMade(anna, household());
+  await openMade(anna, household());
   await synced(anna);
   await anna.goto("/more/sharing");
   await anna.getByLabel("Name of the economy").fill("Home");

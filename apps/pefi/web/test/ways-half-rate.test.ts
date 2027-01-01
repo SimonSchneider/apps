@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { dayOf } from "../src/calc/day.ts";
 import { PEFI, PEFIGO, givenOf, household, salaries } from "../src/calc/plans/index.ts";
 import { taxTableNumber } from "../src/calc/tax.ts";
-import { bookOfExport, convert } from "../src/model/pefigo.ts";
+import { bookOfExport, convert } from "./pefigo.ts";
 import { type TaxAnswers, rateKey, tableKey, taxDataFrom } from "../src/tax/answers.ts";
 import { ECONOMY } from "./calc-cases-read.ts";
 import { file, row } from "./made.ts";

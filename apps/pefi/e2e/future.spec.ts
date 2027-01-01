@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { household } from "../web/test/made.ts";
-import { importMade } from "./balances.made.ts";
+import { openMade } from "./balances.made.ts";
 import { moment } from "./future.made.ts";
 import { places, sizes, startEmpty } from "./helpers.ts";
-import { has, importCase, reference } from "./reference.ts";
+import { has, openCase, reference } from "./reference.ts";
 
 const ahead = (page: Page) => page.getByRole("group", { name: "Ahead" }).getByRole("listitem");
 const earlier = (page: Page) => page.getByRole("group", { name: "Before today" }).getByRole("listitem");
@@ -16,7 +16,7 @@ for (const [size, device] of Object.entries(sizes)) {
     test("the Future shows the Events and Special Dates of a reference case in the order of their days", async ({ page }) => {
       // Three planned Events, two that aren't, and a Special Date. It is 1 January 2026.
       const c = reference("generated/73");
-      await importCase(page, c);
+      await openCase(page, c);
       await places(page).getByRole("link", { name: "Future" }).click();
       await expect(page.getByRole("heading", { level: 1, name: "Future" })).toBeVisible();
 
@@ -82,7 +82,7 @@ test("the Future of an economy without Events says what one is, and the first is
 });
 
 test("the Future works without the server", async ({ page, context }) => {
-  await importMade(page, household());
+  await openMade(page, household());
   await page.goto("/future");
   await expect(moment(page, "Event event-apartment")).toBeVisible();
   await context.setOffline(true);

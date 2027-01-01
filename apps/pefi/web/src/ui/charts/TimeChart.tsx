@@ -256,16 +256,6 @@ function Plot(props: { layout: TimeLayout; ids: string; mode: TimeMode; focus: s
             <path d={layout.band} fill={`url(#${hatch}-ink)`} />
           </g>
         )}
-        {layout.lines.map(
-          (l) =>
-            l.others.length > 0 && (
-              <g key={l.series.id} {...painted(l.series.paint, `chart-line chart-others${dim(l.series.id)}`)}>
-                {l.others.map((d, i) => (
-                  <path key={i} d={d} />
-                ))}
-              </g>
-            ),
-        )}
         {layout.lines.map((l) => (
           <g key={l.series.id} {...painted(l.series.paint, `chart-line${dim(l.series.id)}`)}>
             <path class="chart-past" d={l.past} />

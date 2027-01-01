@@ -24,8 +24,8 @@
 //   - createdAt is when it was made, in milliseconds. What came from pefigo
 //     has what pefigo stored, which is in seconds for some tables. It only
 //     says what comes first.
-//   - importedAt is when the pefigo export was made that it last came from.
-//     Without it, it was made here.
+//   - importedAt is when the pefigo export was made that it came from.
+//     Nothing is imported anymore, and nothing reads it.
 package schema
 
 // What types are made of: Set, Field, String and so on.

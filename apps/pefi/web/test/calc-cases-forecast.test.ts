@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { dateOf, dayOf } from "../src/calc/day.ts";
 import type { ForecastResult } from "../src/calc/engine/types.ts";
 import * as plans from "../src/calc/plans/index.ts";
-import { bookOfExport, convert } from "../src/model/pefigo.ts";
+import { bookOfExport, convert } from "./pefigo.ts";
 import { ownerBook, ownerGiven, ownerPlainGiven } from "./calc-cases-owner.ts";
 import { ECONOMY, bookOf, casesOf, givenOf } from "./calc-cases-read.ts";
 import { file, row } from "./made.ts";

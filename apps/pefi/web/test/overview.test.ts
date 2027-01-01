@@ -7,7 +7,7 @@ import { dateOf, dayOf } from "../src/calc/day.ts";
 import { dashboardForecast, givenOf, household } from "../src/calc/plans/index.ts";
 import { datesShown, markersDrawn } from "../src/forecast/dates.ts";
 import type { Points } from "../src/forecast/job.ts";
-import { bookOfExport, convert } from "../src/model/pefigo.ts";
+import { bookOfExport, convert } from "./pefigo.ts";
 import { BAND, RANGES, lastDay, overviewForecast, rangeIn, typePaint, worthBand, worthSeries } from "../src/screens/overview/chart.ts";
 import { ringArcs } from "../src/ui/charts/ring.ts";
 import { paintOf } from "../src/ui/fields/plain.ts";

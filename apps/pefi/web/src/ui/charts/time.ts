@@ -26,12 +26,6 @@ export interface TimeSeries {
   history: readonly Point[];
   /** What is expected, oldest first: the mean or the median, with `lo` and `hi` where there is a band. */
   forecast?: readonly Point[];
-  /**
-   * Other runs of the same forecast, each oldest first: drawn as faint lines
-   * in its color, in a chart of lines, to show how much a result moves from
-   * one run to the next.
-   */
-  others?: readonly (readonly Point[])[];
 }
 
 /** A date with a line down the chart: a Special Date or an Event. */
@@ -73,7 +67,6 @@ export interface Drawn {
   index: number;
   paint: Paint;
   joined: Joined;
-  others: readonly (readonly Point[])[];
 }
 
 export interface TimeLine {
@@ -81,8 +74,6 @@ export interface TimeLine {
   past: string;
   future: string;
   band: string;
-  /** The other runs, one path each. */
-  others: string[];
 }
 
 export interface TimeArea {
@@ -141,7 +132,7 @@ const WIDE = 560;
 
 /** The series with their history and forecast joined, which doesn't depend on the size. */
 export function prepare(series: readonly TimeSeries[]): Drawn[] {
-  return series.map((s, index) => ({ id: s.id, name: s.name, index, paint: s.paint ?? paint(index, s.color), joined: join(s.history, s.forecast), others: s.others ?? [] }));
+  return series.map((s, index) => ({ id: s.id, name: s.name, index, paint: s.paint ?? paint(index, s.color), joined: join(s.history, s.forecast) }));
 }
 
 /** The time that the series cover, unless the screen says from when to when. */
@@ -196,9 +187,6 @@ export function layoutTime(input: TimeInput, all: readonly Drawn[] = prepare(inp
       for (let i = Math.max(0, indexAt(points, from)); i < points.length && points[i]!.day <= to; i++) {
         const p = points[i]!;
         [low, high] = [Math.min(low, p.lo ?? p.value, p.value), Math.max(high, p.hi ?? p.value, p.value)];
-      }
-      for (const other of s.others) {
-        for (let i = Math.max(0, indexAt(other, from)); i < other.length && other[i]!.day <= to; i++) [low, high] = [Math.min(low, other[i]!.value), Math.max(high, other[i]!.value)];
       }
     }
   }
@@ -287,10 +275,7 @@ export function layoutTime(input: TimeInput, all: readonly Drawn[] = prepare(inp
         const past = thin(points.slice(0, split + 1), from, to, count);
         const future = split + 1 < points.length ? thin(points.slice(Math.max(0, split)), from, to, count) : [];
         const path = (ps: Point[]) => linePath(ps.map((p) => x(p.day)), ps.map((p) => y(p.value)));
-        // Another run starts where the history ends, as the forecast does.
-        const from0 = split >= 0 ? [points[split]!] : [];
-        const others = series.others.map((other) => path(thin([...from0, ...other], from, to, count)));
-        layout.lines.push({ series, past: path(past), future: path(future), band: future.some((p) => p.lo !== undefined) ? bandPath(future, x, y) : "", others });
+        layout.lines.push({ series, past: path(past), future: path(future), band: future.some((p) => p.lo !== undefined) ? bandPath(future, x, y) : "" });
         const end = pointAt(points, Math.min(to, points.at(-1)?.day ?? to));
         if (end && end.day >= to - (to - from) * 0.02) endAt.push({ series, y: y(end.value), room: LABEL_LINE });
       }

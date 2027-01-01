@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { passkeysUrl, setupCode } from "platform/e2e/config.ts";
-import { chooseExport, deviceWithPasskeys, openedAgain, places, synced } from "./helpers.ts";
+import { deviceWithPasskeys, openFile, openedAgain, places, synced } from "./helpers.ts";
 
 test.use({ baseURL: passkeysUrl });
 
@@ -11,10 +11,8 @@ test("an account by the setup code, another by an invitation, and a backup", asy
   await anna.getByLabel("Your name").fill("Anna");
   await anna.getByRole("button", { name: "Create account" }).click();
   await openedAgain(anna);
-  await anna.goto("/more/import");
-  await chooseExport(anna);
-  await anna.getByRole("button", { name: "Import", exact: true }).click();
-  await expect(anna.getByText("Everything in the file is here")).toBeVisible();
+  await anna.goto("/");
+  await openFile(anna);
   await synced(anna);
   await anna.goto("/more/sharing");
   await anna.getByRole("button", { name: "Invite someone" }).click();

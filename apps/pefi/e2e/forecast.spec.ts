@@ -5,7 +5,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { amount, num, shortDate } from "../web/src/ui/format.ts";
 import { places, signIn, sizes, synced, unique, written } from "./helpers.ts";
-import { has, importCase, reference } from "./reference.ts";
+import { has, openCase, reference } from "./reference.ts";
 
 /** 13 accounts of 4 Account Types, 2 planned Events and one that isn't: Nytt jobb, on 31 October 2027. It is 28 February 2026. */
 const CASE = "generated/78";
@@ -30,7 +30,7 @@ for (const [size, device] of Object.entries(sizes)) {
 
     test("the Forecast page starts as pefigo's, works in a Web Worker, and its parameters apply at once and are in the address", async ({ page }) => {
       const c = reference(CASE);
-      await importCase(page, c);
+      await openCase(page, c);
       const worker = page.waitForEvent("worker");
       const script = page.waitForResponse(/\/assets\/worker-[A-Z0-9]+\.js$/);
       await page.goto("/future/forecast");
@@ -102,7 +102,7 @@ for (const [size, device] of Object.entries(sizes)) {
 }
 
 test("an Event that isn't planned is counted for one view, with and without it side by side, and nothing stored changes", async ({ page }) => {
-  await importCase(page, reference(CASE));
+  await openCase(page, reference(CASE));
   await page.goto("/future/forecast?group=total&duration=2y&samples=200&interval=*-*-01");
   await finished(page, 200);
   const stored = (await written(page)).length;
@@ -148,39 +148,6 @@ test("an Event that isn't planned is counted for one view, with and without it s
   expect((await written(page)).length).toBe(stored);
 });
 
-test("the two ways of sampling are worked out next to each other, eight times each, and both show", async ({ page }) => {
-  test.slow();
-  await importCase(page, reference(CASE));
-  await page.goto("/future/forecast?group=total&duration=3m&samples=100&interval=*-*-01");
-  await finished(page, 100);
-  const compare = page.getByRole("region", { name: "The two ways of sampling" });
-  await expect(compare).toContainText("pefi follows each sample as one future");
-  await expect(compare.getByRole("table")).toHaveCount(0);
-
-  await compare.getByRole("switch", { name: "Work both out" }).check();
-  await expect.poll(() => asked(page, "compare")).toBe("1");
-  await expect(compare.getByRole("status")).toContainText("16 runs of 100 samples on this device", { timeout: 120_000 });
-
-  // Both ways are in the chart and in the table, each with its first run, its band, and how much its eight runs differ.
-  await expect(compare.locator(".chart-legend-name")).toHaveText(["Followed", "Redrawn"]);
-  await expect(compare.locator(".chart-others path")).toHaveCount(14);
-  const table = compare.getByRole("table");
-  await expect(table.getByRole("columnheader")).toHaveText([/^On \d+\s\w+\s2026$/, /^Followed\s*pefi$/, /^Redrawn\s*pefigo’s way$/]);
-  const cells = (name: string) => table.getByRole("row", { name: new RegExp(`^${name}`) }).getByRole("cell");
-  await expect(cells("The first run’s mean")).toHaveText([/\d\skr$/, /\d\skr$/]);
-  await expect(cells("Its band")).toHaveText([/\d/, /\d/]);
-  await expect(cells("The means of 8 runs")).toHaveText([/\d/, /\d/]);
-  await expect(cells("They differ by")).toHaveText([/^(± \d+(,\d+)?\s%|\d.*kr)$/, /^(± \d+(,\d+)?\s%|\d.*kr)$/]);
-  await expect(cells("A run takes")).toHaveText([/\ss$/, /\ss$/]);
-  // And it says plainly what the redrawn runs are.
-  await expect(compare).toContainText("Redrawn runs here use pefi’s random numbers, not pefigo’s own.");
-
-  // Switched off, it is gone from the page and the address.
-  await compare.getByRole("switch", { name: "Work both out" }).uncheck();
-  await expect.poll(() => asked(page, "compare")).toBeNull();
-  await expect(compare.getByRole("table")).toHaveCount(0);
-});
-
 /** How many finished forecasts each of the app's databases on the device keeps, by the database's name. */
 const kept = (page: Page) =>
   page.evaluate(async () => {
@@ -202,7 +169,7 @@ test("someone signed in keeps finished forecasts in their own database on the de
   const overview = (page: Page) => page.getByRole("region", { name: "Net worth over time" }).getByRole("status");
   const worth = (page: Page) => page.getByRole("region", { name: "Net worth", exact: true });
   const anna = await signIn(browser, unique("Anna"));
-  await importCase(anna, c);
+  await openCase(anna, c);
   await synced(anna);
   const own = await anna.evaluate(() => `pefi-${JSON.parse(localStorage.getItem("pefi.user")!).id}`);
   expect(own).not.toBe("pefi-local");

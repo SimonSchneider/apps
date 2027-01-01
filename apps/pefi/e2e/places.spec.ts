@@ -15,7 +15,7 @@ async function visitAll(page: Page): Promise<void> {
 
 test("someone new starts empty, without an account, and gets the five places", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "Import from pefigo" })).toBeVisible();
+  await expect(page.getByText("Open a saved file")).toBeVisible();
   await expect(places(page)).toBeHidden();
   await startEmpty(page);
   await visitAll(page);
@@ -52,14 +52,13 @@ test.describe("in a wide window", () => {
   });
 });
 
-test("More leads to sharing, the account, the import, the economies and every setting", async ({ page }) => {
+test("More leads to sharing, the account, the economies and every setting", async ({ page }) => {
   await startEmpty(page);
   await places(page).getByRole("link", { name: "More" }).click();
   // Each line is a link with its name first and what it is for after it: "Account" is not "Account types".
   for (const [link, heading] of [
     ["Sharing", "Sharing"],
     ["Economies", "Economies"],
-    ["Import from pefigo", "Import from pefigo"],
     ["Account", "Account"],
     ["Account types", "Account types"],
     ["Categories", "Categories"],

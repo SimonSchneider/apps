@@ -8,7 +8,7 @@ import { PEFIGO } from "../src/calc/ways.ts";
 import type { TaxData, TaxHome, TaxRow } from "../src/calc/tax.ts";
 import type { Book } from "../src/model/book.ts";
 import { prefixOf } from "../src/model/ids.ts";
-import { bookOfExport, convert } from "../src/model/pefigo.ts";
+import { bookOfExport, convert } from "./pefigo.ts";
 
 export const ECONOMY = "00000000-0000-4000-8000-000000000001";
 const PREFIX = `${prefixOf(ECONOMY)}-`;
