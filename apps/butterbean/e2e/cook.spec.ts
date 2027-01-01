@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { goOffline, signIn, synced, unique } from "./helpers.ts";
+import { goOffline, reachesAccount, signIn, synced, unique } from "./helpers.ts";
 
 test("a recipe is cooked offline, with its steps in any order", async ({ browser }) => {
   const page = await signIn(browser, unique("Anna"));
@@ -92,4 +92,34 @@ test("a recipe is cooked offline, with its steps in any order", async ({ browser
   await synced(page);
   await page.goto("/plan");
   await expect(page.getByRole("region", { name: "Wednesday 23 December" }).getByRole("listitem")).toContainText("8 servings");
+});
+
+test("every screen leads to the account, also while cooking", async ({ browser }) => {
+  const page = await signIn(browser, unique("Anna"));
+  await page.goto("/recipes");
+  await page.getByRole("button", { name: "Add" }).click();
+  await page.getByRole("button", { name: "New recipe book" }).click();
+  await page.getByLabel("Name").fill("Weekdays");
+  await page.getByRole("button", { name: "Create book" }).click();
+  await expect(page).toHaveURL(/\/books\//);
+  const book = new URL(page.url()).pathname;
+  await page.getByRole("link", { name: "Write a recipe" }).click();
+  await page.getByLabel("Name").fill("Mash");
+  await page.getByLabel(/^Ingredients/).fill("1 kg potatoes");
+  await page.getByLabel(/^Steps/).fill("Boil the potatoes.");
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  await expect(page).toHaveURL(/\/recipes\/[^/]+$/);
+  const recipe = new URL(page.url()).pathname;
+  await page.goto("/");
+  await page.getByRole("button", { name: "New list" }).click();
+  await page.getByLabel("Name").fill("Groceries");
+  await page.getByRole("button", { name: "Create list" }).click();
+  await expect(page).toHaveURL(/\/lists\//);
+  const list = new URL(page.url()).pathname;
+  await synced(page);
+  await reachesAccount(page, [book, recipe, `${recipe}/edit`, `${recipe}/cook`, "/recipes/new", "/recipes/import", list, `${list}/categories`, `${list}/stores`, `/sharing/${list.split("/")[2]}`], {
+    tabs: ["/", "/recipes", "/plan", "/households"],
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await reachesAccount(page, [`${recipe}/cook`], { tabs: ["/", recipe, list] });
 });

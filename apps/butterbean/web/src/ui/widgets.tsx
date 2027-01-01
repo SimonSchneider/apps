@@ -1,10 +1,11 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useId, useState } from "preact/hooks";
 import { useApp, useStore } from "./context.tsx";
+import { AccountLink } from "platform/ui/account.tsx";
 import { Banner, type BannerTexts } from "platform/ui/banner.tsx";
 import { Dialog } from "platform/ui/dialog.tsx";
 import { goBack, Link, navigate } from "platform/ui/router.tsx";
-import { useWide } from "./wide.ts";
+import { useSidebar, useWide } from "./wide.ts";
 
 export function Screen(props: {
   title: string;
@@ -12,6 +13,8 @@ export function Screen(props: {
   /** Back leads to where the user came from instead, if that's in the app. For screens that many others link to. */
   returns?: boolean;
   action?: ComponentChildren;
+  /** The action saves what's on the screen, so it stays in the corner. */
+  saves?: boolean;
   children: ComponentChildren;
   footer?: ComponentChildren;
   /** In place of the title, which is then only read aloud. */
@@ -36,6 +39,15 @@ export function Screen(props: {
       <Icon name="back" />
     </Link>
   );
+  // Screens without a way back have the tabs.
+  const account = !useSidebar() && props.back && <AccountLink class="icon-button" />;
+  const actions = (
+    <>
+      {props.saves && account}
+      {props.action}
+      {!props.saves && account}
+    </>
+  );
   if (props.bare) {
     return (
       <>
@@ -52,7 +64,7 @@ export function Screen(props: {
       <>
         <header class="top floating">
           {back}
-          {props.action}
+          {actions}
         </header>
         {props.hero}
         <main class="over-hero">
@@ -73,7 +85,7 @@ export function Screen(props: {
         </h1>
         {props.heading}
         {full && props.middle}
-        {props.action}
+        {actions}
       </header>
       <SyncBanner />
       <main class={full ? "full" : undefined}>{props.children}</main>

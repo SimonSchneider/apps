@@ -64,3 +64,20 @@ async function countUnsynced(names: { app: string; database: string }): Promise<
   db.close();
   return n;
 }
+
+/** Checks that the account can be opened from each of these screens, and that back leads there again unless it's under a tab. */
+export async function reachesAccount(page: Page, paths: string[], { account = "Account", back = "Back", tabs = [] as string[] } = {}): Promise<void> {
+  for (const path of [...paths, ...tabs]) {
+    await page.goto(path);
+    await page.getByRole("link", { name: account, exact: true }).click();
+    await expect(page.getByRole("heading", { name: account, exact: true }).or(page.locator("header").getByText(account, { exact: true }))).toBeVisible();
+    await expect(page).toHaveURL(/\/account$/);
+    const way = page.getByRole("link", { name: back, exact: true }).or(page.getByRole("button", { name: back, exact: true }));
+    if (tabs.includes(path)) {
+      await expect(way).toBeHidden();
+      continue;
+    }
+    await way.click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe(path);
+  }
+}

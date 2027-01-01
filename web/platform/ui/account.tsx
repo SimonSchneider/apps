@@ -12,7 +12,7 @@ import type { SyncStatus } from "../sync/syncer.ts";
 import { Agents, Connect } from "./agents.tsx";
 import { Files } from "./files.tsx";
 import { useChanges } from "./hooks.ts";
-import { Link, match, usePath } from "./router.tsx";
+import { keep, kept, Link, match, navigate, usePath } from "./router.tsx";
 import { Invite } from "./signin.tsx";
 import { showToast } from "./toast.tsx";
 
@@ -26,6 +26,27 @@ function useOffered(): Partial<SignInOptions> {
 }
 
 const DELETE = "/account/delete";
+const FROM_LINK = "from the link";
+
+/**
+ * The way to the account, for the top of every screen that has no tab or sidebar
+ * with it. Back returns to the screen. The account's own screens don't show it.
+ */
+export function AccountLink(props: { class: string }) {
+  const path = usePath();
+  if (path === "/account" || path.startsWith("/account/")) return null;
+  const open = (href: string) => {
+    navigate(href);
+    keep(FROM_LINK);
+  };
+  return (
+    <Link href="/account" class={props.class} aria-label={app.texts.account.title} onFollow={open}>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20.500c.5-4 3.5-6 7.5-6s7 2 7.5 6" />
+      </svg>
+    </Link>
+  );
+}
 
 /** What's at an address that every app has, or undefined for the app's own. */
 export function sharedScreen(path: string, { account, onJoined }: { account: VNode; onJoined: () => void }): VNode | undefined {
@@ -43,7 +64,7 @@ export interface AccountProps {
   status: SyncStatus | "local";
   store: Store;
   signOut: Session["signOut"];
-  /** Where its back button goes. null is for an app that has the account as one of its tabs. */
+  /** Where its back button goes if the app was opened here. null is for an app that has the account as one of its tabs, and only needs the button after an AccountLink. */
   back?: string | null;
   /** The app's own entries in the list, for people who are signed in. */
   rows?: ComponentChildren;
@@ -67,7 +88,8 @@ function Overview({ user, status, signOut, back = "/", rows, children, waiting, 
   const changes = store.unsyncedCount;
   const offered = useOffered();
   const [confirming, setConfirming] = useState<"leave" | "others">();
-  const screen = { title: t.title, ...(back !== null && { back }) };
+  const way = back ?? (kept() === FROM_LINK ? "/" : undefined);
+  const screen = { title: t.title, returns: true, ...(way && { back: way }) };
   const files = app.files !== "own" && <Files store={store} />;
   if (!user || status === "local") {
     return (
@@ -169,7 +191,7 @@ function DeleteAccount({ user, signOut }: { user: User; signOut: Session["signOu
     });
   };
   return (
-    <look.Screen title={t.title} back="/account">
+    <look.Screen title={t.title} back="/account" returns>
       <p>{t.text}</p>
       {error && <p class={classes.error}>{error}</p>}
       {leaving && leaving.handovers.length > 0 && (
@@ -277,7 +299,7 @@ function Passkeys() {
     void api.removePasskey(passkey.id).then(load, (err) => say(errorMessage(err)));
   };
   return (
-    <look.Screen title={t.title} back="/account">
+    <look.Screen title={t.title} back="/account" returns>
       <p class="hint lead">{t.text}</p>
       {error && <p class="hint">{error}</p>}
       {passkeys?.length === 0 && <p class="empty">{t.none}</p>}

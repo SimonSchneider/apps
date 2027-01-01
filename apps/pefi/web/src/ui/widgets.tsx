@@ -2,6 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect } from "preact/hooks";
 import { useApp, useStore } from "./context.tsx";
 import { count } from "platform/english.tsx";
+import { AccountLink } from "platform/ui/account.tsx";
 import { Banner, type BannerTexts } from "platform/ui/banner.tsx";
 import { Dialog } from "platform/ui/dialog.tsx";
 import { goBack, Link, usePath } from "platform/ui/router.tsx";
@@ -28,6 +29,7 @@ export function Screen(props: { title: string; back?: string; action?: Component
         )}
         <h1>{props.title}</h1>
         {props.action}
+        <AccountLink class="icon-button" />
       </header>
       <SyncBanner />
       <main>{props.children}</main>

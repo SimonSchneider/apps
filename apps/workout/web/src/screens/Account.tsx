@@ -9,7 +9,7 @@ export function Account() {
   const app = useApp();
   const status = useContext(StatusContext);
   return (
-    <Shared {...app} status={status}>
+    <Shared {...app} status={status} back={null}>
       {status === "signedOut" && (
         <a class="btn primary" href={loginUrl()}>
           Sign in

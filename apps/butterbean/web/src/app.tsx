@@ -34,7 +34,7 @@ import { AppContext, type App as AppValue } from "./ui/context.tsx";
 import { Link, match, usePath } from "platform/ui/router.tsx";
 import { showToast, Toasts } from "platform/ui/toast.tsx";
 import { Icon } from "./ui/widgets.tsx";
-import { useWide } from "./ui/wide.ts";
+import { useSidebar, useWide } from "./ui/wide.ts";
 
 /** Besides what every app has: photos, offers and prices. */
 export interface Session extends SharedSession {
@@ -98,8 +98,7 @@ export function App({ session }: { session: Session }) {
 function Screens(props: { onJoined: () => void }) {
   const path = usePath();
   const wide = useWide();
-  // Nothing else to look at while cooking.
-  const side = wide && !match("/recipes/:id/cook", path);
+  const side = useSidebar();
   return (
     <>
       {side && <Sidebar path={path} />}

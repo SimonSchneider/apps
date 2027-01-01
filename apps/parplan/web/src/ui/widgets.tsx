@@ -1,13 +1,16 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useId, useState } from "preact/hooks";
 import { useApp, useStore } from "./context.tsx";
+import { AccountLink } from "platform/ui/account.tsx";
 import { Banner, type BannerTexts } from "platform/ui/banner.tsx";
 import { Dialog } from "platform/ui/dialog.tsx";
-import { Link } from "platform/ui/router.tsx";
+import { goBack, Link, navigate } from "platform/ui/router.tsx";
 
 export function Screen(props: {
   title: string;
   back?: string;
+  /** Back leads to where the user came from instead, if that's in the app. */
+  returns?: boolean;
   action?: ComponentChildren;
   children: ComponentChildren;
   /** Takes the whole width instead of a column. */
@@ -20,12 +23,13 @@ export function Screen(props: {
     <>
       <header class="top">
         {props.back && (
-          <Link href={props.back} class="icon-button back" aria-label="Tillbaka">
+          <Link href={props.back} class="icon-button back" aria-label="Tillbaka" onFollow={props.returns ? (href) => goBack(href) : navigate}>
             <Icon name="back" />
           </Link>
         )}
         <h1>{props.title}</h1>
         {props.action}
+        <AccountLink class="icon-button" />
       </header>
       <SyncBanner />
       <main class={props.wide ? "planner" : undefined}>{props.children}</main>
@@ -199,7 +203,6 @@ const icons = {
   people: "M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 4.500a3.5 3.5 0 010 6.500M18 14.500c2 .8 3.5 2.8 3.5 5.5",
   plan: "M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7",
   edit: "M5 19l1-4L16 5l3 3L9 18z",
-  account: "M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20.500c.5-4 3.5-6 7.5-6s7 2 7.5 6",
   next: "M9 5l7 7-7 7",
 };
 

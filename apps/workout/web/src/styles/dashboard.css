@@ -242,14 +242,15 @@
 }
 
 .tabs a {
-  flex: 1;
+  flex: auto; /* as long as its text, or five don't fit */
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0 4px;
   margin-top: -1px;
   border-top: 2px solid transparent;
   color: var(--muted);
-  font-size: 15px;
+  font-size: clamp(13px, 4vw, 15px);
   font-weight: 600;
   text-decoration: none;
 }
@@ -264,7 +265,7 @@
 }
 
 /* As wide as the frame, so that it scrolls from anywhere. */
-.view.home {
+:has(> .tabs) > .view {
   max-width: none;
   margin: 0;
   padding-right: max(var(--side-right), (100% - 488px) / 2);
@@ -272,7 +273,7 @@
   padding-left: max(var(--side-left), (100% - 488px) / 2);
 }
 
-.view.home > * {
+:has(> .tabs) > .view > * {
   flex-shrink: 0;
 }
 

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { add, goOffline, newList, signIn, synced, unique } from "./helpers.ts";
+import { add, goOffline, newList, reachesAccount, signIn, synced, unique } from "./helpers.ts";
 
 test("a list works without an account", async ({ page }) => {
   await newList(page, "Groceries");
@@ -64,4 +64,9 @@ test("everything can be saved in a file and opened again", async ({ page }) => {
   await open.setInputFiles(file);
   await expect(page.getByRole("heading", { name: "Groceries (copy)" })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Milk" })).toBeVisible();
+});
+
+test("every screen leads to the account, and back", async ({ page }) => {
+  const list = await newList(page, "Groceries");
+  await reachesAccount(page, ["/", list, `${list}/sharing`, "/nowhere"]);
 });

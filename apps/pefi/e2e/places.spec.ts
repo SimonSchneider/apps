@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { places, startEmpty } from "./helpers.ts";
+import { places, reachesAccount, startEmpty } from "./helpers.ts";
 
 const names = ["Overview", "Balances", "Money", "Future", "More"];
 
@@ -68,7 +68,7 @@ test("More leads to sharing, the account, the economies and every setting", asyn
     ["Forecast settings", "Forecast settings"],
     ["Export", "Export"],
   ] as const) {
-    await page.getByRole("link", { name: new RegExp(`^${link}(?! types)`) }).click();
+    await page.getByRole("main").getByRole("link", { name: new RegExp(`^${link}(?! types)`) }).click();
     await expect(page.getByRole("heading", { level: 1, name: heading, exact: true })).toBeVisible();
     // What is under More still counts as More.
     await expect(places(page).locator("[aria-current]")).toHaveText("More");
@@ -100,4 +100,11 @@ test("someone with two economies switches between them", async ({ page }) => {
   // The device remembers which one was open.
   await page.reload();
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+});
+
+test("every screen leads to the account, and back, also before there is an economy", async ({ page }) => {
+  await reachesAccount(page, ["/", "/more/economies"]);
+  await page.goto("/");
+  await startEmpty(page);
+  await reachesAccount(page, ["/", "/balances", "/balances/table", "/balances/accounts", "/money", "/money/payday", "/money/bills", "/future", "/future/forecast", "/more", "/more/sharing", "/more/currency", "/nowhere"]);
 });

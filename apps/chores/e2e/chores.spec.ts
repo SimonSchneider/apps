@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { add, goOffline, group, newList, signIn, synced, tick, unique } from "./helpers.ts";
+import { add, goOffline, group, newList, reachesAccount, signIn, synced, tick, unique } from "./helpers.ts";
 
 test("one tap does a chore, one moves it, and both can be undone", async ({ page }) => {
   await newList(page, "Home");
@@ -180,4 +180,13 @@ test("everything can be saved in a file and opened again", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Home (copy)" })).toBeVisible();
   await expect(group(page, "Today").getByText("Plants")).toBeVisible();
   await expect(group(page, "This week").getByText("Bins")).toBeVisible(); // as they were done
+});
+
+test("every screen leads to the account, and back", async ({ page }) => {
+  const list = await newList(page, "Home");
+  await add(page, "Bins");
+  await page.getByRole("link", { name: "Bins" }).first().click();
+  await expect(page.getByRole("heading", { name: "Bins" })).toBeVisible();
+  const chore = new URL(page.url()).pathname;
+  await reachesAccount(page, ["/", "/new", "/history", "/import", list, `${list}/new`, `${list}/history`, `${list}/settings`, chore, `${chore}/history`, "/nowhere"]);
 });

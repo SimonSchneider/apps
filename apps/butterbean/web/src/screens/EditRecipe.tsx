@@ -171,6 +171,7 @@ export function RecipeForm(props: {
       title={props.title}
       back={props.back}
       returns
+      saves
       action={
         <button type="submit" form="recipe" class="primary" disabled={reading}>
           Save

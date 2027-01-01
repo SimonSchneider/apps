@@ -116,9 +116,52 @@ h2 {
   font-weight: 600;
 }
 
-.icon-btn,
-.bar-spacer {
+/* As wide on both sides, so that the title is in the middle. */
+.bar-side {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  align-items: center;
+  min-width: 76px;
+}
+
+.bar-side:first-child {
+  justify-content: flex-start;
+}
+
+.bar-account {
+  display: inline-flex;
+  justify-content: flex-end;
+  align-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--muted);
+}
+
+.bar-account:not(:last-child) {
+  justify-content: center;
+}
+
+.bar-account .icon {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.icon-btn {
   width: 76px;
+}
+
+/* Next to another button there's less room for the title. */
+.bar:has(.bar-action) .icon-btn {
+  width: 44px;
+}
+
+.bar:has(.bar-action) .bar-side {
+  min-width: 44px;
 }
 
 .icon-btn {

@@ -13,7 +13,7 @@ import { plural } from "./widgets.tsx";
 scrollIn(() => document.querySelector(":has(> .tabs) > main"));
 
 /** The parts of the app that can be gone to directly. */
-export type Part = "" | "overview" | "session" | "exercises" | "routines";
+export type Part = "" | "overview" | "session" | "exercises" | "routines" | "account";
 
 /**
  * What's around a screen. Wide windows have a sidebar. Phones have tabs, unless
@@ -60,6 +60,7 @@ export function Tabs({ part }: { part: Part | undefined }) {
       {tab("/overview", "overview", "Overview")}
       {tab("/session", "session", "Workouts")}
       {tab("/exercises", "exercises", "Exercises")}
+      {tab("/account", "account", "Account")}
     </nav>
   );
 }
@@ -104,6 +105,7 @@ function Sidebar({ part }: { part: Part | undefined }) {
         {link("/session", "Workouts", part === "session")}
         {link("/exercises", "Exercises", part === "exercises")}
         {link("/routines", "Routines", part === "routines")}
+        {link("/account", "Account", part === "account")}
       </nav>
       <div class="side-foot">
         <Notice />
@@ -119,7 +121,7 @@ function Sidebar({ part }: { part: Part | undefined }) {
   );
 }
 
-/** Whether everything has reached the server, and the way to the account. */
+/** Whether everything has reached the server, or the way to sign in. */
 export function SyncLine() {
   const status = useContext(StatusContext);
   const waiting = useStore().unsyncedCount;
@@ -130,12 +132,7 @@ export function SyncLine() {
           Sign in to sync
         </a>
       ) : (
-        <>
-          <span>{waiting ? `${plural(waiting, "change")} waiting to sync` : status === "offline" ? "Can’t reach the sync server" : "Synced"}</span>
-          <Link class="link" href="/account">
-            Account
-          </Link>
-        </>
+        <span>{waiting ? `${plural(waiting, "change")} waiting to sync` : status === "offline" ? "Can’t reach the sync server" : "Synced"}</span>
       )}
     </div>
   );
