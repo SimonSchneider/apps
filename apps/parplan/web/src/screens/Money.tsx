@@ -75,7 +75,7 @@ export function Money({ plan }: { plan: PlanView }) {
       )}
       {!net && (
         <p class="note">
-          {taxData.failed ? "Skattetabellerna gick inte att hämta, så beloppen är före skatt." : <>Beloppen är före skatt. Välj kommun och församling för er båda under <Link href={family}>Familj</Link> för att se efter skatt.</>}
+          {taxData.failed ? "Skattetabellerna gick inte att hämta, så beloppen är före skatt." : <>Beloppen är före skatt. Välj kommun för er båda under <Link href={family}>Familj</Link> för att se efter skatt.</>}
         </p>
       )}
       <section>
@@ -168,7 +168,7 @@ function Details({ month, plan, net }: { month: Month; plan: PlanView; net: bool
       </thead>
       <tbody>
         {line("Dagar med föräldrapenning", (p) => p.days)}
-        {line("Lediga dagar utan ersättning", (p) => p.unpaid)}
+        {line("Föräldradagar utan ersättning", (p) => p.unpaid)}
         {line("Lön", (p) => p.salary, " kr")}
         {line("Föräldrapenning", (p) => p.benefit, " kr")}
         {line("Föräldralön från arbetsgivaren", (p) => p.topup, " kr")}

@@ -72,7 +72,7 @@ function ChildCard({ child, plan, added }: { child: Row<"child">; plan: PlanView
     <section ref={card} class="panel" aria-label={child.name}>
       <TextField label="Namn" value={child.name} maxLength={maxLength.child.name} disabled={disabled} onSave={(name) => name && save({ name })} />
       <div class="pair">
-        <TextField label="Född, eller beräknat" type="date" value={child.birthDate} disabled={disabled} onSave={saveDate("birthDate")} />
+        <TextField label="Född, eller beräknad födsel" type="date" value={child.birthDate} disabled={disabled} onSave={saveDate("birthDate")} />
         <TextField label="Börjar förskolan" type="date" value={child.preschoolDate} disabled={disabled} onSave={saveDate("preschoolDate")} />
       </div>
       <p class="hint">Från förskolestarten räknar vi med att föräldern jobbar de dagar i en period som är utan föräldrapenning.</p>

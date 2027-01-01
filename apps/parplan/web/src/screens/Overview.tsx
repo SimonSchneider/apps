@@ -108,7 +108,7 @@ function restOf({ children }: PlanData, period: PeriodFields): Rest | "both" {
   return asRest(period.rest) ?? (!parseDate(preschool) || preschool! > period.end ? "home" : preschool! <= period.start ? "work" : "both");
 }
 
-const restText = { work: "Jobbar övriga vardagar", home: "Hemma övriga vardagar", both: "Hemma övriga vardagar, jobbar från förskolestarten" };
+const restText = { work: "Jobbar övriga vardagar", home: "Hemma obetalt övriga vardagar", both: "Hemma obetalt övriga vardagar, jobbar från förskolestarten" };
 
 const perWeek = (n: number) => (n === 7 ? "Alla dagar i veckan" : `${count(n, "dag", "dagar")} i veckan`);
 
@@ -317,7 +317,7 @@ function PeriodSheet({ plan, period, onClose }: { plan: PlanView; period: Row<"r
               label="Övriga vardagar"
               value={restOf(data, draft)}
               onChange={(rest) => change({ rest: rest === "both" ? "" : rest })}
-              options={[{ value: "work", label: "Jobbar" }, { value: "home", label: "Hemma" }, ...(restOf(data, { ...draft, rest: "" }) === "both" ? [{ value: "both" as const, label: "Hemma till förskolan" }] : [])]}
+              options={[{ value: "work", label: "Jobbar" }, { value: "home", label: "Hemma obetalt" }, ...(restOf(data, { ...draft, rest: "" }) === "both" ? [{ value: "both" as const, label: "Hemma till förskolan" }] : [])]}
             />
             <small>{weekHint(plan, draft)}</small>
           </div>

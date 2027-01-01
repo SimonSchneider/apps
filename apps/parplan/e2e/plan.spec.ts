@@ -191,7 +191,8 @@ test("the calendar tells work from being at home on the days without föräldrap
   await tab("Kalender").click();
   await expect(day(/ 5 februari/)).toHaveAccessibleName(/Kim: hemma obetalt/);
   await tab("Plan").click();
-  await page.getByRole("button", { name: /^Kim med Ada.*Hemma övriga vardagar/ }).click();
+  await page.getByRole("button", { name: /^Kim med Ada.*Hemma obetalt övriga vardagar/ }).click();
+  await expect(page.getByRole("dialog").getByRole("radio", { name: "Hemma obetalt" })).toBeChecked();
   await page.getByRole("dialog").getByRole("radio", { name: "Jobbar" }).check();
   await page.getByRole("dialog").getByRole("button", { name: /^Spara/ }).click();
   await expect(page.getByRole("button", { name: /^Kim med Ada.*Jobbar övriga vardagar/ })).toBeVisible();
