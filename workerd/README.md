@@ -58,7 +58,7 @@ On a new computer, start the apps first and wait until they're healthy, so that 
 
 ## Move here
 
-From Cloudflare or from an app's own image, use the export and import in the app. Chores can't import yet. Everyone needs a new account here. The database files of an app's own image don't fit.
+From Cloudflare or from an app's own image, use the export and import in the app. Everyone needs a new account here. The database files of an app's own image don't fit.
 
 ## More
 

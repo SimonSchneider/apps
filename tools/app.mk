@@ -30,6 +30,7 @@ check: $(MODULES)
 	$(BIN)/tsc -p server
 	$(BIN)/tsc -p e2e
 	$(BIN)/tsc -p ../../tests/server
+	$(BIN)/tsc -p ../../tests/app
 	$(BIN)/tsc -p ../../server
 	$(BIN)/tsc -p ../../web/platform
 	$(BIN)/tsc -p ../../web/platform/tsconfig.sw.json
@@ -37,7 +38,7 @@ check: $(MODULES)
 test: $(MODULES)
 	node --test 'web/test/*.test.ts' 'server/test/*.test.ts' '../../web/platform/test/*.test.ts' '../../server/test/*.test.ts'
 	node $(TESTED)/build.mjs
-	node --test '../../tests/server/*.test.ts'
+	node --test '../../tests/server/*.test.ts' '../../tests/app/*.test.ts'
 
 # Browser tests against the real server. The first time, get a browser with
 # `npx playwright install chromium`.

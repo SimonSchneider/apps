@@ -40,7 +40,10 @@ async function stop(): Promise<void> {
   running = undefined;
   if (!child || child.exitCode !== null) return;
   child.kill("SIGTERM");
-  await once(child, "exit");
+  const late = setTimeout(() => assert.fail(`it didn't stop:\n${log}`), 8000);
+  const [code] = await once(child, "exit");
+  clearTimeout(late);
+  assert.equal(code, 0);
 }
 
 /** A request with another name in the header Host, as a proxy passes it on. */
@@ -130,17 +133,24 @@ test("data survives a restart, and a backup brings back what was there", async (
   assert.deepEqual(await sync(), [list]);
 });
 
-test("live updates arrive, and end with the browser", async () => {
+test("live updates arrive, and don't hold up a shutdown", async () => {
   const anna = await login("Anna");
   const ended = new AbortController();
-  const res = await fetch(`http://localhost:${port}/api/events?device=device-bbb`, { signal: ended.signal, headers: { Cookie: [...anna.cookies].map(([k, v]) => `${k}=${v}`).join("; ") } });
-  const reader = res.body!.getReader();
+  const listen = async (signal?: AbortSignal): Promise<ReadableStreamDefaultReader<Uint8Array>> => {
+    const res = await fetch(`http://localhost:${port}/api/events?device=device-bbb`, { signal: signal ?? null, headers: { Cookie: [...anna.cookies].map(([k, v]) => `${k}=${v}`).join("; ") } });
+    return res.body!.getReader();
+  };
+  const reader = await listen(ended.signal);
   await reader.read();
   const list = newId("list");
   await anna.call("POST", "/api/sync", 200, { user: anna.user.id, device: "device-aaa", ops: [edit("list", list, list, { name: "More" })], cursors: {} });
   assert.match(new TextDecoder().decode((await reader.read()).value), /data: sync/);
+  // Neither an open app nor one that just closed may hold up a shutdown.
+  const open = await listen();
   ended.abort();
-  apps("healthcheck");
+  await stop();
+  await start();
+  await open.cancel().catch(() => {});
 });
 
 test("the config is for its owner only", () => {

@@ -58,3 +58,27 @@ export interface SyncResponse {
   more: boolean;
   now: number;
 }
+
+/** Goes up if older versions of an app can't make sense of a file anymore. They then say so. */
+export const FILE_VERSION = 1;
+
+/** An entity in a file. */
+export interface Saved {
+  id: string;
+  type: string;
+  scope: string;
+  /** Without those that have their default value. */
+  fields: Fields;
+}
+
+/**
+ * What an app saves as a file, and what a program gets with a backup token.
+ * Programs and older versions of the apps read `entities`, so it stays where
+ * it is. Files from before 2027 don't have the other two.
+ */
+export interface SavedFile {
+  /** The app's id. */
+  app: string;
+  version: number;
+  entities: Saved[];
+}

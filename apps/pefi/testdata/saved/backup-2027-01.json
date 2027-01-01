@@ -1,0 +1,982 @@
+{
+ "user": "7LLQGIBLLDFEIRQJVGYBHIGVWA",
+ "entities": [
+  {
+   "id": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "type": "economy",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Vårt hem",
+    "currency": "SEK",
+    "forecastSamples": 500,
+    "forecastInterval": "*-*-01",
+    "forecastStartDays": "*-*-25",
+    "createdAt": 1798795547817
+   }
+  },
+  {
+   "id": "iYAwxH3YRoqEv0QTSBK3tw_EUR",
+   "type": "rate",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "currency": "EUR",
+    "rate": 11.4725,
+    "date": "2026-06-12"
+   }
+  },
+  {
+   "id": "iYAwxH3YRoqEv0QTSBK3tw_USD",
+   "type": "rate",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "currency": "USD",
+    "rate": 10.5
+   }
+  },
+  {
+   "id": "637e2764-5e51-4c57-b53f-a4e585a55627",
+   "type": "accountType",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Everyday",
+    "createdAt": 1781510460000
+   }
+  },
+  {
+   "id": "4d747ead-4e5a-4e1e-a456-5621cf119889",
+   "type": "accountType",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Invested",
+    "color": "#1f66c1",
+    "createdAt": 1781510520000
+   }
+  },
+  {
+   "id": "843236ee-71fc-4296-9702-4f36693fbf79",
+   "type": "category",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Housing",
+    "createdAt": 1781510580000
+   }
+  },
+  {
+   "id": "2a277748-3ffe-42d7-b436-85cb53e92c14",
+   "type": "category",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Food",
+    "color": "#b4500c",
+    "createdAt": 1781510640000
+   }
+  },
+  {
+   "id": "9e499034-f973-4f37-a936-88f244ea7b90",
+   "type": "specialDate",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Retirement",
+    "date": "2050-01-01",
+    "createdAt": 1781510700000
+   }
+  },
+  {
+   "id": "ec83a072-4128-4da7-b17c-d190195365be",
+   "type": "specialDate",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Loan paid",
+    "date": "2040-07-01",
+    "color": "#087d73",
+    "createdAt": 1781510760000
+   }
+  },
+  {
+   "id": "ad2b43d2-2ec8-428a-bc32-381a014285e3",
+   "type": "yearlyParams",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "start": "2025-01-01",
+    "createdAt": 1781510820000
+   }
+  },
+  {
+   "id": "9b6aed10-91bc-4d45-a511-4af1c4a8f896",
+   "type": "yearlyParams",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "start": "2026-01-01",
+    "inkomstbasbelopp": 83400,
+    "prisbasbelopp": 59200,
+    "schablonranta": 0.0355,
+    "iskFribelopp": 300000,
+    "createdAt": 1781510880000
+   }
+  },
+  {
+   "id": "2d60507e-b5b2-466b-968c-b364ae24e976",
+   "type": "event",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Move",
+    "date": "2027-03-01",
+    "createdAt": 1781510940000
+   }
+  },
+  {
+   "id": "c7063213-d1ae-4113-8a57-2515232a9833",
+   "type": "event",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "A year off",
+    "date": "2028-09-01",
+    "unplanned": true,
+    "createdAt": 1781511000000
+   }
+  },
+  {
+   "id": "78741185-273d-4a37-8d9b-464ca9746a0f",
+   "type": "account",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Checking",
+    "accountType": "637e2764-5e51-4c57-b53f-a4e585a55627",
+    "createdAt": 1781511060000
+   }
+  },
+  {
+   "id": "239f73ce-1db4-40a8-b4a7-2a14b5f68068",
+   "type": "account",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Mortgage",
+    "event": "2d60507e-b5b2-466b-968c-b364ae24e976",
+    "createdAt": 1781511240000
+   }
+  },
+  {
+   "id": "a9e05e02-51e7-45d9-8e9e-e71855a9940b",
+   "type": "account",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Shares",
+    "accountType": "4d747ead-4e5a-4e1e-a456-5621cf119889",
+    "startup": true,
+    "taxRate": 0.15,
+    "valuationDiscount": 0.5,
+    "createdAt": 1781511300000
+   }
+  },
+  {
+   "id": "c05f1c0e-dd05-4156-b687-f2f859904e85",
+   "type": "account",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Shares, maybe",
+    "startup": true,
+    "taxRate": 0.15,
+    "valuationDiscount": 0.5,
+    "event": "c7063213-d1ae-4113-8a57-2515232a9833",
+    "createdAt": 1781511360000
+   }
+  },
+  {
+   "id": "8633b2e5-baaf-449d-8dbd-5334e4966e67",
+   "type": "account",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Funds",
+    "accountType": "4d747ead-4e5a-4e1e-a456-5621cf119889",
+    "category": "2a277748-3ffe-42d7-b436-85cb53e92c14",
+    "isk": true,
+    "createdAt": 1781511180000
+   }
+  },
+  {
+   "id": "511094c1-204d-4fbd-9f29-1d0969c87ece",
+   "type": "account",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Savings",
+    "upperLimit": 50000,
+    "payoutPattern": "*-12-31",
+    "payoutTo": "78741185-273d-4a37-8d9b-464ca9746a0f",
+    "createdAt": 1781511120000
+   }
+  },
+  {
+   "id": "b0fvi-78741185-273d-4a37-8d9b-464ca9746a0f",
+   "type": "balance",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "account": "78741185-273d-4a37-8d9b-464ca9746a0f",
+    "date": "2026-05-01",
+    "amount": "21500.50"
+   }
+  },
+  {
+   "id": "b0fwd-78741185-273d-4a37-8d9b-464ca9746a0f",
+   "type": "balance",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "account": "78741185-273d-4a37-8d9b-464ca9746a0f",
+    "date": "2026-06-01",
+    "amount": "24300"
+   }
+  },
+  {
+   "id": "b0fwd-511094c1-204d-4fbd-9f29-1d0969c87ece",
+   "type": "balance",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "account": "511094c1-204d-4fbd-9f29-1d0969c87ece",
+    "date": "2026-06-01",
+    "amount": "uniform(47000,48000)"
+   }
+  },
+  {
+   "id": "b0fwd-8633b2e5-baaf-449d-8dbd-5334e4966e67",
+   "type": "balance",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "account": "8633b2e5-baaf-449d-8dbd-5334e4966e67",
+    "date": "2026-06-01",
+    "amount": "310000"
+   }
+  },
+  {
+   "id": "b0g3y-239f73ce-1db4-40a8-b4a7-2a14b5f68068",
+   "type": "balance",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "account": "239f73ce-1db4-40a8-b4a7-2a14b5f68068",
+    "date": "2027-03-01",
+    "amount": "-2400000"
+   }
+  },
+  {
+   "id": "3a143a56-32bf-4c77-b846-114d05101c98",
+   "type": "growth",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "account": "78741185-273d-4a37-8d9b-464ca9746a0f",
+    "model": "fixed",
+    "rate": "0",
+    "volatility": "0",
+    "start": "2026-06-15",
+    "createdAt": 1781511420000
+   }
+  },
+  {
+   "id": "0d62491b-4b05-4cc4-a8ad-b2e0c4db8850",
+   "type": "growth",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "account": "8633b2e5-baaf-449d-8dbd-5334e4966e67",
+    "model": "lognormal",
+    "rate": "normal(0.07,0.015)",
+    "volatility": "0.16",
+    "start": "2026-06-15",
+    "createdAt": 1781511480000
+   }
+  },
+  {
+   "id": "75fa26fb-702e-4e8e-97c9-54b5a22cb33d",
+   "type": "growth",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "account": "511094c1-204d-4fbd-9f29-1d0969c87ece",
+    "model": "fixed",
+    "rate": "0.02",
+    "volatility": "0",
+    "start": "2026-01-01",
+    "end": "2027-01-01",
+    "createdAt": 1781511540000
+   }
+  },
+  {
+   "id": "8d714e45-ee49-44f2-8fa0-44d1072b2958",
+   "type": "growth",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "account": "239f73ce-1db4-40a8-b4a7-2a14b5f68068",
+    "model": "fixed",
+    "rate": "0.035",
+    "volatility": "0",
+    "startOffset": 0,
+    "endOffset": 3650,
+    "event": "2d60507e-b5b2-466b-968c-b364ae24e976",
+    "createdAt": 1781511600000
+   }
+  },
+  {
+   "id": "a772c319-dd50-47c9-8f35-ff291f5d32ae",
+   "type": "transfer",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Nothing yet",
+    "amountType": "fixed",
+    "amount": "0",
+    "percent": 0,
+    "priority": 0,
+    "recurrence": "*-*-15",
+    "start": "2026-06-15",
+    "createdAt": 1781511660000
+   }
+  },
+  {
+   "id": "9871fb94-c360-47fb-a7e4-eeb696eafc0b",
+   "type": "transfer",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Interest",
+    "from": "78741185-273d-4a37-8d9b-464ca9746a0f",
+    "to": "239f73ce-1db4-40a8-b4a7-2a14b5f68068",
+    "amountType": "fixed",
+    "amount": "7000",
+    "percent": 0,
+    "priority": 0,
+    "recurrence": "*-*-15",
+    "startOffset": 0,
+    "event": "2d60507e-b5b2-466b-968c-b364ae24e976",
+    "createdAt": 1781511900000
+   }
+  },
+  {
+   "id": "950f6591-6422-47b9-9bf3-83b232e4a1e2",
+   "type": "transfer",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Deposit",
+    "from": "511094c1-204d-4fbd-9f29-1d0969c87ece",
+    "amountType": "fixed",
+    "amount": "300000",
+    "percent": 0,
+    "priority": 0,
+    "onceOffset": -14,
+    "startOffset": -14,
+    "event": "2d60507e-b5b2-466b-968c-b364ae24e976",
+    "createdAt": 1781511960000
+   }
+  },
+  {
+   "id": "48f9bde6-4201-4a58-9c6c-b807bb4a19b2",
+   "type": "transfer",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "A gift",
+    "to": "78741185-273d-4a37-8d9b-464ca9746a0f",
+    "amountType": "fixed",
+    "amount": "5000",
+    "percent": 0,
+    "priority": 0,
+    "recurrence": "2026-09-01",
+    "start": "2026-09-01",
+    "createdAt": 1781512020000
+   }
+  },
+  {
+   "id": "76033f54-8b3b-496f-aeb6-42ad13cd6ee7",
+   "type": "transfer",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Rent",
+    "from": "78741185-273d-4a37-8d9b-464ca9746a0f",
+    "amountType": "fixed",
+    "amount": "9500",
+    "percent": 0,
+    "priority": 0,
+    "recurrence": "*-*-last",
+    "start": "2026-06-15",
+    "category": "843236ee-71fc-4296-9702-4f36693fbf79",
+    "createdAt": 1781511720000
+   }
+  },
+  {
+   "id": "33274036-a32e-4bc1-8be3-4f867e15b701",
+   "type": "transfer",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Saving",
+    "from": "78741185-273d-4a37-8d9b-464ca9746a0f",
+    "to": "511094c1-204d-4fbd-9f29-1d0969c87ece",
+    "amountType": "percent",
+    "amount": "0",
+    "percent": 0.1,
+    "priority": 2,
+    "recurrence": "*-*-15",
+    "start": "2026-06-15",
+    "createdAt": 1781511780000
+   }
+  },
+  {
+   "id": "ee3c4dde-e094-448d-b73c-276a83689511",
+   "type": "transfer",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Meal card",
+    "to": "78741185-273d-4a37-8d9b-464ca9746a0f",
+    "amountType": "fixed",
+    "amount": "normal(1900,100)",
+    "percent": 0,
+    "priority": 0,
+    "recurrence": "*-*-15",
+    "start": "2026-06-15",
+    "disabled": true,
+    "noCashflow": true,
+    "createdAt": 1781511840000
+   }
+  },
+  {
+   "id": "79df26d9-482d-4a6d-8066-c0125fdbbe37",
+   "type": "transferEnd",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "transfer": "33274036-a32e-4bc1-8be3-4f867e15b701",
+    "date": "2030-01-01",
+    "createdAt": 1781512080000
+   }
+  },
+  {
+   "id": "fee02054-095c-493e-8392-6b9fe5574d7f",
+   "type": "transferEnd",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "transfer": "9871fb94-c360-47fb-a7e4-eeb696eafc0b",
+    "offset": 3650,
+    "event": "2d60507e-b5b2-466b-968c-b364ae24e976",
+    "createdAt": 1781512140000
+   }
+  },
+  {
+   "id": "410283ac-0c8b-4c1e-8180-5fc88f115104",
+   "type": "transferEnd",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "transfer": "76033f54-8b3b-496f-aeb6-42ad13cd6ee7",
+    "offset": 0,
+    "event": "2d60507e-b5b2-466b-968c-b364ae24e976",
+    "createdAt": 1781512200000
+   }
+  },
+  {
+   "id": "8a2bf684-d884-45f3-8a9e-e9a697b43f20",
+   "type": "salary",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "New job",
+    "to": "78741185-273d-4a37-8d9b-464ca9746a0f",
+    "priority": 0,
+    "recurrence": "*-*-25",
+    "gross": true,
+    "kommun": "MADEUP",
+    "forsamling": "MADEUP FÖRSAMLING",
+    "event": "c7063213-d1ae-4113-8a57-2515232a9833",
+    "createdAt": 1781512380000
+   }
+  },
+  {
+   "id": "6a2196d4-3480-4023-a0f9-aff9b0e70139",
+   "type": "salary",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Bonus",
+    "to": "78741185-273d-4a37-8d9b-464ca9746a0f",
+    "priority": 0,
+    "onceOffset": 45,
+    "disabled": true,
+    "event": "2d60507e-b5b2-466b-968c-b364ae24e976",
+    "createdAt": 1781512440000
+   }
+  },
+  {
+   "id": "1df15ada-fa26-45d6-8607-6f413efa9278",
+   "type": "salary",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Acme",
+    "to": "78741185-273d-4a37-8d9b-464ca9746a0f",
+    "pension": "8633b2e5-baaf-449d-8dbd-5334e4966e67",
+    "priority": 0,
+    "recurrence": "*-*-25",
+    "gross": true,
+    "kommun": "MADEUP",
+    "forsamling": "MADEUP FÖRSAMLING",
+    "church": true,
+    "createdAt": 1781512260000
+   }
+  },
+  {
+   "id": "540ccac8-3932-436b-8a7c-47bf06f7d46a",
+   "type": "salary",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Side job",
+    "priority": 0,
+    "recurrence": "*-*-25",
+    "category": "2a277748-3ffe-42d7-b436-85cb53e92c14",
+    "createdAt": 1781512320000
+   }
+  },
+  {
+   "id": "c94359fc-c1d6-469f-a42c-1c197944918d",
+   "type": "salaryAmount",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "salary": "1df15ada-fa26-45d6-8607-6f413efa9278",
+    "amount": "52000",
+    "start": "2025-01-01",
+    "createdAt": 1781512500000
+   }
+  },
+  {
+   "id": "c8dcf19c-baf5-45ff-bb42-fd6b3924a7b2",
+   "type": "salaryAmount",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "salary": "1df15ada-fa26-45d6-8607-6f413efa9278",
+    "amount": "56000",
+    "startOffset": 0,
+    "event": "2d60507e-b5b2-466b-968c-b364ae24e976",
+    "createdAt": 1781512560000
+   }
+  },
+  {
+   "id": "091b548e-ffdc-4f10-969f-7a84b5fcf0ad",
+   "type": "salaryAmount",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "salary": "540ccac8-3932-436b-8a7c-47bf06f7d46a",
+    "amount": "0",
+    "start": "2026-06-15",
+    "createdAt": 1781512620000
+   }
+  },
+  {
+   "id": "5852174e-135b-4706-aae0-752025a31d09",
+   "type": "salaryAmount",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "salary": "6a2196d4-3480-4023-a0f9-aff9b0e70139",
+    "amount": "20000",
+    "startOffset": 0,
+    "event": "2d60507e-b5b2-466b-968c-b364ae24e976",
+    "createdAt": 1781512680000
+   }
+  },
+  {
+   "id": "23f10dbe-2453-4d02-91d0-451f184fcc8e",
+   "type": "salaryAmount",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "salary": "8a2bf684-d884-45f3-8a9e-e9a697b43f20",
+    "amount": "uniform(60000,64000)",
+    "startOffset": 0,
+    "event": "c7063213-d1ae-4113-8a57-2515232a9833",
+    "createdAt": 1781512740000
+   }
+  },
+  {
+   "id": "d8244599-8f06-4f14-ac01-0453198d72f1",
+   "type": "salaryAdjustment",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "salary": "1df15ada-fa26-45d6-8607-6f413efa9278",
+    "start": "2026-06-15",
+    "vacationDays": 0,
+    "sickDays": 0,
+    "sickOccasions": 0,
+    "vabDays": 0,
+    "createdAt": 1781512800000
+   }
+  },
+  {
+   "id": "d6217ca9-f243-4eec-b0a9-6db3abf037eb",
+   "type": "salaryAdjustment",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "salary": "1df15ada-fa26-45d6-8607-6f413efa9278",
+    "startOffset": 30,
+    "vacationDays": 25,
+    "sickDays": 2,
+    "sickOccasions": 3,
+    "vabDays": 4.5,
+    "event": "2d60507e-b5b2-466b-968c-b364ae24e976",
+    "createdAt": 1781512860000
+   }
+  },
+  {
+   "id": "8c99d54c-342e-48f7-bf2e-27054a4d64ed",
+   "type": "partialLeave",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "salary": "1df15ada-fa26-45d6-8607-6f413efa9278",
+    "start": "2026-08-01",
+    "end": "2026-12-01",
+    "sjukDays": 40,
+    "lagstaDays": 5,
+    "skippedDays": 45,
+    "createdAt": 1781512920000
+   }
+  },
+  {
+   "id": "db251798-52e1-4af3-852e-3efed9456d67",
+   "type": "partialLeave",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "salary": "8a2bf684-d884-45f3-8a9e-e9a697b43f20",
+    "startOffset": 10,
+    "endOffset": 100,
+    "sjukDays": 0,
+    "lagstaDays": 0,
+    "skippedDays": 0,
+    "event": "c7063213-d1ae-4113-8a57-2515232a9833",
+    "createdAt": 1781512980000
+   }
+  },
+  {
+   "id": "d02ec604-07c5-4d61-bbfd-19926e8606a0",
+   "type": "fullLeave",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "salary": "1df15ada-fa26-45d6-8607-6f413efa9278",
+    "start": "2027-06-01",
+    "end": "2027-12-01",
+    "sjukDaysPerWeek": 5,
+    "createdAt": 1781513040000
+   }
+  },
+  {
+   "id": "c0d97586-55e4-48b6-b5dc-5cabfb619fc8",
+   "type": "fullLeave",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "salary": "1df15ada-fa26-45d6-8607-6f413efa9278",
+    "startOffset": 400,
+    "endOffset": 500,
+    "sjukDaysPerWeek": 0,
+    "event": "2d60507e-b5b2-466b-968c-b364ae24e976",
+    "createdAt": 1781513100000
+   }
+  },
+  {
+   "id": "39017509-38bf-4886-af5e-4f7e4550943b",
+   "type": "salaryEnd",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "salary": "540ccac8-3932-436b-8a7c-47bf06f7d46a",
+    "date": "2029-01-01",
+    "createdAt": 1781513160000
+   }
+  },
+  {
+   "id": "ee314b20-1b2c-4a19-9c38-737ffd3274ad",
+   "type": "salaryEnd",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "salary": "1df15ada-fa26-45d6-8607-6f413efa9278",
+    "offset": 0,
+    "event": "c7063213-d1ae-4113-8a57-2515232a9833",
+    "createdAt": 1781513220000
+   }
+  },
+  {
+   "id": "43f1958c-6fc8-4e9b-9fe9-f239cf3b77c6",
+   "type": "billAccount",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Home",
+    "recurrence": "*-*-01",
+    "priority": 0,
+    "createdAt": 1781513280000
+   }
+  },
+  {
+   "id": "82400075-ce94-432f-8822-c4a6d839c045",
+   "type": "billAccount",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "name": "Subscriptions",
+    "from": "78741185-273d-4a37-8d9b-464ca9746a0f",
+    "recurrence": "*-*-01",
+    "priority": 0,
+    "disabled": true,
+    "createdAt": 1781513340000
+   }
+  },
+  {
+   "id": "fc45e1b3-e2ec-41a5-a5db-cd644cf19b96",
+   "type": "bill",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "billAccount": "43f1958c-6fc8-4e9b-9fe9-f239cf3b77c6",
+    "name": "Power",
+    "category": "843236ee-71fc-4296-9702-4f36693fbf79",
+    "createdAt": 1781513400000
+   }
+  },
+  {
+   "id": "a496468d-8c13-423a-83b7-ba02966a1b21",
+   "type": "billAmount",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "bill": "fc45e1b3-e2ec-41a5-a5db-cd644cf19b96",
+    "amount": "850",
+    "period": "monthly",
+    "start": "2026-06-15",
+    "createdAt": 1781513460000
+   }
+  },
+  {
+   "id": "11e9f409-f487-4199-b462-69737fe0cddd",
+   "type": "billAmount",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "bill": "7373721a-7712-4038-b779-73f0e774e00e",
+    "amount": "120",
+    "period": "yearly",
+    "currency": "EUR",
+    "start": "2026-06-15",
+    "createdAt": 1781513580000
+   }
+  },
+  {
+   "id": "b6efc274-6002-4df7-825c-eb6479b4b59c",
+   "type": "bill",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "billAccount": "43f1958c-6fc8-4e9b-9fe9-f239cf3b77c6",
+    "name": "Fee",
+    "category": "843236ee-71fc-4296-9702-4f36693fbf79",
+    "event": "2d60507e-b5b2-466b-968c-b364ae24e976",
+    "createdAt": 1781513700000
+   }
+  },
+  {
+   "id": "f07cd5c3-f479-41ea-919e-e358f484d540",
+   "type": "billAmount",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "bill": "b6efc274-6002-4df7-825c-eb6479b4b59c",
+    "amount": "3200",
+    "period": "monthly",
+    "startOffset": 0,
+    "event": "2d60507e-b5b2-466b-968c-b364ae24e976",
+    "createdAt": 1781513760000
+   }
+  },
+  {
+   "id": "7373721a-7712-4038-b779-73f0e774e00e",
+   "type": "bill",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "billAccount": "82400075-ce94-432f-8822-c4a6d839c045",
+    "name": "Music",
+    "notes": "Shared with a friend",
+    "url": "https://example.com/music",
+    "createdAt": 1781513520000
+   }
+  },
+  {
+   "id": "acd42398-f2d2-4860-bbbc-1e235e0d85e6",
+   "type": "bill",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "billAccount": "43f1958c-6fc8-4e9b-9fe9-f239cf3b77c6",
+    "name": "No amount yet",
+    "disabled": true,
+    "createdAt": 1781513640000
+   }
+  },
+  {
+   "id": "8d40ae8a-a2db-44c3-9ef2-d95c016910cb",
+   "type": "billAmount",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "bill": "fc45e1b3-e2ec-41a5-a5db-cd644cf19b96",
+    "amount": "normal(900,50)",
+    "period": "monthly",
+    "start": "2027-01-01",
+    "end": "2028-01-01",
+    "createdAt": 1781513820000
+   }
+  },
+  {
+   "id": "a9264e87-319d-4780-a9a2-79040f9abf47",
+   "type": "billAmount",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "bill": "acd42398-f2d2-4860-bbbc-1e235e0d85e6",
+    "amount": "0",
+    "period": "monthly",
+    "start": "2026-06-15",
+    "createdAt": 1781513880000
+   }
+  },
+  {
+   "id": "57a88a21-10f3-417b-8da1-7acbdfebc863",
+   "type": "billAmount",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "bill": "7373721a-7712-4038-b779-73f0e774e00e",
+    "amount": "120",
+    "period": "yearly",
+    "currency": "USD",
+    "startOffset": 60,
+    "endOffset": 425,
+    "event": "2d60507e-b5b2-466b-968c-b364ae24e976",
+    "createdAt": 1781513940000
+   }
+  },
+  {
+   "id": "e2dd0744-2e5c-497d-877c-4cc3d6578836",
+   "type": "billEnd",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "bill": "7373721a-7712-4038-b779-73f0e774e00e",
+    "date": "2031-01-01",
+    "createdAt": 1781514000000
+   }
+  },
+  {
+   "id": "7bcfd370-b00e-4dac-82f9-307800d1c69f",
+   "type": "billEnd",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "bill": "b6efc274-6002-4df7-825c-eb6479b4b59c",
+    "offset": 1825,
+    "event": "2d60507e-b5b2-466b-968c-b364ae24e976",
+    "createdAt": 1781514060000
+   }
+  },
+  {
+   "id": "0f08db79-4b55-414b-94a1-26e4c7648a07",
+   "type": "round",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "account": "a9e05e02-51e7-45d9-8e9e-e71855a9940b",
+    "date": "2025-03-01",
+    "valuation": 20000000,
+    "shares": 1000000,
+    "investment": 5000000,
+    "savedAt": 1781514120000,
+    "createdAt": 1781514120000
+   }
+  },
+  {
+   "id": "f4658c5a-a5cf-4646-841d-473940eb9842",
+   "type": "round",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "account": "a9e05e02-51e7-45d9-8e9e-e71855a9940b",
+    "offset": 200,
+    "valuation": 60000000,
+    "shares": 1250000,
+    "investment": 10000000,
+    "event": "2d60507e-b5b2-466b-968c-b364ae24e976",
+    "savedAt": 1781514180000,
+    "createdAt": 1781514180000
+   }
+  },
+  {
+   "id": "3b1fc0bb-9f06-479e-9675-1f1b8585a241",
+   "type": "round",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "account": "c05f1c0e-dd05-4156-b687-f2f859904e85",
+    "offset": 0,
+    "event": "c7063213-d1ae-4113-8a57-2515232a9833",
+    "savedAt": 1781514240000,
+    "createdAt": 1781514240000
+   }
+  },
+  {
+   "id": "72eed221-8e64-46f0-ad96-b54e904d2c76",
+   "type": "round",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "account": "a9e05e02-51e7-45d9-8e9e-e71855a9940b",
+    "date": "2026-06-15",
+    "savedAt": 1781514300000,
+    "createdAt": 1781514300000
+   }
+  },
+  {
+   "id": "9c6cfd37-fe98-4672-9282-91207819f8f2",
+   "type": "shareChange",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "account": "a9e05e02-51e7-45d9-8e9e-e71855a9940b",
+    "date": "2025-04-01",
+    "shares": 2000,
+    "price": 40000,
+    "cash": "78741185-273d-4a37-8d9b-464ca9746a0f",
+    "createdAt": 1781514360000
+   }
+  },
+  {
+   "id": "8fc771d9-1708-42d5-b845-bd46d5d4e536",
+   "type": "shareChange",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "account": "a9e05e02-51e7-45d9-8e9e-e71855a9940b",
+    "date": "2025-04-01",
+    "shares": -500,
+    "price": 12500,
+    "createdAt": 1781514420000
+   }
+  },
+  {
+   "id": "b59063e6-069d-4cbc-a884-f3e75ab323b2",
+   "type": "shareChange",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "account": "a9e05e02-51e7-45d9-8e9e-e71855a9940b",
+    "offset": 300,
+    "shares": -1000,
+    "price": 60000,
+    "cash": "511094c1-204d-4fbd-9f29-1d0969c87ece",
+    "event": "2d60507e-b5b2-466b-968c-b364ae24e976",
+    "createdAt": 1781514480000
+   }
+  },
+  {
+   "id": "77667771-38e8-4cc2-9138-40f00146783e",
+   "type": "shareChange",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "account": "c05f1c0e-dd05-4156-b687-f2f859904e85",
+    "date": "2026-06-15",
+    "createdAt": 1781514540000
+   }
+  },
+  {
+   "id": "05da9cf7-2946-4b62-98a3-b610a178e33d",
+   "type": "option",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "account": "a9e05e02-51e7-45d9-8e9e-e71855a9940b",
+    "source": "78741185-273d-4a37-8d9b-464ca9746a0f",
+    "shares": 3000,
+    "strike": 12.5,
+    "granted": "2025-01-15",
+    "end": "2030-06-15",
+    "createdAt": 1781514600000
+   }
+  },
+  {
+   "id": "1a5ce148-c80d-457c-86bf-183a1943fca8",
+   "type": "option",
+   "scope": "898030c4-7dd8-468a-84bf-44134812b7b7",
+   "fields": {
+    "account": "a9e05e02-51e7-45d9-8e9e-e71855a9940b",
+    "source": "78741185-273d-4a37-8d9b-464ca9746a0f",
+    "granted": "2026-06-15",
+    "end": "2030-06-15",
+    "createdAt": 1781514660000
+   }
+  }
+ ],
+ "households": {}
+}

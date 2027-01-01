@@ -1,5 +1,5 @@
 // Programs that download what a user can see, and nothing else, with a token.
-import type { Fields } from "../web/platform/sync/protocol.ts";
+import type { Fields, Saved } from "../web/platform/sync/protocol.ts";
 import { first } from "./database.ts";
 import { hashToken, newId, newToken } from "./secrets.ts";
 import type { Store } from "./store.ts";
@@ -25,18 +25,10 @@ export const removeBackupToken = (store: Store, user: string, id: string): void 
 export const useBackupToken = (store: Store, token: string): string | undefined =>
   first<{ user_id: string }>(store.db, "UPDATE backup_tokens SET used_at = ? WHERE hash = ? RETURNING user_id", store.now(), hashToken(token))?.user_id;
 
-/** An entity without the fields that have their default value. */
-export interface SavedEntity {
-  id: string;
-  type: string;
-  scope: string;
-  fields: Fields;
-}
-
 /** What an app's export file says. households has by scope which of the user's households uses it. */
 export interface Export {
   user: string;
-  entities: SavedEntity[];
+  entities: Saved[];
   households: Record<string, string>;
 }
 

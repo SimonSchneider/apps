@@ -14,4 +14,22 @@ here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 config=$(node --disable-warning=ExperimentalWarning "$here/apps.mjs" config)
 PATH=$PATH:$here/../node_modules/.bin
 # The config names files by their whole paths, which start at the import path /.
-exec workerd serve -I / "$config"
+workerd serve -I / "$config" &
+server=$!
+
+# workerd would wait for every open app to go away, as each keeps a connection
+# for live updates. So that gets three seconds. What was saved is safe by then.
+stopped=
+stop() {
+	stopped=true
+	kill -TERM "$server" 2>/dev/null || true
+	(sleep 3 && kill -KILL "$server") >/dev/null 2>&1 &
+	last=$!
+}
+trap stop TERM INT
+status=0
+wait "$server" || status=$?
+[ -n "$stopped" ] || exit "$status"
+wait "$server" || true
+kill "$last" 2>/dev/null || true
+exit 0
