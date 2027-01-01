@@ -128,6 +128,12 @@ for (const [size, device] of Object.entries(sizes)) {
 
       // As in pefigo, it ends with the cashflows by Account Type.
       await expect(page.getByRole("heading", { name: "Transfers, by account type" })).toBeVisible();
+      // Scrolled to the end, the month's total is above them: in a wide window it stays in view next to the list, and no further.
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const edges = () => page.evaluate(() => [document.querySelector(".budget-total")!.getBoundingClientRect().bottom, document.querySelector(".budget-flows")!.getBoundingClientRect().top] as const);
+      await expect.poll(async () => (await edges())[1]).toBeLessThan(page.viewportSize()!.height);
+      const [totalEnds, flowsStart] = await edges();
+      expect(totalEnds).toBeLessThanOrEqual(flowsStart);
       await page.getByRole("link", { name: "Cashflows" }).click();
       await expect(page).toHaveURL(/\/money\/cashflows\?by=type$/);
       await expect(page.getByRole("button", { name: "By account type" })).toHaveAttribute("aria-pressed", "true");
