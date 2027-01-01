@@ -20,7 +20,7 @@ export type Part = "" | "overview" | "session" | "exercises" | "routines" | "acc
  * What's around a screen. Wide windows have a sidebar. Phones have tabs, unless
  * it's a screen of its own, such as a workout.
  */
-export function Frame(props: { part?: Part | undefined; own?: boolean | undefined; children: ComponentChildren }) {
+export function Frame(props: { part?: Part | undefined; own?: boolean | undefined; working?: boolean | undefined; children: ComponentChildren }) {
   const { part, own, children } = props;
   if (useWide()) {
     return (
@@ -33,7 +33,7 @@ export function Frame(props: { part?: Part | undefined; own?: boolean | undefine
   if (own) {
     return (
       <>
-        <Notice />
+        <Notice working={props.working} />
         {children}
       </>
     );
@@ -122,13 +122,15 @@ function Sidebar({ part }: { part: Part | undefined }) {
   );
 }
 
-/** Whether everything has reached the server, or the way to sign in. */
+/** Whether everything has reached the server, or the way to an account. */
 export function SyncLine() {
   const status = useContext(StatusContext);
   const waiting = useStore().unsyncedCount;
+  // The notice says that, on every screen.
+  if (status === "signedOut") return null;
   return (
     <div class="sync" role="status">
-      {status === "local" || status === "signedOut" ? (
+      {status === "local" ? (
         <a class="link" href={loginUrl("/")}>
           Sign in to sync
         </a>
@@ -139,10 +141,16 @@ export function SyncLine() {
   );
 }
 
-/** What someone should know or do about the app itself. */
-function Notice() {
-  return <Banner class="notice" actionClass="link" store={useStore()} status={useContext(StatusContext)} texts={notice} />;
+/**
+ * What someone should know or do about the app itself. On a phone it's above
+ * the screen, so while a workout is logged it only says what can't wait: the
+ * Log button is pressed without looking, and mustn't move.
+ */
+function Notice(props: { working?: boolean | undefined }) {
+  return <Banner class="notice" actionClass="link" store={useStore()} status={useContext(StatusContext)} texts={props.working ? urgent : notice} />;
 }
 
-// The home screen and the sidebar say the rest, see SyncLine.
-const notice: BannerTexts = { ...englishBanner("Workout"), signedOut: undefined, offline: undefined };
+// Whoever was signed out is told on every screen, as what they log stays on this device until they sign in again.
+// That the server can't be reached is less urgent: the home screen and the sidebar say so, see SyncLine.
+const notice: BannerTexts = { ...englishBanner("Workout"), offline: undefined };
+const urgent: BannerTexts = { ...notice, signedOut: undefined };

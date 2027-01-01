@@ -81,7 +81,10 @@ Weights are in kg; a weight of 0 is shown as bodyweight (BW).
 *Sign in to sync* is on the home screen. Once signed in, changes are sent a
 moment after you make them, and show up on your other devices at once. Two
 devices can change different things about the same set. Without a connection the
-app works as usual and catches up later.
+app works as usual and catches up later. When a sign-in has ended, every screen
+says so, as what you log then stays on the device until you sign in again. Only
+the screen where you log a workout on a phone doesn't, where nothing may move
+the Log button.
 
 On a phone the home screen appears at once when the app is opened: it is kept
 as it was last seen, and shown until the app has loaded.
