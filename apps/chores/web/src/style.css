@@ -865,8 +865,10 @@ fieldset {
   margin-top: 0.375rem;
 }
 
-input[type="file"] {
-  padding: 0.5rem 0.75rem;
+/* The file that was chosen, under the button that chose it. */
+.chosen {
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
 }
 
 .pick {
@@ -984,17 +986,20 @@ input[type="file"] {
   margin-top: 0.875rem;
 }
 
-.files .button {
+/* A button that opens a file: the browser's own field lies on it, unseen. */
+.files .button,
+.file {
   position: relative;
 }
 
-.files input {
+:is(.files, .file) input {
   position: absolute;
   inset: 0;
   opacity: 0;
+  cursor: pointer;
 }
 
-.files .button:focus-within {
+:is(.files .button, .file):focus-within {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }

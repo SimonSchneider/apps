@@ -576,10 +576,12 @@ test("importing from the old app", async ({ page }) => {
     chore: [{ ...chore, id: "a", name: "Bins" }, { ...chore, id: "b", name: "Vacuum", snoozed_for: 1 }],
     chore_event: ["a", "b"].map((id) => ({ id: `e-${id}`, chore_id: id, occurred_at: today - 7, event_type: "complete", created_by: "u" })),
   };
-  const choose = (contents: unknown) => page.getByLabel("Exported file").setInputFiles({ name: "chores-export.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(contents)) });
+  const choose = (contents: unknown) => page.getByLabel("Choose the file").setInputFiles({ name: "chores-export.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(contents)) });
   await page.goto("/");
   await page.getByRole("link", { name: "Import from the old app" }).click();
   await choose({ app: "workout" });
+  // The button is the app's own, and says which file was chosen.
+  await expect(page.getByText("chores-export.json")).toBeVisible();
   await expect(page.getByText("This file isn’t an export")).toBeVisible();
   await choose(file);
   await expect(page.getByText("Adds 1 list, 2 chores and 2 times that something was done.")).toBeVisible();
