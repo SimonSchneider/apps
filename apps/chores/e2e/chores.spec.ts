@@ -163,6 +163,35 @@ test("holding a button offers other days", async ({ page }) => {
   await expect(group(page, "This week").getByText("Bins")).toBeVisible();
 });
 
+test("a sheet is called by its title, and gives the keyboard back to what opened it", async ({ page }) => {
+  const list = await newList(page, "Home");
+  await add(page, "Bins", "10d");
+  await page.goto("/");
+  const opener = page.getByRole("button", { name: "New list" });
+  const sheet = page.getByRole("dialog", { name: "New list" });
+  // With its own button, with Escape, and with a tap next to it.
+  for (const close of [() => sheet.getByRole("button", { name: "Close" }).click(), () => page.keyboard.press("Escape"), () => page.mouse.click(200, 20)]) {
+    await opener.focus();
+    await page.keyboard.press("Enter");
+    await expect(sheet.getByLabel("Name")).toBeFocused();
+    await close();
+    await expect(sheet).toBeHidden();
+    await expect(opener).toBeFocused();
+  }
+
+  // After choosing something in it, too.
+  await page.goto(list);
+  await page.getByRole("link", { name: /^Bins/ }).click();
+  const earlier = page.getByRole("button", { name: "Done earlier…" });
+  await earlier.focus();
+  await page.keyboard.press("Enter");
+  const days = page.getByRole("dialog", { name: /^When was/ });
+  await expect(days.getByRole("button", { name: /^Today/ })).toBeFocused();
+  await days.getByRole("button", { name: /^Yesterday/ }).press("Enter");
+  await expect(days).toBeHidden();
+  await expect(earlier).toBeFocused();
+});
+
 test("certain days, once, and changing a chore", async ({ page }) => {
   const list = await newList(page, "Home");
   await page.getByRole("link", { name: "New chore" }).click();
