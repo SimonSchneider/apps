@@ -27,9 +27,9 @@
 .chart {
   --chart-ink: var(--text, light-dark(#1a2230, #e8ecf3));
   --chart-muted: var(--muted, light-dark(#596579, #a3aebf));
-  --chart-rule: var(--line, light-dark(#dbe1ea, #343c48));
-  --chart-surface: var(--card, light-dark(#ffffff, #1d232c));
-  --chart-focus: var(--accent, light-dark(#1f4e94, #9dc0f7));
+  --chart-rule: var(--line, light-dark(#d8e2e0, #33403e));
+  --chart-surface: var(--card, light-dark(#ffffff, #1b2524));
+  --chart-focus: var(--accent, light-dark(#0e4f4a, #9af0d8));
   min-width: 0;
   margin: 0;
   color: var(--chart-ink);
@@ -734,7 +734,7 @@
 }
 
 .chart-spark-zero {
-  stroke: var(--line, light-dark(#dbe1ea, #343c48));
+  stroke: var(--line, light-dark(#d8e2e0, #33403e));
   stroke-width: 1;
 }
 

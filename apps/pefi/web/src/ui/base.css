@@ -14,19 +14,20 @@
 
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f4f6fa, #14181f);
-  --card: light-dark(#ffffff, #1d232c);
-  --line: light-dark(#dbe1ea, #343c48);
+  /* The accent is the teal of the icon, and its mint where the look is dark. The surfaces lean the same way. */
+  --bg: light-dark(#f2f6f5, #121a19);
+  --card: light-dark(#ffffff, #1b2524);
+  --line: light-dark(#d8e2e0, #33403e);
   --text: light-dark(#1a2230, #e8ecf3);
   --muted: light-dark(#596579, #a3aebf);
-  --accent: light-dark(#1f4e94, #9dc0f7);
-  --on-accent: light-dark(#ffffff, #10203a);
+  --accent: light-dark(#0e4f4a, #9af0d8);
+  --on-accent: light-dark(#ffffff, #06302c);
   --notice: light-dark(#fff0c9, #4a3b12);
   --on-notice: light-dark(#4b3706, #fbe9b7);
   --danger: light-dark(#b02a1c, #ffa294);
   --good: light-dark(#1b7043, #7fd0a0);
   --warn: light-dark(#8a5a00, #f0c05a);
-  --track: light-dark(#e6eaf1, #2c343f);
+  --track: light-dark(#e3ebe9, #2a3634);
 
   /* What a number is, as the color of its text. */
   --asset: light-dark(#1f66c1, #6aa9f5);
