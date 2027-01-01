@@ -307,8 +307,13 @@
     font-size: var(--small);
   }
 
+  /* The × is as wide as anything else to tap, and the room for it is the cell's own edges. */
+  .table-wrap table.figures tbody tr > th {
+    padding-inline: var(--s1) 0;
+  }
+
   .table-wrap .date-cell .icon-button {
-    width: 1.75rem;
+    width: 44px;
   }
 }
 
@@ -352,8 +357,8 @@
 .table-wrap table.figures thead tr:nth-child(2) th {
   top: 2.25rem;
   max-width: 9rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  height: 2.75rem;
+  padding: 0;
 }
 
 .table-wrap table.figures thead th.type {
@@ -361,9 +366,19 @@
   text-align: start;
 }
 
+/* A name leads to its account from anywhere in its cell. */
 .table-wrap table.figures thead th a {
+  display: block;
+  padding-inline: var(--s3);
+  overflow: hidden;
+  line-height: 2.75rem;
   text-decoration: none;
+  text-overflow: ellipsis;
   color: inherit;
+}
+
+.table-wrap table.figures thead th a:focus-visible {
+  outline-offset: -3px;
 }
 
 .table-wrap table.figures tbody th,
@@ -396,6 +411,8 @@
   grid-template-columns: auto auto;
   align-items: center;
   justify-content: space-between;
+  /* Between changing a date and deleting its balances. */
+  column-gap: var(--s2);
 }
 
 .date-cell .date {
@@ -407,8 +424,7 @@
 }
 
 .date-cell .icon-button {
-  width: 2.25rem;
-  height: 2.25rem;
+  height: 2.75rem;
 }
 
 .date-cell .icon-button .icon {

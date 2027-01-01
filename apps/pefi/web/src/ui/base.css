@@ -551,6 +551,11 @@ select:disabled {
   color: var(--muted);
 }
 
+/* A link in a sentence is tapped a little above and below its words too. The line stays as tall as it is. */
+:is(.hint, .note) a:not([class]) {
+  padding-block: 0.75rem;
+}
+
 /* A file to choose looks like the button that it is. The input itself is only there for the keyboard and for screen readers. */
 .file {
   position: relative;

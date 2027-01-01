@@ -206,6 +206,42 @@ for (const width of [320, 360, 412]) {
       expect(said.y + said.height).toBeLessThanOrEqual(frame.y + frame.height + 1);
     });
 
+    test("what is tapped is as large as a finger: the × of a date, an account's name above the table, a link in a sentence and a name in the diagram", async ({ page }) => {
+      await start(page);
+      await open(page, "/balances/table", "Balances");
+      const table = page.locator(".table-wrap");
+      // Deleting a date's balances is no smaller than anything else, and a gap away from changing the date.
+      const [date, remove] = [(await table.getByRole("button", { name: "1 Jun 2026, change the date" }).boundingBox())!, (await table.getByRole("button", { name: "Delete the balances of 1 Jun 2026" }).boundingBox())!];
+      expect(remove.width).toBeGreaterThanOrEqual(44);
+      expect(remove.height).toBeGreaterThanOrEqual(44);
+      expect(remove.x - (date.x + date.width)).toBeGreaterThanOrEqual(8);
+      // An account's name leads to it from the whole of its cell.
+      const name = (await table.getByRole("link", { name: "Checking" }).boundingBox())!;
+      expect(name.height).toBeGreaterThanOrEqual(44);
+      expect(name.width).toBeGreaterThanOrEqual(100);
+
+      // A link in a sentence is taller than its words, and the sentence is no taller for it.
+      await open(page, "/", "Overview");
+      const link = page.getByRole("main").getByRole("link", { name: "Accounts", exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await lines(page.getByRole("main").locator("p", { has: page.getByRole("link", { name: "Accounts", exact: true }) }))).toBeLessThanOrEqual(3);
+
+      // A name in the diagram is tapped above and below its two lines too, where no other name is.
+      await open(page, "/money/cashflows", "Cashflows");
+      const node = page.locator(".chart-flow-node").first();
+      await expect(node).toBeVisible();
+      const reached = await page.locator(".chart-flow-node").evaluateAll((nodes) =>
+        nodes.map((each) => {
+          const [box, reach] = [each.getBoundingClientRect(), parseFloat((each as HTMLElement).style.getPropertyValue("--reach"))];
+          const at = (y: number) => document.elementFromPoint(box.left + box.width / 2, y)?.closest("button") === each;
+          return { reach, above: at(box.top - reach + 1), below: at(box.bottom + reach - 1), tall: box.height + 2 * reach };
+        }),
+      );
+      expect(reached.length).toBeGreaterThan(1);
+      for (const each of reached) expect(each.reach === 0 || (each.above && each.below), JSON.stringify(each)).toBe(true);
+      expect(Math.max(...reached.map((each) => each.tall))).toBeGreaterThanOrEqual(44);
+    });
+
     test("the Overview's buttons are inside their card, and the chart's legend has its names whole", async ({ page }) => {
       await start(page);
       await open(page, "/", "Overview");

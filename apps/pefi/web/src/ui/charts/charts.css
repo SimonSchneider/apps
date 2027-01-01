@@ -659,6 +659,13 @@
   transform: translateY(-50%);
 }
 
+/* A name is tapped a little above and below itself too, as far as the names next to it leave room. */
+.chart-flow-node::after {
+  position: absolute;
+  inset: calc(-1 * var(--reach, 0px)) 0;
+  content: "";
+}
+
 .chart-flow-node[aria-pressed="true"] span {
   font-weight: 700;
 }
