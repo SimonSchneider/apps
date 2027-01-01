@@ -84,7 +84,7 @@ make build                # one file, dist/server.js, web app included
 node dist/server.js       # or with Bun or Deno
 ```
 
-It needs Node 22 and no packages.
+It needs Node 26 and no packages.
 
 It is configured with environment variables:
 
@@ -230,7 +230,7 @@ app keeps its own data, so sign in once more there.
 
 ## Developing
 
-You need Node 22 and make. From this folder:
+You need Node 26 and make. From this folder:
 
 ```sh
 make check test   # types and unit tests

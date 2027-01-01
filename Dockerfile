@@ -7,7 +7,7 @@
 # The file is the same on every platform, so building for another one
 # (--platform linux/arm64) stays fast.
 
-FROM --platform=$BUILDPLATFORM node:22-alpine AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 ARG APP
 WORKDIR /src
 COPY package.json package-lock.json ./
@@ -24,11 +24,11 @@ RUN mkdir -p /out /data \
     && chmod +x /out/$APP && ln -s $APP /out/app
 
 # The one for the platform that the image is for. Nothing runs in it here.
-FROM node:22-alpine AS node
+FROM node:26-alpine AS node
 
 FROM scratch
 COPY --from=node /usr/local/bin/node /usr/local/bin/
-COPY --from=node /usr/lib/libstdc++.so.6 /usr/lib/libgcc_s.so.1 /usr/lib/
+COPY --from=node /usr/lib/libstdc++.so.6 /usr/lib/libgcc_s.so.1 /usr/lib/libatomic.so.1 /usr/lib/
 COPY --from=node /lib/ld-musl-*.so.1 /lib/
 COPY --from=build /out/ /
 # The database is in the current folder, unless a setting says otherwise. Mount a

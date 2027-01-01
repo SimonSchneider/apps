@@ -14,7 +14,7 @@ Each app's README says how to run it. [Several apps at home](workerd/README.md) 
 
 ## Work on it
 
-You need Node 22 and make. The npm packages of all apps are installed together, at the top of the repository, which make does by itself. Every app has the same targets:
+You need Node 26, npm 12 (`npm install -g npm@12`) and make. The npm packages of all apps are installed together, at the top of the repository, which make does by itself. Every app has the same targets:
 
 ```sh
 make -C apps/parplan check test  # types and unit tests

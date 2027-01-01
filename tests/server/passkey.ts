@@ -1,7 +1,9 @@
-import { createHash, createSign, generateKeyPairSync, randomBytes, type KeyPairKeyObjectResult } from "node:crypto";
+import { createHash, createSign, generateKeyPairSync, randomBytes, type KeyObject } from "node:crypto";
 
-export const es256 = (): KeyPairKeyObjectResult => generateKeyPairSync("ec", { namedCurve: "P-256" });
-export const rs256 = (): KeyPairKeyObjectResult => generateKeyPairSync("rsa", { modulusLength: 2048 });
+type KeyPair = { publicKey: KeyObject; privateKey: KeyObject };
+
+export const es256 = (): KeyPair => generateKeyPairSync("ec", { namedCurve: "P-256" });
+export const rs256 = (): KeyPair => generateKeyPairSync("rsa", { modulusLength: 2048 });
 
 const sha256 = (data: Buffer | string): Buffer => createHash("sha256").update(data).digest();
 
@@ -32,7 +34,7 @@ export class Device {
   /** Where the browser says it is, and the site that the device thinks it's for. */
   origin: string;
   site: string;
-  keys: KeyPairKeyObjectResult;
+  keys: KeyPair;
 
   constructor(url: string, keys = es256()) {
     this.origin = url;

@@ -154,7 +154,7 @@ Then open the address, enter your name and the setup code, and create your passk
 
 ## Work on it
 
-You need a current Node 22 release and make. For the browser tests, run `npm ci` and `npx playwright install chromium` first.
+You need a current Node 26 release and make. For the browser tests, run `npm ci` and `npx playwright install chromium` first.
 
 ```sh
 make dev-login   # a login provider that lets you in under any name
