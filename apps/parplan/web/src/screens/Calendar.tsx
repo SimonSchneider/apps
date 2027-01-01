@@ -160,7 +160,7 @@ export function Calendar({ plan }: { plan: PlanView }) {
           <Segments label="Vad" value={child || kind === "home" ? kind : "vacation"} onChange={setKind} options={[{ value: "vacation", label: "Semester" }, ...children.map((c) => ({ value: c.id, label: children.length > 1 ? `Ledig med ${c.name}` : "Föräldraledig" })), { value: "home", label: "Hemma obetalt" }]} />
         </div>
       )}
-      {plan.canEdit && <p class="hint">Tryck på en dag för att lägga till eller ta bort. Tryck på veckonumret för hela veckan. Med mus kan du dra.</p>}
+      {plan.canEdit && <p class="hint">Tryck på en dag för att lägga till eller ta bort. Tryck på veckonumret för hela veckan.<span class="with-mouse"> Med mus kan du dra.</span></p>}
       {plan.canEdit && kind === "home" && <p class="hint">Hemma obetalt är en vardag utan både lön och föräldrapenning. Ta bort det om {data.parents[pi].name} jobbar den dagen.</p>}
       {data.from && <p class="hint">Dagar före {swedishDate(data.from)} är bleka. De är bara till för minnet och räknas inte.</p>}
       <div class="year">

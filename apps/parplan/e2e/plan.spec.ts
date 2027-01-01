@@ -316,6 +316,17 @@ test("the calendar is as it was left after a look at something else, and this ye
   await expect(month("Augusti")).toBeInViewport();
 });
 
+test("the calendar only says that days can be dragged over where there is a mouse", async ({ page, browser }) => {
+  await newPlan(page);
+  await page.getByRole("link", { name: "Kalender" }).click();
+  await expect(page.getByText("Tryck på veckonumret för hela veckan.")).toBeVisible();
+  await expect(page.getByText("Med mus kan du dra.")).toBeHidden();
+  const desk = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false })).newPage();
+  await newPlan(desk);
+  await desk.getByRole("link", { name: "Kalender" }).click();
+  await expect(desk.getByText("Med mus kan du dra.")).toBeVisible();
+});
+
 test("the calendar tells work from being at home on the days without föräldrapenning", async ({ page }) => {
   await newPlan(page);
   await addPeriod(page, "Kim", "2027-02-01", "2027-02-14", 4);
