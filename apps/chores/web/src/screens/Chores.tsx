@@ -59,7 +59,7 @@ export function Chores(props: { list?: string }) {
           )}
           {list && (
             <Link href={`${base}/settings`} class="icon-button" aria-label="Settings and sharing of the list">
-              <Icon name="people" />
+              <Icon name="settings" />
             </Link>
           )}
         </>
