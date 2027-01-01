@@ -23,7 +23,7 @@ function SharingOf({ list }: { list: Row<"list"> }) {
   const isOwner = store.can("owner", list.id);
 
   return (
-    <Screen title="Share the list" back={`/lists/${list.id}`}>
+    <Screen title="List settings" back={`/lists/${list.id}`}>
       <NameField label="Name of the list" value={list.name} maxLength={maxLength.list.name} disabled={!store.can("editor", list.id)} onSave={(name) => store.update(list, { name })} />
 
       <People sharing={sharing} name={list.name} user={user?.id} />

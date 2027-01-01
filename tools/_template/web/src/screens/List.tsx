@@ -25,7 +25,7 @@ export function List({ id }: { id: string }) {
       title={list.name}
       back="/"
       action={
-        <Link href={`/lists/${id}/sharing`} class="icon-button" aria-label="Share">
+        <Link href={`/lists/${id}/sharing`} class="icon-button" aria-label="Sharing and settings">
           <Icon name="share" />
         </Link>
       }
