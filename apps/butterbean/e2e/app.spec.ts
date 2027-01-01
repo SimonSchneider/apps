@@ -735,6 +735,6 @@ test("a popup closes with its button or by dragging it down, and the page behind
 
 test("the account has what every app has, and deleting it ends on the start screen", async ({ browser }) => {
   const page = await signIn(browser, unique("Anna"));
-  await leavesAccount(page);
+  await leavesAccount(page, { today: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" }) });
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
 });

@@ -290,6 +290,8 @@ test("a calendar can read a list until its link is turned off", async ({ browser
   await anna.goto(`${list}/settings`);
   await anna.getByRole("button", { name: "Create a calendar link" }).click();
   const link = await anna.getByLabel("Calendar link", { exact: true }).inputValue();
+  // The date is written as everywhere in the app, not as the browser would.
+  await expect(anna.getByText(`Added ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long" })}, never used`)).toBeVisible();
   const calendar = await request.get(link);
   expect(calendar.headers()["content-type"]).toBe("text/calendar; charset=utf-8");
   expect(await calendar.text()).toContain("SUMMARY:Bins");

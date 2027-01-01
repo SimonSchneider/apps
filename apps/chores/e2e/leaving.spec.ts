@@ -35,6 +35,6 @@ test("deleting the account takes everything off the server and the device", asyn
 
 test("the account has what every app has, and deleting it ends on the start screen", async ({ browser }) => {
   const page = await signIn(browser, unique("Anna"));
-  await leavesAccount(page);
+  await leavesAccount(page, { today: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long" }) });
   await expect(page.getByRole("button", { name: "New list" })).toBeVisible();
 });

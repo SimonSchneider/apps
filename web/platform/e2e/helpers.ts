@@ -133,6 +133,9 @@ const inEnglish = {
   deleteAccount: "Delete account",
   deleteMine: "Delete my account",
   deleted: "Your account is deleted",
+  /** Today's date as the app writes it, which is how most apps do. */
+  today: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
+  tokens: "Backup tokens",
 };
 
 /**
@@ -148,6 +151,10 @@ export async function leavesAccount(page: Page, words: Partial<typeof inEnglish>
   // What a section is for stands clear of the button under it.
   const create = page.getByRole("button", { name: t.createToken });
   expect(await create.evaluate((b) => b.getBoundingClientRect().top - b.previousElementSibling!.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(8);
+
+  // A date is written the app's way, not the browser's, where 1/8 may be January or August.
+  await create.click();
+  await expect(page.getByRole("list", { name: t.tokens }).getByRole("listitem")).toContainText(t.today);
 
   // Where people sign in without passkeys, nothing speaks of them or offers what only they can do.
   if (!(await passkeysOn(page))) {

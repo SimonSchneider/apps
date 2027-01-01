@@ -48,6 +48,7 @@ export function describe(info: App): void {
 }
 
 export interface Look {
+  /** The day of a moment, written as the app writes its dates, so that nobody can take the day for the month. */
   date: (ms: number) => string;
   classes: {
     /** Buttons for signing in: the one to use, and the others. */

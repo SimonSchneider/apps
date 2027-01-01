@@ -38,6 +38,12 @@ export function show(day: string, options: Intl.DateTimeFormatOptions = { day: "
   return Number.isNaN(n) ? day : new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" }).format(n * DAY);
 }
 
+/** The day of a moment, here: "24 December", with the year if it's another one than now. */
+export function dayAt(ms: number, now = today()): string {
+  const day = today(new Date(ms));
+  return show(day, day.slice(0, 4) === now.slice(0, 4) ? undefined : { day: "numeric", month: "long", year: "numeric" });
+}
+
 /** A day as people say it: "Today", "Tomorrow", "Friday", "24 December". */
 export function near(day: string, now: string): string {
   const days = between(now, day);
