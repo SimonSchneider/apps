@@ -41,6 +41,7 @@ export function SpecialDates({ economy, back = "/more" }: { economy: Row<"econom
           </>
         )}
         add={{ label: "Add a Special Date", run: () => setAdding(true) }}
+        deleteLabel="Delete this Special Date"
         onDelete={(row) => deleteWithUndo(app, book, row, row.name)}
       >
         {(row) => <SpecialDateFields row={row} automatic={automaticOf(all, row)} />}

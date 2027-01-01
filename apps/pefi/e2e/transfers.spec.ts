@@ -17,7 +17,11 @@ const open = async (page: Page) => {
 
 /** The rows of the list, in its order, without the members of the groups and without what is left out. */
 const rows = (page: Page) => page.locator(".transfer-list > section:not(.transfer-left-out) > ul > li > .transfer-row");
-const row = (page: Page, name: string) => rows(page).filter({ has: page.locator(".transfer-name", { hasText: new RegExp(`^${name}(Active|Inactive|Disabled)$`) }) });
+/** What a row that pefigo calls Inactive is marked with: why it moves nothing today. */
+const INACTIVE = "(Not started|Ended|Nothing now)";
+const row = (page: Page, name: string) => rows(page).filter({ has: page.locator(".transfer-name", { hasText: new RegExp(`^${name}(Active|${INACTIVE}|Disabled)$`) }) });
+/** A row's name and state as the list writes them, for pefigo's name and state. */
+const named = (r: { name: string; state: string }): RegExp => (r.state === "Inactive" ? new RegExp(`^${r.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${INACTIVE}$`) : exactly(`${r.name}${r.state}`));
 /** What a row moves today, as it is written. */
 const moves = (page: Page, name: string) => row(page, name).locator(".transfer-moves > .amount:first-child");
 const month = (page: Page) => page.getByRole("region", { name: "A month" });
@@ -58,10 +62,13 @@ for (const [size, device] of Object.entries(sizes)) {
       await open(page);
 
       // Every row in pefigo's order, with its state and what it moves today.
-      await expect(rows(page).locator(".transfer-name")).toHaveText(schedule.rows.map((r: any) => exactly(`${r.name}${r.state}`)));
+      await expect(rows(page).locator(".transfer-name")).toHaveText(schedule.rows.map(named));
       await expect(rows(page).locator(".transfer-moves > .amount:first-child")).toHaveText(schedule.rows.map((r: any) => exactly(moved(r))));
-      for (const state of ["Inactive", "Disabled"]) {
-        await expect(rows(page).locator(".mark", { hasText: exactly(state) })).toHaveCount(schedule.rows.filter((r: any) => r.state === state).length);
+      for (const [state, mark] of [
+        ["Inactive", new RegExp(`^${INACTIVE}$`)],
+        ["Disabled", exactly("Disabled")],
+      ] as const) {
+        await expect(rows(page).locator(".mark", { hasText: mark })).toHaveCount(schedule.rows.filter((r: any) => r.state === state).length);
       }
 
       // The sums of a month, and pefigo's count: a Bill account by its Bills.
@@ -72,7 +79,7 @@ for (const [size, device] of Object.entries(sizes)) {
       const group = schedule.rows.find((r: any) => r.name === "Abonnemang");
       await row(page, "Abonnemang").click();
       const parts = page.getByRole("list", { name: "Parts of Abonnemang" });
-      await expect(parts.locator(".transfer-name")).toHaveText(group.members.map((m: any) => exactly(`${m.name}${m.state}`)));
+      await expect(parts.locator(".transfer-name")).toHaveText(group.members.map(named));
       await expect(parts.locator(".transfer-moves > .amount:first-child")).toHaveText(group.members.map((m: any) => exactly(moved(m))));
       await parts.getByRole("link", { name: "Open the Bill account Abonnemang" }).click();
       await expect(page).toHaveURL(/\/money\/bills\/[^/]+$/);
@@ -183,7 +190,7 @@ for (const [size, device] of Object.entries(sizes)) {
       await page.getByRole("button", { name: "Add an End" }).click();
       const end = page.getByRole("dialog", { name: "New End" });
       await expect(end.getByRole("button", { name: "Add the End" })).toBeDisabled();
-      await field(end, "Ends").fill("2027-06-01");
+      await field(end, "End Date").fill("2027-06-01");
       await end.getByRole("button", { name: "Add the End" }).click();
       await expect(ends).toHaveCount(1);
       await expect(ends).toContainText(has("Ends 1 Jun 2027"));
@@ -320,7 +327,7 @@ test("someone who may only look sees every transfer and changes none", async ({ 
   const ends = bert.getByRole("list", { name: "Ends" }).getByRole("listitem");
   await expect(ends).toHaveCount(1);
   await ends.getByRole("button").first().click();
-  await expect(field(ends, "Ends")).toBeDisabled();
+  await expect(field(ends, "End Date")).toBeDisabled();
 
   // The rest of Money is there to read too.
   await bert.goto("/money/budget");

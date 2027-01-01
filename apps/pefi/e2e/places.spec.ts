@@ -85,9 +85,9 @@ test("someone with two economies switches between them", async ({ page }) => {
   await page.getByLabel("Name of the economy").fill("Home");
   await page.getByLabel("Name of the economy").blur();
   await page.goto("/more/economies");
-  await page.getByRole("button", { name: "New economy" }).click();
+  await page.getByRole("button", { name: "Add an economy" }).click();
   await page.getByLabel("Name").fill("Company");
-  await page.getByRole("button", { name: "Create economy" }).click();
+  await page.getByRole("button", { name: "Add the economy" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
   await page.goto("/more");
   await expect(page.getByRole("heading", { name: "Company" })).toBeVisible();

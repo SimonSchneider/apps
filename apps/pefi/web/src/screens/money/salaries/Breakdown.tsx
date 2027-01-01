@@ -108,7 +108,7 @@ export function ThisMonth({ line, household }: { line: SalaryLine; household: Ho
   const nothing = line.state === "ended" ? "It has ended: nothing is paid." : line.state === "empty" ? "It has no amount yet." : line.state === "later" ? "Its first amount hasn’t started yet." : "Nothing is paid this month.";
   return (
     <section class="card salary-now" aria-label="This month">
-      <h2>{paid.inBaseline ? "Paid this month" : "Would pay this month"}</h2>
+      <h2>{paid.inBaseline && !salary.disabled ? "Paid this month" : "Would pay this month"}</h2>
       {line.problem ? (
         <TaxNotice problem={line.problem} salary={salary} />
       ) : pays.net === undefined || (!paid.gross && line.state !== "active" && line.state !== "disabled") ? (

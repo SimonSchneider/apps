@@ -8,8 +8,11 @@ import { type BillLine, billStateNames } from "./list.ts";
 
 export const billPlace = (id: string): string => `/money/bills/item/${id}`;
 
-/** What something costs: a month, and under it a year. A dash where it can't be worked out. */
-export function Costs(props: { monthly: number | undefined; yearly: number | undefined; currency: string; total?: boolean }) {
+/**
+ * What something costs: a month, and under it a year. A dash where it can't
+ * be worked out. What isn't charged says when it would cost that.
+ */
+export function Costs(props: { monthly: number | undefined; yearly: number | undefined; currency: string; total?: boolean; unless?: string }) {
   if (props.monthly === undefined || props.yearly === undefined) {
     return (
       <span class="bill-costs">
@@ -24,6 +27,7 @@ export function Costs(props: { monthly: number | undefined; yearly: number | und
         <small> a month</small>
       </span>
       <small class="amount">{amount(props.yearly, props.currency)} a year</small>
+      {props.unless && <small class="bill-unless">{props.unless}</small>}
     </span>
   );
 }
@@ -45,7 +49,7 @@ function BillRow({ line, currency }: { line: BillLine; currency: string }) {
             </span>
           )}
         </span>
-        {shown?.chargeError ? <span class="bill-costs bill-unknown">What it would charge is unavailable</span> : <Costs monthly={shown?.monthly} yearly={shown?.yearly} currency={currency} />}
+        {shown?.chargeError ? <span class="bill-costs bill-unknown">What it would charge is unavailable</span> : <Costs monthly={shown?.monthly} yearly={shown?.yearly} currency={currency} unless={shown && shown.inBaseline && !shown.counted ? "if switched on" : undefined} />}
         <Icon name="next" />
       </Link>
     </li>

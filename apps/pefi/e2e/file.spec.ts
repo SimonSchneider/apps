@@ -1,9 +1,10 @@
 // The file that an economy is saved as, and opened from. Nothing here is anyone's data.
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { household } from "../web/test/made.ts";
+import { file as fileOf, household } from "../web/test/made.ts";
+import { savedOf } from "../web/test/pefigo.ts";
 import { openMade } from "./balances.made.ts";
-import { places } from "./helpers.ts";
+import { places, written } from "./helpers.ts";
 import { has } from "./reference.ts";
 
 interface Saved {
@@ -119,4 +120,28 @@ test("a file that Pefi didn't save is refused, and nothing is made", async ({ pa
   }
   await expect(page.getByRole("button", { name: "Start empty" })).toBeVisible();
   await expect(places(page)).toBeHidden();
+});
+
+test("an opened file is said to be here when all of it is on the device: the app can be closed that moment", async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  await noRates(page);
+  // The app is loaded again in the moment that the message shows, as when it is closed and opened. Once: it doesn't show after that.
+  await page.addInitScript(() => {
+    new MutationObserver((_, watching) => {
+      if (!document.body?.textContent?.includes("is here, as a new economy.")) return;
+      watching.disconnect();
+      sessionStorage.setItem("said", "yes");
+      location.reload();
+    }).observe(document, { childList: true, subtree: true, characterData: true });
+  });
+  await page.goto("/");
+  const saved = savedOf(fileOf(household()));
+  await page.getByLabel("Open a saved file").setInputFiles({ name: "pefi.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(saved)) });
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("said")).catch(() => null)).toBe("yes");
+
+  // The economy is the one that is open, with everything that the file has: it was once there without its rows.
+  await expect(places(page)).toBeVisible();
+  await expect.poll(async () => (await written(page)).length).toBe(saved.entities.length);
+  await page.goto("/balances/accounts");
+  for (const name of ["Checking", "Mortgage", "Savings", "Shares"]) await expect(page.locator(".account-name", { hasText: name })).toBeVisible();
 });

@@ -131,7 +131,8 @@ test("each Bill costs what its amount of today comes to a month, and one by the 
       ["Cabin power", "active", false, 400, 4800, "monthly"],
       // An End is the first day nothing is charged: today counts.
       ["Ended", "ended", true, 0, 0, "monthly"],
-      ["Later", "idle", true, 0, 0, "monthly"],
+      // Its only amount is to come: not started, as a Salary says it.
+      ["Later", "later", true, 0, 0, "monthly"],
       ["New", "empty", true, 0, 0, "monthly"],
     ],
   );

@@ -37,7 +37,8 @@ function numbersIn(inner: string): string[] {
   return inner.includes(";") ? inner.split(";") : inner.split(",");
 }
 
-const NOT_AN_AMOUNT = "That isn’t an amount. Type a number such as 1 234,50, or a sum such as 500+23*1,23.";
+/** The number in it doesn't break at its space: a narrow column would show 1 on one line and 234,50 on the next. */
+const NOT_AN_AMOUNT = "That isn’t an amount. Type a number such as 1\u00a0234,50, or a sum such as 500+23*1,23.";
 
 /** The number of a plain amount or a sum. */
 function sum(text: string): number {

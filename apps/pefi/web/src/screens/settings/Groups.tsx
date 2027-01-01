@@ -20,6 +20,7 @@ const texts = {
     add: "Add an account type",
     fresh: "New account type",
     made: "Add the account type",
+    remove: "Delete this account type",
     empty: "No account types yet.",
     used: (n: number) => count(n, "account"),
     after: (n: number) => (n === 0 ? "" : `, and ${count(n, "account")} ${n === 1 ? "is" : "are"} now ${UNCATEGORIZED}`),
@@ -30,6 +31,7 @@ const texts = {
     add: "Add a category",
     fresh: "New category",
     made: "Add the category",
+    remove: "Delete this category",
     empty: "No categories yet.",
     used: (n: number) => count(n, "entry", "entries"),
     after: (n: number) => (n === 0 ? "" : `, and ${count(n, "entry", "entries")} ${n === 1 ? "has" : "have"} no category now`),
@@ -73,6 +75,7 @@ function Groups({ kind, economy }: { kind: Group; economy: Row<"economy"> }) {
         )}
         note={(row) => (uses(row) > 0 ? text.used(uses(row)) : "Not used")}
         add={{ label: text.add, run: () => setAdding(true) }}
+        deleteLabel={text.remove}
         onDelete={(row) => {
           const step = removing(book, [row]);
           makeWithUndo(app, step, `${row.name} is deleted${text.after(step.changed.length)}`);

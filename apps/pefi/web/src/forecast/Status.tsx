@@ -8,7 +8,7 @@ import type { Forecast } from "./follow.ts";
 import { type Problem, missingSaid, problemOf, progressSaid } from "./said.ts";
 
 /** Whether Skatteverket can't be reached: the device says it is offline, or the last request failed. */
-function useOffline(): boolean {
+export function useOffline(): boolean {
   const tables = useChanges(taxTables);
   return tables.failed || !navigator.onLine;
 }
@@ -38,28 +38,36 @@ export function ForecastStatus({ forecast, done }: { forecast: Forecast; /** Wha
   );
 }
 
-/** Why there is no forecast, and what to do about it. */
-export function ProblemNote({ problem, onRetry }: { problem: Problem; onRetry?: (() => void) | undefined }) {
+/** Why there is no forecast, or no sum, and what to do about it. */
+export function ProblemNote({ problem, onRetry, class: more }: { problem: Problem; onRetry?: (() => void) | undefined; class?: string }) {
   return (
-    <div class="note forecast-note" role="alert">
+    <div class={`note forecast-note${more ? ` ${more}` : ""}`} role="alert">
       <Icon name="warning" />
-      <span>
-        {problem.text}{" "}
-        {problem.link && <Link href={problem.link.href}>{problem.link.text}</Link>}
-        {problem.retry && onRetry && (
-          <button
-            type="button"
-            class="text-button"
-            onClick={() => {
-              // Skatteverket is asked again at once, not when the minute after a failed request has passed.
-              void taxTables.retry();
-              onRetry();
-            }}
-          >
-            Try again
-          </button>
+      <div>
+        <p>
+          {problem.text}{" "}
+          {problem.link && <Link href={problem.link.href}>{problem.link.text}</Link>}
+          {problem.retry && onRetry && (
+            <button
+              type="button"
+              class="text-button"
+              onClick={() => {
+                // Skatteverket is asked again at once, not when the minute after a failed request has passed.
+                void taxTables.retry();
+                onRetry();
+              }}
+            >
+              Try again
+            </button>
+          )}
+        </p>
+        {problem.detail !== undefined && (
+          <details>
+            <summary>What the calculation says</summary>
+            <p>{problem.detail}</p>
+          </details>
         )}
-      </span>
+      </div>
     </div>
   );
 }

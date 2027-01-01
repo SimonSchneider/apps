@@ -25,7 +25,7 @@ export function Budget(_: { economy: Row<"economy"> }) {
   if (shown.error !== undefined) {
     return (
       <Screen title="Budget" back="/money">
-        <Unworked what="The budget" error={shown.error} />
+        <Unworked what={{ name: "The budget" }} error={shown.error} />
       </Screen>
     );
   }

@@ -75,6 +75,11 @@
   font-weight: 400;
 }
 
+/* When it would cost that, of one that isn't charged: under both amounts, also where they are side by side. */
+.bill-costs > .bill-unless {
+  grid-column: 1 / -1;
+}
+
 /* A dash alone, where nothing can be counted. */
 .bill-costs > :only-child {
   grid-column: 1 / -1;
@@ -153,6 +158,23 @@ h2 + .bill-none {
   }
 
   .bill-account-head > .icon {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+}
+
+/* On the smallest phones every Bill is so: beside the amounts, Electricity broke before its last letter. */
+@media (max-width: 22.99rem) {
+  .bill-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--s1);
+  }
+
+  .bill-row > .bill-costs {
+    grid-row: 2;
+  }
+
+  .bill-row > .icon {
     grid-row: 1 / span 2;
     grid-column: 2;
   }

@@ -10,7 +10,7 @@ import { useCurrency, useStore } from "../../../ui/context.tsx";
 import { amount, shortDate, signedAmount } from "../../../ui/format.ts";
 import { Icon, Screen, count } from "../../../ui/widgets.tsx";
 import { Month, Unworked } from "../parts.tsx";
-import { type LeftOutLine, type Line, type UnavailableLine, listOf, stateNames } from "./list.ts";
+import { type LeftOutLine, type Line, type StoredSection, type UnavailableLine, listOf, stateNames, storedOf } from "./list.ts";
 import { NewTransfer } from "./NewTransfer.tsx";
 
 const LIST = "/money/transfers";
@@ -21,6 +21,7 @@ export function Transfers({ economy }: { economy: Row<"economy"> }) {
   const store = useStore();
   const adding = usePath() === NEW;
   const listed = useMemo(() => h && answer(() => listOf(h)), [h]);
+  const stored = useMemo(() => (h && listed?.error !== undefined ? storedOf(h.book) : undefined), [h, listed]);
   // The groups that are open, which coming back from one of their members finds as they were.
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(Array.isArray(kept()) ? (kept() as string[]) : []));
   if (!h || !listed) return null;
@@ -40,7 +41,10 @@ export function Transfers({ economy }: { economy: Row<"economy"> }) {
   return (
     <Screen title="Transfers" back="/money" roomy action={add}>
       {listed.error !== undefined ? (
-        <Unworked what="The transfers" error={listed.error} />
+        <>
+          <Unworked what={{ name: "The transfers", several: true }} error={listed.error} />
+          <Stored sections={stored ?? []} />
+        </>
       ) : list!.sections.length === 0 && list!.leftOut.length === 0 && list!.unavailable.length === 0 ? (
         <div class="empty">
           <p>There are no transfers yet. A transfer moves money on the days of its recurrence: into an account as income, out of one as an expense, or from one to another.</p>
@@ -108,7 +112,7 @@ function LineRow({ line, open, onToggle }: { line: Line; open: ReadonlySet<strin
         <span class="transfer-name">
           <span class={`transfer-state ${line.state}`} aria-hidden="true" />
           <span>{line.name}</span>
-          {line.state !== "active" ? <span class="mark">{stateNames[line.state]}</span> : <span class="sr-only">{stateNames[line.state]}</span>}
+          {line.state !== "active" ? <span class="mark">{line.mark}</span> : <span class="sr-only">{line.mark}</span>}
         </span>
         <small class="transfer-route">{line.route}</small>
         {(facts.length > 0 || line.source || line.event || line.category) && (
@@ -160,6 +164,41 @@ function LineRow({ line, open, onToggle }: { line: Line; open: ReadonlySet<strin
         </ul>
       )}
     </li>
+  );
+}
+
+/** What is stored, without amounts, while the list can't be worked out: the way to the one that is wrong stays open. */
+function Stored({ sections }: { sections: StoredSection[] }) {
+  if (sections.length === 0) return null;
+  return (
+    <div class="transfer-list">
+      <p class="hint">Here is what is stored, without amounts, until they can be worked out.</p>
+      {sections.map((section) => (
+        <section key={section.heading} class="card transfer-section" aria-label={section.heading}>
+          <h2>{section.heading}</h2>
+          <ul>
+            {section.lines.map((line) => (
+              <li key={line.id}>
+                <Link href={line.href} class="transfer-row">
+                  <span class="transfer-who">
+                    <span class="transfer-name">
+                      <span>{line.name}</span>
+                      {line.disabled && <span class="mark">{stateNames.disabled}</span>}
+                    </span>
+                    <small class="transfer-route">{line.route}</small>
+                    <small class="transfer-facts">
+                      {line.event && <span class="mark">{line.event}</span>}
+                      <span>{line.when}</span>
+                    </small>
+                  </span>
+                  <Icon name="next" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
   );
 }
 

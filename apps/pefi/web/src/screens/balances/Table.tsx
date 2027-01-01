@@ -242,6 +242,18 @@ function Cell(props: { label: string; stored: string; mark: Mark; editable: bool
   );
 }
 
+/** A date as everything says it, with its year apart: on the smallest phones the year is on a line of its own. */
+function DateSaid({ date }: { date: string }) {
+  const said = shortDate(date);
+  const year = said.lastIndexOf("\u00a0");
+  if (year < 0) return <span>{said}</span>;
+  return (
+    <span>
+      {said.slice(0, year)} <span class="date-year">{said.slice(year + 1)}</span>
+    </span>
+  );
+}
+
 /** The date of a row. Changing it moves every balance of the date, and the button next to it deletes them. */
 function DateCell({ row, editable, actions }: { row: TableRow; editable: boolean; actions: Actions }) {
   const [editing, setEditing] = useState(false);
@@ -250,7 +262,12 @@ function DateCell({ row, editable, actions }: { row: TableRow; editable: boolean
   useEffect(() => {
     if (editing) input.current?.focus();
   }, [editing]);
-  if (!editable) return <span class="date">{shortDate(row.date)}</span>;
+  if (!editable)
+    return (
+      <span class="date">
+        <DateSaid date={row.date} />
+      </span>
+    );
   const pick = (to: string) => {
     if (!WHOLE.test(to)) return;
     const why = to === row.date ? undefined : actions.move(row, to);
@@ -272,7 +289,7 @@ function DateCell({ row, editable, actions }: { row: TableRow; editable: boolean
         />
       ) : (
         <button type="button" class="date" aria-label={`${shortDate(row.date)}, change the date`} onClick={() => setEditing(true)}>
-          {shortDate(row.date)}
+          <DateSaid date={row.date} />
         </button>
       )}
       <button type="button" class="icon-button quiet" aria-label={`Delete the balances of ${shortDate(row.date)}`} onClick={() => actions.remove(row)}>

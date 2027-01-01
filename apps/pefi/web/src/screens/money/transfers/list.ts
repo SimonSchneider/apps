@@ -4,13 +4,25 @@
 import { dateOf } from "../../../calc/day.ts";
 import type { Household, LeftOut, RowShown, SourceShown, TemplateShown, TransferState, UnavailableShown } from "../../../calc/plans/index.ts";
 import { defaultCurrency, transferTemplates } from "../../../calc/plans/index.ts";
+import type { Book } from "../../../model/book.ts";
 import type { Paint } from "../../../ui/charts/colors.ts";
 import { inSentence, paintOf, recurrenceSaid } from "../../../ui/fields/plain.ts";
 import { amount, percent, shortDate } from "../../../ui/format.ts";
 import { moneyPlace, sourceHref } from "../links.ts";
 import { type Direction, directionOf, recurring, routeSaid } from "./said.ts";
 
+/** pefigo's names of the three states. */
 export const stateNames: Record<TransferState, string> = { active: "Active", inactive: "Inactive", disabled: "Disabled" };
+
+/**
+ * What a row is marked with: one that moves nothing today says why, in the
+ * words that the lists of Salaries and Bills have for the same.
+ */
+export function markOf(row: { state: TransferState; start: string; end: string | null }, today: string): string {
+  if (row.state !== "inactive") return stateNames[row.state];
+  if (row.start !== NO_START && row.start > today) return "Not started";
+  return row.end !== null && row.end <= today ? "Ended" : "Nothing now";
+}
 
 /** How pefigo writes a start that was never given. */
 const NO_START = "1970-01-01";
@@ -19,6 +31,8 @@ export interface Line {
   id: string;
   name: string;
   state: TransferState;
+  /** The state in words: "Active", "Disabled", and why it moves nothing for the rest. */
+  mark: string;
   direction: Direction;
   /** "Checking → Savings" */
   route: string;
@@ -134,6 +148,7 @@ function lineOf(row: RowShown, names: Names, member: boolean): Line {
     id: row.id,
     name: row.name || "No name",
     state: row.state,
+    mark: markOf(row, names.today),
     direction: directionOf(row.from, row.to),
     route: routeSaid(row.from, row.to, names.account),
     amount: row.amount,
@@ -214,4 +229,48 @@ export function rowOf(rows: readonly RowShown[], id: string): RowShown | undefin
     if (member) return member;
   }
   return undefined;
+}
+
+/** Something that moves money, as it is stored: where the money goes and when, and no amount. */
+export interface StoredLine {
+  id: string;
+  name: string;
+  route: string;
+  /** Its recurrence in words. */
+  when: string;
+  /** The name of the Event it is in. */
+  event: string | undefined;
+  disabled: boolean;
+  href: string;
+}
+
+/** A kind of thing that moves money, with all of them that are stored. */
+export interface StoredSection {
+  heading: string;
+  lines: StoredLine[];
+}
+
+/**
+ * What stands in for the list while it can't be worked out, as when a Bill is
+ * in a currency without a rate: every transfer, Salary and Bill account that
+ * is stored, by name, each leading to its page, so that the one that is wrong
+ * can be opened. It is read from the Book alone, and has no number: what
+ * something moves, and whether it does today, is the calculations' to say.
+ */
+export function storedOf(book: Book): StoredSection[] {
+  const accounts = new Map(book.account.map((a) => [a.id, a.name]));
+  const events = new Map(book.event.map((e) => [e.id, e]));
+  const account = (id: string): string => accounts.get(id) || "An account without a name";
+  const line = (row: { id: string; name: string; recurrence: string; disabled: boolean }, from: string | null, to: string | null, onceOffset: number | null, eventId: string | null, href: string): StoredLine => {
+    const event = eventId === null ? undefined : events.get(eventId);
+    return { id: row.id, name: row.name || "No name", route: routeSaid(from, to, account), when: recurrenceSaid(row.recurrence, onceOffset, event), event: eventId === null ? undefined : event?.name || "An Event", disabled: row.disabled, href };
+  };
+  const byName = (a: StoredLine, b: StoredLine): number => a.name.localeCompare(b.name, "en") || (a.id < b.id ? -1 : 1);
+  const sections: StoredSection[] = [
+    { heading: "Transfers", lines: book.transfer.map((t) => line(t, t.from, t.to, t.onceOffset, t.event, moneyPlace.transfer(t.id))) },
+    { heading: "Salaries", lines: book.salary.map((s) => line(s, null, s.to, s.onceOffset, s.event, moneyPlace.salary(s.id))) },
+    { heading: "Bill accounts", lines: book.billAccount.map((b) => line(b, b.from, null, null, null, moneyPlace.billAccount(b.id))) },
+  ];
+  for (const section of sections) section.lines.sort(byName);
+  return sections.filter((section) => section.lines.length > 0);
 }

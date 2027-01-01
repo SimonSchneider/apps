@@ -16,3 +16,23 @@
 .shares-lists h3:first-child {
   margin-top: var(--s2);
 }
+
+/*
+ * On a small phone the mark at the end of a line, such as Values it today,
+ * left a number less room than it is wide, and the number ran under the mark.
+ * The line keeps the width of its widest number, and the mark takes two lines.
+ */
+.shares-lists .edit-summary {
+  min-width: min-content;
+}
+
+.shares-lists .edit-note {
+  flex: 0 1 auto;
+}
+
+.shares-lists .edit-note > .mark {
+  display: inline-block;
+  border-radius: 0.75rem;
+  text-align: center;
+  white-space: normal;
+}

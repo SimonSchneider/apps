@@ -98,7 +98,7 @@ export function Payday({ economy }: { economy: Row<"economy"> }) {
                 1. Make the transfers
               </h2>
               {result.error !== undefined ? (
-                <Unworked what="The day’s transfers" error={result.error} />
+                <Unworked what={{ name: "The day’s transfers", several: true }} error={result.error} />
               ) : (
                 <Day result={result.value} kept={kept} keeping={keeping} name={name} onCopy={copy} />
               )}

@@ -111,7 +111,7 @@ function Now({ line, currency, paid }: { line: BillLine | undefined; currency: s
   const shown = line?.shown;
   return (
     <section class="card bill-sum" aria-label="Today">
-      <h2>{shown && !shown.inBaseline ? "It would cost, a month" : "It costs, a month"}</h2>
+      <h2>{shown && !shown.counted ? "It would cost, a month" : "It costs, a month"}</h2>
       {shown?.chargeError ? (
         // pefigo's words for a Bill of an unplanned Event that can't be converted.
         <p class="note" role="alert">

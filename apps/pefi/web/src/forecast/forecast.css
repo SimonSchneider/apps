@@ -41,6 +41,29 @@
   margin: var(--s3) 0 0;
 }
 
+/* In the place of a screen's sums, where nothing is above it. */
+.forecast-note.unworked {
+  margin: 0 0 var(--s3);
+}
+
+.forecast-note p {
+  margin: 0;
+}
+
+/* The calculation's own words, for what has no plain ones. */
+.forecast-note details {
+  margin-top: var(--s2);
+}
+
+.forecast-note summary {
+  cursor: pointer;
+}
+
+.forecast-note details p {
+  margin-top: var(--s1);
+  overflow-wrap: break-word;
+}
+
 .forecast-note .text-button {
   min-height: 0;
   color: inherit;

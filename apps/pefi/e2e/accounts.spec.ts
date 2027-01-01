@@ -169,6 +169,17 @@ test("an account’s page changes what it is, and says what can’t be saved nex
   await expect(page.getByRole("list", { name: "Used by" })).toContainText("pays its growth out to here");
 });
 
+test("an uncertain balance in an account’s history keeps its ≈ with its amount", async ({ page }) => {
+  const tables = household();
+  await openMade(page, { ...tables, account_snapshot: [...tables.account_snapshot!, made.snapshot("acc-savings-002", 20485, "uniform(100000,200000)")] });
+  await accounts(page);
+  await row(page, "Savings").click();
+  const latest = page.getByRole("list", { name: "Balances" }).getByRole("listitem").first().locator(".edit-summary");
+  await expect(latest).toContainText("150 000 kr");
+  // A space that doesn't break, so that the sign is never on a line of its own above the amount.
+  expect(await latest.textContent()).toContain(`≈\u00a0${amount(150000)}`);
+});
+
 test("a Startup Share account has its own settings, and no balances", async ({ page }) => {
   await openMade(page);
   await accounts(page);
