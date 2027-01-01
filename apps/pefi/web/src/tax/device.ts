@@ -49,7 +49,10 @@ export class TaxTables {
   private failedAt = -Infinity;
   /** Asked for, and not here yet. */
   private readonly wanted = new Map<string, TaxQuestion>();
-  private readonly reading = new Set<string>();
+  /** What's on its way, for everyone who asks for it meanwhile. */
+  private readonly reading = new Map<string, Promise<boolean>>();
+  /** The answers that were last told of. */
+  private told = this.current;
   private readonly listeners = new Set<() => void>();
   private readonly now: () => number;
 
@@ -117,23 +120,27 @@ export class TaxTables {
   private async fetch(): Promise<void> {
     await this.opened;
     if (this.now() - this.failedAt < RETRY_MS) return;
-    const before = this.current;
     const failed = this.failed;
     const answered = await Promise.all([...this.wanted.values()].map((question) => this.answer(question)));
     if (answered.includes(false)) this.failed = true;
     else if (answered.includes(true)) this.failed = false;
-    if (before !== this.current) this.changed();
+    if (this.told !== this.current) this.changed();
     else if (failed !== this.failed) this.tell();
   }
 
-  /** Asks Skatteverket, unless the answer is here or on its way. Returns whether it answered, if it was asked. */
+  /** Asks Skatteverket, unless the answer is here, or waits for one that is on its way. Returns whether it answered, if it was asked. */
   private async answer(question: TaxQuestion): Promise<boolean | undefined> {
     const key = questionKey(question);
     const { year } = question;
     const here = "table" in question ? this.hasTable(question) : rateKey(question.home, year) in this.current.rates;
     if (here) return void this.wanted.delete(key);
-    if (this.reading.has(key)) return undefined;
-    this.reading.add(key);
+    let reading = this.reading.get(key);
+    if (!reading) this.reading.set(key, (reading = this.read(question, key).finally(() => this.reading.delete(key))));
+    return reading;
+  }
+
+  private async read(question: TaxQuestion, key: string): Promise<boolean> {
+    const { year } = question;
     try {
       if ("table" in question) {
         await this.keep("tables", tableKey(question.table, year), year, await monthRows(question.table, year));
@@ -154,8 +161,6 @@ export class TaxTables {
       if (!(err instanceof TypeError)) console.error("tax tables", err); // fetch reports being offline as a TypeError
       this.failedAt = this.now();
       return false;
-    } finally {
-      this.reading.delete(key);
     }
   }
 
@@ -178,6 +183,7 @@ export class TaxTables {
   }
 
   private changed(): void {
+    this.told = this.current;
     this.version++;
     this.tell();
   }
