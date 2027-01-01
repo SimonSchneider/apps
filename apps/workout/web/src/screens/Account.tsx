@@ -1,5 +1,7 @@
 import { useContext } from "preact/hooks";
 import { Account as Shared } from "platform/ui/account.tsx";
+import { useChanges } from "platform/ui/hooks.ts";
+import type { Health } from "../health.ts";
 import { Section } from "../ui/account.tsx";
 import { StatusContext, useApp } from "../ui/context.tsx";
 import { exportData, importData } from "../ui/files.ts";
@@ -17,6 +19,44 @@ export function Account() {
           Import backup
         </button>
       </Section>
+      {app.health && <AppleHealth health={app.health} />}
     </Shared>
+  );
+}
+
+/** Only in the app for iPhone, as a browser can't reach Apple Health. */
+function AppleHealth(props: { health: Health }) {
+  const health = useChanges(props.health);
+  const { toast } = useApp();
+  const { since, result } = health;
+  if (since === undefined) {
+    const turnOn = async () => {
+      if (!(await health.turnOn())) toast("Apple Health doesn’t let Workout save workouts. You can allow it in Settings, under Health.");
+    };
+    return (
+      <Section title="Apple Health" text="Save the workouts you finish to Apple Health as strength training, with when they began and ended. What you lifted stays here.">
+        <button type="button" class="btn small" onClick={() => void turnOn()}>
+          Save workouts to Apple Health
+        </button>
+      </Section>
+    );
+  }
+  const there = result && `${result.there} ${result.there === 1 ? "is" : "are"} there now.`;
+  const failed = result?.failed ? `${result.failed} couldn’t be saved, and will be tried again.` : "";
+  const turnOff = () => {
+    health.turnOff();
+    toast("Workouts are no longer saved to Apple Health. Those that are there stay.");
+  };
+  return (
+    <Section title="Apple Health" text={["Workouts you finish are saved to Apple Health as strength training.", there, failed].filter(Boolean).join(" ")}>
+      {since > 0 && (
+        <button type="button" class="btn small" onClick={() => health.withEarlier()}>
+          Save earlier workouts too
+        </button>
+      )}
+      <button type="button" class="btn small" onClick={turnOff}>
+        Stop saving to Apple Health
+      </button>
+    </Section>
   );
 }

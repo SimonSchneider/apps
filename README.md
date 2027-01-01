@@ -12,6 +12,8 @@ Small web apps that work offline and sync, and that you can host yourself. Each 
 
 Each app's README says how to run it. [Several apps at home](workerd/README.md) says how to run any of them together, in one container.
 
+[Apps for iPhone](ios/README.md) is a prototype of Workout as an app that saves workouts to Apple Health.
+
 ## Work on it
 
 You need Node 26, npm 12 (`npm install -g npm@12`) and make. The npm packages of all apps are installed together, at the top of the repository, which make does by itself. Every app has the same targets:

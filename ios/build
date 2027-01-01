@@ -1,0 +1,14 @@
+#!/bin/sh
+# Builds every app for iPhone for the simulator, without signing it, to see that
+# it compiles. It takes a Mac with Xcode. CI runs it.
+#
+#   ios/build
+set -eu
+cd "$(dirname "$0")"
+
+for project in */*.xcodeproj; do
+	name=$(basename "$project" .xcodeproj)
+	xcodebuild -project "$project" -scheme "$name" -configuration Debug \
+		-destination 'generic/platform=iOS Simulator' \
+		-derivedDataPath .build CODE_SIGNING_ALLOWED=NO build
+done

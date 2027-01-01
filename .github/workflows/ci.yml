@@ -26,6 +26,7 @@ jobs:
     outputs:
       apps: ${{ steps.changed.outputs.apps }}
       shared: ${{ steps.changed.outputs.shared }}
+      ios: ${{ steps.changed.outputs.ios }}
       tested: ${{ steps.tested.outputs.tested }}
     steps:
       - uses: actions/checkout@v7
@@ -38,6 +39,10 @@ jobs:
           # Something shared changed if it's about every app.
           if [ "$apps" = "$(tools/changed none HEAD)" ]; then
             echo "shared=true" | tee -a "$GITHUB_OUTPUT"
+          fi
+          # The apps for iPhone, and the web apps' part of what they ask each other.
+          if ! git cat-file -e "${FROM:-none}^{commit}" 2>/dev/null || git diff --name-only --no-renames "$FROM" HEAD | grep -qE '^(ios/|web/platform/native\.ts$)'; then
+            echo "ios=true" | tee -a "$GITHUB_OUTPUT"
           fi
         env:
           FROM: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
@@ -92,16 +97,30 @@ jobs:
       - run: make -C workerd image
       - run: workerd/check-image
 
+  # The apps for iPhone have to build, which takes a Mac. Whether they work shows
+  # only on a phone: ios/README.md says what to try there. GitHub has too few
+  # Macs with Apple's own chips, and cancelled the job after 15 minutes in the
+  # queue, twice. So it runs on one with Intel's.
+  ios:
+    needs: changed
+    if: needs.changed.outputs.ios && needs.changed.outputs.tested != 'true'
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: ios/build
+
   # One check that says whether a pull request can be merged, whichever apps it
   # is about.
   passed:
-    needs: [changed, app, new-app, workerd]
+    needs: [changed, app, new-app, workerd, ios]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: test "$CHANGED" = success && { test "$APPS" = success || test "$APPS" = skipped; } && { test "$NEW" = success || test "$NEW" = skipped; } && { test "$WORKERD" = success || test "$WORKERD" = skipped; }
+      - run: test "$CHANGED" = success && { test "$APPS" = success || test "$APPS" = skipped; } && { test "$NEW" = success || test "$NEW" = skipped; } && { test "$WORKERD" = success || test "$WORKERD" = skipped; } && { test "$IOS" = success || test "$IOS" = skipped; }
         env:
           CHANGED: ${{ needs.changed.result }}
           APPS: ${{ needs.app.result }}
           NEW: ${{ needs.new-app.result }}
           WORKERD: ${{ needs.workerd.result }}
+          IOS: ${{ needs.ios.result }}
