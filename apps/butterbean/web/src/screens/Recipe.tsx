@@ -9,7 +9,7 @@ import { savedCooking } from "../session.ts";
 import type { Row } from "platform/sync/store.ts";
 import { useApp, useOffers, useStore } from "../ui/context.tsx";
 import { Photo } from "../ui/photo.tsx";
-import { goBack, Link } from "platform/ui/router.tsx";
+import { BackLink, goBack, Link } from "platform/ui/router.tsx";
 import { Credit, Icon, Screen, Stars } from "../ui/widgets.tsx";
 import { useWide } from "../ui/wide.ts";
 import { Calories, Cost, needsCredit, useCost } from "./Estimates.tsx";
@@ -100,7 +100,6 @@ export function Recipe(props: { id: string }) {
     <Screen
       title={recipe.title}
       back={`/books/${recipe.scope}`}
-      returns
       full
       bare={wide}
       action={edit}
@@ -120,9 +119,9 @@ export function Recipe(props: { id: string }) {
           {recipe.photo ? <Photo id={recipe.photo} class="hero" alt={recipe.title} /> : <div class="hero beans" />}
           <div>
             <div class="with-action">
-              <Link href={`/books/${recipe.scope}`} class="back-link" onFollow={(href) => goBack(href)}>
+              <BackLink href={`/books/${recipe.scope}`} class="back-link">
                 <Icon name="back" /> Back
-              </Link>
+              </BackLink>
               {edit}
             </div>
             {about}

@@ -89,7 +89,7 @@ function Overview({ user, status, signOut, back = "/", rows, children, waiting, 
   const offered = useOffered();
   const [confirming, setConfirming] = useState<"leave" | "others">();
   const way = back ?? (kept() === FROM_LINK ? "/" : undefined);
-  const screen = { title: t.title, returns: true, ...(way && { back: way }) };
+  const screen = { title: t.title, ...(way && { back: way }) };
   const files = app.files !== "own" && <Files store={store} />;
   if (!user || status === "local") {
     return (
@@ -191,7 +191,7 @@ function DeleteAccount({ user, signOut }: { user: User; signOut: Session["signOu
     });
   };
   return (
-    <look.Screen title={t.title} back="/account" returns>
+    <look.Screen title={t.title} back="/account">
       <p>{t.text}</p>
       {error && <p class={classes.error}>{error}</p>}
       {leaving && leaving.handovers.length > 0 && (
@@ -299,7 +299,7 @@ function Passkeys() {
     void api.removePasskey(passkey.id).then(load, (err) => say(errorMessage(err)));
   };
   return (
-    <look.Screen title={t.title} back="/account" returns>
+    <look.Screen title={t.title} back="/account">
       <p class="hint lead">{t.text}</p>
       {error && <p class="hint">{error}</p>}
       {passkeys?.length === 0 && <p class="empty">{t.none}</p>}

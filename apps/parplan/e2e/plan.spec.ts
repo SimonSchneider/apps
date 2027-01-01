@@ -243,6 +243,34 @@ test("the tabs of a plan aren't steps to go back through", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Ledighet med Ada" })).toBeVisible();
 });
 
+test("back leads to where a plan or a page of it was opened from, as far down as it was", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 500 });
+  const plan = await newPlan(page);
+  await addPeriod(page, "Kim", "2027-02-01", "2027-08-31");
+  const tab = (name: string) => page.getByRole("navigation").getByRole("link", { name });
+  const back = page.getByRole("link", { name: "Tillbaka" });
+  // The app was opened on the plan, so back leads to what's above it.
+  await back.click();
+  await expect(page).toHaveURL("/plans");
+  await page.getByRole("link", { name: /Ledighet med Ada/ }).click();
+  await tab("Kalender").click();
+  await tab("Inkomst").click();
+  const rules = page.getByRole("link", { name: "Så räknar vi" });
+  await rules.scrollIntoViewIfNeeded();
+  const scrolled = () => page.evaluate(() => document.scrollingElement!.scrollTop);
+  const before = await scrolled();
+  expect(before).toBeGreaterThan(0);
+  await rules.click();
+  await expect(page.getByRole("heading", { name: "Så räknar vi" })).toBeVisible();
+  await back.click();
+  await expect(page).toHaveURL(`${plan}/money`);
+  await expect.poll(scrolled).toBe(before);
+  // And from the plan to the plans, whatever tabs were looked at.
+  await back.click();
+  await expect(page).toHaveURL("/plans");
+  await expect(page.getByRole("link", { name: /Ledighet med Ada/ })).toBeVisible();
+});
+
 test("the calendar tells work from being at home on the days without föräldrapenning", async ({ page }) => {
   await newPlan(page);
   await addPeriod(page, "Kim", "2027-02-01", "2027-02-14", 4);

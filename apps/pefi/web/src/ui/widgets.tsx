@@ -5,7 +5,7 @@ import { count } from "platform/english.tsx";
 import { AccountLink } from "platform/ui/account.tsx";
 import { Banner, type BannerTexts } from "platform/ui/banner.tsx";
 import { Dialog } from "platform/ui/dialog.tsx";
-import { goBack, Link, usePath } from "platform/ui/router.tsx";
+import { BackLink, Link, usePath } from "platform/ui/router.tsx";
 
 /**
  * What every screen is in: its title, the notice about syncing, and the five
@@ -23,9 +23,9 @@ export function Screen(props: { title: string; back?: string; action?: Component
       {economy && <Places />}
       <header class="top">
         {props.back && (
-          <Link href={props.back} class="icon-button back" aria-label="Back" onFollow={(href) => goBack(href)}>
+          <BackLink href={props.back} class="icon-button back" aria-label="Back">
             <Icon name="back" />
-          </Link>
+          </BackLink>
         )}
         <h1>{props.title}</h1>
         {props.action}

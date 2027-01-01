@@ -7,7 +7,7 @@ import type { Branch } from "../offers/offers.ts";
 import type { Row } from "platform/sync/store.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { NameField } from "platform/ui/fields.tsx";
-import { Link, navigate } from "platform/ui/router.tsx";
+import { goBack, Link } from "platform/ui/router.tsx";
 import { Sortable } from "../ui/sortable.tsx";
 import { AddBar, Icon, Screen, Sheet } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
@@ -87,7 +87,7 @@ export function Shop(props: { list: string; id: string }) {
             onClick={() => {
               store.remove(shop);
               toast({ text: `Removed ${shop.name}`, action: { label: "Undo", run: () => store.restore(shop) } });
-              navigate(back, { replace: true });
+              goBack(back);
             }}
           >
             Remove this store

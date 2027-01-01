@@ -66,6 +66,46 @@ test("the message after a tap lets taps through to the chore under it, and its U
   await expect(tick(page, covered!)).toBeVisible();
 });
 
+test("back leads to where a chore was opened from, as far down as it was", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 500 });
+  const list = await newList(page, "Home");
+  for (const name of ["Bins", "Dust", "Fridge", "Mop", "Oven", "Plants", "Sheets", "Stairs"]) await add(page, name);
+  const row = page.getByRole("link", { name: "Stairs" });
+  await row.scrollIntoViewIfNeeded();
+  const scrolled = () => page.evaluate(() => document.scrollingElement!.scrollTop);
+  const steps = () => page.evaluate(() => history.length);
+  const back = page.getByRole("link", { name: "Back" });
+  const before = await scrolled();
+  expect(before).toBeGreaterThan(0);
+  await row.click();
+  await expect(page.getByRole("heading", { name: "Stairs" })).toBeVisible();
+  const deepest = await steps();
+  await back.click();
+  await expect(page).toHaveURL(list);
+  await expect.poll(scrolled).toBe(before);
+  // It's the same as the phone's own way back, and adds no step.
+  expect(await steps()).toBe(deepest);
+
+  // From the history it leads to the history, not to the list above the chore.
+  await page.evaluate(() => scrollTo(0, 0));
+  await tick(page, "Bins").click();
+  await page.getByRole("link", { name: "History" }).click();
+  await page.getByRole("link", { name: "Bins" }).click();
+  await expect(page.getByRole("heading", { name: "Bins" })).toBeVisible();
+  await back.click();
+  await expect(page).toHaveURL(`${list}/history`);
+
+  // When the app was opened on a chore, it leads to the list that the chore is in.
+  await page.goto(list);
+  await page.getByRole("link", { name: "Dust" }).click();
+  await expect(page.getByRole("heading", { name: "Dust" })).toBeVisible();
+  const opened = await page.context().newPage();
+  await opened.goto(page.url());
+  await opened.getByRole("link", { name: "Back" }).click();
+  await expect(opened).toHaveURL(list);
+  await expect(opened.getByRole("heading", { name: "Home" })).toBeVisible();
+});
+
 test("holding a button offers other days", async ({ page }) => {
   await newList(page, "Home");
   await add(page, "Bins", "10d");

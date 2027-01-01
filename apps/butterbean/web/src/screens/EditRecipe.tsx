@@ -167,7 +167,7 @@ function Form(props: FormProps) {
   }, [changed, draft, tags, photo, book]);
   if (!book) {
     return (
-      <Screen title={props.title} back="/recipes" returns>
+      <Screen title={props.title} back="/recipes">
         <div class="empty">
           <p>{props.start?.fields.title ? `“${props.start.fields.title}” needs a recipe book to go in.` : "Recipes go in a recipe book. Make your first one to start."}</p>
           <button type="button" class="primary" onClick={() => setMakingBook(true)}>
@@ -225,7 +225,6 @@ function Form(props: FormProps) {
     <Screen
       title={props.title}
       back={props.back}
-      returns
       saves
       action={
         <button type="submit" form="recipe" class="primary" disabled={reading}>

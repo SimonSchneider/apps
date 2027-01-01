@@ -148,3 +148,13 @@ export function Link({
     />
   );
 }
+
+/**
+ * The way back at the top of a screen. It returns to where the screen was
+ * opened from, as the device's own Back does, so that a list is where it was
+ * left. Its address is the place above the screen, for when the app was
+ * opened here.
+ */
+export function BackLink(props: { href: string; class?: string | undefined; children: ComponentChildren; "aria-label"?: string }) {
+  return <Link {...props} onFollow={(href) => goBack(href)} />;
+}

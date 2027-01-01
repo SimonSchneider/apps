@@ -5,13 +5,11 @@ import { count } from "platform/english.tsx";
 import { AccountLink } from "platform/ui/account.tsx";
 import { Banner, type BannerTexts } from "platform/ui/banner.tsx";
 import { Dialog } from "platform/ui/dialog.tsx";
-import { goBack, Link, navigate } from "platform/ui/router.tsx";
+import { BackLink } from "platform/ui/router.tsx";
 
 export function Screen(props: {
   title: string;
   back?: string;
-  /** Back leads to where the user came from instead, if that's in the app. */
-  returns?: boolean;
   action?: ComponentChildren;
   /** A form with a button that saves it. It has no way to the account, which would be tapped by mistake. */
   saves?: boolean;
@@ -24,9 +22,9 @@ export function Screen(props: {
     <>
       <header class="top">
         {props.back && (
-          <Link href={props.back} class="icon-button back" aria-label="Back" onFollow={props.returns ? (href) => goBack(href) : navigate}>
+          <BackLink href={props.back} class="icon-button back" aria-label="Back">
             <Icon name="back" />
-          </Link>
+          </BackLink>
         )}
         <h1>{props.title}</h1>
         {props.action}
