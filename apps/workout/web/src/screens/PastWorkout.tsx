@@ -16,8 +16,9 @@ export function PastWorkout({ session }: { session: Session }) {
   const prs = prSetIds(training.sets());
   const groups = summarize(training.sets(), session.id);
   const count = groups.reduce((n, g) => n + g.sets.length, 0);
+  const open = !session.endedAt;
   const remove = () => {
-    const { undo } = deleteWorkout(log, session);
+    const { undo } = open ? training.discard(session) : deleteWorkout(log, session);
     goBack("/");
     toast("Workout deleted", undo);
   };
@@ -25,8 +26,14 @@ export function PastWorkout({ session }: { session: Session }) {
     <main class="view session">
       <Header title={fmtDay(session.startedAt)} onBack={() => goBack("/")} />
       <p class="stats num">
+        {open && "In progress · "}
         {fmtDuration((session.endedAt ?? Date.now()) - session.startedAt)} · {plural(count, "set")}
       </p>
+      {open && (
+        <button type="button" class="btn primary" onClick={actions.resume}>
+          Resume workout
+        </button>
+      )}
       {groups.map((g) => (
         <section key={g.exerciseId} class="card static">
           <div class="card-head">

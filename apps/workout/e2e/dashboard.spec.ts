@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { backup, importFile, WIDE } from "./helpers.ts";
+import { backup, importFile, logSet, start, WIDE } from "./helpers.ts";
 
 test.describe("on a computer", () => {
   test.use(WIDE);
@@ -117,6 +117,17 @@ test("on a phone, deleting a set or a workout can be undone", async ({ page }) =
   await expect(rows).toHaveCount(3);
   await rows.first().click();
   await expect(page.getByText("3 sets")).toBeVisible();
+});
+
+test("a phone shows the workout that's going on as such, with the way back to it", async ({ page }) => {
+  await start(page, "Squat");
+  await logSet(page, 60, 5);
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("link", { name: "Workouts", exact: true }).click();
+  await page.getByRole("region", { name: "Workouts" }).getByRole("link").first().click();
+  await expect(page.getByText(/^In progress · .* · 1 set$/)).toBeVisible();
+  await page.getByRole("button", { name: "Resume workout" }).click();
+  await expect(page.getByRole("button", { name: "Log set 2" })).toBeVisible();
 });
 
 test("addresses of the app before this one still work", async ({ page }) => {
