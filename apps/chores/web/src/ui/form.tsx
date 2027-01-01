@@ -4,7 +4,7 @@ import { address } from "../chores.ts";
 import { show } from "../days.ts";
 import { weekdays } from "../due.ts";
 import { describeInterval, formatInterval, parseInterval } from "../interval.ts";
-import { maxLength, type Types } from "../schema.gen.ts";
+import { maxLength, type Types } from "../schema.ts";
 
 export type Values = Pick<Types["chore"], "name" | "link" | "repeat" | "interval" | "on" | "date" | "times">;
 

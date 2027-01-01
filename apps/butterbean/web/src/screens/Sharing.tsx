@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { api, errorMessage, type Sharing as SharingInfo } from "../api.ts";
 import { categories, shops } from "../lists.ts";
-import { maxLength } from "../schema.gen.ts";
+import { maxLength } from "../schema.ts";
 import type { Role } from "platform/sync/protocol.ts";
 import type { Row, Store } from "platform/sync/store.ts";
 import { useApp, useStore } from "../ui/context.tsx";

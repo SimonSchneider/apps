@@ -1,6 +1,6 @@
 // Reads ingredient lines, in Swedish and English.
 import { isPreparation } from "../names.ts";
-import { maxLength, type Types } from "../schema.gen.ts";
+import { maxLength, type Types } from "../schema.ts";
 import type { Row, Store } from "platform/sync/store.ts";
 
 /** What a line of ingredients says. Units have one spelling, whatever the language. */

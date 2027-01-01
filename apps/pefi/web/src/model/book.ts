@@ -1,7 +1,7 @@
 // Everything in one economy, as the calculations and the screens read it.
 import type { Fields } from "platform/sync/protocol.ts";
 import type { Row, Store } from "platform/sync/store.ts";
-import { defaults, type TypeName } from "../schema.gen.ts";
+import { defaults, type TypeName } from "../schema.ts";
 
 /** A type of something that's in an economy. */
 export type Kind = Exclude<TypeName, "economy">;

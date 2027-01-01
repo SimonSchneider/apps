@@ -11,7 +11,7 @@ import { kinds, readBook, type Book, type Kind } from "../src/model/book.ts";
 import { creation, economies } from "../src/model/economy.ts";
 import { fileName, openSaved, readSaved, savedFile, type Saved } from "../src/model/file.ts";
 import { balanceId, rateId } from "../src/model/ids.ts";
-import { defaults, type Types } from "../src/schema.gen.ts";
+import { defaults, type Types } from "../src/schema.ts";
 import { references } from "../src/ui/edit.ts";
 import { ownerGiven } from "./calc-cases-owner.ts";
 import { device, FakeServer } from "./fake.ts";

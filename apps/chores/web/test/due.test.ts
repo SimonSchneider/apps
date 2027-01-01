@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { near, today } from "../src/days.ts";
 import { describe, nextDue, type LastDone, type Schedule } from "../src/due.ts";
 import { describeInterval, formatInterval, parseInterval } from "../src/interval.ts";
-import { defaults } from "../src/schema.gen.ts";
+import { defaults } from "../src/schema.ts";
 
 interface Case {
   about: string;

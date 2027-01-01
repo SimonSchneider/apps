@@ -7,6 +7,10 @@
 # It takes a token in CLOUDFLARE_API_TOKEN, unless you ran `wrangler login`. If
 # the app has a setup code, it gets the one in SETUP_CODE. That only lets someone
 # create the first account, so it does nothing in an app that has one.
+#
+# An app with cloudflare/wrangler.jsonc still has the Go server there. Without
+# it, the TypeScript one is deployed. Both use the same database, so bringing
+# the file back is the way back, until there's another migration.
 set -eu
 cd "$(dirname "$0")/.."
 app=$1
@@ -19,7 +23,7 @@ fi
 
 # An app that has a setup code has a text for when it's wrong.
 name=$(echo "$app" | tr 'a-z-' 'A-Z_')_SETUP_CODE
-if [ -n "${SETUP_CODE:-}" ] && grep -rqw --include='*.go' "SetupCode:" "apps/$app"; then
+if [ -n "${SETUP_CODE:-}" ] && grep -rqiw --include='*.go' --include=app.ts "setupCode:" "apps/$app"; then
 	if [ "${#SETUP_CODE}" -lt 16 ]; then
 		echo "SETUP_CODE must have at least 16 characters" >&2
 		exit 1
@@ -30,6 +34,11 @@ if [ -n "${SETUP_CODE:-}" ] && grep -rqw --include='*.go' "SetupCode:" "apps/$ap
 	set -- --secrets-file "$secrets" "$@"
 fi
 
-make -C "apps/$app" worker
-cd "apps/$app/cloudflare"
+if [ -f "apps/$app/cloudflare/wrangler.jsonc" ]; then
+	make -C "apps/$app" worker
+	cd "apps/$app/cloudflare"
+else
+	make -C "apps/$app" build-ts
+	cd "apps/$app/server"
+fi
 ../../../node_modules/.bin/wrangler deploy "$@"

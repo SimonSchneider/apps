@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { addAtHome, findAtHome } from "../recipes/home.ts";
 import { parseIngredient, scaleIngredient, splitAmount } from "../recipes/ingredient.ts";
 import { isPersonal, rulePlaces, rules, saveRule, suggestIngredients, type Rule, type Ruled } from "../recipes/rules.ts";
-import { maxLength } from "../schema.gen.ts";
+import { maxLength } from "../schema.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { Icon, Screen, Sheet } from "../ui/widgets.tsx";
 

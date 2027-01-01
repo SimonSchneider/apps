@@ -1,6 +1,6 @@
 // Everything the app does with meal plans, on top of the store.
 import { hash } from "./lists.ts";
-import { maxLength } from "./schema.gen.ts";
+import { maxLength } from "./schema.ts";
 import { wholeRecipe } from "./recipes/subrecipes.ts";
 import type { Row, Store } from "platform/sync/store.ts";
 

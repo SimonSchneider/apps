@@ -5,7 +5,7 @@ import { useMemo, useRef } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import type { Kind } from "../../model/book.ts";
 import { useBook } from "../../model/useBook.ts";
-import type { Types, TypeName } from "../../schema.gen.ts";
+import type { Types, TypeName } from "../../schema.ts";
 import { useStore } from "../context.tsx";
 import type { EventDateProps } from "./Dates.tsx";
 import type { RecurrenceProps } from "./Pattern.tsx";

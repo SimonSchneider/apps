@@ -7,7 +7,7 @@
 // implementation, and testdata/records.json holds cases that both must agree on.
 import { LOCAL } from "platform/sync/local.ts";
 import type { Entity, Fields, Json, Op } from "platform/sync/protocol.ts";
-import { defaults, type TypeName } from "../schema.gen.ts";
+import { defaults, type TypeName } from "../schema.ts";
 
 export type RecordType = Exclude<TypeName, "log">;
 

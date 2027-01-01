@@ -2,7 +2,7 @@
 // copy of it with a copy of each of its Ends, each in the same Event, so that
 // the copy ends wherever the original does.
 import type { Row, Store } from "platform/sync/store.ts";
-import type { Types } from "../../../schema.gen.ts";
+import type { Types } from "../../../schema.ts";
 
 export interface Copy {
   transfer: Partial<Types["transfer"]>;

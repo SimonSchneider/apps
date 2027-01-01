@@ -33,7 +33,10 @@ export interface Input {
   enum?: string[];
   pattern?: string;
   minimum?: number;
+  /** Numbers have to be more than this. */
+  exclusiveMinimum?: number;
   maximum?: number;
+  minItems?: number;
   maxItems?: number;
   maxLength?: number;
 }
@@ -193,6 +196,7 @@ function misfit(input: Input, value: unknown, path: string): string | undefined 
   }
   if (Array.isArray(value)) {
     if (value.length > (input.maxItems ?? Infinity)) return `${at} can't have more than ${input.maxItems} items`;
+    if (value.length < (input.minItems ?? 0)) return `${at} can't have less than ${input.minItems} items`;
     for (const [i, v] of value.entries()) {
       const wrong = input.items && misfit(input.items, v, `${path}[${i}]`);
       if (wrong) return wrong;
@@ -205,6 +209,7 @@ function misfit(input: Input, value: unknown, path: string): string | undefined 
   }
   if (typeof value === "number") {
     if (value < (input.minimum ?? -Infinity)) return `${at} can't be less than ${input.minimum}`;
+    if (value <= (input.exclusiveMinimum ?? -Infinity)) return `${at} must be more than ${input.exclusiveMinimum}`;
     if (value > (input.maximum ?? Infinity)) return `${at} can't be more than ${input.maximum}`;
   }
   return undefined;

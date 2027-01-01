@@ -4,7 +4,7 @@ import type { Row } from "platform/sync/store.ts";
 import { navigate, useSearch } from "platform/ui/router.tsx";
 import { dateOf, parts, today as todayIs } from "../../../calc/day.ts";
 import type { Book } from "../../../model/book.ts";
-import { maxLength } from "../../../schema.gen.ts";
+import { maxLength } from "../../../schema.ts";
 import { useStore } from "../../../ui/context.tsx";
 import { AccountPicker, AmountField, ChoiceField, EventDateField, EventPicker, NewSheet, PercentField, RecurrenceField, Switch, TextField, shownDay, useDraft } from "../../../ui/fields/index.ts";
 import { moneyPlace } from "../links.ts";

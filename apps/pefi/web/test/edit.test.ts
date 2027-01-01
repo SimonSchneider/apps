@@ -7,7 +7,7 @@ import type { Row } from "platform/sync/store.ts";
 import { kinds, readBook, type Book, type Kind } from "../src/model/book.ts";
 import { createEconomy } from "../src/model/economy.ts";
 import { tables } from "./pefigo.ts";
-import { defaults } from "../src/schema.gen.ts";
+import { defaults } from "../src/schema.ts";
 import { alsoRemoved, deleteWithUndo, dissolving, eventDates, make, makeWithUndo, movedDates, moving, oneDate, references, removing, toOrdinary, unmake, type Rule } from "../src/ui/edit.ts";
 import { kindNouns } from "../src/ui/names.ts";
 import { device, FakeServer } from "./fake.ts";

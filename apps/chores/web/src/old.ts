@@ -3,8 +3,8 @@
 import type { Store } from "platform/sync/store.ts";
 import { chores as known } from "./chores.ts";
 import { fromNumber } from "./days.ts";
-import type { Types } from "./schema.gen.ts";
-import { maxLength } from "./schema.gen.ts";
+import type { Types } from "./schema.ts";
+import { maxLength } from "./schema.ts";
 
 interface OldFile {
   user: { id: string; display_name: string }[];

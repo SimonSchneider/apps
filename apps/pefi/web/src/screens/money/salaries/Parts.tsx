@@ -8,7 +8,7 @@ import type { Row } from "platform/sync/store.ts";
 import { dateOf } from "../../../calc/day.ts";
 import type { Household } from "../../../calc/plans/index.ts";
 import type { Book } from "../../../model/book.ts";
-import { defaults, type Types } from "../../../schema.gen.ts";
+import { defaults, type Types } from "../../../schema.ts";
 import { useApp } from "../../../ui/context.tsx";
 import { deleteWithUndo, make, movedDates, moving } from "../../../ui/edit.ts";
 import { DatedParts, EventDateField, EventPicker, NewSheet, eventOf, shownDay, useDraft, useFields, type Dated, type Draft, type Fields } from "../../../ui/fields/index.ts";

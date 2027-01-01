@@ -2,7 +2,7 @@
 // pass the cases in testdata/due.json.
 import { add, show, toNumber, weekday, within } from "./days.ts";
 import { describeInterval } from "./interval.ts";
-import type { Types } from "./schema.gen.ts";
+import type { Types } from "./schema.ts";
 
 export type Schedule = Pick<Types["chore"], "repeat" | "interval" | "on" | "date" | "createdOn" | "times" | "movedTo" | "movedFrom">;
 export type LastDone = Pick<Types["done"], "day" | "due">;

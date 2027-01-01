@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { maxLength } from "../schema.gen.ts";
+import { maxLength } from "../schema.ts";
 import { useStore } from "../ui/context.tsx";
 import { Sheet } from "../ui/widgets.tsx";
 

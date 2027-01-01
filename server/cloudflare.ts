@@ -4,6 +4,8 @@ import { DurableObject } from "cloudflare:workers";
 import { Server, type App, type Built } from "./app.ts";
 import { prefixOf, readConfig, recover, type Settings } from "./config.ts";
 import type { Database, Row, Value } from "./database.ts";
+import { fetchFromWorker } from "./outside.ts";
+import { DAY, HOUR, MINUTE } from "./store.ts";
 
 /** What a Worker exports: who gets the requests, and the object's class, which has to keep its name. */
 export function worker(app: App, built: Built) {
@@ -11,16 +13,14 @@ export function worker(app: App, built: Built) {
 
   class AppObject extends DurableObject<Settings> {
     private server: Promise<Server> | undefined;
+    /** Whether there's work that shouldn't wait for the next alarm. */
+    private asked = false;
+    private working = false;
 
     override async fetch(request: Request): Promise<Response> {
-      // The next request tries again if it can't start.
-      this.server ??= this.start(new URL(request.url)).catch((err) => {
-        this.server = undefined;
-        throw err;
-      });
       let server: Server;
       try {
-        server = await this.server;
+        server = await this.running(new URL(request.url));
       } catch (err) {
         console.error(err);
         return new Response("The app couldn't start. The Worker's logs say why.\n", { status: 500 });
@@ -28,14 +28,52 @@ export function worker(app: App, built: Built) {
       return server.handle(request);
     }
 
+    /** Does some work in the background, and sets the alarm for the next time. In between, the object can sleep, which costs nothing. */
+    override async alarm(): Promise<void> {
+      const { storage } = this.ctx;
+      await storage.setAlarm(Date.now() + HOUR); // in case this one fails
+      const { work } = await this.running();
+      if (!work) return;
+      this.working = true;
+      this.asked = false;
+      try {
+        if (Date.now() - ((await storage.get<number>("tidied")) ?? 0) > DAY) {
+          work.tidy?.();
+          await storage.put("tidied", Date.now());
+        }
+        const wait = await work.step();
+        await storage.setAlarm(Date.now() + (this.asked ? 0 : wait));
+      } catch (err) {
+        console.error("work in the background failed", err);
+      }
+      this.working = false;
+    }
+
+    /** opened is the address that somebody opened. */
+    private running(opened?: URL): Promise<Server> {
+      // The next request tries again if it can't start.
+      this.server ??= this.start(opened).catch((err) => {
+        this.server = undefined;
+        throw err;
+      });
+      return this.server;
+    }
+
     /** Starts with the settings that there are, and defaults that make sense here. */
-    private async start(opened: URL): Promise<Server> {
+    private async start(opened?: URL): Promise<Server> {
       const settings = { ...this.env };
       const name = (setting: string) => `${binding}_${setting}`;
       if (!settings[name("OIDC_ISSUER")]) settings[name("PASSKEYS")] ??= "on"; // or nobody could sign in
       settings[name("URL")] ||= await this.address(opened);
-      const config = readConfig(app.id, settings);
-      const server = new Server(app, built, config, open(this.ctx.storage));
+      const config = readConfig(app, settings);
+      const server = new Server(app, built, config, open(this.ctx.storage), fetchFromWorker);
+      if (server.work) {
+        server.wake = () => {
+          this.asked = true;
+          if (!this.working) this.ctx.waitUntil(this.ctx.storage.setAlarm(Date.now()));
+        };
+        if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + MINUTE);
+      }
       const who = settings[name("RECOVER")];
       if (who) {
         // There's no command line, but only the owner can read the logs.
@@ -49,9 +87,9 @@ export function worker(app: App, built: Built) {
     }
 
     /** Without a setting, it's the first address that somebody opened. That's kept, as passkeys belong to an address. */
-    private async address(opened: URL): Promise<string> {
+    private async address(opened?: URL): Promise<string | undefined> {
       const known = await this.ctx.storage.get<string>("address");
-      if (known) return known;
+      if (known || !opened) return known;
       if (opened.hostname !== "localhost") opened.protocol = "https:";
       await this.ctx.storage.put("address", opened.origin);
       return opened.origin;

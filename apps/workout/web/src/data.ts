@@ -1,5 +1,5 @@
 import type { AppData } from "platform/schema.ts";
-import * as schema from "./schema.gen.ts";
+import { schema } from "./schema.ts";
 
 /**
  * What the shared code needs to know to keep this app's data. The databases of

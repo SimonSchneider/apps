@@ -1,7 +1,7 @@
 import { newDeviceId } from "platform/sync/clock.ts";
 import type { Entity, Fields, Op } from "platform/sync/protocol.ts";
 import type { Row, Store } from "platform/sync/store.ts";
-import { defaults } from "../schema.gen.ts";
+import { defaults } from "../schema.ts";
 import { entityId, fromFields, fromRecord, logId, recordId, stampTime, toFields, toRecord, type LogRecord, type RecordType } from "./records.ts";
 import type { Exercise, Routine, Session, WorkoutSet } from "./types.ts";
 

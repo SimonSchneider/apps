@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import { navigate } from "platform/ui/router.tsx";
 import { createEconomy, economies } from "../model/economy.ts";
-import { maxLength } from "../schema.gen.ts";
+import { maxLength } from "../schema.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { Icon, Screen, Sheet } from "../ui/widgets.tsx";
 import { OpenFile } from "./settings/File.tsx";

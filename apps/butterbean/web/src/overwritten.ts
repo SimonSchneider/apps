@@ -1,6 +1,6 @@
 // What someone wrote and someone else overwrote without having seen it. The
 // server notes it when two edits can't be combined, and people choose.
-import { partOf, type TypeName } from "./schema.gen.ts";
+import { partOf, type TypeName } from "./schema.ts";
 import { ingredientFields } from "./recipes/recipes.ts";
 import type { Fields, Json } from "platform/sync/protocol.ts";
 import type { Row, Store } from "platform/sync/store.ts";

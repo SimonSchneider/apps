@@ -4,7 +4,7 @@ import { goBack, Link, match, navigate, usePath } from "platform/ui/router.tsx";
 import { dateOf } from "../../../calc/day.ts";
 import { type Household, type TemplateShown, transferTemplates } from "../../../calc/plans/index.ts";
 import { answer, useHousehold } from "../../../model/useHousehold.ts";
-import { maxLength } from "../../../schema.gen.ts";
+import { maxLength } from "../../../schema.ts";
 import { useApp, useCurrency } from "../../../ui/context.tsx";
 import { deleteWithUndo, make, moving } from "../../../ui/edit.ts";
 import { AccountPicker, AmountField, CategoryPicker, ChoiceField, EventDateField, EventPicker, PercentField, RecurrenceField, Switch, TextField, WholeField, amountSaid, eventOf, shownDay, useFields } from "../../../ui/fields/index.ts";

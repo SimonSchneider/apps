@@ -3,7 +3,7 @@ import type { Row } from "platform/sync/store.ts";
 import { goBack, Link, match, usePath } from "platform/ui/router.tsx";
 import { type Household, defaultCurrency } from "../../../calc/plans/index.ts";
 import { useHousehold } from "../../../model/useHousehold.ts";
-import { maxLength } from "../../../schema.gen.ts";
+import { maxLength } from "../../../schema.ts";
 import { useApp } from "../../../ui/context.tsx";
 import { deleteWithUndo, make, moving } from "../../../ui/edit.ts";
 import { CategoryPicker, ChoiceField, EventPicker, inSentence, LinkField, NotesField, recurrenceSaid, Switch, TextField, useFields } from "../../../ui/fields/index.ts";

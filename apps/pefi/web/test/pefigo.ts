@@ -11,7 +11,7 @@ import { validPattern } from "../src/calc/pattern.ts";
 import { bookOf, kinds, rowOf, type Book, type Kind } from "../src/model/book.ts";
 import { type SavedFile, savedFile } from "../src/model/file.ts";
 import { balanceId, prefixOf } from "../src/model/ids.ts";
-import { maxLength } from "../src/schema.gen.ts";
+import { maxLength } from "../src/schema.ts";
 
 /** The schema of pefigo that this knows: the name of its latest migration. */
 export const SCHEMA = "0034_share_change_cash_account.sql";

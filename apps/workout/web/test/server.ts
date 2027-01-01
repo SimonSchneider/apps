@@ -5,7 +5,7 @@ import { Storage } from "platform/sync/storage.ts";
 import { Syncer, type Transport } from "platform/sync/syncer.ts";
 import { data } from "../src/data.ts";
 import { Log } from "../src/log/log.ts";
-import * as schema from "../src/schema.gen.ts";
+import { schema } from "../src/schema.ts";
 
 /** The server's part of the protocol for one user, much simplified. */
 export class FakeServer implements Transport {

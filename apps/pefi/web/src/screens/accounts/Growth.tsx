@@ -3,7 +3,7 @@ import { useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { dateOf, today as todayIs } from "../../calc/day.ts";
 import type { Book } from "../../model/book.ts";
-import { maxLength } from "../../schema.gen.ts";
+import { maxLength } from "../../schema.ts";
 import { useApp } from "../../ui/context.tsx";
 import { deleteWithUndo, make, moving } from "../../ui/edit.ts";
 import { ChoiceField, DatedParts, EventDateField, EventPicker, PercentField, eventOf, shownDay, useFields } from "../../ui/fields/index.ts";
