@@ -210,7 +210,7 @@ export function List(props: { id: string }) {
             <Icon name={hiding ? "hidden" : "eye"} /> {wide && (hiding ? "Show what’s crossed off" : "Hide what’s crossed off")}
           </button>
           <Link href={`/sharing/${list.id}`} class="icon-button" aria-label="Sharing and settings">
-            <Icon name="people" />
+            <Icon name="settings" />
           </Link>
         </>
       }

@@ -28,11 +28,12 @@ function SharingOf({ root }: { root: Row<"list"> | Row<"book"> | Row<"plan"> | R
   const [confirming, setConfirming] = useState(false);
 
   const isHousehold = root.type === "household";
-  const { noun, back, home } = {
-    household: { noun: "household", back: "/households", home: "/households" },
-    list: { noun: "list", back: `/lists/${root.id}`, home: "/" },
-    book: { noun: "recipe book", back: `/books/${root.id}`, home: "/recipes" },
-    plan: { noun: "meal plan", back: "/plan", home: "/plan" },
+  // A household has no other screen, so this one is called what it is. The others are settings of something that has.
+  const { noun, title, back, home } = {
+    household: { noun: "household", title: root.name, back: "/households", home: "/households" },
+    list: { noun: "list", title: "List settings", back: `/lists/${root.id}`, home: "/" },
+    book: { noun: "recipe book", title: "Book settings", back: `/books/${root.id}`, home: "/recipes" },
+    plan: { noun: "meal plan", title: "Plan settings", back: "/plan", home: "/plan" },
   }[root.type];
   const isOwner = store.can("owner", root.id);
   const scope = store.scope(root.id)!;
@@ -43,7 +44,7 @@ function SharingOf({ root }: { root: Row<"list"> | Row<"book"> | Row<"plan"> | R
   // Also those the user isn't in, or has left: they have access all the same.
   const others = info?.households.filter((h) => !mine.some((m) => m.id === h.id)) ?? [];
   return (
-    <Screen title={root.name} back={back}>
+    <Screen title={title} back={back}>
       <NameField
         label="Name"
         value={root.name}

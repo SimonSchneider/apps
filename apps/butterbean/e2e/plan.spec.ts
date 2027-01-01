@@ -98,6 +98,7 @@ test("a plan is shared, also with someone who can't see the recipes", async ({ b
   await anna.getByRole("button", { name: "Open" }).click();
   await anna.getByRole("button", { name: "Plans and sharing" }).click();
   await anna.getByRole("button", { name: "Share or change Meals" }).click();
+  await expect(anna.getByRole("heading", { level: 1, name: "Plan settings" })).toBeVisible();
   await anna.getByRole("button", { name: "Invite someone" }).click();
   const link = await anna.getByLabel("Invitation link").inputValue();
 

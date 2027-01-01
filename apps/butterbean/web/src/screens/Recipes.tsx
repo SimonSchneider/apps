@@ -101,7 +101,7 @@ export function Book(props: { id: string }) {
       action={
         <>
           <Link href={`/sharing/${book.id}`} class="icon-button" aria-label="Sharing and settings">
-            <Icon name="people" />
+            <Icon name="settings" />
           </Link>
           {wide && add}
         </>

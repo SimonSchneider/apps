@@ -661,8 +661,9 @@ test("nothing is logged as an error in normal use", async ({ browser }) => {
   await page.getByRole("link", { name: "Sharing and settings" }).click();
   await page.getByLabel("Name").fill("Food");
   await page.getByLabel("Name").press("Enter");
-  await expect(page.getByRole("heading", { name: "Food" })).toBeVisible();
   await page.getByRole("button", { name: "Delete the list" }).click();
+  // The question has the new name.
+  await expect(page.getByRole("dialog", { name: "Delete Food?" })).toBeVisible();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.getByText("No lists yet")).toBeVisible();
   await synced(page);
