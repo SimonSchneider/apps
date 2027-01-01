@@ -58,7 +58,7 @@ function SyncBanner() {
 }
 
 const banner: BannerTexts = {
-  unsaved: "Ändringar är inte sparade. Ha fliken öppen tills de är det.",
+  unsaved: "Ändringar är inte sparade. Ha appen öppen tills de är det.",
   retry: "Försök igen",
   outdated: "Det finns en ny version av Parplan.",
   update: "Uppdatera",

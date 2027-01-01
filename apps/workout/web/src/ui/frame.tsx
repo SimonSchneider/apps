@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useContext } from "preact/hooks";
+import { englishBanner } from "platform/english.tsx";
 import { Banner, type BannerTexts } from "platform/ui/banner.tsx";
 import { Link, scrollIn } from "platform/ui/router.tsx";
 import { loginUrl } from "../api.ts";
@@ -144,9 +145,4 @@ function Notice() {
 }
 
 // The home screen and the sidebar say the rest, see SyncLine.
-const notice: BannerTexts = {
-  unsaved: "Some changes aren’t saved. Keep the app open until they are.",
-  retry: "Try again",
-  outdated: "There’s a new version.",
-  update: "Update",
-};
+const notice: BannerTexts = { ...englishBanner("Workout"), signedOut: undefined, offline: undefined };

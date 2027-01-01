@@ -1,8 +1,9 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useId, useState } from "preact/hooks";
 import { useApp, useStore } from "./context.tsx";
+import { englishBanner } from "platform/english.tsx";
 import { AccountLink } from "platform/ui/account.tsx";
-import { Banner, type BannerTexts } from "platform/ui/banner.tsx";
+import { Banner } from "platform/ui/banner.tsx";
 import { Dialog } from "platform/ui/dialog.tsx";
 import { BackLink } from "platform/ui/router.tsx";
 import { useSidebar, useWide } from "./wide.ts";
@@ -108,14 +109,7 @@ function SyncBanner() {
   return <Banner class="banner" store={useStore()} status={useApp().status} texts={banner} />;
 }
 
-const banner: BannerTexts = {
-  unsaved: "Unsaved changes. Keep this tab open until they’re saved.",
-  retry: "Retry",
-  outdated: "There’s a new version of Butterbean.",
-  update: "Update",
-  signedOut: { text: "You’re signed out. Changes stay on this device until you sign in.", signIn: "Sign in" },
-  offline: (waiting) => (waiting === 0 ? "Offline. You can keep going." : `Offline. ${count(waiting, "change")} will sync when you’re back.`),
-};
+const banner = englishBanner("Butterbean");
 
 /** A dialog that slides up from the bottom. Render it only while open. */
 export function Sheet(props: { title: string; onClose: () => void; children: ComponentChildren }) {

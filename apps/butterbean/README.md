@@ -17,7 +17,7 @@ Butterbean is being built in stages. So far there are shared shopping lists, rec
 - Write a preparation after a spaced `>`, as in `1 onion > finely chopped`. For a literal separator write `\>`. Comparisons such as `milk (>3% fat)` stay in the ingredient. During cooking, a step can distinguish red from yellow onions. An ambiguous reference may be left unassigned.
 - **Start over** in swipe mode brings back recipes you passed on in this plan. Undo leaves any newer answers received from other devices in place.
 
-If Butterbean shows **Unsaved changes**, keep that tab open. Check the free space on the device and press **Retry**. The app holds off automatic updates while a write has failed. Closing or manually reloading the tab can lose edits held only in memory.
+If Butterbean says **Changes aren’t saved**, keep the app open. Check the free space on the device and press **Try again**. The app holds off automatic updates while a write has failed. Closing or manually reloading it can lose edits held only in memory.
 
 ## Run it
 
