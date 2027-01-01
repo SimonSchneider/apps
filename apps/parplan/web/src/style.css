@@ -434,18 +434,20 @@ select:disabled {
   margin-inline-end: auto;
 }
 
+/* Choices that don't fit next to each other go on more lines, so that none is out of sight. */
 .segments {
   display: flex;
+  flex-wrap: wrap;
   max-width: 100%;
   padding: 0.1875rem;
-  overflow-x: auto;
   border-radius: 0.75rem;
   background: var(--track);
 }
 
 .segments label {
   position: relative;
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+  min-width: 0;
   cursor: pointer;
 }
 
@@ -463,10 +465,13 @@ select:disabled {
   justify-content: center;
   gap: 0.375rem;
   min-height: 2.375rem;
-  padding: 0 0.625rem;
+  padding: 0.25rem 0.625rem;
   border-radius: 0.625rem;
   font-size: 0.9375rem;
   font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-align: center;
   color: var(--muted);
 }
 
@@ -1222,6 +1227,11 @@ summary {
   .brush {
     top: 3.9375rem;
   }
+}
+
+/* A little tighter, so that two choices more often share a line on a small phone. */
+.brush .segments label > span {
+  padding-inline: 0.5rem;
 }
 
 .year {
