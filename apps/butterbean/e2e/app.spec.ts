@@ -98,17 +98,49 @@ test("a list can be shared with one person, and unshared", async ({ browser }) =
   await add(bert, "Balloons");
   await expect(anna.getByLabel(`Access for ${bertName}`)).toHaveValue("editor");
 
-  await anna.getByLabel(`Access for ${bertName}`).selectOption("Can view");
+  await anna.getByLabel(`Access for ${bertName}`).selectOption("Can only view");
   await expect(bert.getByLabel("Add an item")).toBeHidden();
   await expect(bert.getByRole("checkbox", { name: "Crisps" })).toBeDisabled();
+  await expect(bert.getByText("You can view this list, but not change it.")).toBeVisible();
 
   await anna.getByLabel(`Access for ${bertName}`).selectOption("Remove");
+  await anna.getByRole("dialog", { name: `Remove ${bertName} from Party?` }).getByRole("button", { name: "Remove" }).click();
   await expect(bert.getByText("isn’t shared with you")).toBeVisible();
   await bert.goto("/");
   await expect(bert.getByText("No lists yet")).toBeVisible();
 
   await bert.goto(link);
   await expect(bert.getByText("already used")).toBeVisible();
+});
+
+test("someone invited to only view a list is told so, and changes nothing", async ({ browser }) => {
+  const [annaName, bertName] = [unique("Anna"), unique("Bert")];
+  const anna = await signIn(browser, annaName);
+  await newList(anna, "Party");
+  await add(anna, "Crisps");
+  // The way to the settings isn't the icon of the account, and their screen isn't called like the list.
+  await anna.getByRole("link", { name: "Sharing and settings" }).click();
+  await expect(anna.getByRole("heading", { level: 1, name: "List settings" })).toBeVisible();
+  await expect(anna.getByLabel("Name")).toHaveValue("Party");
+  await anna.getByLabel("Access for the invited").selectOption("viewer");
+  const link = await invite(anna);
+  await expect(anna.getByText("Unused invitation (can only view)")).toBeVisible();
+
+  const bert = await signIn(browser, bertName, link);
+  await bert.getByRole("button", { name: "Join Party" }).click();
+  await expect(bert.getByText("You can view this list, but not change it.")).toBeVisible();
+  await expect(bert.getByRole("checkbox", { name: "Crisps" })).toBeDisabled();
+  await expect(bert.getByLabel("Add an item")).toBeHidden();
+  await expect(anna.getByLabel(`Access for ${bertName}`)).toHaveValue("viewer");
+  await bert.getByRole("link", { name: "Sharing and settings" }).click();
+  await expect(bert.getByLabel("Name")).toBeDisabled();
+  await expect(bert.getByRole("button", { name: "Invite someone" })).toHaveCount(0);
+
+  // With the right to edit, the line goes.
+  await anna.getByLabel(`Access for ${bertName}`).selectOption("editor");
+  await bert.getByRole("link", { name: "Back" }).click();
+  await expect(bert.getByLabel("Add an item")).toBeVisible();
+  await expect(bert.getByText("You can view this list, but not change it.")).toBeHidden();
 });
 
 test("an edit made offline after losing access is dropped with a notice", async ({ browser }) => {
@@ -124,6 +156,7 @@ test("an edit made offline after losing access is dropped with a notice", async 
   await goOffline(bert);
   await add(bert, "Fireworks");
   await anna.getByLabel(`Access for ${bertName}`).selectOption("Remove");
+  await anna.getByRole("dialog", { name: `Remove ${bertName} from Party?` }).getByRole("button", { name: "Remove" }).click();
   await expect(anna.getByLabel(`Access for ${bertName}`)).toBeHidden();
   await bert.context().setOffline(false);
   await expect(bert.getByText("1 change couldn’t be saved")).toBeVisible();
@@ -184,7 +217,7 @@ test("a household's page shows and changes what it can use, and leaving it doesn
   await bert.goto("/households");
   await bert.getByRole("link", { name: /Pea Road 2/ }).click();
   await expect(bert.getByRole("listitem").filter({ hasText: "Older list" })).toContainText("Shared");
-  await bert.getByRole("button", { name: "Leave this household" }).click();
+  await bert.getByRole("button", { name: "Leave the household" }).click();
   await expect(bert.getByRole("dialog").getByRole("listitem")).toHaveText([/Bert's list/]);
   await bert.getByRole("button", { name: "Leave and keep sharing them" }).click();
   await expect(bert.getByRole("link", { name: /Pea Road 2/ })).toBeHidden();
@@ -218,7 +251,7 @@ test("leaving a household can take back what it uses", async ({ browser }) => {
 
   await bert.goto("/households");
   await bert.getByRole("link", { name: /Oat Lane 7/ }).click();
-  const leave = bert.getByRole("button", { name: "Leave this household" });
+  const leave = bert.getByRole("button", { name: "Leave the household" });
 
   // Without a connection nothing changes, not even half of it.
   await leave.click();
@@ -659,8 +692,9 @@ test("nothing is logged as an error in normal use", async ({ browser }) => {
   await page.getByRole("link", { name: "Sharing and settings" }).click();
   await page.getByLabel("Name").fill("Food");
   await page.getByLabel("Name").press("Enter");
-  await expect(page.getByRole("heading", { name: "Food" })).toBeVisible();
-  await page.getByRole("button", { name: "Delete this list" }).click();
+  await page.getByRole("button", { name: "Delete the list" }).click();
+  // The question has the new name.
+  await expect(page.getByRole("dialog", { name: "Delete Food?" })).toBeVisible();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.getByText("No lists yet")).toBeVisible();
   await synced(page);
@@ -682,7 +716,7 @@ test("deleting a list while its members load doesn't ask for them afterwards", a
   });
   await page.getByRole("link", { name: "Sharing and settings" }).click();
   await expect.poll(() => asked.length).toBeGreaterThan(0);
-  await page.getByRole("button", { name: "Delete this list" }).click();
+  await page.getByRole("button", { name: "Delete the list" }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.getByText("No lists yet")).toBeVisible();
   await synced(page);

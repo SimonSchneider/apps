@@ -4,6 +4,7 @@ import * as lists from "../lists.ts";
 import { maxLength } from "../schema.ts";
 import { isOver, offersOn, shortDeal, type Found } from "../offers/offers.ts";
 import { hidesCrossedOff, savedShop, savedUnfolded, saveHidesCrossedOff, saveShop, saveUnfolded } from "../session.ts";
+import { app } from "platform/app.ts";
 import type { Row } from "platform/sync/store.ts";
 import { useApp, useOffers, useStore } from "../ui/context.tsx";
 import { OfferPicture } from "../ui/offer-picture.tsx";
@@ -210,7 +211,7 @@ export function List(props: { id: string }) {
             <Icon name={hiding ? "hidden" : "eye"} /> {wide && (hiding ? "Show what’s crossed off" : "Hide what’s crossed off")}
           </button>
           <Link href={`/sharing/${list.id}`} class="icon-button" aria-label="Sharing and settings">
-            <Icon name="people" />
+            <Icon name="settings" />
           </Link>
         </>
       }
@@ -276,6 +277,7 @@ export function List(props: { id: string }) {
               </div>
             )}
           </div>
+          {!canEdit && <p class="hint">{app.texts.people!.viewOnly("list")}</p>}
           <OtherVersions scope={list.id} />
           {shop && <ShopOffers key={shop.id} shop={shop} canEdit={canEdit} />}
           {items.length === 0 && <p class="empty">{canEdit ? `The list is empty. Add something ${wide ? "above" : "below"}.` : "The list is empty."}</p>}

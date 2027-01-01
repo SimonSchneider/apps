@@ -410,7 +410,8 @@ test("a new version loads by itself, or is offered to someone who is busy", asyn
   const old = page.locator("body[data-old]");
 
   await mark();
-  await page.getByRole("heading", { name: "Ledighet med Ada" }).click();
+  // Touching the page anywhere makes them busy. The plan's name is a link, so it's another heading.
+  await page.getByRole("heading", { name: "Kontroll mot reglerna" }).click();
   await deploy("2");
   await page.getByRole("button", { name: "Uppdatera" }).click();
   await expect(old).toHaveCount(0);

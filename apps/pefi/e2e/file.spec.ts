@@ -68,7 +68,7 @@ test("an economy is saved as a file, offline too, and the file opens on another 
   await page.context().setOffline(true);
   await places(page).getByRole("link", { name: "More" }).click();
   const card = page.locator("section", { has: page.getByRole("heading", { name: "Vårt hem" }) });
-  await expect(card.getByRole("listitem")).toHaveText([/^Sharing/, /^Economies/, "Save as a fileA copy of everything in it, which opens as a new economy"]);
+  await expect(card.getByRole("listitem")).toHaveText([/^Economy and sharing/, /^Economies/, "Save as a fileA copy of everything in it, which opens as a new economy"]);
   const first = await saved(page);
   await page.context().setOffline(false);
   // The economy, and the day on this device.

@@ -28,7 +28,7 @@ export function More({ economy }: { economy: Row<"economy"> }) {
     <Screen title="More">
       <Card title={economy.name}>
         <ul class="rows">
-          <RowLink href="/more/sharing" name="Sharing" text={status === "local" ? "Only on this device" : members > 1 ? `${count(members, "person", "people")} take part` : "Only you"} />
+          <RowLink href="/more/sharing" name="Economy and sharing" text={status === "local" ? "Only on this device" : members > 1 ? `${count(members, "person", "people")} take part` : "Only you"} />
           <RowLink href="/more/economies" name="Economies" text={all > 1 ? `Switch between your ${all} economies, start another, or open a saved file` : "Start another one, or open a saved file"} />
           <SaveFileRow economy={economy} />
         </ul>

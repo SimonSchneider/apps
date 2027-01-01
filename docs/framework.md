@@ -5,7 +5,7 @@ What every app here is built on. An app adds its data, its rules, its screens an
 | Shared | |
 | --- | --- |
 | `server` | The HTTP API (`app.ts`), users, sharing and sync (`store.ts`, `users.ts`, `sharing.ts`), sign-in (`auth.ts`, `oidc.ts`, `passkey.ts`), tools for AI agents (`mcp.ts`, `tools.ts`, `agents.ts`), settings (`config.ts`), requests to other websites (`outside.ts`), and what runs it: `light.ts` for one app in Node, Bun or Deno, and `cloudflare.ts` for a Durable Object |
-| `web/platform` | How types are declared (`define.ts`), the on-device database, merging and syncing (`sync`), addresses and unstyled parts of screens, such as dialogs, messages with a way to undo, and the banner for being offline (`ui`), saving everything in a file and opening it (`transfer.ts`, `ui/files.tsx`), starting the app (`start.tsx`) with someone's data (`session.ts`), signing in and invitations (`ui/signin.tsx`), the account with its passkeys and backup tokens (`ui/account.tsx`), what to say in English (`english.tsx`), new versions (`updates.ts`, `sw.ts`), work off the page in a Web Worker (`worker.ts`), the build (`build.mjs`), what browser tests need (`e2e`), Skatteverket's tax rates and tables (`swe`) |
+| `web/platform` | How types are declared (`define.ts`), the on-device database, merging and syncing (`sync`), addresses and unstyled parts of screens, such as dialogs, messages with a way to undo, and the banner for being offline (`ui`), saving everything in a file and opening it (`transfer.ts`, `ui/files.tsx`), starting the app (`start.tsx`) with someone's data (`session.ts`), signing in and invitations (`ui/signin.tsx`), the account with its passkeys and backup tokens (`ui/account.tsx`), who takes part in something shared (`ui/people.tsx`), what to say in English (`english.tsx`), new versions (`updates.ts`, `sw.ts`), work off the page in a Web Worker (`worker.ts`), the build (`build.mjs`), what browser tests need (`e2e`), Skatteverket's tax rates and tables (`swe`) |
 | `workerd` | Runs several apps in one container at home, from their `wrangler.jsonc` ([README](../workerd/README.md)) |
 | `tests/server` | Tests of the shared server over HTTP, with a small app, a login provider and passkeys of their own, and a small web app (`page`) for what a browser does with what it serves |
 | `tests/app` | Tests that run for every app, of what each of them has to do |
@@ -65,6 +65,8 @@ A **grant** gives a user, or everyone in a household, a role in a scope:
 Households are optional, and only Butterbean has them. An app with a root type called `household` can share other scopes with everyone in one. A household is a scope too. Through it, nobody gets a higher role than they have in the household itself, and households can't be members of households.
 
 The SQL view `access`, in each app's migrations, is the one definition of who can see what.
+
+**The people.** The screen for what's shared is the app's own, with its name, deleting it and whatever else belongs there. Who takes part is the same everywhere: `People` in [people.tsx](../web/platform/ui/people.tsx) has the members with their roles, unused invitations and inviting someone, and `Leave` the way out. `useSharing` asks the server for them. What they say is `texts.people`, and they look like the account's screens.
 
 A scope always keeps at least one user as an owner. Deleting a scope can't be undone.
 

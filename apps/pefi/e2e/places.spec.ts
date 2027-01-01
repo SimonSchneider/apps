@@ -57,7 +57,7 @@ test("More leads to sharing, the account, the economies and every setting", asyn
   await places(page).getByRole("link", { name: "More" }).click();
   // Each line is a link with its name first and what it is for after it: "Account" is not "Account types".
   for (const [link, heading] of [
-    ["Sharing", "Sharing"],
+    ["Economy and sharing", "Economy and sharing"],
     ["Economies", "Economies"],
     ["Account", "Account"],
     ["Account types", "Account types"],

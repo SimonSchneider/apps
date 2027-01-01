@@ -151,6 +151,20 @@ small {
   line-clamp: 2;
 }
 
+/* A title that leads to where it's changed: the name as it is, and a small pencil after it. */
+.top h1 a {
+  text-decoration: none;
+  color: inherit;
+}
+
+.top h1 .icon {
+  width: 1rem;
+  height: 1rem;
+  margin-left: 0.375rem;
+  vertical-align: baseline;
+  color: var(--muted);
+}
+
 .top:has(~ .planner),
 .banner:has(~ .planner),
 .planner {
@@ -406,6 +420,14 @@ select:disabled {
   opacity: 1;
   color: inherit;
   background: none;
+}
+
+/* What someone may only view reads as text, not as a field that doesn't react. */
+input:not([type="checkbox"], [type="radio"]):disabled,
+select:disabled {
+  padding-inline: 0;
+  border-color: transparent;
+  appearance: none;
 }
 
 .field {

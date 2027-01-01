@@ -33,14 +33,25 @@ test("two people share an economy, only those who may edit change it, and a save
   await expect(bert.getByRole("heading", { name: "Home" })).toBeVisible();
   await expect(bert.getByText("2 people take part")).toBeVisible();
 
-  // Someone who can only view isn't offered to add an account.
+  // Someone who can only view is told so on every screen, and reads a field as text: it has no frame.
+  const viewing = bert.getByText("You can view this economy, but not change it.");
+  await expect(viewing).toBeVisible();
+  await bert.goto("/more/sharing");
+  await expect(viewing).toBeVisible();
+  await expect(bert.getByLabel("Name of the economy")).toBeDisabled();
+  await expect(bert.getByLabel("Name of the economy")).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+  await expect(anna.getByLabel("Name of the economy")).not.toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+
+  // They aren't offered to add an account.
   await bert.goto("/balances/accounts");
   await expect(bert.getByRole("heading", { level: 1, name: "Balances" })).toBeVisible();
+  await expect(viewing).toBeVisible();
   await expect(bert.getByRole("link", { name: "Add an account" })).toHaveCount(0);
 
   // As an editor, Bert adds one, and Anna has it.
   await anna.reload();
   await anna.getByLabel(`Access for ${name}`).selectOption("editor");
+  await expect(viewing).toBeHidden();
   await bert.getByRole("link", { name: "Add an account" }).first().click();
   const sheet = bert.getByRole("dialog", { name: "New account" });
   await sheet.getByLabel("Name").fill("Holiday fund");
@@ -68,6 +79,7 @@ test("two people share an economy, only those who may edit change it, and a save
   // Someone who is removed no longer has the economy, and still has their own.
   await anna.goto("/more/sharing");
   await anna.getByLabel(`Access for ${name}`).selectOption("remove");
+  await anna.getByRole("dialog", { name: `Remove ${name} from Home?` }).getByRole("button", { name: "Remove" }).click();
   await bert.goto("/more/economies");
   await expect(bert.getByRole("button", { name: /^Home/ })).toHaveCount(0);
   await expect(bert.getByRole("button", { name: /^My economy/ })).toBeVisible();

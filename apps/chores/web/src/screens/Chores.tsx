@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { app } from "platform/app.ts";
 import type { Row } from "platform/sync/store.ts";
 import { keep, kept, Link, navigate } from "platform/ui/router.tsx";
 import { loginUrl } from "../api.ts";
@@ -87,6 +88,7 @@ export function Chores(props: { list?: string }) {
               <Icon name="plus" /> New list
             </button>
           </nav>
+          {list && !canAdd && <p class="hint">{app.texts.people!.viewOnly("list")}</p>}
           <ToDo key={list?.id} list={list} lists={lists} />
           {canAdd && (
             <Link href={`${base}/new`} class="button primary float">

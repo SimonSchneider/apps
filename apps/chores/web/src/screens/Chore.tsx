@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { app } from "platform/app.ts";
 import { goBack, Link } from "platform/ui/router.tsx";
 import { address, change, chores } from "../chores.ts";
 import { near } from "../days.ts";
@@ -28,6 +29,7 @@ export function Chore({ id }: { id: string }) {
       <p class="lead">
         {describe(row)}. {due ? `Due ${lower(near(due, now))}.` : "Finished."}
       </p>
+      {!canEdit && <p class="lead">{app.texts.people!.viewOnly("list")}</p>}
       {link && (
         <a class="button wide" href={link} target="_blank" rel="noopener noreferrer">
           <Icon name="link" /> Open the link
@@ -61,20 +63,23 @@ export function Chore({ id }: { id: string }) {
         </li>
       </ul>
 
-      <h2>Change it</h2>
-      <ChoreForm
-        key={id}
-        chore={row}
-        count={dones.length}
-        now={now}
-        disabled={!canEdit}
-        action="Save"
-        onSave={(values) => {
-          change(store, chore, values);
-          toast({ text: "Saved" });
-          goBack(back);
-        }}
-      />
+      {canEdit && (
+        <>
+          <h2>Change it</h2>
+          <ChoreForm
+            key={id}
+            chore={row}
+            count={dones.length}
+            now={now}
+            action="Save"
+            onSave={(values) => {
+              change(store, chore, values);
+              toast({ text: "Saved" });
+              goBack(back);
+            }}
+          />
+        </>
+      )}
       {canEdit && (
         <div class="danger-zone">
           <button

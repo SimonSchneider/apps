@@ -3,6 +3,7 @@ import { ingredientsByUse } from "../recipes/subrecipes.ts";
 import { describeCooked, lastCooked } from "../plan.ts";
 import { formatMinutes, ratings, recipeOrders, sortRecipes, tagKey, tagUsage, totalMinutes, type RecipeOrder } from "../recipes/recipes.ts";
 import { savedOrder, saveOrder } from "../session.ts";
+import { app } from "platform/app.ts";
 import type { Row } from "platform/sync/store.ts";
 import { useStore } from "../ui/context.tsx";
 import { BeanTile, Photo } from "../ui/photo.tsx";
@@ -101,7 +102,7 @@ export function Book(props: { id: string }) {
       action={
         <>
           <Link href={`/sharing/${book.id}`} class="icon-button" aria-label="Sharing and settings">
-            <Icon name="people" />
+            <Icon name="settings" />
           </Link>
           {wide && add}
         </>
@@ -112,6 +113,7 @@ export function Book(props: { id: string }) {
         {count(recipes.length, "recipe")}
         {sharedWith(store, book.id)}
       </p>
+      {!store.can("editor", book.id) && <p class="hint">{app.texts.people!.viewOnly("book")}</p>}
       <RecipeList recipes={recipes} book={book.id} filter={filter} onFilter={setFilter} />
     </Screen>
   );

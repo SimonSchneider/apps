@@ -18,7 +18,7 @@ export interface Words {
   onlyHere: string;
   /** The app's own button that saves what people have as a file, and where it is: “Save a file” under Account. */
   saving: string;
-  /** What someone is invited to: "recipe book" for the type "book". */
+  /** What people share and are invited to: "recipe book" for the type "book". */
   kind?: (type: string) => string;
 }
 
@@ -127,6 +127,26 @@ export const english = ({ name, onlyHere, saving, kind = (type) => type }: Words
       action: "Sign out others",
       done: "All other devices are signed out",
     },
+  },
+  people: {
+    title: "People",
+    you: (name) => `${name} (you)`,
+    roles: { viewer: "Can only view", editor: "Can edit", owner: "Owner" },
+    access: (name) => `Access for ${name}`,
+    remove: "Remove",
+    removing: { title: (name, from) => `Remove ${name} from ${from}?`, text: "They need a new invitation to come back.", action: "Remove" },
+    invitation: (role) => `Unused invitation (${role.toLowerCase()})`,
+    validUntil: (date) => `Valid until ${date}`,
+    withdraw: "Withdraw",
+    inviteAs: "Access for the invited",
+    invite: "Invite someone",
+    link: { label: "Invitation link", text: "Send this link to one person. It works once, for a week." },
+    subject: (thing) => `Join ${thing} on ${name}`,
+    local: { text: (type) => `Sign in to invite others. You then see and change the same ${kind(type)}, each on your own devices.`, signIn: "Sign in to share" },
+    leave: (type) => `Leave the ${kind(type)}`,
+    leaving: { title: (thing) => `Leave ${thing}?`, text: "You need a new invitation to come back.", action: "Leave" },
+    onlyOwner: (type) => `You’re the only owner. To leave the ${kind(type)}, make someone else an owner first.`,
+    viewOnly: (type) => `You can view this ${kind(type)}, but not change it.`,
   },
   deleteAccount: {
     title: "Delete account",

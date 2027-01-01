@@ -1,125 +1,46 @@
 import { useState } from "preact/hooks";
-import { api, loginUrl, type Sharing as SharingInfo } from "../api.ts";
 import { maxLength } from "../schema.ts";
-import type { Role } from "platform/sync/protocol.ts";
 import type { Row } from "platform/sync/store.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { NameField } from "platform/ui/fields.tsx";
+import { Leave, People } from "platform/ui/people.tsx";
 import { useSharing } from "platform/ui/sharing.ts";
 import { navigate } from "platform/ui/router.tsx";
-import { Confirm, CopyLink, Screen } from "../ui/widgets.tsx";
+import { Confirm, Screen } from "../ui/widgets.tsx";
 
-const roleNames: Record<Role, string> = { viewer: "Can view", editor: "Can edit", owner: "Owner" };
-
-/** The name of the economy, and who takes part in it. */
+/** The economy itself: its name, who takes part in it, and deleting it. */
 export function Sharing({ economy }: { economy: Row<"economy"> }) {
   const store = useStore();
   const { user, status } = useApp();
-  const { info, error, link, attempt, ...sharing } = useSharing<SharingInfo>(economy.id, store, status);
-  const [inviteAs, setInviteAs] = useState<Role>("editor");
-  const [confirming, setConfirming] = useState<"delete" | "leave">();
+  const sharing = useSharing(economy.id, store, status);
+  const [confirming, setConfirming] = useState(false);
   const isOwner = store.can("owner", economy.id);
 
-  const leave = async () => {
-    setConfirming(undefined);
-    if (await attempt(() => api.removeMember(economy.id, user!.id))) navigate("/");
-  };
-
   return (
-    <Screen title="Sharing" back="/more">
+    <Screen title="Economy and sharing" back="/more">
       <NameField label="Name of the economy" value={economy.name} maxLength={maxLength.economy.name} disabled={!store.can("editor", economy.id)} onSave={(name) => store.update(economy, { name })} />
 
-      <h2>People</h2>
-      {status === "local" ? (
-        <>
-          <p class="lead">Sign in to invite others. You then see and change the same economy, each on your own devices.</p>
-          <a class="button primary wide" href={loginUrl()}>
-            Sign in to share
-          </a>
-        </>
-      ) : (
-        <>
-          {error && <p class="hint">{error}</p>}
-          <ul class="rows">
-            {info?.members.map((m) => (
-              <li key={m.id}>
-                <span>
-                  {m.name}
-                  {m.id === user?.id && " (you)"}
-                </span>
-                {isOwner && m.id !== user?.id ? (
-                  <select
-                    aria-label={`Access for ${m.name}`}
-                    value={m.role}
-                    onChange={(e) => {
-                      const value = e.currentTarget.value as Role | "remove";
-                      void (value === "remove" ? sharing.remove(m.id) : sharing.setRole(m.id, value));
-                    }}
-                  >
-                    {(Object.keys(roleNames) as Role[]).map((r) => (
-                      <option key={r} value={r}>
-                        {roleNames[r]}
-                      </option>
-                    ))}
-                    <option value="remove">Remove</option>
-                  </select>
-                ) : (
-                  <span class="hint">{roleNames[m.role]}</span>
-                )}
-              </li>
-            ))}
-            {info?.invites.map((i) => (
-              <li key={i.id}>
-                <span>
-                  Unused invitation ({roleNames[i.role].toLowerCase()})<small>Valid until {new Date(i.expiresAt).toLocaleDateString()}</small>
-                </span>
-                <button type="button" onClick={() => void sharing.cancelInvite(i.id)}>
-                  Withdraw
-                </button>
-              </li>
-            ))}
-          </ul>
-          {isOwner && (
-            <div class="invite">
-              <select aria-label="Access for the invited" value={inviteAs} onChange={(e) => setInviteAs(e.currentTarget.value as Role)}>
-                <option value="editor">Can edit</option>
-                <option value="viewer">Can only view</option>
-              </select>
-              <button type="button" class="primary" disabled={!info} onClick={() => void sharing.invite(inviteAs, `Join ${economy.name} on Pefi`)}>
-                Invite someone
-              </button>
-            </div>
-          )}
-          {link && <CopyLink label="Invitation link" text="Send this link to one person. It works once, for a week." value={link} />}
-        </>
-      )}
+      <People sharing={sharing} name={economy.name} user={user?.id} />
 
       <div class="danger-zone">
-        {info && info.members.length > 1 && (
-          <button type="button" class="wide" onClick={() => setConfirming("leave")}>
-            Leave the economy
-          </button>
-        )}
+        <Leave sharing={sharing} name={economy.name} user={user?.id} to="/" />
         {isOwner && (
-          <button type="button" class="danger wide" onClick={() => setConfirming("delete")}>
+          <button type="button" class="danger wide" onClick={() => setConfirming(true)}>
             Delete the economy
           </button>
         )}
       </div>
-      {confirming === "delete" && (
+      {confirming && (
         <Confirm
           title={`Delete ${economy.name}?`}
           text={status === "local" ? "Everything in it is deleted. This can’t be undone." : "Everything in it is deleted, for everyone who takes part. This can’t be undone."}
           action="Delete"
-          onClose={() => setConfirming(undefined)}
+          onClose={() => setConfirming(false)}
           onConfirm={() => {
             store.remove(economy);
             navigate("/");
           }}
         />
-      )}
-      {confirming === "leave" && (
-        <Confirm title={`Leave ${economy.name}?`} text="You need a new invitation to come back." action="Leave" onClose={() => setConfirming(undefined)} onConfirm={() => void leave()} />
       )}
     </Screen>
   );

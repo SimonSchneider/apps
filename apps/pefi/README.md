@@ -12,7 +12,7 @@ Under Account, then AI assistants, is the address to add in the assistant as a c
 
 ## Run it on Cloudflare
 
-GitHub deploys it with the other apps, see [Deploying](../../README.md#deploying). Then open its address, choose "Sign in", and create the first account with the setup code. Others get in with an invitation to an economy, under More and Sharing.
+GitHub deploys it with the other apps, see [Deploying](../../README.md#deploying). Then open its address, choose "Sign in", and create the first account with the setup code. Others get in with an invitation to an economy, under More, in Economy and sharing.
 
 If you lose every passkey, set a variable `PEFI_RECOVER` to the name of the account. A link that lets you add a new one shows up in the Worker's logs. Remove the variable afterwards.
 

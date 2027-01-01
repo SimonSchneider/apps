@@ -30,6 +30,7 @@ import { formatMinutes, ratings } from "../recipes/recipes.ts";
 import { maxLength } from "../schema.ts";
 import { savedWeek, saveWeek } from "../session.ts";
 import { suggest } from "../suggest.ts";
+import { app } from "platform/app.ts";
 import type { Row } from "platform/sync/store.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { BeanTile, Photo, Thumbnail } from "../ui/photo.tsx";
@@ -173,6 +174,7 @@ export function Plan(props: { view: "calendar" | "queue" }) {
           )}
         </ul>
       )}
+      {!store.can("editor", plan.id) && <p class="hint">{app.texts.people!.viewOnly("plan")}</p>}
       <OtherVersions scope={plan.id} />
       {(wide || props.view === "calendar") && <Calendar key={plan.id} plan={plan.id} days={days} now={now} onShow={showWeek} dragging={dragging} />}
       {(wide || props.view === "queue") && <Queue key={`queue ${plan.id}`} plan={plan.id} dragging={dragging} />}

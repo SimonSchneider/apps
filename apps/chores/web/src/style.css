@@ -249,6 +249,14 @@ select:disabled {
   background: none;
 }
 
+/* What someone may only view reads as text, not as a field that doesn't react. */
+input:not([type="checkbox"], [type="radio"]):disabled,
+select:disabled {
+  padding-inline: 0;
+  border-color: transparent;
+  appearance: none;
+}
+
 .field {
   display: grid;
   align-content: start;
@@ -354,6 +362,14 @@ select:disabled {
 .rows select {
   width: auto;
   flex: none;
+}
+
+/* Inviting someone: what they may do, and the button. */
+.invite {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+  margin-bottom: 0.875rem;
 }
 
 .row-link {

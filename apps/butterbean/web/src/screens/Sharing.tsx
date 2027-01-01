@@ -2,16 +2,15 @@ import { useEffect, useState } from "preact/hooks";
 import { api, errorMessage, type Sharing as SharingInfo } from "../api.ts";
 import { categories, shops } from "../lists.ts";
 import { maxLength } from "../schema.ts";
-import type { Role } from "platform/sync/protocol.ts";
+import { app } from "platform/app.ts";
 import type { Row, Store } from "platform/sync/store.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { NameField } from "platform/ui/fields.tsx";
+import { Leave, People, type Leaving } from "platform/ui/people.tsx";
 import { useSharing } from "platform/ui/sharing.ts";
 import { Link, navigate } from "platform/ui/router.tsx";
-import { Confirm, CopyLink, count, Icon, Screen, Sheet } from "../ui/widgets.tsx";
+import { Confirm, count, Icon, Screen, Sheet } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
-
-const roleNames: Record<Role, string> = { viewer: "Can view", editor: "Can edit", owner: "Owner" };
 
 /** Settings and access of any root entity. */
 export function Sharing(props: { id: string }) {
@@ -24,37 +23,28 @@ export function Sharing(props: { id: string }) {
 function SharingOf({ root }: { root: Row<"list"> | Row<"book"> | Row<"plan"> | Row<"household"> }) {
   const store = useStore();
   const { user, status } = useApp();
-  const { info, error, link, load, attempt, ...sharing } = useSharing<SharingInfo>(root.id, store, status);
-  const [confirming, setConfirming] = useState<"delete" | "leave">();
+  const sharing = useSharing<SharingInfo>(root.id, store, status);
+  const { info, load } = sharing;
+  const [confirming, setConfirming] = useState(false);
 
   const isHousehold = root.type === "household";
-  const { noun, back, home } = {
-    household: { noun: "household", back: "/households", home: "/households" },
-    list: { noun: "list", back: `/lists/${root.id}`, home: "/" },
-    book: { noun: "recipe book", back: `/books/${root.id}`, home: "/recipes" },
-    plan: { noun: "meal plan", back: "/plan", home: "/plan" },
+  // A household has no other screen, so this one is called what it is. The others are settings of something that has.
+  const { noun, title, back, home } = {
+    household: { noun: "household", title: root.name, back: "/households", home: "/households" },
+    list: { noun: "list", title: "List settings", back: `/lists/${root.id}`, home: "/" },
+    book: { noun: "recipe book", title: "Book settings", back: `/books/${root.id}`, home: "/recipes" },
+    plan: { noun: "meal plan", title: "Plan settings", back: "/plan", home: "/plan" },
   }[root.type];
   const isOwner = store.can("owner", root.id);
   const scope = store.scope(root.id)!;
 
-  /** Leaves, and first takes these away from the household. If that fails, the user is still in it. */
-  const leave = async (unshare: { id: string }[] = []) => {
-    setConfirming(undefined);
-    const left = await attempt(async () => {
-      for (const { id } of unshare) await api.unshareWithHousehold(id, root.id);
-      await api.removeMember(root.id, user.id);
-    });
-    if (left) navigate(home);
-  };
-
   /** What the household would keep using, or lose, if the user left it. */
   const lent = isHousehold ? sharedByMe(store, root.id) : [];
-  const direct = info?.members.some((m) => m.id === user.id);
   const mine = store.all("household").sort((a, b) => a.name.localeCompare(b.name));
   // Also those the user isn't in, or has left: they have access all the same.
   const others = info?.households.filter((h) => !mine.some((m) => m.id === h.id)) ?? [];
   return (
-    <Screen title={root.name} back={back}>
+    <Screen title={title} back={back}>
       <NameField
         label="Name"
         value={root.name}
@@ -90,54 +80,7 @@ function SharingOf({ root }: { root: Row<"list"> | Row<"book"> | Row<"plan"> | R
         </ul>
       )}
 
-      <h2>People</h2>
-      {error && <p class="hint">{error}</p>}
-      <ul class="rows">
-        {info?.members.map((m) => (
-          <li key={m.id}>
-            <span>
-              {m.name}
-              {m.id === user.id && " (you)"}
-            </span>
-            {isOwner && m.id !== user.id ? (
-              <select
-                aria-label={`Access for ${m.name}`}
-                value={m.role}
-                onChange={(e) => {
-                  const value = e.currentTarget.value as Role | "remove";
-                  void (value === "remove" ? sharing.remove(m.id) : sharing.setRole(m.id, value));
-                }}
-              >
-                {(Object.keys(roleNames) as Role[]).map((r) => (
-                  <option key={r} value={r}>
-                    {roleNames[r]}
-                  </option>
-                ))}
-                <option value="remove">Remove</option>
-              </select>
-            ) : (
-              <span class="hint">{roleNames[m.role]}</span>
-            )}
-          </li>
-        ))}
-        {info?.invites.map((i) => (
-          <li key={i.id}>
-            <span>
-              Unused invitation
-              <small>Works until {new Date(i.expiresAt).toLocaleDateString()}</small>
-            </span>
-            <button type="button" onClick={() => void sharing.cancelInvite(i.id)}>
-              Cancel
-            </button>
-          </li>
-        ))}
-      </ul>
-      {isOwner && (
-        <button type="button" class="primary wide" disabled={!info} onClick={() => void sharing.invite("editor", `Join ${root.name} on Butterbean`)}>
-          Invite someone
-        </button>
-      )}
-      {link && <CopyLink label="Invitation link" text="Send this link to one person. It works once, for a week." value={link} />}
+      <People sharing={sharing} name={root.name} user={user.id} />
 
       {isHousehold && <SharedWith household={root.id} disabled={!info} />}
 
@@ -161,7 +104,7 @@ function SharingOf({ root }: { root: Row<"list"> | Row<"book"> | Row<"plan"> | R
             {info.households.map((h) => (
               <li key={h.id}>
                 <span>Everyone in {h.name}</span>
-                <span class="hint">{roleNames[h.role]}</span>
+                <span class="hint">{app.texts.people!.roles[h.role]}</span>
               </li>
             ))}
           </ul>
@@ -169,18 +112,14 @@ function SharingOf({ root }: { root: Row<"list"> | Row<"book"> | Row<"plan"> | R
       )}
 
       <div class="danger-zone">
-        {direct && info!.members.length > 1 && (
-          <button type="button" class="wide" onClick={() => setConfirming("leave")}>
-            Leave this {noun}
-          </button>
-        )}
+        <Leave sharing={sharing} name={root.name} user={user.id} to={home} ask={lent.length > 0 ? (leaving) => <LeaveHousehold household={root} lent={lent} {...leaving} /> : undefined} />
         {isOwner && (
-          <button type="button" class="danger wide" onClick={() => setConfirming("delete")}>
-            Delete this {noun}
+          <button type="button" class="danger wide" onClick={() => setConfirming(true)}>
+            Delete the {noun}
           </button>
         )}
       </div>
-      {confirming === "delete" && (
+      {confirming && (
         <Confirm
           title={`Delete ${root.name}?`}
           text={
@@ -193,49 +132,47 @@ function SharingOf({ root }: { root: Row<"list"> | Row<"book"> | Row<"plan"> | R
                   : "It disappears for everyone who uses it. This can’t be undone."
           }
           action="Delete"
-          onClose={() => setConfirming(undefined)}
+          onClose={() => setConfirming(false)}
           onConfirm={() => {
             store.remove(root);
             navigate(home);
           }}
         />
       )}
-      {confirming === "leave" && lent.length === 0 && (
-        <Confirm
-          title={`Leave ${root.name}?`}
-          text="You need a new invitation to come back."
-          action="Leave"
-          onClose={() => setConfirming(undefined)}
-          onConfirm={() => void leave()}
-        />
-      )}
-      {confirming === "leave" && lent.length > 0 && (
-        <Sheet title={`Leave ${root.name}?`} onClose={() => setConfirming(undefined)}>
-          <p>You need a new invitation to come back. The household uses these things of yours:</p>
-          <ul class="rows">
-            {lent.map((e) => (
-              <li key={e.id}>
-                <span>
-                  {e.name}
-                  <small>{kinds[e.type]}</small>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div class="choices leaving">
-            <button type="button" class="wide" onClick={() => void leave()}>
-              Leave and keep sharing them
-            </button>
-            <button type="button" class="wide" onClick={() => void leave(lent)}>
-              Leave and stop sharing them
-            </button>
-            <button type="button" class="wide" onClick={() => setConfirming(undefined)}>
-              Cancel
-            </button>
-          </div>
-        </Sheet>
-      )}
     </Screen>
+  );
+}
+
+/** Before leaving a household that uses things of the user's: whether it keeps them. If taking them away fails, the user is still in it. */
+function LeaveHousehold({ household, lent, leave, close }: Leaving & { household: { id: string; name: string }; lent: { id: string; name: string; type: keyof typeof kinds }[] }) {
+  const unshare = async () => {
+    for (const { id } of lent) await api.unshareWithHousehold(id, household.id);
+  };
+  return (
+    <Sheet title={`Leave ${household.name}?`} onClose={close}>
+      <p>You need a new invitation to come back. The household uses these things of yours:</p>
+      <ul class="rows">
+        {lent.map((e) => (
+          <li key={e.id}>
+            <span>
+              {e.name}
+              <small>{kinds[e.type]}</small>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div class="choices leaving">
+        <button type="button" class="wide" onClick={() => leave()}>
+          Leave and keep sharing them
+        </button>
+        <button type="button" class="wide" onClick={() => leave(unshare)}>
+          Leave and stop sharing them
+        </button>
+        <button type="button" class="wide" onClick={close}>
+          Cancel
+        </button>
+      </div>
+    </Sheet>
   );
 }
 

@@ -1,10 +1,11 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useId, useState } from "preact/hooks";
+import { swedishDate } from "../plan/calc.ts";
 import { useApp, useStore } from "./context.tsx";
 import { AccountLink } from "platform/ui/account.tsx";
 import { Banner, type BannerTexts } from "platform/ui/banner.tsx";
 import { Dialog } from "platform/ui/dialog.tsx";
-import { BackLink } from "platform/ui/router.tsx";
+import { BackLink, Link } from "platform/ui/router.tsx";
 
 export function Screen(props: {
   title: string;
@@ -15,6 +16,8 @@ export function Screen(props: {
   children: ComponentChildren;
   /** Takes the whole width instead of a column. */
   wide?: boolean;
+  /** Where the title leads, for a screen whose title is the name of something that can be renamed: a pencil after it says so, and `label` says it aloud. */
+  about?: { href: string; label: string };
 }) {
   useEffect(() => {
     document.title = props.title === "Parplan" ? props.title : `${props.title} · Parplan`;
@@ -27,7 +30,16 @@ export function Screen(props: {
             <Icon name="back" />
           </BackLink>
         )}
-        <h1>{props.title}</h1>
+        <h1>
+          {props.about ? (
+            <Link href={props.about.href} aria-label={props.about.label}>
+              {props.title}
+              <Icon name="edit" />
+            </Link>
+          ) : (
+            props.title
+          )}
+        </h1>
         {props.action}
         {!props.saves && <AccountLink class="icon-button" />}
       </header>
@@ -135,14 +147,16 @@ export function TextField(props: { label: string; value: string; onSave: (value:
     if (draft !== undefined && draft.trim() !== props.value) props.onSave(draft.trim());
     setDraft(undefined);
   };
+  // Someone who may only view reads a date as it's written elsewhere, not as the browser's empty field.
+  const written = props.type === "date" && props.disabled;
   return (
     <label class="field">
       <span>{props.label}</span>
       <span class="with-unit">
         <input
-          type={(props.type === "date" ? "date" : "text") as "date"}
+          type={(props.type === "date" && !written ? "date" : "text") as "date"}
           {...(props.type === "number" && { inputMode: "numeric" as const })}
-          value={draft ?? props.value}
+          value={written ? (props.value ? swedishDate(props.value) : "–") : (draft ?? props.value)}
           {...(props.maxLength !== undefined && { maxLength: props.maxLength })}
           disabled={props.disabled ?? false}
           enterKeyHint="done"

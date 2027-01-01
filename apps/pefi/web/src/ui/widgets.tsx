@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect } from "preact/hooks";
 import { useApp, useStore } from "./context.tsx";
+import { app } from "platform/app.ts";
 import { count, englishBanner } from "platform/english.tsx";
 import { AccountLink } from "platform/ui/account.tsx";
 import { Banner } from "platform/ui/banner.tsx";
@@ -15,11 +16,14 @@ import { BackLink, Link, usePath } from "platform/ui/router.tsx";
  */
 export function Screen(props: { title: string; back?: string; action?: ComponentChildren; roomy?: boolean; children: ComponentChildren }) {
   const { economy } = useApp();
+  // Someone who may only view is told so on every screen, and reads the fields as text.
+  const store = useStore();
+  const viewOnly = economy !== undefined && !store.can("editor", economy.id);
   useEffect(() => {
     document.title = props.title === "Pefi" ? props.title : `${props.title} · Pefi`;
   }, [props.title]);
   return (
-    <div class={`page${economy ? " with-places" : ""}${props.roomy ? " roomy" : ""}`}>
+    <div class={`page${economy ? " with-places" : ""}${props.roomy ? " roomy" : ""}${viewOnly ? " view-only" : ""}`}>
       {economy && <Places />}
       <header class="top">
         {props.back && (
@@ -32,7 +36,10 @@ export function Screen(props: { title: string; back?: string; action?: Component
         <AccountLink class="icon-button" />
       </header>
       <SyncBanner />
-      <main>{props.children}</main>
+      <main>
+        {viewOnly && <p class="hint viewing">{app.texts.people!.viewOnly("economy")}</p>}
+        {props.children}
+      </main>
     </div>
   );
 }

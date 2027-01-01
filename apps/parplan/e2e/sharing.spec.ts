@@ -12,7 +12,13 @@ test("two people plan together, also when one is offline", async ({ browser }) =
   const kimName = unique("Kim");
   const kim = await signIn(context, kimName);
   await synced(kim);
-  await kim.goto(`${plan}/sharing`);
+  // The plan's name leads to the page about the plan: its name, who is in it, and deleting it.
+  await kim.goto(plan);
+  await kim.getByRole("link", { name: "Ledighet med Ada: namn och personer" }).click();
+  await expect(kim).toHaveURL(new RegExp(`${plan}/sharing$`));
+  await expect(kim.getByRole("heading", { name: "Planen", exact: true })).toBeVisible();
+  await expect(kim.getByLabel("Planens namn")).toHaveValue("Ledighet med Ada");
+  await expect(kim.getByRole("button", { name: "Ta bort planen" })).toBeVisible();
   await kim.getByRole("button", { name: "Bjud in någon" }).click();
   const link = await kim.getByLabel("Inbjudningslänk").inputValue();
 
@@ -50,6 +56,12 @@ test("two people plan together, also when one is offline", async ({ browser }) =
   // Someone who is removed no longer sees the plan.
   await kim.goto(`${plan}/sharing`);
   await kim.getByLabel(`Behörighet för ${name}`).selectOption("remove");
+  // It asks first, as Robin would need a new invitation.
+  const question = kim.getByRole("dialog", { name: `Ta bort ${name} från Ledighet med Ada?` });
+  await question.getByRole("button", { name: "Avbryt" }).click();
+  await expect(kim.getByLabel(`Behörighet för ${name}`)).toHaveValue("editor");
+  await kim.getByLabel(`Behörighet för ${name}`).selectOption("remove");
+  await question.getByRole("button", { name: "Ta bort" }).click();
   await expect(robin.getByRole("button", { name: /^Kim med Ada/ })).toBeHidden();
 });
 
@@ -64,12 +76,32 @@ test("someone who may only look can't change anything", async ({ browser }) => {
   const viewer = await signIn(browser, unique("Farmor"), new URL(await kim.getByLabel("Inbjudningslänk").inputValue()).pathname);
   await viewer.getByRole("button", { name: /Gå med i/ }).click();
   await expect(viewer.getByText("Du kan se planen, men inte ändra den.")).toBeVisible();
+  // The name isn't theirs to change, so it doesn't lead anywhere.
+  await expect(viewer.getByRole("heading", { name: "Ledighet med Ada" }).getByRole("link")).toHaveCount(0);
   await expect(viewer.getByRole("button", { name: /^Kim med Ada/ })).toBeDisabled();
   await expect(viewer.getByRole("button", { name: /^Lägg till/ })).toHaveCount(0);
   await viewer.getByRole("link", { name: "Kalender" }).click();
   await expect(viewer.getByRole("button", { name: / 4 januari/ })).toBeDisabled();
   await viewer.getByRole("link", { name: "Familj" }).click();
-  await expect(viewer.getByRole("region", { name: "Kim", exact: true }).getByLabel("Månadslön")).toBeDisabled();
+  // What can't be changed reads as text: no frame, and a date as it's written elsewhere.
+  const salary = viewer.getByRole("region", { name: "Kim", exact: true }).getByLabel("Månadslön");
+  await expect(salary).toBeDisabled();
+  await expect(salary).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+  await expect(viewer.getByLabel("Född, eller beräknad födsel")).toHaveValue(/^4 jan\.? 2027$/);
+  await expect(viewer.getByLabel("Börjar förskolan")).toHaveValue("–");
+  await expect(kim.getByLabel("Planens namn")).not.toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+
+  // The only owner can't leave. Whoever was invited can, and needs a new invitation after that.
+  await expect(kim.getByText("Du är ensam ägare. Gör någon annan till ägare först om du vill lämna planen.")).toBeVisible();
+  await expect(kim.getByRole("button", { name: "Lämna planen" })).toBeHidden();
+  await viewer.goto(`${plan}/sharing`);
+  await viewer.getByRole("button", { name: "Lämna planen" }).click();
+  const question = viewer.getByRole("dialog", { name: "Lämna Ledighet med Ada?" });
+  await expect(question).toContainText("Du behöver en ny inbjudan för att komma tillbaka.");
+  await question.getByRole("button", { name: "Lämna" }).click();
+  await expect(viewer).toHaveURL(/\/plans$/);
+  await expect(viewer.getByRole("link", { name: /Ledighet med Ada/ })).toHaveCount(0);
+  await expect(kim.getByRole("list", { name: "Personer" }).getByRole("listitem")).toHaveCount(1);
 });
 
 test("an ended session is said, with a way to sign in that a finger hits", async ({ browser }) => {
