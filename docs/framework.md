@@ -122,6 +122,16 @@ work.cancel(); // or: await work.finished
 - **The server's policy has to allow it**: `worker-src 'self' blob:`, where `'self'` is for the service worker. `tests/server/web.test.ts` has a browser start a worker online, offline and across a new version, with the binary and in Cloudflare's runtime.
 - **A worker has no address of its own**, so if it fetches, it needs the whole address: `self.origin + "/api/…"`. It can read the on-device database, but it shouldn't write there: the page's store wouldn't know.
 
+## The TypeScript server
+
+A pilot of a server that could take the Go one's place (issue #32). It's in `server`, and only Parplan can run on it so far. Nothing deploys it.
+
+- An app's part is `apps/<app>/server/app.ts`: its name, texts, policy and types, and what only that app answers. The shared server has all the rest.
+- The types are declared once, in `web/src/schema.ts` with `web/platform/define.ts`, for the server and the web app.
+- `make build-ts` makes `dist/server.js` for Node, Bun or Deno, and `dist/worker.js` for Cloudflare Workers and workerd. Each has the web app and the migrations inside, and no packages.
+- `tools` in `app.ts` are what AI agents can do over MCP. They run the web app's own code, with the same `Store` that the screens use and everything that the user can see in it. Edits go through the same checks as a device's, all or none of them.
+- It passes the tests in `tests/server` and the app's browser tests: `E2E_RUNTIME=node` picks it. `node tests/server/compare.ts` sends the same random edits to both servers.
+
 ## On Cloudflare Workers
 
 The same Go code also runs on Cloudflare, compiled to WebAssembly. Every request goes to one Durable Object, which holds the database and keeps live updates open. One object is enough for a household, and it means there's still a single place that decides the order of edits. [app.js](../cloudflare/app.js), which all apps share, starts the program and passes requests on to it. It also has defaults for settings, so that a new installation needs only a setup code.

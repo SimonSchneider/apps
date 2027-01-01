@@ -2,7 +2,7 @@
 // of its own, so each app has a shared.tsx with all of this, and calls describe
 // with it before anything else.
 import type { ComponentChildren, FunctionComponent } from "preact";
-import type { InvitePreview } from "./api.ts";
+import type { AgentRequest, InvitePreview } from "./api.ts";
 import type { AppData } from "./schema.ts";
 
 export interface App {
@@ -130,5 +130,28 @@ export interface Texts {
     made: ToCopy;
     address: ToCopy;
     confirm: ToConfirm & { title: string };
+  };
+
+  /** AI assistants that can use the app for the user, in apps that have tools for them. */
+  agents?: {
+    title: string;
+    text: string;
+    address: ToCopy;
+    hint: string;
+    connected: string;
+    dates: (created: string, used: string) => string;
+    remove: string;
+    removeLabel: (name: string) => string;
+    confirm: ToConfirm & { title: (name: string) => string };
+    /** The screen where an assistant asks for access. */
+    connect: string;
+    /** who wants to do what. The second says what that means. */
+    asks: (request: AgentRequest) => ComponentChildren;
+    can: string;
+    /** Where the answer goes, and to only allow what one asked for. */
+    where: (request: AgentRequest) => string;
+    allow: string;
+    deny: string;
+    invalid: string;
   };
 }

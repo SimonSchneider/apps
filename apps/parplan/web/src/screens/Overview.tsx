@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
-import { both, genitive, PARENTS, Schedule, swedishDate, type Issue, type PlanData, type Rest } from "../plan/calc.ts";
+import { both, genitive, PARENTS, Schedule, swedishDate, totals, type Issue, type PlanData, type Rest } from "../plan/calc.ts";
 import { addDays, addMonths, addYears, daysBetween, monthName, parseDate, toYMD } from "../plan/dates.ts";
-import { asPi, asRest, childrenOf, hasOwnLeave, periodsOf, type PeriodFields } from "../plan/model.ts";
+import { asPi, asRest, childrenOf, hasOwnLeave, periodsOf, savePeriod, wrongWith, type PeriodFields } from "../plan/model.ts";
 import type { Row } from "platform/sync/store.ts";
 import { useApp } from "../ui/context.tsx";
 import { Link } from "platform/ui/router.tsx";
@@ -15,7 +15,7 @@ export function Overview({ plan }: { plan: PlanView }) {
   const periods = periodsOf(store, row.id);
   const names = new Map(data.children.map((c) => [c.id, c.name]));
   const { from } = data;
-  const planned = both((pi) => result.pools.reduce((n, p) => n + p.planned(pi), 0));
+  const { planned, left } = totals(data, result);
   const past = periods.filter((p) => from && parseDate(p.end) && p.end < from);
   const card = (p: Row<"rule">) => {
     const pi = asPi(p.parent);
@@ -35,7 +35,6 @@ export function Overview({ plan }: { plan: PlanView }) {
       </li>
     );
   };
-  const left = result.pools.reduce((n, p) => n + p.left(), 0);
   return (
     <div class="columns overview">
       <div>
@@ -245,20 +244,9 @@ function PeriodSheet({ plan, period, onClose }: { plan: PlanView; period: Row<"r
     setError(undefined);
   };
   const save = () => {
-    const [start, end] = [parseDate(draft.start), parseDate(draft.end)];
-    if (!children.some((c) => c.id === draft.child)) return setError("Välj vilket barn det gäller.");
-    if (!start || !end) return setError("Ange både första och sista dagen.");
-    if (end < start) return setError("Sista dagen är före den första.");
-    if (daysBetween(start, end) > 13 * 366) return setError("Perioden är för lång.");
-    const { parent, child, daysPerWeek } = draft;
-    // With five days or more there are no other weekdays.
-    const rest = (daysPerWeek ?? 7) < 5 ? draft.rest : "";
-    const fields = { parent, child, start: draft.start, end: draft.end, daysPerWeek, rest };
-    if (period) {
-      // Only what changed, so that someone else's change to the rest survives.
-      const changed = Object.fromEntries(Object.entries(fields).filter(([name, value]) => period[name as keyof PeriodFields] !== value));
-      if (Object.keys(changed).length > 0) store.update(period, changed);
-    } else store.create("rule", row.id, { ...fields, createdAt: Date.now() });
+    const wrong = wrongWith(store, row.id, draft);
+    if (wrong) return setError(wrong);
+    savePeriod(store, row.id, draft, period);
     onClose();
   };
   const remove = () => {

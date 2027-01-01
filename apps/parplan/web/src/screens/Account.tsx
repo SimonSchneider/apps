@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import { errorMessage, loginUrl } from "../api.ts";
 import { exportPlans, importPlans, readPlans } from "../plan/transfer.ts";
 import { useApp, useStore } from "../ui/context.tsx";
-import { Backups, usePasskeysOffered } from "platform/ui/account.tsx";
+import { Backups, useOffered } from "platform/ui/account.tsx";
 import { Link, navigate } from "platform/ui/router.tsx";
 import { saveJson } from "platform/ui/save.ts";
 import { Confirm, count, Icon, Screen } from "../ui/widgets.tsx";
@@ -11,7 +11,7 @@ export function Account() {
   const { user, status, signOut, toast } = useApp();
   const waiting = useStore().unsyncedCount;
   const [confirming, setConfirming] = useState(false);
-  const passkeys = usePasskeysOffered();
+  const { passkeys, agents } = useOffered();
   if (!user || status === "local") {
     return (
       <Screen title="Konto" back="/">
@@ -47,6 +47,17 @@ export function Account() {
               <span>
                 Nycklar
                 <small>Logga in på andra enheter, eller ta bort en förlorad</small>
+              </span>
+              <Icon name="next" />
+            </Link>
+          </li>
+        )}
+        {agents && (
+          <li>
+            <Link href="/account/assistants" class="row-link">
+              <span>
+                AI-assistenter
+                <small>Låt till exempel Claude läsa och ändra planer</small>
               </span>
               <Icon name="next" />
             </Link>

@@ -1,0 +1,91 @@
+// Runs an app on Cloudflare, or in its runtime, workerd, on another computer. One
+// Durable Object holds the database and answers all requests.
+import { DurableObject } from "cloudflare:workers";
+import { Server, type App, type Built } from "./app.ts";
+import { prefixOf, readConfig, recover, type Settings } from "./config.ts";
+import type { Database, Row, Value } from "./database.ts";
+
+/** What a Worker exports: who gets the requests, and the object's class, which has to keep its name. */
+export function worker(app: App, built: Built) {
+  const binding = prefixOf(app.id);
+
+  class AppObject extends DurableObject<Settings> {
+    private server: Promise<Server> | undefined;
+
+    override async fetch(request: Request): Promise<Response> {
+      // The next request tries again if it can't start.
+      this.server ??= this.start(new URL(request.url)).catch((err) => {
+        this.server = undefined;
+        throw err;
+      });
+      let server: Server;
+      try {
+        server = await this.server;
+      } catch (err) {
+        console.error(err);
+        return new Response("The app couldn't start. The Worker's logs say why.\n", { status: 500 });
+      }
+      return server.handle(request);
+    }
+
+    /** Starts with the settings that there are, and defaults that make sense here. */
+    private async start(opened: URL): Promise<Server> {
+      const settings = { ...this.env };
+      const name = (setting: string) => `${binding}_${setting}`;
+      if (!settings[name("OIDC_ISSUER")]) settings[name("PASSKEYS")] ??= "on"; // or nobody could sign in
+      settings[name("URL")] ||= await this.address(opened);
+      const config = readConfig(app.id, settings);
+      const server = new Server(app, built, config, open(this.ctx.storage));
+      const who = settings[name("RECOVER")];
+      if (who) {
+        // There's no command line, but only the owner can read the logs.
+        try {
+          console.log(recover(config, server.store, who));
+        } catch (err) {
+          console.error(name("RECOVER"), err);
+        }
+      }
+      return server;
+    }
+
+    /** Without a setting, it's the first address that somebody opened. That's kept, as passkeys belong to an address. */
+    private async address(opened: URL): Promise<string> {
+      const known = await this.ctx.storage.get<string>("address");
+      if (known) return known;
+      if (opened.hostname !== "localhost") opened.protocol = "https:";
+      await this.ctx.storage.put("address", opened.origin);
+      return opened.origin;
+    }
+  }
+
+  return {
+    AppObject,
+    handler: {
+      fetch(request: Request, env: Record<string, DurableObjectNamespace>): Promise<Response> {
+        const objects = env[binding]!;
+        return objects.get(objects.idFromName("main")).fetch(request);
+      },
+    },
+  };
+}
+
+function open(storage: DurableObjectStorage): Database {
+  const { sql } = storage;
+  sql.exec("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL) STRICT");
+  const all = <T = Row>(query: string, ...values: Value[]): T[] => {
+    const rows = sql.exec(query, ...values.map((v) => (typeof v === "boolean" ? Number(v) : v))).toArray();
+    for (const row of rows) for (const [name, v] of Object.entries(row)) if (v instanceof ArrayBuffer) (row as Row)[name] = new Uint8Array(v);
+    return rows as T[];
+  };
+  return {
+    all,
+    script: (text) => void (text && sql.exec(text)),
+    transaction: (f) => storage.transactionSync(f),
+    get version() {
+      return all<{ version: number | null }>("SELECT max(version) AS version FROM schema_version")[0]?.version ?? 0;
+    },
+    set version(version: number) {
+      all("INSERT INTO schema_version (version) VALUES (?)", version);
+    },
+  };
+}

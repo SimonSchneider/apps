@@ -6,6 +6,7 @@
 !package-lock.json
 !internal
 !web
+!server/package.json
 !apps/*/package.json
 !apps/*/cmd
 !apps/*/internal

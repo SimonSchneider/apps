@@ -1,8 +1,8 @@
 // The plan as entities in the store, and what people can do with it.
-import { defaults, type Types } from "../schema.gen.ts";
+import { defaults, type Types } from "../schema.ts";
 import type { Row, Store } from "platform/sync/store.ts";
 import type { Child, Parent, Pi, PlanData, Rest, Schedule, State } from "./calc.ts";
-import { isPlanYear, isWeekday, parseDate } from "./dates.ts";
+import { daysBetween, isPlanYear, isWeekday, parseDate } from "./dates.ts";
 import type { TaxTable } from "./tax.ts";
 
 export type ParentRow = Types["parent"] & { index: Pi };
@@ -38,6 +38,26 @@ export function saveParent(store: Store, plan: string, pi: Pi, fields: Partial<O
 
 /** A period as the store has it, called a rule there. */
 export type PeriodFields = Pick<Types["rule"], "parent" | "child" | "start" | "end" | "daysPerWeek" | "rest">;
+
+/** What keeps a period from being saved, if anything. */
+export function wrongWith(store: Store, plan: string, draft: PeriodFields): string | undefined {
+  const [start, end] = [parseDate(draft.start), parseDate(draft.end)];
+  if (!childrenOf(store, plan).some((c) => c.id === draft.child)) return "Välj vilket barn det gäller.";
+  if (!start || !end) return "Ange både första och sista dagen.";
+  if (end < start) return "Sista dagen är före den första.";
+  if (daysBetween(start, end) > 13 * 366) return "Perioden är för lång.";
+  return undefined;
+}
+
+/** Adds a period, or changes the one that there is. */
+export function savePeriod(store: Store, plan: string, { parent, child, start, end, daysPerWeek, rest }: PeriodFields, period?: Row<"rule">): void {
+  // With five days or more there are no other weekdays.
+  const fields = { parent, child, start, end, daysPerWeek, rest: (daysPerWeek ?? 7) < 5 ? rest : "" };
+  if (!period) return void store.create("rule", plan, { ...fields, createdAt: Date.now() });
+  // Only what changed, so that someone else's change to the rest survives.
+  const changed = Object.fromEntries(Object.entries(fields).filter(([name, value]) => period[name as keyof PeriodFields] !== value));
+  if (Object.keys(changed).length > 0) store.update(period, changed);
+}
 
 /** Oldest first, as the order of what someone added shouldn't change. */
 const byCreation = (a: { createdAt: number | null; id: string }, b: { createdAt: number | null; id: string }) =>

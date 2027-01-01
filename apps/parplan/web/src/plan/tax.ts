@@ -48,7 +48,7 @@ export class TaxData {
   /** The year that the rates are for. */
   year = 0;
   private readonly tables = new Map<number, TaxTable>();
-  private readonly loading = new Set<string>();
+  private readonly loading = new Map<string, Promise<void>>();
   private readonly listeners = new Set<() => void>();
 
   subscribe(listener: () => void): () => void {
@@ -62,7 +62,7 @@ export class TaxData {
     return number === undefined ? {} : { number, table: this.tables.get(number) };
   }
 
-  /** Reads what these need. */
+  /** Reads what these need, and waits for it. Without an answer, `failed` is set. */
   async load(homes: TaxHome[]): Promise<void> {
     await this.once("rates", async () => {
       if (this.rates) return;
@@ -70,18 +70,23 @@ export class TaxData {
       this.year = year;
       this.rates = rates;
     });
-    for (const home of homes) {
-      const { number, table } = this.tableFor(home);
-      if (number !== undefined && !table) {
-        void this.once(`table ${number}`, async () => void this.tables.set(number, await cached(`tabell5_${this.year}_${number}`, () => readTable(this.year, number))));
-      }
-    }
+    await Promise.all(
+      homes.map(async (home) => {
+        const { number, table } = this.tableFor(home);
+        if (number === undefined || table) return;
+        await this.once(`table ${number}`, async () => void this.tables.set(number, await cached(`tabell5_${this.year}_${number}`, () => readTable(this.year, number))));
+      }),
+    );
   }
 
-  private async once(name: string, read: () => Promise<void>): Promise<void> {
-    if (this.loading.has(name)) return;
+  private once(name: string, read: () => Promise<void>): Promise<void> {
+    let loading = this.loading.get(name);
+    if (!loading) this.loading.set(name, (loading = this.read(name, read)));
+    return loading;
+  }
+
+  private async read(name: string, read: () => Promise<void>): Promise<void> {
     const before = this.rates;
-    this.loading.add(name);
     try {
       await read();
       if (name === "rates" && before === this.rates && !this.failed) return; // nothing new

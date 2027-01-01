@@ -1,0 +1,11 @@
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  // Only runs on your own computer. It's never deployed.
+  "name": "test",
+  "main": "build/worker.js",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "TEST", "class_name": "Test" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Test"] }],
+  "no_bundle": true,
+  "send_metrics": false
+}

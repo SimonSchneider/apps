@@ -2,7 +2,7 @@
   "name": "apps",
   "private": true,
   "type": "module",
-  "workspaces": ["apps/*", "web/platform"],
+  "workspaces": ["apps/*", "web/platform", "server"],
   "devDependencies": {
     "@playwright/test": "1.63.0",
     "@types/node": "22.20.8",

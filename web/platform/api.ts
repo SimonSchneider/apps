@@ -15,6 +15,8 @@ export interface SignInOptions {
   passkeys: boolean;
   /** Nobody has an account yet. */
   setup: boolean;
+  /** AI assistants can use the app for someone. Only the TypeScript server says so. */
+  agents?: boolean;
 }
 
 export interface Passkey {
@@ -46,6 +48,28 @@ export interface BackupToken {
   id: string;
   createdAt: number;
   usedAt: number | null;
+}
+
+/** A program that the user let in, such as an AI assistant. */
+export interface Agent {
+  id: string;
+  name: string;
+  createdAt: number;
+  /** When it last renewed its access. */
+  usedAt: number;
+}
+
+/** What a program asks for. */
+export interface AgentRequest {
+  name: string;
+  /** Where the answer goes. */
+  host: string;
+  /** It's on the user's own computer. */
+  local: boolean;
+  /** Where to go if they say no. */
+  deny: string;
+  /** Whom it would act for. */
+  user: string;
 }
 
 export interface InvitePreview {
@@ -105,6 +129,12 @@ export const api = {
   backupTokens: () => call<BackupToken[]>("GET", "/api/backup/tokens"),
   createBackupToken: () => call<{ token: string }>("POST", "/api/backup/tokens"),
   removeBackupToken: (token: string) => call<void>("DELETE", `/api/backup/tokens/${id(token)}`),
+
+  agents: () => call<Agent[]>("GET", "/api/agents"),
+  removeAgent: (agent: string) => call<void>("DELETE", `/api/agents/${id(agent)}`),
+  /** The query is that of the address where the agent sent the user. */
+  agentRequest: (query: string) => call<AgentRequest>("GET", `/api/agents/request${query}`),
+  allowAgent: (query: string) => call<{ redirect: string }>("POST", `/api/agents/request${query}`),
 
   /** Invites someone to an account and nothing else, in apps that don't share anything. */
   createAccountInvite: () => call<{ token: string }>("POST", "/api/invites"),

@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { both, monthCounts, PARENTS, swedishDate, usualIncome, type Month, type ParentMonth, type Pi } from "../plan/calc.ts";
+import { incomeOf, monthCounts, PARENTS, swedishDate, totals, type Month, type ParentMonth, type Pi } from "../plan/calc.ts";
 import { monthName } from "../plan/dates.ts";
 import { dailyRate, LAST_KNOWN_YEAR } from "../plan/rules.ts";
 import { taxData } from "../plan/tax.ts";
@@ -13,18 +13,14 @@ export function Money({ plan }: { plan: PlanView }) {
   const [open, setOpen] = useState<string>();
   const family = `/plans/${row.id}/family`;
   const noSalary = PARENTS.filter((pi) => data.parents[pi].salary <= 0);
-  const months = result.months.filter((m) => monthCounts(data, m));
+  const { months, net, usual, lost, average } = totals(data, result);
   const past = result.months.filter((m) => !monthCounts(data, m));
   if (months.length === 0) return <p class="empty">Lägg till en period under Plan, så visas inkomsten månad för månad här.</p>;
-  const net = data.parents.every((p) => p.taxTable);
-  const of = (p: ParentMonth) => (net ? p.net! : p.gross);
-  const usual = both((pi) => (net ? usualIncome(data.parents[pi]).net! : usualIncome(data.parents[pi]).gross));
+  const of = (p: ParentMonth) => incomeOf(p, net);
   const total = (m: Month) => of(m.parents[0]) + of(m.parents[1]);
   const all = usual[0] + usual[1];
-  const lost = both((pi) => months.reduce((n, m) => n + usual[pi] - of(m.parents[pi]), 0));
   const most = Math.max(1, all, ...result.months.map(total));
   const kr = (n: number) => `${formatNumber(n)} kr`;
-  const average = months.reduce((n, m) => n + total(m), 0) / months.length;
   const bars = (some: Month[]) => (
     <ul class="bars months-money">
       {some.map((m, i) => {
