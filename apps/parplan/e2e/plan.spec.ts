@@ -43,6 +43,8 @@ test("it warns when a plan breaks the rules", async ({ page }) => {
   await addPeriod(page, "Robin", "2027-02-01", "2027-05-31");
   await expect(page.getByRole("region", { name: "Kontroll mot reglerna" }).getByText(/60/).first()).toBeVisible();
   await expect(page.getByText("Inget bryter mot reglerna")).toBeHidden();
+  // In words too, not only by the color of the triangle.
+  await expect(page.getByRole("region", { name: "Kontroll mot reglerna" }).getByRole("listitem").filter({ hasText: "För många dubbeldagar" }).getByText("Går inte")).toBeVisible();
   await page.getByRole("link", { name: "Så räknar vi" }).click();
   await expect(page.getByRole("row", { name: /Mest per dag/ })).toContainText("1 267 kr");
 });

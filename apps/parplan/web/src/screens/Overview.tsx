@@ -148,7 +148,10 @@ function Issues({ issues, plan }: { issues: Issue[]; plan: string }) {
               <Icon name={i.type === "info" ? "info" : "alert"} />
               <div>
                 <strong>
-                  <span class="unseen">{kinds[i.type]}: </span>
+                  <span class="kind">
+                    {kinds[i.type]}
+                    <span class="unseen">: </span>
+                  </span>
                   {i.title}
                 </strong>
                 <p>{i.text}</p>

@@ -944,6 +944,23 @@ summary {
   font-weight: 600;
 }
 
+/* Whether it breaks a rule or is something to look out for, in words as well as by color. */
+.issues .kind {
+  display: block;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.issues .error .kind {
+  color: var(--danger);
+}
+
+.issues .warn .kind {
+  color: var(--warn);
+}
+
 .issues .error {
   margin: 0;
   border-color: var(--danger);
