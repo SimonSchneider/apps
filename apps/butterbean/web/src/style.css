@@ -196,6 +196,15 @@ button,
   opacity: 0.55;
 }
 
+/* What someone may only view reads as text, not as a field that doesn't react. */
+.field input:not([type="checkbox"], [type="radio"]):disabled {
+  padding-inline: 0;
+  border-color: transparent;
+  opacity: 1;
+  color: inherit;
+  background: none;
+}
+
 .icon-button {
   display: inline-flex;
   align-items: center;

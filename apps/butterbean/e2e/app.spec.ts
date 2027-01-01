@@ -134,6 +134,9 @@ test("someone invited to only view a list is told so, and changes nothing", asyn
   await expect(anna.getByLabel(`Access for ${bertName}`)).toHaveValue("viewer");
   await bert.getByRole("link", { name: "Sharing and settings" }).click();
   await expect(bert.getByLabel("Name")).toBeDisabled();
+  // It reads as text, not as a greyed field: no frame, and as clear as the rest.
+  await expect(bert.getByLabel("Name")).toHaveCSS("opacity", "1");
+  await expect(bert.getByLabel("Name")).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
   await expect(bert.getByRole("button", { name: "Invite someone" })).toHaveCount(0);
 
   // With the right to edit, the line goes.
