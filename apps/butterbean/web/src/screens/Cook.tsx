@@ -138,7 +138,6 @@ export function Cook(props: { id: string }) {
     <Screen
       title={recipe.title}
       back={`/recipes/${recipe.id}`}
-      returns
       action={
         <span class="progress" role="status" aria-label={`${progress.done} of ${progress.of} ${progress.says}`}>
           {progress.done} of {progress.of}
@@ -286,7 +285,6 @@ function Enjoy(props: { recipe: Row<"recipe">; cooked: Cooked }) {
     <Screen
       title={recipe.title}
       back={back}
-      returns
       hero={recipe.photo ? <Photo id={recipe.photo} class="hero" alt={recipe.title} /> : <div class="hero beans" />}
       footer={
         <div class="bar">

@@ -164,14 +164,19 @@ h2 {
   min-width: 44px;
 }
 
+/* The way back, which is a link. */
 .icon-btn {
+  display: flex;
+  align-items: center;
   height: 52px;
   padding: 0 0 4px;
-  border: 0;
-  background: none;
+  color: inherit;
   font-size: 40px;
   line-height: 1;
-  text-align: left;
+  text-decoration: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .bar-action {

@@ -31,7 +31,7 @@ test("a workout is logged without an account", async ({ page }) => {
 
   await page.getByRole("button", { name: "Finish" }).click();
   await expect(page.getByText("3 sets")).toBeVisible();
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("link", { name: "Back" }).click();
   await expect(page.getByRole("button", { name: /^Today.*Squat.*Farmer walk/ })).toBeVisible();
 });
 
@@ -126,7 +126,7 @@ test("a workout goes on where it was after the app was closed", async ({ page })
 test("a discarded workout can come back", async ({ page }) => {
   await start(page, "Squat");
   await logSet(page, 60, 5);
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("link", { name: "Back" }).click();
   await page.getByRole("button", { name: "Discard workout" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Discard workout" }).click();
   await expect(page.getByRole("button", { name: "Start workout" })).toBeVisible();
@@ -153,8 +153,8 @@ test("a routine is made, and leads through a workout", async ({ page }) => {
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("listitem")).toHaveText(["Deadlift↑↓×", "Squat↑↓×"]);
   await expect(page.getByLabel("Routine name")).toHaveValue("Legs");
-  await page.getByRole("button", { name: "Back" }).click();
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("link", { name: "Back" }).click();
+  await page.getByRole("link", { name: "Back" }).click();
 
   await page.getByRole("button", { name: "Start Legs" }).click();
   await expect(page.getByRole("button", { name: "Exercise: Deadlift" })).toBeVisible();
@@ -181,7 +181,7 @@ test("a message stays as long as it takes to read, and Undo is big enough for a 
 
   await start(page, "Squat");
   await logSet(page, 60, 5);
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("link", { name: "Back" }).click();
   await page.getByRole("button", { name: "Discard workout" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Discard workout" }).click();
   const undo = page.getByRole("button", { name: "Undo" });

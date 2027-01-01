@@ -81,7 +81,7 @@ test("a phone goes from the overview to an exercise and back to where it was", a
   expect(before).toBeGreaterThan(100);
   await row.click();
   await expect(page.getByRole("button", { name: "Delete workout" })).toBeVisible();
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("link", { name: "Back" }).click();
   await expect.poll(scrolled).toBe(before);
 
   await page.getByRole("link", { name: "Overview" }).click();
@@ -122,7 +122,7 @@ test("on a phone, deleting a set or a workout can be undone", async ({ page }) =
 test("a phone shows the workout that's going on as such, with the way back to it", async ({ page }) => {
   await start(page, "Squat");
   await logSet(page, 60, 5);
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("link", { name: "Back" }).click();
   await page.getByRole("link", { name: "Workouts", exact: true }).click();
   await page.getByRole("region", { name: "Workouts" }).getByRole("link").first().click();
   await expect(page.getByText(/^In progress · .* · 1 set$/)).toBeVisible();
@@ -142,7 +142,7 @@ test("a phone's home screen has the ten latest workouts, and the way to all of t
 
 test("a phone's home screen leads to the routines during a workout too", async ({ page }) => {
   await start(page, "Squat");
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("link", { name: "Back" }).click();
   await expect(page.getByRole("button", { name: "Resume workout" })).toBeVisible();
   await page.getByRole("button", { name: "Plan with routines" }).click();
   await expect(page.getByRole("button", { name: "New routine" })).toBeVisible();

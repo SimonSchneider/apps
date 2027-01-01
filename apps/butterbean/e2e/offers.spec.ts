@@ -67,7 +67,13 @@ test("a store's offers show on the list, also offline", async ({ browser }) => {
   await expect(page.getByRole("list", { name: "On your list" })).toContainText("2 för 25 kr");
   await expect(page.getByText("Mjölkchoklad")).toBeHidden();
   await page.getByRole("button", { name: "Add Rödlök" }).click();
+  // Back leads through the screens that led here: the store, the stores and the list.
   await page.getByRole("link", { name: "Back" }).click();
+  await expect(page.getByText("Offers are from Hemköp Hamnen, Malmö.")).toBeVisible();
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page.getByRole("heading", { name: "Stores" })).toBeVisible();
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page.getByLabel("Add an item")).toBeVisible();
 
   await goOffline(page);
   await page.reload();

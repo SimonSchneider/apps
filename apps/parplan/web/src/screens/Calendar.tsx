@@ -3,6 +3,7 @@ import { initials, PARENTS, swedishDate, yearStats, type Issue, type Pi } from "
 import { addDays, holidays, isPlanYear, isWeekday, parseDate, toYMD, weekRows } from "../plan/dates.ts";
 import { clearOwnLeave, hasOwnLeave, paint, paintable, painted, type Brush } from "../plan/model.ts";
 import { Link, navigate, scroller, useSearch } from "platform/ui/router.tsx";
+import { saveCalendar, savedCalendar } from "../session.ts";
 import { Confirm, Icon, Segments } from "../ui/widgets.tsx";
 import { kinds } from "./Overview.tsx";
 import type { PlanView } from "./usePlan.ts";
@@ -21,29 +22,39 @@ export function Calendar({ plan }: { plan: PlanView }) {
     const years = result.months.map((m) => m.year);
     return years.length === 0 || years.includes(now) ? now : now < years[0]! ? years[0]! : years.at(-1)!;
   });
-  // The year is in the address, so that a link can lead to it, and to one of its months.
+  // What it was on before another tab or screen was looked at.
+  const [before] = useState(() => savedCalendar(row.id));
+  const last = useRef(isPlanYear(Number(before.year)) ? Number(before.year) : usual);
+  // The year is in the address, so that a link can lead to it, and to one of its months. The tab's own address has none.
   const asked = new URLSearchParams(useSearch());
-  const year = isPlanYear(Number(asked.get("year"))) ? Number(asked.get("year")) : usual;
+  const year = isPlanYear(Number(asked.get("year"))) ? Number(asked.get("year")) : last.current;
+  last.current = year;
   const month = Number(asked.get("month"));
   const setYear = (to: number) => {
     const top = scroller().scrollTop;
     navigate(`${location.pathname}?year=${to}`, { replace: true });
     scroller().scrollTop = top;
   };
-  const [pi, setPi] = useState<Pi>(0);
-  const [kind, setKind] = useState<string>("vacation");
+  const [pi, setPi] = useState<Pi>(before.parent === 1 ? 1 : 0);
+  const [kind, setKind] = useState<string>(typeof before.kind === "string" ? before.kind : "vacation");
+  useEffect(() => saveCalendar(row.id, { year, parent: pi, kind }), [year, pi, kind]);
   const [stroke, setStroke] = useState<Stroke>();
   const [resetting, setResetting] = useState(false);
   const grid = useRef<HTMLDivElement>(null);
+  const opening = useRef(true);
   useLayoutEffect(() => {
-    const section = grid.current!.children[month - 1];
+    // Without a month to lead to, this year opens at the month it is. Coming back leads to where the user was instead, as on every screen.
+    const now = new Date();
+    const current = opening.current && year === now.getFullYear() && now.getMonth() > 0 ? now.getMonth() + 1 : 0;
+    opening.current = false;
+    const section = grid.current!.children[(month || current) - 1];
     if (!section) return;
     // Below what stays at the top of the window: the choices, or the tabs in a wide one.
     const fixed = [...document.querySelectorAll<HTMLElement>(".brush, .tabs")].filter((e) => getComputedStyle(e).position === "sticky");
     const covered = Math.max(0, ...fixed.map((e) => parseFloat(getComputedStyle(e).top) + e.offsetHeight));
     scroller().scrollTop += section.getBoundingClientRect().top - covered - 8;
     // Only this once. Coming back later leads to where the user was then.
-    setYear(year);
+    if (month) setYear(year);
   }, [month]);
   // The days and weeks that a warning is about, by parent. What's against the rules comes first.
   const marks = useMemo(() => {
@@ -149,7 +160,7 @@ export function Calendar({ plan }: { plan: PlanView }) {
           <Segments label="Vad" value={child || kind === "home" ? kind : "vacation"} onChange={setKind} options={[{ value: "vacation", label: "Semester" }, ...children.map((c) => ({ value: c.id, label: children.length > 1 ? `Ledig med ${c.name}` : "Föräldraledig" })), { value: "home", label: "Hemma obetalt" }]} />
         </div>
       )}
-      {plan.canEdit && <p class="hint">Tryck på en dag för att lägga till eller ta bort. Tryck på veckonumret för hela veckan. Med mus kan du dra.</p>}
+      {plan.canEdit && <p class="hint">Tryck på en dag för att lägga till eller ta bort. Tryck på veckonumret för hela veckan.<span class="with-mouse"> Med mus kan du dra.</span></p>}
       {plan.canEdit && kind === "home" && <p class="hint">Hemma obetalt är en vardag utan både lön och föräldrapenning. Ta bort det om {data.parents[pi].name} jobbar den dagen.</p>}
       {data.from && <p class="hint">Dagar före {swedishDate(data.from)} är bleka. De är bara till för minnet och räknas inte.</p>}
       <div class="year">

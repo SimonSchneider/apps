@@ -11,7 +11,7 @@ import { count, Screen, Sheet } from "../ui/widgets.tsx";
 /** Takes everything to another Butterbean, by way of a file. */
 export function Move() {
   return (
-    <Screen title="Export and import" back="/account" returns>
+    <Screen title="Export and import" back="/account">
       <Export />
       <Import />
     </Screen>

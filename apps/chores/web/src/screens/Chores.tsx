@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
-import { Link, navigate } from "platform/ui/router.tsx";
+import { keep, kept, Link, navigate } from "platform/ui/router.tsx";
 import { loginUrl } from "../api.ts";
 import { chores as allChores, grouped, type Chore } from "../chores.ts";
 import { useApp, useStore } from "../ui/context.tsx";
@@ -107,6 +107,21 @@ function ToDo({ list, lists }: { list: Row<"list"> | undefined; lists: Row<"list
   const glide = useGlide(root);
   const all = allChores(store);
   const [choosing, setChoosing] = useState<{ what: "done" | "move"; id: string }>();
+  // The groups that were opened or closed by hand, by title, so that they're the same after a look at a chore.
+  const [folded, setFolded] = useState((): Record<string, boolean> => {
+    const was = kept();
+    return was && typeof was === "object" ? (was as Record<string, boolean>) : {};
+  });
+  const group = (title: string, usual: boolean) => {
+    const open = folded[title] ?? usual;
+    const onToggle = (e: Event) => {
+      const now = (e.currentTarget as HTMLDetailsElement).open;
+      if (now === open) return;
+      setFolded({ ...folded, [title]: now });
+      keep({ ...folded, [title]: now });
+    };
+    return { open, onToggle };
+  };
 
   const shown = [...all.values()].filter((c) => !list || c.row.scope === list.id);
   // Also in a ref, as the message with "Undo" outlives a render.
@@ -177,7 +192,7 @@ function ToDo({ list, lists }: { list: Row<"list"> | undefined; lists: Row<"list
         <p class="empty">No chores yet</p>
       ) : (
         groups.map((g) => (
-          <details key={g.title} class="group" data-group={g.title} open={g.open || (filled.length === 1 && filled[0] === g)}>
+          <details key={g.title} class="group" data-group={g.title} {...group(g.title, g.open || (filled.length === 1 && filled[0] === g))}>
             <summary>
               <h2>{g.title}</h2>
               <span>{g.ids.length}</span>
@@ -187,7 +202,7 @@ function ToDo({ list, lists }: { list: Row<"list"> | undefined; lists: Row<"list
         ))
       )}
       {doneToday.length > 0 && (
-        <details key="done" class="group" data-group="Done today">
+        <details key="done" class="group" data-group="Done today" {...group("Done today", false)}>
           <summary>
             <h2>Done today</h2>
             <span>{doneToday.length}</span>

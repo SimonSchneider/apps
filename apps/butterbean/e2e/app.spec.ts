@@ -530,15 +530,52 @@ test("categories can be renamed, added and removed", async ({ browser }) => {
   await page.getByRole("button", { name: "Dairy", exact: true }).click();
   await page.getByLabel("Name").fill("Fridge");
   await page.getByRole("button", { name: "Save" }).click();
-  await page.getByRole("link", { name: "Back" }).click();
+  // Back leads to where the categories were opened from, and then to where that was.
+  const back = page.getByRole("link", { name: "Back" });
+  await back.click();
+  await expect(page.getByRole("link", { name: "Categories" })).toBeVisible();
+  await back.click();
   await expect(page.getByRole("list", { name: "Fridge" })).toContainText("Milk");
 
-  await page.goBack();
+  await page.getByRole("link", { name: "Sharing and settings" }).click();
+  await page.getByRole("link", { name: "Categories" }).click();
   await page.getByRole("button", { name: "Fridge", exact: true }).click();
   await page.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(page.getByText("Its items are under Other")).toBeVisible();
-  await page.getByRole("link", { name: "Back" }).click();
+  await back.click();
+  await expect(page.getByRole("link", { name: "Categories" })).toBeVisible();
+  await back.click();
   await expect(page.getByRole("list", { name: "Other" })).toContainText("Milk");
+});
+
+test("back leads to where a screen was opened from, also after removing what it showed", async ({ browser }) => {
+  const page = await signIn(browser, unique("Anna"));
+  await newList(page, "Groceries");
+  const list = page.url();
+  const steps = () => page.evaluate(() => history.length);
+  const back = page.getByRole("link", { name: "Back" });
+  await page.getByRole("link", { name: "Sharing and settings" }).click();
+  await page.getByRole("link", { name: "Stores" }).click();
+  await page.getByLabel("Add another store").fill("Ironmonger");
+  await page.keyboard.press("Enter");
+  await page.getByRole("link", { name: "Ironmonger" }).click();
+  await expect(page.getByRole("heading", { name: "Ironmonger" })).toBeVisible();
+  const deepest = await steps();
+
+  // A removed store leads back to the stores, as its arrow does.
+  await page.getByRole("button", { name: "Remove this store" }).click();
+  await expect(page.getByRole("heading", { name: "Stores" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ironmonger" })).toBeHidden();
+  // From there it's the settings again, where the stores were opened, and not the list above them.
+  await back.click();
+  await expect(page.getByLabel("Name")).toHaveValue("Groceries");
+  await back.click();
+  await expect(page).toHaveURL(list);
+  await expect(page.getByLabel("Add an item")).toBeVisible();
+  // The arrow is the same as the phone's own way back: it added no steps.
+  await back.click();
+  await expect(page.getByRole("button", { name: "New list" })).toBeVisible();
+  expect(await steps()).toBe(deepest);
 });
 
 test("tabs of one browser stay in step", async ({ browser }) => {

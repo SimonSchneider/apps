@@ -1,7 +1,7 @@
 import { useEffect } from "preact/hooks";
 import { savePlan } from "../session.ts";
 import { useApp } from "../ui/context.tsx";
-import { Link } from "platform/ui/router.tsx";
+import { goAside, Link } from "platform/ui/router.tsx";
 import { Icon, Screen, type IconName } from "../ui/widgets.tsx";
 import { Calendar } from "./Calendar.tsx";
 import { DaysLeft } from "./DaysLeft.tsx";
@@ -54,7 +54,8 @@ export function Planner(props: { id: string; tab: string | undefined }) {
     >
       <nav class="tabs" aria-label="Planens delar">
         {tabs.map((t) => (
-          <Link key={t.path} href={`/plans/${props.id}${t.path && `/${t.path}`}`} aria-current={t === tab ? "page" : undefined}>
+          // Going from one to the other isn't a step to go back through, so that back leads out of the plan.
+          <Link key={t.path} href={`/plans/${props.id}${t.path && `/${t.path}`}`} aria-current={t === tab ? "page" : undefined} onFollow={goAside}>
             <Icon name={t.icon} />
             {t.label}
           </Link>

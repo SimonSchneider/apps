@@ -1346,6 +1346,13 @@ summary {
 
 /* Calendar */
 
+/* A finger can't drag over days: that scrolls. */
+@media (hover: none) {
+  .with-mouse {
+    display: none;
+  }
+}
+
 .brush + .hint {
   margin-top: 0.5rem;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { goBack, Link, navigate } from "platform/ui/router.tsx";
+import { BackLink, goBack, Link, navigate } from "platform/ui/router.tsx";
 import { allExercises, deleteExercise, renameExercise } from "../log/edits.ts";
 import { cleanName, exerciseId, fmtDay, fmtSet, fmtWeight } from "../log/logic.ts";
 import * as S from "../log/stats.ts";
@@ -87,9 +87,9 @@ function Detail({ exercise }: { exercise: Exercise }) {
     <section class="detail" aria-label={name}>
       <div class="detail-head">
         {!wide && (
-          <button type="button" class="icon-btn" aria-label="Back" onClick={() => goBack("/exercises")}>
+          <BackLink href="/exercises" class="icon-btn" aria-label="Back">
             ‹
-          </button>
+          </BackLink>
         )}
         <h1>{name}</h1>
         <div class="actions">

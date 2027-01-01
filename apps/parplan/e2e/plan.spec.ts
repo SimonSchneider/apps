@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addPeriod, newPlan, reachesAccount, synced } from "./helpers.ts";
+import { addPeriod, fillPlan, newPlan, reachesAccount, synced } from "./helpers.ts";
 
 test("a plan is made, checked and changed without an account", async ({ page }) => {
   await page.goto("/");
@@ -213,6 +213,120 @@ test("days change in the calendar by tapping, by week and by dragging", async ({
   await expect(page.getByRole("img", { name: /^Semester 1 feb\.? 2027, 1 dag$/ })).toBeVisible();
 });
 
+test("the tabs of a plan aren't steps to go back through", async ({ page }) => {
+  const tab = (name: string) => page.getByRole("navigation").getByRole("link", { name });
+  // The app opens on what's there: nothing yet.
+  await page.goto("/");
+  await page.getByRole("button", { name: "Skapa en plan" }).click();
+  const plan = await fillPlan(page);
+  await tab("Kalender").click();
+  await tab("Inkomst").click();
+  await expect(page).toHaveURL(`${plan}/money`);
+  // The phone's way back leads out of the plan, to the plans and not to the plan once more.
+  await page.goBack();
+  await expect(page).toHaveURL("/plans");
+  await expect(page.getByRole("heading", { name: "Planer" })).toBeVisible();
+
+  // A tab that was opened by a link in another one is a step back to that one, also by its tab.
+  await page.getByRole("link", { name: /Ledighet med Ada/ }).click();
+  await tab("Familj").click();
+  await page.getByRole("link", { name: "nuläge under Dagar" }).click();
+  await expect(page).toHaveURL(`${plan}/days`);
+  await tab("Familj").click();
+  await expect(page).toHaveURL(`${plan}/family`);
+  await page.goBack();
+  await expect(page).toHaveURL("/plans");
+
+  // The next time, the app opens on the plan, at the plan's own address.
+  await page.goto("/");
+  await expect(page).toHaveURL(plan);
+  await expect(page.getByRole("heading", { name: "Ledighet med Ada" })).toBeVisible();
+});
+
+test("back leads to where a plan or a page of it was opened from, as far down as it was", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 500 });
+  const plan = await newPlan(page);
+  await addPeriod(page, "Kim", "2027-02-01", "2027-08-31");
+  const tab = (name: string) => page.getByRole("navigation").getByRole("link", { name });
+  const back = page.getByRole("link", { name: "Tillbaka" });
+  // The app was opened on the plan, so back leads to what's above it.
+  await back.click();
+  await expect(page).toHaveURL("/plans");
+  await page.getByRole("link", { name: /Ledighet med Ada/ }).click();
+  await tab("Kalender").click();
+  await tab("Inkomst").click();
+  const rules = page.getByRole("link", { name: "Så räknar vi" });
+  await rules.scrollIntoViewIfNeeded();
+  const scrolled = () => page.evaluate(() => document.scrollingElement!.scrollTop);
+  const before = await scrolled();
+  expect(before).toBeGreaterThan(0);
+  await rules.click();
+  await expect(page.getByRole("heading", { name: "Så räknar vi" })).toBeVisible();
+  await back.click();
+  await expect(page).toHaveURL(`${plan}/money`);
+  await expect.poll(scrolled).toBe(before);
+  // And from the plan to the plans, whatever tabs were looked at.
+  await back.click();
+  await expect(page).toHaveURL("/plans");
+  await expect(page.getByRole("link", { name: /Ledighet med Ada/ })).toBeVisible();
+});
+
+test("the calendar is as it was left after a look at something else, and this year opens at this month", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-08-16T10:00:00"));
+  const plan = await newPlan(page);
+  const tab = (name: string) => page.getByRole("navigation").getByRole("link", { name });
+  const month = (name: string) => page.getByRole("heading", { name, exact: true });
+  await tab("Kalender").click();
+  await expect(page.getByRole("heading", { name: "2027", exact: true })).toBeVisible();
+  await expect(month("Augusti")).toBeInViewport();
+  await expect(month("Januari")).not.toBeInViewport();
+
+  await page.getByRole("button", { name: "Nästa år" }).click();
+  await page.getByRole("radio", { name: "Robin" }).check();
+  await page.getByRole("radio", { name: "Hemma obetalt" }).check();
+  const asLeft = async () => {
+    await expect(page.getByRole("heading", { name: "2028", exact: true })).toBeVisible();
+    await expect(page.getByRole("radio", { name: "Robin" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "Hemma obetalt" })).toBeChecked();
+  };
+  await tab("Plan").click();
+  await expect(page.getByRole("heading", { name: "Kontroll mot reglerna" })).toBeVisible();
+  await tab("Kalender").click();
+  await asLeft();
+  // Another year than this one opens at its start.
+  await expect(month("Januari")).toBeInViewport();
+  await page.getByRole("link", { name: "Konto" }).click();
+  await expect(page.getByRole("heading", { name: "Konto" })).toBeVisible();
+  await page.getByRole("link", { name: "Tillbaka" }).click();
+  await asLeft();
+  await page.reload();
+  await asLeft();
+
+  // Coming back leads to where the calendar was left, not to this month again.
+  await page.getByRole("button", { name: "Förra året" }).click();
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.getByRole("link", { name: "Konto" }).click();
+  await expect(page.getByRole("heading", { name: "Konto" })).toBeVisible();
+  await page.getByRole("link", { name: "Tillbaka" }).click();
+  await expect(page.getByRole("heading", { name: "2027", exact: true })).toBeVisible();
+  await expect(month("Januari")).toBeInViewport();
+  // The app opened on the calendar is at this month too.
+  await page.goto(`${plan}/calendar`);
+  await expect(page.getByRole("heading", { name: "2027", exact: true })).toBeVisible();
+  await expect(month("Augusti")).toBeInViewport();
+});
+
+test("the calendar only says that days can be dragged over where there is a mouse", async ({ page, browser }) => {
+  await newPlan(page);
+  await page.getByRole("link", { name: "Kalender" }).click();
+  await expect(page.getByText("Tryck på veckonumret för hela veckan.")).toBeVisible();
+  await expect(page.getByText("Med mus kan du dra.")).toBeHidden();
+  const desk = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false })).newPage();
+  await newPlan(desk);
+  await desk.getByRole("link", { name: "Kalender" }).click();
+  await expect(desk.getByText("Med mus kan du dra.")).toBeVisible();
+});
+
 test("the calendar tells work from being at home on the days without föräldrapenning", async ({ page }) => {
   await newPlan(page);
   await addPeriod(page, "Kim", "2027-02-01", "2027-02-14", 4);
@@ -310,6 +424,7 @@ test("a new version loads by itself, or is offered to someone who is busy", asyn
 
 test("every screen but a form leads to the account, and back", async ({ page }) => {
   const plan = await newPlan(page);
-  const paths = ["/", "/plans", "/rules", plan, ...["calendar", "days", "money", "family", "sharing"].map((tab) => `${plan}/${tab}`), "/nowhere"];
+  // The start has no screen of its own: it leads to the plan or to the plans.
+  const paths = ["/plans", "/rules", plan, ...["calendar", "days", "money", "family", "sharing"].map((tab) => `${plan}/${tab}`), "/nowhere"];
   await reachesAccount(page, paths, { account: "Konto", back: "Tillbaka", forms: ["/new"] });
 });

@@ -7,6 +7,8 @@ const CHANGED = "app:navigate";
 interface Place {
   /** How many of the app's own screens come before it. */
   depth?: number;
+  /** The address of the screen that it was opened from. */
+  from?: string;
   scroll?: number;
   /** What a screen wants to find again, such as a search. */
   kept?: unknown;
@@ -27,12 +29,20 @@ export function scrollIn(find: () => Element | null): void {
   findScroller = find;
 }
 
+/** Whether the screen that shows was come back to, and not opened. */
+let returned = false;
+addEventListener("popstate", () => (returned = true));
+
+/** Whether the user came to this screen by going back to it, rather than by opening it. */
+export const cameBack = (): boolean => returned;
+
 export function navigate(path: string, opts: { replace?: boolean } = {}): void {
-  const { depth = 0 } = place();
-  if (opts.replace) history.replaceState({ depth }, "", path);
+  const { depth = 0, from } = place();
+  returned = false;
+  if (opts.replace) history.replaceState({ depth, from }, "", path);
   else {
     history.replaceState({ ...place(), scroll: scroller().scrollTop }, "");
-    history.pushState({ depth: depth + 1 }, "", path);
+    history.pushState({ depth: depth + 1, from: location.pathname }, "", path);
   }
   scroller().scrollTop = 0;
   dispatchEvent(new Event(CHANGED));
@@ -48,16 +58,28 @@ export function goBack(otherwise: string, then?: string): void {
   history.back();
 }
 
+/**
+ * Goes to a screen next to this one, such as another tab, which isn't a step
+ * to go back through. If this one was opened from that one, it returns there.
+ */
+export function goAside(path: string): void {
+  if (place().from === path) history.back();
+  else navigate(path, { replace: true });
+}
+
 /** Calls f whenever another screen opens. */
 export function onNavigate(f: () => void): void {
   addEventListener("popstate", f);
   addEventListener(CHANGED, f);
 }
 
-/** Goes to where the user was on this screen, after the page was loaded again. */
+/**
+ * Goes to where the user was on this screen, after the page was loaded again.
+ * A screen that they hadn't left before stays where it opens.
+ */
 export function restoreScroll(): void {
-  const { scroll = 0 } = place();
-  requestAnimationFrame(() => (scroller().scrollTop = scroll));
+  const { scroll } = place();
+  if (scroll !== undefined) requestAnimationFrame(() => (scroller().scrollTop = scroll));
 }
 
 /** Remembers something about this screen for when the user comes back to it. */
@@ -128,4 +150,14 @@ export function Link({
       }}
     />
   );
+}
+
+/**
+ * The way back at the top of a screen. It returns to where the screen was
+ * opened from, as the device's own Back does, so that a list is where it was
+ * left. Its address is the place above the screen, for when the app was
+ * opened here.
+ */
+export function BackLink(props: { href: string; class?: string | undefined; children: ComponentChildren; "aria-label"?: string }) {
+  return <Link {...props} onFollow={(href) => goBack(href)} />;
 }

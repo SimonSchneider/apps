@@ -13,7 +13,8 @@ export type Group = [title: string, items: Choice[]];
 /** A searchable list of exercises. */
 export function ExercisePicker(props: {
   title: string;
-  onBack: () => void;
+  /** Where Back leads if the app was opened here. */
+  back: string;
   action?: ComponentChildren;
   groups: Group[];
   onPick: (name: string) => void;
@@ -31,7 +32,7 @@ export function ExercisePicker(props: {
   const exact = groups.some(([, items]) => items.some((it) => it.name.toLowerCase() === q));
   return (
     <main class="view picker">
-      <Header title={props.title} onBack={props.onBack} action={props.action} />
+      <Header title={props.title} back={props.back} action={props.action} />
       <input
         class="search"
         type="search"

@@ -24,7 +24,7 @@ export function PastWorkout({ session }: { session: Session }) {
   };
   return (
     <main class="view session">
-      <Header title={fmtDay(session.startedAt)} onBack={() => goBack("/")} />
+      <Header title={fmtDay(session.startedAt)} back="/" />
       <p class="stats num">
         {open && "In progress · "}
         {fmtDuration((session.endedAt ?? Date.now()) - session.startedAt)} · {plural(count, "set")}

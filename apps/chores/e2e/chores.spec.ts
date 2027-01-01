@@ -66,6 +66,92 @@ test("the message after a tap lets taps through to the chore under it, and its U
   await expect(tick(page, covered!)).toBeVisible();
 });
 
+test("back leads to where a chore was opened from, as far down as it was", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 500 });
+  const list = await newList(page, "Home");
+  for (const name of ["Bins", "Dust", "Fridge", "Mop", "Oven", "Plants", "Sheets", "Stairs"]) await add(page, name);
+  const row = page.getByRole("link", { name: "Stairs" });
+  await row.scrollIntoViewIfNeeded();
+  const scrolled = () => page.evaluate(() => document.scrollingElement!.scrollTop);
+  const steps = () => page.evaluate(() => history.length);
+  const back = page.getByRole("link", { name: "Back" });
+  const before = await scrolled();
+  expect(before).toBeGreaterThan(0);
+  await row.click();
+  await expect(page.getByRole("heading", { name: "Stairs" })).toBeVisible();
+  const deepest = await steps();
+  await back.click();
+  await expect(page).toHaveURL(list);
+  await expect.poll(scrolled).toBe(before);
+  // It's the same as the phone's own way back, and adds no step.
+  expect(await steps()).toBe(deepest);
+
+  // From the history it leads to the history, not to the list above the chore.
+  await page.evaluate(() => scrollTo(0, 0));
+  await tick(page, "Bins").click();
+  await page.getByRole("link", { name: "History" }).click();
+  await page.getByRole("link", { name: "Bins" }).click();
+  await expect(page.getByRole("heading", { name: "Bins" })).toBeVisible();
+  await back.click();
+  await expect(page).toHaveURL(`${list}/history`);
+
+  // When the app was opened on a chore, it leads to the list that the chore is in.
+  await page.goto(list);
+  await page.getByRole("link", { name: "Dust" }).click();
+  await expect(page.getByRole("heading", { name: "Dust" })).toBeVisible();
+  const opened = await page.context().newPage();
+  await opened.goto(page.url());
+  await opened.getByRole("link", { name: "Back" }).click();
+  await expect(opened).toHaveURL(list);
+  await expect(opened.getByRole("heading", { name: "Home" })).toBeVisible();
+});
+
+test("a list and the history are as they were left, after a look at a chore or the account", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 500 });
+  const list = await newList(page, "Home");
+  for (const name of ["Bins", "Dust", "Fridge", "Mop", "Oven", "Plants", "Sheets", "Stairs"]) await add(page, name);
+  await add(page, "Gutters", "26w");
+  await page.getByRole("button", { name: "Move Bins to tomorrow" }).click();
+  await tick(page, "Gutters").click();
+  // One group is opened by hand, and one closed.
+  const later = group(page, "Later");
+  await later.locator("summary").click();
+  await expect(group(page, "Tomorrow").getByText("Bins")).toBeVisible();
+  await group(page, "Tomorrow").locator("summary").click();
+  const row = later.getByRole("link", { name: "Gutters" });
+  await row.scrollIntoViewIfNeeded();
+  const scrolled = () => page.evaluate(() => document.scrollingElement!.scrollTop);
+  const back = page.getByRole("link", { name: "Back" });
+  const before = await scrolled();
+  expect(before).toBeGreaterThan(0);
+  await row.click();
+  await expect(page.getByRole("heading", { name: "Gutters" })).toBeVisible();
+  await back.click();
+  await expect(page).toHaveURL(list);
+  await expect(row).toBeVisible();
+  await expect(group(page, "Tomorrow").getByText("Bins")).toBeHidden();
+  await expect.poll(scrolled).toBe(before);
+  // Opened anew, the list is as every list.
+  const anew = await page.context().newPage();
+  await anew.goto(list);
+  await expect(group(anew, "Tomorrow").getByText("Bins")).toBeVisible();
+  await expect(group(anew, "Later").getByRole("link", { name: "Gutters" })).toBeHidden();
+  await anew.close();
+
+  // The history is on the month and the day that were chosen.
+  await page.getByRole("link", { name: "History" }).click();
+  await page.getByRole("button", { name: "Earlier" }).click();
+  const month = await page.locator(".month h2").textContent();
+  const day = page.locator(".calendar button").filter({ hasText: /^15$/ });
+  await day.click();
+  await expect(day).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: "Account" }).click();
+  await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
+  await back.click();
+  await expect(page.locator(".month h2")).toHaveText(month!);
+  await expect(day).toHaveAttribute("aria-pressed", "true");
+});
+
 test("holding a button offers other days", async ({ page }) => {
   await newList(page, "Home");
   await add(page, "Bins", "10d");
