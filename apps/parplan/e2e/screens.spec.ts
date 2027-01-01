@@ -71,6 +71,19 @@ for (const width of [320, 360, 412]) {
   });
 }
 
+test("a new child comes into view, ready for its name", async ({ page }) => {
+  const plan = await newPlan(page);
+  await page.goto(`${plan}/family`);
+  await page.getByRole("button", { name: "Lägg till barn" }).click();
+  const name = page.getByRole("region", { name: "Barn 2" }).getByLabel("Namn");
+  await expect(name).toBeFocused();
+  await expect(name).toBeInViewport({ ratio: 1 });
+  // The name it was given is selected, so typing replaces it.
+  await page.keyboard.type("Alva");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("region", { name: "Alva" })).toBeVisible();
+});
+
 test("with two children, every choice in the calendar is on the screen", async ({ page }) => {
   const plan = await newPlan(page);
   await addPeriod(page, "Kim", "2027-02-01", "2027-02-05", 5);
