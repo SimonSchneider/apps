@@ -328,6 +328,43 @@ div.transfer-row > .icon {
   text-align: center;
 }
 
+/* The ways to the two parts of the day, where one is below the other. */
+.payday-parts {
+  display: flex;
+  gap: var(--s2);
+  margin-bottom: var(--s4);
+}
+
+.payday-parts button {
+  flex: 1;
+}
+
+.payday > section {
+  scroll-margin-top: var(--s3);
+}
+
+.payday > section + section {
+  margin-top: var(--s5);
+}
+
+.payday-part {
+  margin: 0 0 var(--s2);
+  font-size: var(--large);
+}
+
+.payday-part + .hint {
+  margin: 0 0 var(--s3);
+}
+
+/* The balances' total is fixed to the bottom, so the room for it is under everything. */
+.payday {
+  padding-bottom: 5rem;
+}
+
+.payday .checkin {
+  padding-bottom: 0;
+}
+
 .payday-moves > h2 {
   display: flex;
   align-items: baseline;
@@ -507,6 +544,44 @@ div.transfer-row > .icon {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
     gap: var(--s4);
+  }
+
+  .payday {
+    gap: var(--s5);
+    padding-bottom: 0;
+  }
+
+  .payday > section + section {
+    margin-top: 0;
+  }
+
+  .payday-parts {
+    display: none;
+  }
+
+  /* Half as wide as in Balances: the accounts in one column, with the total above them. */
+  .payday .checkin {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s3);
+  }
+
+  .payday .checkin-groups {
+    columns: 1;
+  }
+
+  .payday .total-bar {
+    position: static;
+    order: -1;
+  }
+
+  .payday .total-bar dl {
+    display: flex;
+  }
+
+  .payday .total-bar dl div:last-child {
+    text-align: end;
   }
 
   .transfers {

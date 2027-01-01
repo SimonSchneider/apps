@@ -1,8 +1,12 @@
-// Payday: what to move between your accounts on a day. It is made for a
-// phone held next to a bank's app: each move has its amount large, a button
-// that copies it, and a tick for when it is made. pefigo's Transfer Calculator
-// shows its result only after an amount was typed. This always shows one.
-import { useMemo } from "preact/hooks";
+// Payday: everything to do on the day money comes in, on one screen. First
+// what every account holds, which is Balances' own check-in, and then what to
+// move between them. In that order, as a balance is what an account held
+// before the day's transfers, and what some transfers move depends on it.
+// It is made for a phone held next to a bank's app: each move has its amount
+// large, a button that copies it, and a tick for when it is made. pefigo's
+// Transfer Calculator shows its result only after an amount was typed. This
+// always shows one.
+import { useMemo, useRef } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { Link, navigate, useSearch } from "platform/ui/router.tsx";
 import { type Day, dateOf, parseDate } from "../../../calc/day.ts";
@@ -13,6 +17,7 @@ import { DayPicker, WHOLE_DATE } from "../../../ui/DayPicker.tsx";
 import { AmountField } from "../../../ui/fields/index.ts";
 import { amount, num, percent, shortDate, signedAmount } from "../../../ui/format.ts";
 import { Icon, Screen, count } from "../../../ui/widgets.tsx";
+import { CheckInDay } from "../../balances/CheckIn.tsx";
 import { moneyPlace, sourceHref } from "../links.ts";
 import { Unworked } from "../parts.tsx";
 import { routeSaid } from "../transfers/said.ts";
@@ -38,6 +43,8 @@ export function Payday({ economy }: { economy: Row<"economy"> }) {
   const day = asked(search) ?? h?.today;
   const date = day === undefined ? "" : dateOf(day);
   const [kept, keeping] = useKept(economy.id, date);
+  const balances = useRef<HTMLElement>(null);
+  const transfers = useRef<HTMLElement>(null);
   const result = useMemo(() => (h && day !== undefined ? answer(() => payday(h, day, kept.entered)) : undefined), [h, day, kept]);
   if (!h || day === undefined || !result) return null;
   // The day is in the address, so that it stays when the page is loaded again. Today has none.
@@ -70,12 +77,39 @@ export function Payday({ economy }: { economy: Row<"economy"> }) {
           </button>
         </p>
       )}
-      {result.error !== undefined ? (
-        <Unworked what="The day’s transfers" error={result.error} />
-      ) : result.value.transfers.length === 0 ? (
+      {result.value?.transfers.length === 0 ? (
         <Nothing h={h} day={day} onGo={go} />
       ) : (
-        <Day result={result.value} kept={kept} keeping={keeping} name={name} onCopy={copy} />
+        <>
+          {/* On a phone one is below the other, and there may be many accounts. */}
+          <div class="payday-parts" role="group" aria-label="Go to">
+            <button type="button" onClick={() => balances.current?.scrollIntoView()}>
+              1. Balances
+            </button>
+            <button type="button" onClick={() => transfers.current?.scrollIntoView()}>
+              2. Transfers
+            </button>
+          </div>
+          <div class="payday">
+            <section ref={balances} aria-labelledby="payday-balances">
+              <h2 id="payday-balances" class="payday-part">
+                1. Record balances
+              </h2>
+              <p class="hint">What each account holds before the day’s transfers. If your pay has already come in, take it off as you type: 45000-32000.</p>
+              <CheckInDay economy={economy} date={date} />
+            </section>
+            <section ref={transfers} aria-labelledby="payday-transfers">
+              <h2 id="payday-transfers" class="payday-part">
+                2. Make the transfers
+              </h2>
+              {result.error !== undefined ? (
+                <Unworked what="The day’s transfers" error={result.error} />
+              ) : (
+                <Day result={result.value} kept={kept} keeping={keeping} name={name} onCopy={copy} />
+              )}
+            </section>
+          </div>
+        </>
       )}
     </Screen>
   );
@@ -110,113 +144,109 @@ function Day({ result, kept, keeping, name, onCopy }: DayProps) {
   const waiting = typed.filter((t) => t.entered === undefined).length;
   const made = result.moves.filter((move) => kept.done.includes(moveKey(move))).length;
   return (
-    <div class="payday">
-      <div class="payday-main">
-        {typed.length > 0 && (
-          <section class="card payday-typed" aria-label="Amounts to type in">
-            <h2>Amounts to type in</h2>
-            <p class="hint">These aren’t known for certain. Until you type what they really are, they count as expected.</p>
-            {typed.map((t) => (
-              <AmountField
-                key={t.id}
-                label={t.name || "No name"}
-                value={t.entered ?? null}
-                optional
-                placeholder={`${num(t.expected)} expected`}
-                onSave={(value: number | null) => keeping.enter(t.id, value ?? undefined)}
-                hint={routeSaid(t.from, t.to, name)}
-              />
-            ))}
-          </section>
-        )}
-
-        <section class="card payday-moves" aria-label="To move">
-          <h2>
-            <span>To move between your accounts</span>
-            {result.moves.length > 0 && <small>{made === result.moves.length ? "All done" : `${made} of ${result.moves.length} done`}</small>}
-          </h2>
-          {result.moves.length === 0 ? (
-            <p class="hint">Nothing: no money goes from one of your accounts to another on this day.</p>
-          ) : (
-            <ul>
-              {result.moves.map((move) => {
-                const id = moveKey(move);
-                const done = kept.done.includes(id);
-                return (
-                  <li key={id} class={done ? "done" : undefined}>
-                    <p class="payday-route">
-                      <span>{name(move.from)}</span>
-                      <span aria-hidden="true"> → </span>
-                      <span class="sr-only">to </span>
-                      <span>{name(move.to)}</span>
-                    </p>
-                    <p class="payday-amount amount">{amount(move.amount, currency)}</p>
-                    <div class="payday-actions">
-                      <button type="button" onClick={() => onCopy(move.amount)} aria-label={`Copy ${move.amount}`}>
-                        Copy
-                      </button>
-                      <label class="payday-done">
-                        <input type="checkbox" checked={done} onChange={(e) => keeping.tick(id, e.currentTarget.checked)} />
-                        Done
-                      </label>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {waiting > 0 && result.moves.length > 0 && (
-            <p class="note">
-              <Icon name="warning" />
-              <span>Worked out with what is expected for {count(waiting, "amount")} that {waiting === 1 ? "isn’t" : "aren’t"} typed in yet.</span>
-            </p>
-          )}
-          {result.incomplete && (
-            <p class="note">
-              <Icon name="warning" />
-              <span>A transfer is left out, as what it moves isn’t one number: it goes into an account with an upper limit that the balance or the amount leaves uncertain.</span>
-            </p>
-          )}
+    <>
+      {typed.length > 0 && (
+        <section class="card payday-typed" aria-label="Amounts to type in">
+          <h2>Amounts to type in</h2>
+          <p class="hint">These aren’t known for certain. Until you type what they really are, they count as expected.</p>
+          {typed.map((t) => (
+            <AmountField
+              key={t.id}
+              label={t.name || "No name"}
+              value={t.entered ?? null}
+              optional
+              placeholder={`${num(t.expected)} expected`}
+              onSave={(value: number | null) => keeping.enter(t.id, value ?? undefined)}
+              hint={routeSaid(t.from, t.to, name)}
+            />
+          ))}
         </section>
-      </div>
+      )}
 
-      <div class="payday-side">
-        {result.accounts.length > 0 && (
-          <section class="card" aria-label="Each account">
-            <h2>Each account, on this day</h2>
-            <table class="figures payday-accounts">
-              <thead>
-                <tr>
-                  <th scope="col">Account</th>
-                  <th scope="col">In</th>
-                  <th scope="col">Out</th>
+      <section class="card payday-moves" aria-label="To move">
+        <h2>
+          <span>To move between your accounts</span>
+          {result.moves.length > 0 && <small>{made === result.moves.length ? "All done" : `${made} of ${result.moves.length} done`}</small>}
+        </h2>
+        {result.moves.length === 0 ? (
+          <p class="hint">Nothing: no money goes from one of your accounts to another on this day.</p>
+        ) : (
+          <ul>
+            {result.moves.map((move) => {
+              const id = moveKey(move);
+              const done = kept.done.includes(id);
+              return (
+                <li key={id} class={done ? "done" : undefined}>
+                  <p class="payday-route">
+                    <span>{name(move.from)}</span>
+                    <span aria-hidden="true"> → </span>
+                    <span class="sr-only">to </span>
+                    <span>{name(move.to)}</span>
+                  </p>
+                  <p class="payday-amount amount">{amount(move.amount, currency)}</p>
+                  <div class="payday-actions">
+                    <button type="button" onClick={() => onCopy(move.amount)} aria-label={`Copy ${move.amount}`}>
+                      Copy
+                    </button>
+                    <label class="payday-done">
+                      <input type="checkbox" checked={done} onChange={(e) => keeping.tick(id, e.currentTarget.checked)} />
+                      Done
+                    </label>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {waiting > 0 && result.moves.length > 0 && (
+          <p class="note">
+            <Icon name="warning" />
+            <span>Worked out with what is expected for {count(waiting, "amount")} that {waiting === 1 ? "isn’t" : "aren’t"} typed in yet.</span>
+          </p>
+        )}
+        {result.incomplete && (
+          <p class="note">
+            <Icon name="warning" />
+            <span>A transfer is left out, as what it moves isn’t one number: it goes into an account with an upper limit that the balance or the amount leaves uncertain.</span>
+          </p>
+        )}
+      </section>
+
+      {result.accounts.length > 0 && (
+        <section class="card" aria-label="Each account">
+          <h2>Each account, on this day</h2>
+          <table class="figures payday-accounts">
+            <thead>
+              <tr>
+                <th scope="col">Account</th>
+                <th scope="col">In</th>
+                <th scope="col">Out</th>
+              </tr>
+            </thead>
+            <tbody>
+              {result.accounts.map((account) => (
+                <tr key={account.id}>
+                  <th scope="row">{name(account.id)}</th>
+                  <td class={account.in !== 0 ? "up" : "none"}>{account.in !== 0 ? signedAmount(account.in, currency) : "–"}</td>
+                  <td class={account.out !== 0 ? "down" : "none"}>{account.out !== 0 ? signedAmount(0 - account.out, currency) : "–"}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {result.accounts.map((account) => (
-                  <tr key={account.id}>
-                    <th scope="row">{name(account.id)}</th>
-                    <td class={account.in !== 0 ? "up" : "none"}>{account.in !== 0 ? signedAmount(account.in, currency) : "–"}</td>
-                    <td class={account.out !== 0 ? "down" : "none"}>{account.out !== 0 ? signedAmount(0 - account.out, currency) : "–"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-        )}
-
-        <section class="card payday-charged" aria-label="Transfers of the day">
-          <h2>The day’s transfers, in the order they are made</h2>
-          <ol>
-            {result.transfers.map((t) => (
-              <li key={t.id}>
-                <ChargedRow transfer={t} name={name} />
-              </li>
-            ))}
-          </ol>
+              ))}
+            </tbody>
+          </table>
         </section>
-      </div>
-    </div>
+      )}
+
+      <section class="card payday-charged" aria-label="Transfers of the day">
+        <h2>The day’s transfers, in the order they are made</h2>
+        <ol>
+          {result.transfers.map((t) => (
+            <li key={t.id}>
+              <ChargedRow transfer={t} name={name} />
+            </li>
+          ))}
+        </ol>
+      </section>
+    </>
   );
 }
 
