@@ -98,6 +98,11 @@ test("with two children, every choice in the calendar is on the screen", async (
   await expect(page.locator(".legend").getByText("Ad Ada")).toBeVisible();
   await expect(page.locator(".legend").getByText("Al Alva")).toBeVisible();
   await expect(page.getByRole("button", { name: / 1 februari/ })).toContainText("Ad");
+  // Vacation has no letter, and its bar is as tall as those that have one.
+  await page.getByRole("button", { name: / 6 februari/ }).tap();
+  await expect(page.getByRole("button", { name: / 6 februari/ })).toHaveAccessibleName(/Kim: semester/);
+  const bar = (day: RegExp) => page.getByRole("button", { name: day }).locator("i").first().evaluate((i) => i.getBoundingClientRect().height);
+  expect(await bar(/ 6 februari/)).toBe(await bar(/ 1 februari/));
 });
 
 test("the income chart says what its line is, and that a month opens", async ({ page }) => {
