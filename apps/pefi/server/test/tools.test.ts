@@ -125,8 +125,14 @@ test("Skatteverket's tables are read for a salary before tax", async () => {
     return Response.json({ results, resultCount: results.length, offset: 0, limit: 500 });
   }) as typeof globalThis.fetch;
   const salary = async () => (await use<any>("get_money_flows", { today: TODAY })).salaries[0];
-  const ahead = () => use<any>("forecast", { today: TODAY, through: "2027-06-15" });
-  assert.equal((await ahead()).problem, undefined);
+  // An agent asks several things at once, before anything has been read.
+  const [overview, flows, ahead] = await Promise.all([
+    use<any>("get_overview", { today: TODAY }),
+    use<any>("get_money_flows", { today: TODAY }),
+    use<any>("forecast", { today: TODAY, through: "2027-06-15" }),
+  ]);
+  assert.deepEqual([overview.month.problem, flows.transfers.problem, flows.salaries[0].problem, ahead.problem], [undefined, undefined, undefined, undefined]);
+  assert.equal(new Set(asked).size, asked.length, "nothing is asked twice");
   assert.equal((await salary()).paid_out_today, 32_000);
   const { length } = asked;
   assert.ok(length > 0);
