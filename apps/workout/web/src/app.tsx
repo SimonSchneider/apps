@@ -56,8 +56,6 @@ export async function openSession(user: User | undefined): Promise<Session> {
   return Object.assign(session, { training, brought, busy: false });
 }
 
-const HOME_CARDS = 10; // more than fit on a phone
-
 export function App({ session }: { session: Session }) {
   const status = useStatus(session);
   const [dialog, setDialog] = useState<{ content: ComponentChildren } | undefined>(session.brought && { content: <Brought brought={session.brought} /> });
@@ -99,7 +97,7 @@ function saveHomeScreen(session: Session, value: AppValue): void {
   render(
     <AppContext.Provider value={value}>
       <StatusContext.Provider value={!session.user ? "local" : "synced"}>
-        <Home limit={HOME_CARDS} />
+        <Home />
         <Tabs part="" />
       </StatusContext.Provider>
     </AppContext.Provider>,

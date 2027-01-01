@@ -795,6 +795,11 @@ span.chip {
   padding: 10px 6px;
 }
 
+/* From the latest workouts to all of them. */
+.link.more {
+  align-self: center;
+}
+
 .workout-title {
   display: flex;
   flex-direction: column;

@@ -1,4 +1,4 @@
-import { navigate } from "platform/ui/router.tsx";
+import { Link, navigate } from "platform/ui/router.tsx";
 import { fmtDay, fmtDuration, fmtSet, summarize } from "../log/logic.ts";
 import type { Session } from "../log/types.ts";
 import { useWorkoutActions } from "../ui/actions.ts";
@@ -8,8 +8,10 @@ import { exportData, importData } from "../ui/files.ts";
 import { SyncLine } from "../ui/frame.tsx";
 import { plural } from "../ui/widgets.tsx";
 
+const LATEST = 10; // more than fit on a phone, and the Workouts tab has them all
+
 /** The start of the app on a phone. */
-export function Home({ limit = Infinity }: { limit?: number }) {
+export function Home() {
   const app = useApp();
   const training = useTraining();
   const actions = useWorkoutActions();
@@ -44,9 +46,14 @@ export function Home({ limit = Infinity }: { limit?: number }) {
       {past.length > 0 ? (
         <>
           <h2>History</h2>
-          {past.slice(0, limit).map((s) => (
+          {past.slice(0, LATEST).map((s) => (
             <PastWorkout key={s.id} session={s} />
           ))}
+          {past.length > LATEST && (
+            <Link href="/session" class="link more">
+              All {past.length.toLocaleString()} workouts
+            </Link>
+          )}
         </>
       ) : (
         <p class="empty">Your workouts will show up here.</p>

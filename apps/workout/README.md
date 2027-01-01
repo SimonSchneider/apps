@@ -29,8 +29,9 @@ Tap any logged set to correct or delete it. Closing the app or loading the page
 again in the middle of a workout loses nothing: it opens on the same exercise,
 with the weight and reps you had dialled in.
 
-*Export backup* / *Import backup* on the home screen save and restore all data
-as a JSON file.
+The home screen has the ten latest workouts, and the *Workouts* tab all of
+them. *Export backup* / *Import backup* on the home screen save and restore all
+data as a JSON file.
 
 ### Let an assistant help
 

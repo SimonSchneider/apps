@@ -72,7 +72,7 @@ test("a phone goes from the overview to an exercise and back to where it was", a
   await page.goto("/");
   await importFile(page, { app: "workout", version: 1, records: backup(30) });
   await expect(page.getByText("Imported 121 records")).toBeVisible();
-  await page.getByRole("link", { name: "Workouts" }).click();
+  await page.getByRole("link", { name: "Workouts", exact: true }).click();
   const list = page.getByRole("region", { name: "Workouts" });
   const row = list.getByRole("link").nth(20);
   await row.scrollIntoViewIfNeeded();
@@ -128,6 +128,16 @@ test("a phone shows the workout that's going on as such, with the way back to it
   await expect(page.getByText(/^In progress · .* · 1 set$/)).toBeVisible();
   await page.getByRole("button", { name: "Resume workout" }).click();
   await expect(page.getByRole("button", { name: "Log set 2" })).toBeVisible();
+});
+
+test("a phone's home screen has the ten latest workouts, and the way to all of them", async ({ page }) => {
+  await page.goto("/");
+  await importFile(page, { app: "workout", version: 1, records: backup(12) });
+  await expect(page.getByText("Imported 49 records")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Squat.*3 sets/ })).toHaveCount(10);
+  await expect(page.getByRole("button", { name: /Squat.*105 × 5/ })).toBeVisible();
+  await page.getByRole("link", { name: "All 12 workouts" }).click();
+  await expect(page.getByRole("region", { name: "Workouts" }).getByRole("link")).toHaveCount(12);
 });
 
 test("addresses of the app before this one still work", async ({ page }) => {
