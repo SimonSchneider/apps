@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { endSession, logIn } from "platform/e2e/helpers.ts";
 import { add, goOffline, group, newList, reachesAccount, signIn, synced, tick, unique } from "./helpers.ts";
 
 test("one tap does a chore, one moves it, and both can be undone", async ({ page }) => {
@@ -190,6 +191,18 @@ test("a sheet is called by its title, and gives the keyboard back to what opened
   await days.getByRole("button", { name: /^Yesterday/ }).press("Enter");
   await expect(days).toBeHidden();
   await expect(earlier).toBeFocused();
+});
+
+test("an ended session is said on every screen, with a way to sign in that a finger hits", async ({ browser }) => {
+  const name = unique("Anna");
+  const page = await signIn(browser, name);
+  const banner = await endSession(page);
+  await page.goto("/");
+  await expect(banner).toBeVisible();
+  await banner.getByRole("link", { name: "Sign in" }).click();
+  await logIn(page, name, { opensAgain: false });
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(banner).toBeHidden();
 });
 
 test("certain days, once, and changing a chore", async ({ page }) => {

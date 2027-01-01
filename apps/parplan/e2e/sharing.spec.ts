@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { endSession } from "platform/e2e/helpers.ts";
 import { addPeriod, goOffline, newPlan, signIn, synced, unique } from "./helpers.ts";
 
 test("two people plan together, also when one is offline", async ({ browser }) => {
@@ -66,4 +67,9 @@ test("someone who may only look can't change anything", async ({ browser }) => {
   await expect(viewer.getByRole("button", { name: / 4 januari/ })).toBeDisabled();
   await viewer.getByRole("link", { name: "Familj" }).click();
   await expect(viewer.getByRole("region", { name: "Kim", exact: true }).getByLabel("Månadslön")).toBeDisabled();
+});
+
+test("an ended session is said, with a way to sign in that a finger hits", async ({ browser }) => {
+  const page = await signIn(browser, unique("Kim"));
+  await endSession(page, { text: "Du är utloggad", signIn: "Logga in" });
 });

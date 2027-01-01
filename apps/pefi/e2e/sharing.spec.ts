@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { endSession } from "platform/e2e/helpers.ts";
 import { openFile, places, signIn, startEmpty, synced, unique } from "./helpers.ts";
 
 test("two people share an economy, only those who may edit change it, and a saved file opens next to it", async ({ browser }) => {
@@ -67,4 +68,9 @@ test("two people share an economy, only those who may edit change it, and a save
   await bert.goto("/more/economies");
   await expect(bert.getByRole("button", { name: /^Home/ })).toHaveCount(0);
   await expect(bert.getByRole("button", { name: /^My economy/ })).toBeVisible();
+});
+
+test("an ended session is said, with a way to sign in that a finger hits", async ({ browser }) => {
+  const page = await signIn(browser, unique("Anna"));
+  await endSession(page);
 });
