@@ -106,7 +106,12 @@ export const english = ({ name, onlyHere, kind = (type) => type }: Words): Texts
     signOut: "Sign out",
     leave: {
       title: "Sign out now?",
-      text: (changes, more) => `${[changes > 0 && count(changes, "change"), more].filter(Boolean).join(" and ")} on this device haven’t reached the server yet, and will be lost.`,
+      text: (changes, more) => {
+        const waiting = [changes > 0 && count(changes, "change"), more].filter((part) => !!part) as string[];
+        // "1 change hasn’t", "1 photo hasn’t", and "haven’t" for anything more.
+        const one = waiting.length === 1 && waiting[0]!.startsWith("1 ");
+        return `${waiting.join(" and ")} on this device ${one ? "hasn’t" : "haven’t"} reached the server yet, and will be lost.`;
+      },
       action: "Sign out anyway",
       done: "You’re signed out",
     },

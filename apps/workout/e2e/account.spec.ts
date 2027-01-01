@@ -50,7 +50,13 @@ test("signing out takes everything off the device, but asks if some isn't on the
   await start(again);
   await again.goto("/account");
   await again.getByRole("button", { name: "Sign out", exact: true }).click();
-  await expect(again.getByRole("dialog")).toContainText("haven’t reached the server");
+  await expect(again.getByRole("dialog")).toContainText("1 change on this device hasn’t reached the server yet, and will be lost.");
+  await again.getByRole("button", { name: "Cancel" }).click();
+  await again.goto("/workout");
+  await logSet(again, 85, 5);
+  await again.goto("/account");
+  await again.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(again.getByRole("dialog")).toContainText("2 changes on this device haven’t reached the server yet, and will be lost.");
   await again.getByRole("button", { name: "Cancel" }).click();
 });
 
