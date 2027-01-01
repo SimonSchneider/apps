@@ -307,6 +307,49 @@ test("two people share a list, also when one is offline", async ({ browser }) =>
   await expect(bert.getByText("The list was deleted, or isn’t shared with you.")).toBeVisible();
 });
 
+test("someone who may only view a list is told so, and has no form to fill in", async ({ browser }) => {
+  const anna = await signIn(browser, unique("Anna"));
+  const list = await newList(anna, "Cellar");
+  await add(anna, "Dehumidifier");
+  await synced(anna);
+  await anna.goto(`${list}/settings`);
+  await anna.getByLabel("Access for the invited").selectOption("viewer");
+  await anna.getByRole("button", { name: "Invite someone" }).click();
+  await expect(anna.getByText("Unused invitation (can only view)")).toBeVisible();
+  const link = await anna.getByLabel("Invitation link").inputValue();
+
+  const name = unique("Bert");
+  const bert = await signIn(browser, name, new URL(link).pathname);
+  await bert.getByRole("button", { name: "Join Cellar" }).click();
+  const told = bert.getByText("You can view this list, but not change it.");
+  await expect(told).toBeVisible();
+  await expect(tick(bert, "Dehumidifier")).toBeDisabled();
+  await expect(bert.getByRole("link", { name: "New chore" })).toHaveCount(0);
+  await bert.getByRole("link", { name: /^Dehumidifier/ }).click();
+  await expect(bert.getByText("Every week. Due today.")).toBeVisible();
+  await expect(told).toBeVisible();
+  await expect(bert.getByRole("link", { name: /^History/ })).toBeVisible();
+  await expect(bert.getByRole("heading", { name: "Change it" })).toHaveCount(0);
+  await expect(bert.getByRole("button", { name: "Save" })).toHaveCount(0);
+  await bert.goto(`${list}/settings`);
+  await expect(bert.getByLabel("Name of the list")).toBeDisabled();
+  await expect(bert.getByRole("list", { name: "People" }).getByRole("listitem").last()).toHaveText(`${name} (you)Can only view`);
+
+  // An invitation that nobody used can be withdrawn.
+  await anna.getByRole("button", { name: "Invite someone" }).click();
+  await anna.getByRole("button", { name: "Withdraw" }).click();
+  await expect(anna.getByText("Unused invitation")).toBeHidden();
+
+  // With the right to edit, the line goes and the form is there.
+  await anna.getByLabel(`Access for ${name}`).selectOption("editor");
+  await bert.goto(list);
+  await expect(tick(bert, "Dehumidifier")).toBeEnabled();
+  await expect(told).toBeHidden();
+  await bert.getByRole("link", { name: /^Dehumidifier/ }).click();
+  await expect(bert.getByRole("heading", { name: "Change it" })).toBeVisible();
+  await expect(told).toBeHidden();
+});
+
 test("a calendar can read a list until its link is turned off", async ({ browser, request }) => {
   const anna = await signIn(browser, unique("Anna"));
   const list = await newList(anna, "Home");

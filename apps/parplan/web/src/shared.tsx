@@ -146,6 +146,7 @@ export const parplan: App = {
       leave: () => "Lämna planen",
       leaving: { title: (plan) => `Lämna ${plan}?`, text: "Du behöver en ny inbjudan för att komma tillbaka.", action: "Lämna" },
       onlyOwner: () => "Du är ensam ägare. Gör någon annan till ägare först om du vill lämna planen.",
+      viewOnly: () => "Du kan se planen, men inte ändra den.",
     },
     deleteAccount: {
       title: "Ta bort kontot",

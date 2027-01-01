@@ -516,6 +516,20 @@ select:disabled {
   background: none;
 }
 
+/*
+ * Someone who may only view reads a field as text, not as a box that doesn't
+ * react. Only then: a field that waits for another one keeps its frame.
+ */
+.view-only :is(input:where(:not([type="checkbox"], [type="radio"], [type="file"])), select):disabled {
+  padding-inline: 0;
+  border-color: transparent;
+  appearance: none;
+}
+
+.viewing {
+  margin-bottom: var(--s3);
+}
+
 .field {
   display: grid;
   align-content: start;

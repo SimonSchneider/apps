@@ -249,6 +249,14 @@ select:disabled {
   background: none;
 }
 
+/* What someone may only view reads as text, not as a field that doesn't react. */
+input:not([type="checkbox"], [type="radio"]):disabled,
+select:disabled {
+  padding-inline: 0;
+  border-color: transparent;
+  appearance: none;
+}
+
 .field {
   display: grid;
   align-content: start;

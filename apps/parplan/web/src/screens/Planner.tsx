@@ -1,6 +1,7 @@
 import { useEffect } from "preact/hooks";
 import { savePlan } from "../session.ts";
 import { useApp } from "../ui/context.tsx";
+import { app } from "platform/app.ts";
 import { goAside, Link } from "platform/ui/router.tsx";
 import { Icon, Screen, type IconName } from "../ui/widgets.tsx";
 import { Calendar } from "./Calendar.tsx";
@@ -61,7 +62,7 @@ export function Planner(props: { id: string; tab: string | undefined }) {
           </Link>
         ))}
       </nav>
-      {!plan.canEdit && <p class="hint readonly">Du kan se planen, men inte ändra den.</p>}
+      {!plan.canEdit && <p class="hint readonly">{app.texts.people!.viewOnly("plan")}</p>}
       <tab.show plan={plan} />
     </Screen>
   );

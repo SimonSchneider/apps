@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useId, useState } from "preact/hooks";
+import { swedishDate } from "../plan/calc.ts";
 import { useApp, useStore } from "./context.tsx";
 import { AccountLink } from "platform/ui/account.tsx";
 import { Banner, type BannerTexts } from "platform/ui/banner.tsx";
@@ -135,14 +136,16 @@ export function TextField(props: { label: string; value: string; onSave: (value:
     if (draft !== undefined && draft.trim() !== props.value) props.onSave(draft.trim());
     setDraft(undefined);
   };
+  // Someone who may only view reads a date as it's written elsewhere, not as the browser's empty field.
+  const written = props.type === "date" && props.disabled;
   return (
     <label class="field">
       <span>{props.label}</span>
       <span class="with-unit">
         <input
-          type={(props.type === "date" ? "date" : "text") as "date"}
+          type={(props.type === "date" && !written ? "date" : "text") as "date"}
           {...(props.type === "number" && { inputMode: "numeric" as const })}
-          value={draft ?? props.value}
+          value={written ? (props.value ? swedishDate(props.value) : "–") : (draft ?? props.value)}
           {...(props.maxLength !== undefined && { maxLength: props.maxLength })}
           disabled={props.disabled ?? false}
           enterKeyHint="done"

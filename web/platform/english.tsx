@@ -146,6 +146,7 @@ export const english = ({ name, onlyHere, saving, kind = (type) => type }: Words
     leave: (type) => `Leave the ${kind(type)}`,
     leaving: { title: (thing) => `Leave ${thing}?`, text: "You need a new invitation to come back.", action: "Leave" },
     onlyOwner: (type) => `You’re the only owner. To leave the ${kind(type)}, make someone else an owner first.`,
+    viewOnly: (type) => `You can view this ${kind(type)}, but not change it.`,
   },
   deleteAccount: {
     title: "Delete account",

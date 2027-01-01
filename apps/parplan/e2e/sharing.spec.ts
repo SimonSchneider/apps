@@ -75,7 +75,13 @@ test("someone who may only look can't change anything", async ({ browser }) => {
   await viewer.getByRole("link", { name: "Kalender" }).click();
   await expect(viewer.getByRole("button", { name: / 4 januari/ })).toBeDisabled();
   await viewer.getByRole("link", { name: "Familj" }).click();
-  await expect(viewer.getByRole("region", { name: "Kim", exact: true }).getByLabel("Månadslön")).toBeDisabled();
+  // What can't be changed reads as text: no frame, and a date as it's written elsewhere.
+  const salary = viewer.getByRole("region", { name: "Kim", exact: true }).getByLabel("Månadslön");
+  await expect(salary).toBeDisabled();
+  await expect(salary).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+  await expect(viewer.getByLabel("Född, eller beräknad födsel")).toHaveValue(/^4 jan\.? 2027$/);
+  await expect(viewer.getByLabel("Börjar förskolan")).toHaveValue("–");
+  await expect(kim.getByLabel("Planens namn")).not.toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
 
   // The only owner can't leave. Whoever was invited can, and needs a new invitation after that.
   await expect(kim.getByText("Du är ensam ägare. Gör någon annan till ägare först om du vill lämna planen.")).toBeVisible();

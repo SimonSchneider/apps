@@ -223,6 +223,8 @@ export interface Texts {
     leaving: ToConfirm & { title: (name: string) => string };
     /** In place of leaving, for the only owner: what to do first. */
     onlyOwner: (type: string) => string;
+    /** For someone who may look and nothing else. The app says it where they'll see it. */
+    viewOnly: (type: string) => string;
   };
 
   /** Inviting someone to an account and nothing else, in an app where people share nothing. */
