@@ -52,10 +52,11 @@ export function NewBill({ economy, household, account, eventId, onClose }: { eco
     navigate(billPlace(id), { replace: true });
   };
   const ready = nameError(v.name) === undefined && billAccountError(v.billAccount, known) === undefined;
+  // One that isn't chosen yet says nothing, like a name that isn't typed yet: the bill can't be added until it is.
   return (
     <NewSheet title="New bill" action="Add the bill" ready={ready} onCreate={create} onClose={onClose}>
       <TextField label="Name" {...draft.field("name")} maxLength={maxLength.bill.name} required placeholder="Such as Rent, or the name of who is paid" />
-      <ChoiceField label="Bill account" {...draft.field("billAccount")} options={accounts.map((a) => ({ value: a.id, name: a.name || "No name" }))} check={(id) => billAccountError(id, known)} hint="It pays the bill, on its days." />
+      <ChoiceField label="Bill account" {...draft.field("billAccount")} options={accounts.map((a) => ({ value: a.id, name: a.name || "No name" }))} check={(id) => (id === "" ? undefined : billAccountError(id, known))} hint="It pays the bill, on its days." />
       <AmountField
         label={v.period === "yearly" ? "Amount a year" : "Amount a month"}
         value={v.amount}
