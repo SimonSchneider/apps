@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Storage } from "platform/sync/storage.ts";
 import { Store } from "platform/sync/store.ts";
-import { address, chores, complete, grouped, laterDays, move } from "../src/chores.ts";
+import { address, chores, complete, dueBefore, grouped, laterDays, move } from "../src/chores.ts";
 import { data } from "../src/data.ts";
 import { addOld, readOld } from "../src/old.ts";
 
@@ -36,8 +36,10 @@ test("doing and moving a chore, and undoing it", async () => {
   const get = () => chores(store).get(id)!;
   const undoMove = move(store, get(), "2026-12-31");
   assert.equal(get().due, "2026-12-31");
+  assert.equal(dueBefore(get()), "2026-12-01", "a moved chore knows when it was due");
   undoMove();
   assert.equal(get().due, "2026-12-01");
+  assert.equal(dueBefore(get()), undefined);
   move(store, get(), now);
   const undo = complete(store, get(), "Anna", now);
   assert.equal(get().due, "2027-01-06");

@@ -1,10 +1,10 @@
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import type { Store } from "platform/sync/store.ts";
 import { Link } from "platform/ui/router.tsx";
 import { address, complete, laterDays, move, type Chore } from "../chores.ts";
 import { add, between, near, show, today } from "../days.ts";
 import { useApp } from "./context.tsx";
-import { HoldButton } from "./hold.tsx";
+import { hint, HoldButton } from "./hold.tsx";
 import { Icon, Sheet } from "./widgets.tsx";
 
 /**
@@ -13,6 +13,8 @@ import { Icon, Sheet } from "./widgets.tsx";
  */
 export function useActions(store: Store, follow?: { changed: (id: string, done: boolean, undo: () => void) => void; undoing: (id: string) => void }) {
   const { user, toast } = useApp();
+  /** The chore that the message on screen is about. */
+  const about = useRef<string>(undefined);
   const change = ({ row }: Chore, done: boolean, text: string, make: () => () => void) => {
     const undo = make();
     follow?.changed(row.id, done, undo);
@@ -20,21 +22,33 @@ export function useActions(store: Store, follow?: { changed: (id: string, done: 
       follow?.undoing(row.id);
       undo();
     };
+    about.current = row.id;
     toast({ text: `${row.name}: ${text}`, action: { label: "Undo", run } });
   };
   return {
-    done: (chore: Chore, day = today()) =>
-      change(chore, true, day === today() ? "done" : `done ${near(day, today()).toLowerCase()}`, () => complete(store, chore, user?.name ?? "", day)),
-    move: (chore: Chore, day: string) => change(chore, false, lower(near(day, today())), () => move(store, chore, day)),
+    done: (chore: Chore, day = today()) => change(chore, true, day === today() ? "done" : `done ${lower(near(day, today()))}`, () => complete(store, chore, user?.name ?? "", day)),
+    move: (chore: Chore, day: string) => change(chore, false, `moved to ${lower(near(day, today()))}`, () => move(store, chore, day)),
+    /** Takes the message about a chore away, as what it says was undone without it. */
+    undone: (id: string) => {
+      if (about.current !== id) return;
+      about.current = undefined;
+      toast(undefined);
+    },
   };
 }
 
 const lower = (text: string) => (/^(To|Yes)/.test(text) ? text.toLowerCase() : text);
 
+/** "3 days late", or undefined if it isn't. */
+export function lateBy(due: string, now: string): string | undefined {
+  const days = between(due, now);
+  return days > 0 ? (days === 1 ? "1 day late" : `${days} days late`) : undefined;
+}
+
 /** How late or how soon, in as little room as possible. */
 function when(due: string, now: string): string {
   const days = between(now, due);
-  if (days < 0) return days === -1 ? "1 day late" : `${-days} days late`;
+  if (days < 0) return lateBy(due, now)!;
   if (days === 0) return "Today";
   return days < 7 ? near(due, now) : show(due, { day: "numeric", month: "short", ...(due.slice(0, 4) !== now.slice(0, 4) && { year: "numeric" }) });
 }
@@ -83,7 +97,7 @@ export function ChoreRow(props: {
         <small class={late ? "late" : ""}>{[text, props.list].filter(Boolean).join(" · ")}</small>
       </Link>
       {link && (
-        <a class="icon-button quiet" href={link} target="_blank" rel="noopener noreferrer" aria-label={`Open the link of ${row.name}`}>
+        <a class="icon-button quiet" href={link} target="_blank" rel="noopener noreferrer" aria-label={`Open the link of ${row.name}`} title={hint(`Open the link of ${row.name}`)}>
           <Icon name="link" />
         </a>
       )}
@@ -109,7 +123,8 @@ export function ChooseDay(props: { what: "done" | "move"; chore: Chore; now: str
   const [day, setDay] = useState("");
   const done = props.what === "done";
   const days = done
-    ? [0, 1, 2, 3].map((n) => ({ label: near(add(now, -n), now), day: add(now, -n) }))
+    ? // The days before yesterday by their weekday, as the line under it has the date.
+      [0, 1, 2, 3].map((n) => ({ label: n < 2 ? near(add(now, -n), now) : show(add(now, -n), { weekday: "long" }), day: add(now, -n) }))
     : [...(props.chore.due && props.chore.due !== now ? [{ label: "Today", day: now }] : []), ...laterDays(now)];
   const allowed = day && (done ? day <= now : day >= now);
   return (

@@ -11,14 +11,16 @@ export function Import() {
   const [found, setFound] = useState<OldList[]>();
   const [skipped, setSkipped] = useState<string[]>([]);
   const [error, setError] = useState(false);
+  /** What the chosen file is called, as the button doesn't say. */
+  const [name, setName] = useState<string>();
   const chosen = found?.filter((l) => !skipped.includes(l.key)) ?? [];
   const adds = addOld(store, chosen, "count");
   const nothing = adds.lists + adds.chores + adds.dones === 0;
   return (
-    <Screen title="Import from the old app" back="/">
+    <Screen title="Import" back="/">
       <p class="lead">Choose the file that you exported from Chore Tracker. Doing it again later only adds what’s new since.</p>
-      <label class="field">
-        <span>Exported file</span>
+      <label class="button wide file">
+        Choose the file
         <input
           type="file"
           accept="application/json,.json"
@@ -26,6 +28,7 @@ export function Import() {
             const file = e.currentTarget.files?.[0];
             setFound(undefined);
             setError(false);
+            setName(file?.name);
             if (!file) return;
             try {
               setFound(readOld(await file.text()));
@@ -36,6 +39,7 @@ export function Import() {
           }}
         />
       </label>
+      {name && <p class="hint chosen">{name}</p>}
       {error && <p class="error">This file isn’t an export from Chore Tracker.</p>}
       {found && (
         <>

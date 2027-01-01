@@ -11,7 +11,8 @@ export interface App {
   store: Store;
   /** "local" is without an account. */
   status: SyncStatus | "local";
-  toast: (toast: Toast) => void;
+  /** Shows a message in place of the one that is there, or takes that one away. */
+  toast: (toast: Toast | undefined) => void;
   signOut: Session["signOut"];
 }
 

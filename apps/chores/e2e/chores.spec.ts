@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { endSession, logIn, readInvitation } from "platform/e2e/helpers.ts";
 import { add, goOffline, group, newList, reachesAccount, signIn, synced, tick, unique } from "./helpers.ts";
 
@@ -7,6 +7,8 @@ test("one tap does a chore, one moves it, and both can be undone", async ({ page
   await add(page, "Bins");
   await add(page, "Vacuum", "2w4d");
   await expect(group(page, "Today").getByRole("listitem")).toHaveCount(2);
+  // On a phone nothing rests on a button, and a screen reader says its name once.
+  await expect(tick(page, "Bins")).not.toHaveAttribute("title");
 
   // It stays in its place for a moment, so that the next tap hits what's there, and says so.
   const place = await tick(page, "Vacuum").boundingBox();
@@ -21,7 +23,11 @@ test("one tap does a chore, one moves it, and both can be undone", async ({ page
 
   await page.getByRole("button", { name: "Move Bins to tomorrow" }).click();
   await expect(group(page, "Today").getByText("Moves to tomorrow")).toBeVisible();
+  // The message says what happened, and goes when the row's own button undoes it.
+  const toast = page.locator(".toast");
+  await expect(toast).toContainText("Bins: moved to tomorrow");
   await page.getByRole("button", { name: "Bins moves to tomorrow, undo" }).click();
+  await expect(toast).toBeHidden();
   await page.getByRole("button", { name: "Move Bins to tomorrow" }).click();
   await expect(group(page, "Tomorrow").getByText("Bins")).toBeVisible();
   await page.getByRole("button", { name: "Do Bins today" }).click();
@@ -33,9 +39,26 @@ test("one tap does a chore, one moves it, and both can be undone", async ({ page
   await expect(tick(page, "Vacuum")).toBeVisible();
   await tick(page, "Vacuum").click();
   await expect(group(page, "This month").locator("summary")).toBeVisible();
+  await expect(toast).toContainText("Vacuum: done");
   await group(page, "Done today").locator("summary").click();
   await group(page, "Done today").getByRole("button", { name: "Vacuum is done, undo" }).click();
   await expect(group(page, "Today").getByText("Vacuum")).toBeVisible();
+  await expect(toast).toBeHidden();
+});
+
+test.describe("with a mouse", () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+  test("the drawings in a row say what they are for", async ({ page }) => {
+    await newList(page, "Home");
+    await add(page, "Bins");
+    await page.getByRole("link", { name: /^Bins/ }).click();
+    await page.getByLabel("Link to a page").fill("example.com/bins");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(tick(page, "Bins")).toHaveAttribute("title", "Done: Bins");
+    await expect(page.getByRole("button", { name: "Move Bins to tomorrow" })).toHaveAttribute("title", "Move Bins to tomorrow");
+    await expect(page.getByRole("link", { name: "Open the link of Bins" })).toHaveAttribute("title", "Open the link of Bins");
+  });
 });
 
 test("the message after a tap lets taps through to the chore under it, and its Undo still works", async ({ page }) => {
@@ -164,6 +187,114 @@ test("holding a button offers other days", async ({ page }) => {
   await expect(group(page, "This week").getByText("Bins")).toBeVisible();
 });
 
+test("lifting the finger after a hold doesn’t press what opened under it", async ({ page, context }) => {
+  // A short window, so that the sheet opens under the finger.
+  await page.setViewportSize({ width: 412, height: 560 });
+  await newList(page, "Home");
+  const names = ["Bins", "Dust", "Fridge", "Mop", "Oven", "Plants", "Sheets"];
+  for (const name of names) await add(page, name, "10d");
+  const cdp = await context.newCDPSession(page);
+  const touch = (type: "touchStart" | "touchEnd", touchPoints: { x: number; y: number }[]) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+  const sheet = page.getByRole("dialog");
+  const toast = page.locator(".toast");
+  await expect(toast).toBeHidden({ timeout: 10_000 });
+  const move = (name: string) => page.getByRole("button", { name: `Move ${name} to tomorrow` });
+  const field = sheet.getByLabel("Another day");
+
+  /** Holds the button of the row that is as far down as something in the sheet, and lifts the finger over that. */
+  const holdOver = async (button: (name: string) => Locator, what: (sheet: Locator) => Locator) => {
+    // Where it is in the sheet, which a mouse opens as well.
+    await button(names[0]!).click({ delay: 700 });
+    const target = (await what(sheet).boundingBox())!;
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    // Not on the line between two rows.
+    for (const y of [0, 12].map((down) => target.y + target.height / 2 + down)) {
+      for (const name of names) {
+        const box = (await button(name).boundingBox())!;
+        if (y < box.y + 4 || y > box.y + box.height - 4) continue;
+        const finger = { x: box.x + box.width / 2, y };
+        await touch("touchStart", [finger]);
+        await expect(sheet).toBeVisible();
+        expect(await what(sheet).evaluate((e, { x, y }) => e.contains(document.elementFromPoint(x, y)), finger)).toBe(true);
+        await touch("touchEnd", []);
+        // Time for a click to come, if one does.
+        await page.waitForTimeout(600);
+        return name;
+      }
+    }
+    throw new Error("No row is that far down.");
+  };
+  const tap = async (button: Locator) => {
+    const box = (await button.boundingBox())!;
+    await touch("touchStart", [{ x: box.x + 20, y: box.y + 20 }]);
+    await touch("touchEnd", []);
+  };
+
+  // Over a day: it isn't chosen. The next tap is one.
+  let name = await holdOver((name) => tick(page, name), (sheet) => sheet.getByRole("button", { name: /^Today/ }));
+  await expect(sheet).toBeVisible();
+  await expect(toast).toBeHidden();
+  await tap(sheet.getByRole("button", { name: /^Yesterday/ }));
+  await expect(toast).toContainText(`${name}: done yesterday`);
+  await toast.getByRole("button", { name: "Undo" }).click();
+
+  // Over the field for another day: its keyboard doesn't open.
+  await holdOver((name) => tick(page, name), () => field);
+  await expect(sheet).toBeVisible();
+  await expect(field).not.toBeFocused();
+  await page.keyboard.press("Escape");
+
+  // The same for moving it.
+  name = await holdOver(move, (sheet) => sheet.getByRole("button", { name: /^In 2 days/ }));
+  await expect(sheet).toBeVisible();
+  await expect(toast).toBeHidden();
+  await tap(sheet.getByRole("button", { name: /^Tomorrow/ }));
+  await expect(toast).toContainText(`${name}: moved to tomorrow`);
+});
+
+test("a message names a day as the app writes days", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2027, 0, 1, 12));
+  await newList(page, "Home");
+  await add(page, "Bins", "10d");
+  await page.getByRole("link", { name: /^Bins/ }).click();
+  await page.getByRole("button", { name: "Done earlier…" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /30 Dec/ }).click();
+  await expect(page.locator(".toast")).toContainText("Bins: done 30 December 2026");
+  await page.getByRole("button", { name: "Move…" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Monday/ }).click();
+  await expect(page.locator(".toast")).toContainText("Bins: moved to Monday");
+});
+
+test("a chore’s own screen says how things stand: moved, late, and done today", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2027, 0, 1, 12));
+  await newList(page, "Home");
+  await add(page, "Bins");
+  await page.getByRole("link", { name: /^Bins/ }).click();
+  const lead = page.locator(".lead").first();
+  await expect(lead).toHaveText("Every week. Due today.");
+  await page.getByRole("button", { name: "Move…" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Monday/ }).click();
+  await expect(lead).toHaveText("Every week. Moved to Monday, was due today.");
+
+  // Once it is done today, it says so, and the button takes that back instead of doing it again.
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(lead).toHaveText("Every week. Done today. Due 8 January.");
+  await expect(main.getByRole("button", { name: "Done", exact: true })).toHaveCount(0);
+  await expect(page.locator(".toast")).toContainText("Bins: done");
+  await main.getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator(".toast")).toBeHidden();
+  await expect(main.getByRole("button", { name: "Done", exact: true })).toBeVisible();
+  await expect(lead).toHaveText("Every week. Moved to Monday, was due today.");
+
+  // Days later it is late, as its row in the list says.
+  await page.clock.setFixedTime(new Date(2027, 0, 6, 12));
+  await page.reload();
+  await expect(lead).toHaveText("Every week. Moved to 4 January, was due 1 January, 2 days late.");
+  await expect(lead.locator(".late")).toHaveText("2 days late");
+});
+
 test("a sheet is called by its title, and gives the keyboard back to what opened it", async ({ page }) => {
   const list = await newList(page, "Home");
   await add(page, "Bins", "10d");
@@ -211,7 +342,26 @@ test("certain days, once, and changing a chore", async ({ page }) => {
   await page.getByLabel("Name", { exact: true }).fill("Plants");
   await page.getByLabel("Time between").fill("2x");
   await expect(page.getByRole("button", { name: "Add chore" })).toBeDisabled();
+  // What is missing is said, in red once it was there and is gone or wrong.
   await page.getByText("On certain days").click();
+  const missing = page.getByText("Choose at least one day");
+  await expect(missing).toBeVisible();
+  await expect(missing).not.toHaveClass(/error/);
+  await page.getByRole("checkbox", { name: "Monday" }).check();
+  await expect(missing).toBeHidden();
+  await page.getByRole("checkbox", { name: "Monday" }).uncheck();
+  await expect(missing).toHaveClass(/error/);
+  await expect(page.getByRole("button", { name: "Add chore" })).toBeDisabled();
+  await page.getByText("Every month").click();
+  await expect(page.getByText("31 is the last day of every month")).toBeVisible();
+  await page.getByLabel("Day of the month").fill("32");
+  await expect(page.getByText("Type a day from 1 to 31")).toBeVisible();
+  await page.getByText("Every week").click();
+  await page.getByLabel("Name", { exact: true }).fill("");
+  await expect(page.getByText("A chore needs a name")).toBeVisible();
+  // The field is then called by what it needs, too.
+  await page.getByLabel(/^Name/).fill("Plants");
+  await expect(page.getByText("A chore needs a name")).toBeHidden();
   for (const day of ["Monday", "Thursday"]) await page.getByRole("checkbox", { name: day }).check();
   await page.getByRole("button", { name: "Add chore" }).click();
   await page.getByRole("link", { name: /^Plants/ }).click();
@@ -228,11 +378,30 @@ test("certain days, once, and changing a chore", async ({ page }) => {
   await page.getByRole("link", { name: "History" }).click();
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await page.getByRole("link", { name: "Plants" }).click();
-  await expect(page.getByText("Once. Finished.")).toBeVisible();
+  await expect(page.getByText("Once. Done today. Finished.")).toBeVisible();
   await page.getByRole("button", { name: "Delete the chore" }).click();
   await expect(page.getByText("Nothing was done")).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("link", { name: "Plants" })).toBeVisible();
+});
+
+test("a chore added from all lists starts in the list that it most likely belongs to", async ({ page }) => {
+  await newList(page, "Attic");
+  await newList(page, "Home");
+  await add(page, "Bins");
+  await page.goto("/");
+  await page.getByRole("link", { name: "New chore" }).click();
+  // Not the first in the alphabet, but the one with the most chores.
+  const list = page.getByLabel("List");
+  await expect(list.locator("option:checked")).toHaveText("Home");
+  await list.selectOption({ label: "Attic" });
+  await page.getByLabel("Name", { exact: true }).fill("Boxes");
+  await page.getByLabel("Time between").fill("1y");
+  await page.getByRole("button", { name: "Add chore" }).click();
+  await expect(page.getByRole("link", { name: /^Boxes/ })).toContainText("Attic");
+  // Then the one that the last chore went to.
+  await page.getByRole("link", { name: "New chore" }).click();
+  await expect(list.locator("option:checked")).toHaveText("Attic");
 });
 
 test("two people share a list, also when one is offline", async ({ browser }) => {
@@ -335,6 +504,13 @@ test("someone who may only view a list is told so, and has no form to fill in", 
   await expect(bert.getByLabel("Name of the list")).toBeDisabled();
   await expect(bert.getByRole("list", { name: "People" }).getByRole("listitem").last()).toHaveText(`${name} (you)Can only view`);
 
+  // Among all lists, the one whose circles don't react is named.
+  await newList(bert, "Own");
+  await bert.goto("/");
+  await expect(tick(bert, "Dehumidifier")).toBeDisabled();
+  const among = bert.getByText("You can view Cellar, but not change it.");
+  await expect(among).toBeVisible();
+
   // An invitation that nobody used can be withdrawn.
   await anna.getByRole("button", { name: "Invite someone" }).click();
   await anna.getByRole("button", { name: "Withdraw" }).click();
@@ -348,6 +524,24 @@ test("someone who may only view a list is told so, and has no form to fill in", 
   await bert.getByRole("link", { name: /^Dehumidifier/ }).click();
   await expect(bert.getByRole("heading", { name: "Change it" })).toBeVisible();
   await expect(told).toBeHidden();
+  await bert.goto("/");
+  await expect(tick(bert, "Dehumidifier")).toBeEnabled();
+  await expect(among).toBeHidden();
+});
+
+test("after deleting a list, Back doesn’t lead to where it was", async ({ page }) => {
+  await newList(page, "Attic");
+  await newList(page, "Home");
+  await page.getByRole("link", { name: "Settings and sharing of the list" }).click();
+  await expect(page.getByRole("heading", { name: "List settings" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete the list" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  // The one list that is left.
+  await expect(page.getByRole("heading", { name: "Attic" })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Attic" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Not here" })).toHaveCount(0);
 });
 
 test("a calendar can read a list until its link is turned off", async ({ browser, request }) => {
@@ -382,10 +576,12 @@ test("importing from the old app", async ({ page }) => {
     chore: [{ ...chore, id: "a", name: "Bins" }, { ...chore, id: "b", name: "Vacuum", snoozed_for: 1 }],
     chore_event: ["a", "b"].map((id) => ({ id: `e-${id}`, chore_id: id, occurred_at: today - 7, event_type: "complete", created_by: "u" })),
   };
-  const choose = (contents: unknown) => page.getByLabel("Exported file").setInputFiles({ name: "chores-export.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(contents)) });
+  const choose = (contents: unknown) => page.getByLabel("Choose the file").setInputFiles({ name: "chores-export.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(contents)) });
   await page.goto("/");
   await page.getByRole("link", { name: "Import from the old app" }).click();
   await choose({ app: "workout" });
+  // The button is the app's own, and says which file was chosen.
+  await expect(page.getByText("chores-export.json")).toBeVisible();
   await expect(page.getByText("This file isn’t an export")).toBeVisible();
   await choose(file);
   await expect(page.getByText("Adds 1 list, 2 chores and 2 times that something was done.")).toBeVisible();

@@ -29,12 +29,16 @@ export function ChoreForm(props: {
 }) {
   const { chore } = props;
   const [name, setName] = useState(chore?.name ?? "");
+  /** Whether something was typed as the name, so that an empty one is a mistake and not a start. */
+  const [named, setNamed] = useState(false);
   const [link, setLink] = useState(chore?.link ?? "");
   const [repeat, setRepeat] = useState(chore ? chore.repeat : "days");
   const [interval, setInterval] = useState(chore?.interval ? formatInterval(chore.interval) : "");
   const [pattern = "week", ...values] = (chore?.on || "week").split(" ");
   const [kind, setKind] = useState(pattern);
   const [week, setWeek] = useState(pattern === "week" ? values : []);
+  /** Whether a weekday was chosen at some time, so that none is a mistake and not a start. */
+  const [picked, setPicked] = useState(false);
   const [monthday, setMonthday] = useState(pattern === "month" ? values[0]! : "");
   const [yearday, setYearday] = useState(pattern === "year" ? `${props.now.slice(0, 4)}-${values[0]}` : "");
   const [date, setDate] = useState(chore?.date ?? "");
@@ -73,7 +77,8 @@ export function ChoreForm(props: {
       <fieldset disabled={props.disabled}>
         <label class="field">
           <span>Name</span>
-          <input ref={first} value={name} maxLength={maxLength.chore.name} autocomplete="off" onInput={(e) => setName(e.currentTarget.value)} />
+          <input ref={first} value={name} maxLength={maxLength.chore.name} autocomplete="off" onInput={(e) => (setName(e.currentTarget.value), setNamed(true))} />
+          {named && !name.trim() && <span class="hint error">A chore needs a name</span>}
         </label>
         <Choice label="Repeats" options={kinds} value={repeat} onChange={setRepeat} />
         {repeat === "days" && (
@@ -94,18 +99,25 @@ export function ChoreForm(props: {
                   const n = String(i + 1);
                   return (
                     <label key={day} class="chip">
-                      <input type="checkbox" aria-label={day} checked={week.includes(n)} onChange={(e) => setWeek(e.currentTarget.checked ? [...week, n] : week.filter((w) => w !== n))} />
+                      <input type="checkbox" aria-label={day} checked={week.includes(n)} onChange={(e) => (setWeek(e.currentTarget.checked ? [...week, n] : week.filter((w) => w !== n)), setPicked(true))} />
                       {day.slice(0, 2)}
                     </label>
                   );
                 })}
               </div>
             )}
+            {kind === "week" && week.length === 0 && (
+              <p class={picked ? "hint error" : "hint"} aria-live="polite">
+                Choose at least one day
+              </p>
+            )}
             {kind === "month" && (
               <label class="field">
                 <span>Day of the month</span>
                 <input inputMode="numeric" value={monthday} placeholder="1" autocomplete="off" onInput={(e) => setMonthday(e.currentTarget.value.trim())} />
-                <span class="hint">31 is the last day of every month</span>
+                <span class={monthday && !on ? "hint error" : "hint"} aria-live="polite">
+                  {monthday && !on ? "Type a day from 1 to 31" : "31 is the last day of every month"}
+                </span>
               </label>
             )}
             {kind === "year" && (
