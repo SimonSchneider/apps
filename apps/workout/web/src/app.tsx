@@ -1,5 +1,5 @@
 import { render, type ComponentChildren } from "preact";
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { openSession as openShared, useStatus, type Session as SharedSession } from "platform/session.ts";
 import { sharedScreen } from "platform/ui/account.tsx";
 import { navigate, onNavigate, usePath } from "platform/ui/router.tsx";
@@ -115,6 +115,8 @@ function CurrentScreen() {
   const wide = useWide();
   const active = training.active();
   const working = !!active && (path === "/workout" || path === "/pick");
+  /** The workout that a phone shows, to tell one that was just deleted here from an address that never was. */
+  const shown = useRef<string>(undefined);
   useEffect(() => scheduleRestAlert(training));
   useEffect(() => keepAwake(working), [working]);
 
@@ -138,7 +140,12 @@ function CurrentScreen() {
   if ((id = idIn("/session/:id", path))) {
     if (wide) return at("session", <Workouts id={id} />);
     const session = log.get("session", id);
-    if (session) return own(<PastWorkout session={session} />);
+    if (session) {
+      shown.current = id;
+      return own(<PastWorkout session={session} />);
+    }
+    // Deleted while it was on screen: the screen is being left, and its message with Undo stays.
+    if (shown.current === id) return <GoHome quiet />;
   }
   if (path === "/exercises") return at("exercises", <Exercises />);
   if ((id = idIn("/exercises/:id", path))) return at("exercises", <Exercises id={id} />);
@@ -159,13 +166,16 @@ function Named(props: { title: string; children: ComponentChildren }) {
   return <>{props.children}</>;
 }
 
-/** For what isn't there, such as a workout that was deleted or is over. It leads home, and says so unless it's a workout that just ended. */
-function GoHome() {
+/**
+ * For what isn't there, such as a workout that was deleted or is over. It leads home, and says so unless
+ * that's no surprise: a workout that just ended, or (quiet) one that was deleted while it was on screen.
+ */
+function GoHome({ quiet = false }: { quiet?: boolean }) {
   const { toast } = useApp();
   useEffect(() => {
     const over = location.pathname === "/workout" || location.pathname === "/pick";
     navigate("/", { replace: true });
-    if (!over) toast("That page doesn’t exist");
+    if (!over && !quiet) toast("That page doesn’t exist");
   }, []);
   return null;
 }

@@ -141,6 +141,26 @@ test("a phone goes from the overview to an exercise and back to where it was", a
   await expect(page.getByText("3 sets")).toBeVisible();
 });
 
+test("on a phone, a deleted workout's Undo stays when the way back is slow", async ({ page }) => {
+  // The screen of the workout that's gone shows for a moment before the step back lands.
+  await page.addInitScript(() => {
+    const back = history.back.bind(history);
+    history.back = () => void setTimeout(back, 300);
+  });
+  await page.goto("/");
+  await importFile(page, { app: "workout", version: 1, records: backup(3) });
+  await expect(page.getByText("Imported 13 records")).toBeVisible();
+  await page.getByRole("link", { name: "Workouts", exact: true }).click();
+  const rows = page.getByRole("region", { name: "Workouts" }).getByRole("link");
+  await rows.first().click();
+  await page.getByRole("button", { name: "Delete workout" }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(page.getByText("Workout deleted")).toBeVisible();
+  await expect(page.getByText("That page doesn’t exist")).toBeHidden();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(rows).toHaveCount(3);
+});
+
 test("on a phone, deleting a set or a workout can be undone", async ({ page }) => {
   await page.goto("/");
   await importFile(page, { app: "workout", version: 1, records: backup(3) });
