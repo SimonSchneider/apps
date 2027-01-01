@@ -168,6 +168,21 @@ test("on a phone, deleting a set or a workout can be undone", async ({ page }) =
   await expect(page.getByText("3 sets")).toBeVisible();
 });
 
+test("a phone says which routine an earlier workout was by, and when it started", async ({ page }) => {
+  const routine = { id: "routine-legs", type: "routine", name: "Legs", exercises: ["ex-squat"], createdAt: 1, updatedAt: 1 };
+  const records = backup(2).map((record, i) => (i === 1 ? { ...record, routineId: routine.id, plan: routine.exercises } : record));
+  await page.goto("/");
+  await importFile(page, { app: "workout", version: 1, records: [...records, routine] });
+  await expect(page.getByText("Imported 10 records")).toBeVisible();
+  await page.getByRole("link", { name: "Workouts", exact: true }).click();
+  const rows = page.getByRole("region", { name: "Workouts" }).getByRole("link");
+  // The one without a routine has only its exercises.
+  await expect(rows.first()).toContainText(/[a-z]Squat3 sets · 825 kg · 1 h 00/);
+  await expect(rows.last()).toContainText("Legs · Squat3 sets · 750 kg · 1 h 00");
+  await rows.last().click();
+  await expect(page.getByText(/^Legs · started \d\d:\d\d · 1 h 00 · 3 sets$/)).toBeVisible();
+});
+
 test("a phone shows the workout that's going on as such, with the way back to it", async ({ page }) => {
   await start(page, "Squat");
   await logSet(page, 60, 5);

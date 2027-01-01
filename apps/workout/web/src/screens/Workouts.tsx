@@ -37,7 +37,11 @@ export function Workouts({ id }: { id?: string | undefined }) {
       plural(S.workingSets(own).length, "set"),
       S.volume(own) ? `${int(S.volume(own))} kg` : "",
       session.endedAt ? fmtDuration(session.endedAt - session.startedAt) : "In progress",
-    ];
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    // It comes first, as it tells apart what the first exercises don't.
+    const routine = training.routineName(session);
     return (
       <Link key={session.id} href={workoutPath(session.id)} class="row" aria-current={session === selected ? "true" : undefined}>
         <span class="row-day">
@@ -45,8 +49,8 @@ export function Workouts({ id }: { id?: string | undefined }) {
           {date(session.startedAt, { weekday: "short" })}
         </span>
         <span class="row-text">
-          <span class="row-title">{namesIn(session).join(", ") || "No sets"}</span>
-          <span class="row-facts">{facts.filter(Boolean).join(" · ")}</span>
+          <span class="row-title">{[routine, namesIn(session).join(", ") || "No sets"].filter(Boolean).join(" · ")}</span>
+          <span class="row-facts">{facts}</span>
         </span>
         {own.some((s) => prs.has(s.id)) && <span class="pr-mark">PR</span>}
       </Link>
