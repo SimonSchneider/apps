@@ -35,9 +35,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-        with:
-          app: ${{ inputs.app }}
-          job: test
       - name: Make the app
         if: inputs.new
         run: tools/new-app ${{ inputs.app }}
@@ -59,9 +56,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-        with:
-          app: ${{ inputs.app }}
-          job: ${{ matrix.target }}
       - name: Make the app
         if: inputs.new
         run: tools/new-app ${{ inputs.app }}
@@ -87,12 +81,9 @@ jobs:
         working-directory: apps/${{ inputs.app }}
     steps:
       - uses: actions/checkout@v7
-      # It takes both Go and Node, unlike building the image.
+      # tools/new-app takes Node, unlike building the image.
       - uses: ./.github/actions/setup
         if: inputs.new
-        with:
-          app: ${{ inputs.app }}
-          job: test
       - name: Make the app
         if: inputs.new
         run: tools/new-app ${{ inputs.app }}
@@ -125,16 +116,12 @@ jobs:
           esac
       - uses: ./.github/actions/setup
         if: steps.check.outputs.deploy
-        with:
-          app: ${{ inputs.app }}
-          job: e2e-worker
       - run: tools/deploy "$APP"
         if: steps.check.outputs.deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           SETUP_CODE: ${{ secrets.SETUP_CODE }}
-      # Workout's image is the only one that's published. The Dockerfile
-      # cross-compiles, so this needs no emulation.
+      # Workout's image is the only one that's published.
       - name: Publish the image
         if: steps.check.outputs.deploy && inputs.app == 'workout'
         run: |

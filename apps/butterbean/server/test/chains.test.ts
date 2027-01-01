@@ -7,7 +7,7 @@ import { COOP_IMAGES, parseBranches, parseOffers as parseCoop, parseStore, small
 import { parseFront, parseOffers as parseLidl } from "../offers/lidl.ts";
 import { parseCompare } from "../offers/text.ts";
 
-const testdata = (name: string) => readFileSync(new URL(`../../internal/offers/testdata/${name}`, import.meta.url), "utf8");
+const testdata = (name: string) => readFileSync(new URL(`testdata/${name}`, import.meta.url), "utf8");
 
 /** Without what's undefined, as in JSON. */
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value));

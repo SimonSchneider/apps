@@ -17,10 +17,6 @@ export interface Lost {
  * The server merges with this, and devices do to show their own edits on top of
  * what the server confirmed. It returns whether anything changed, and what was
  * lost, which the server keeps.
- *
- * As long as there's a server in Go, internal/platform/store/merge.go is the
- * other implementation. internal/platform/testdata/merge.json and
- * internal/platform/testdata/conflicts.json hold cases that both must agree on.
  */
 export function merge(schema: Schema, into: Pick<Entity, "type" | "fields" | "stamps">, op: Pick<Op, "fields" | "was" | "add" | "take" | "stamp">): { changed: boolean; lost: Lost[] } {
   const { type, fields, stamps } = into;

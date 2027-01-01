@@ -61,7 +61,7 @@ if (process.argv[1] === import.meta.filename) {
     name: basename(app),
     source: join(app, "server/app.ts"),
     web: join(app, "web/dist"),
-    migrations: join(app, "internal/store/migrations"),
+    migrations: join(app, "server/migrations"),
     out: join(app, "dist"),
   });
 }

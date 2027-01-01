@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import { Link, navigate } from "platform/ui/router.tsx";
 import { loginUrl } from "../api.ts";
-import { maxLength } from "../schema.gen.ts";
+import { maxLength } from "../schema.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { count, Icon, Screen, Sheet } from "../ui/widgets.tsx";
 

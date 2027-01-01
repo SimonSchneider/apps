@@ -1,0 +1,3 @@
+-- Recipes that were imported from AnyList before the app read the HTML in them
+-- were corrected here by older versions of the server. A database that never ran one
+-- has to go through an older version first.

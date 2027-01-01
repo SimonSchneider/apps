@@ -4,7 +4,7 @@
 import type { Row, Store } from "platform/sync/store.ts";
 import { OfferIndex } from "./match.ts";
 
-/** Matches Offer in internal/offers/offers.go, which explains the fields. */
+/** An offer as the server has it. */
 export interface Offer {
   id: string;
   name: string;

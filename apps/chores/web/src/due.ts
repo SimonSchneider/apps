@@ -1,5 +1,5 @@
-// When a chore is due. internal/due does the same for calendars: both have to
-// pass the cases in testdata/due.json.
+// When a chore is due, for the app and for the server's calendars. testdata/due.json
+// has cases for it.
 import { add, show, toNumber, weekday, within } from "./days.ts";
 import { describeInterval } from "./interval.ts";
 import type { Types } from "./schema.ts";

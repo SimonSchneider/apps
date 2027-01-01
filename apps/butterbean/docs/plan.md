@@ -4,7 +4,7 @@ Butterbean replaces AnyList: a recipe collector, meal planner and shopping list 
 
 ## Decisions
 
-- **Backend:** Go, compiled to a single binary with the web app embedded. SQLite. A small Docker image. The same code also runs on Cloudflare Workers, for those without a server.
+- **Backend:** TypeScript, which shares its rules with the web app, in one file with the web app inside. SQLite. A small Docker image. The same code also runs on Cloudflare Workers, for those without a server. Until 2027 it was Go.
 - **Web app:** TypeScript and Preact, designed for phones first, with a layout for wide screens, and installable. A native app may come later.
 - **Offline first:** the app reads and writes a database on the device. Content editing, planning, shopping, cooking and file exports work offline. Sign-in, managing accounts and assistants, access changes, website imports, fresh offers and replacing existing data require a connection.
 - **Sync:** offline edits queue up and are sent on reconnecting; changes are pushed to other devices live. Edits to different items or fields all survive. Two changes to the same text or quantity are combined where possible. Otherwise the last write wins, and people can choose the other one.

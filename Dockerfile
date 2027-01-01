@@ -1,38 +1,35 @@
-# Builds an app's server into an empty image: one static binary and nothing else.
-# There's no operating system inside to keep patched. Rebuild to pick up a new Go
-# release or newer root certificates. From this folder:
+# Builds an app's server into an empty image: Node, and one file with everything
+# of the app. There's no operating system inside to keep patched. Rebuild to pick
+# up a new release of Node. From this folder:
 #
 #   docker build -t parplan --build-arg APP=parplan .
 #
-# The build stages run on the machine's own architecture and cross-compile, so
-# building for another platform (--platform linux/arm64) stays fast.
+# The file is the same on every platform, so building for another one
+# (--platform linux/arm64) stays fast.
 
-FROM --platform=$BUILDPLATFORM node:22-alpine AS web
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 ARG APP
 WORKDIR /src
 COPY package.json package-lock.json ./
 COPY apps/$APP/package.json apps/$APP/
 COPY web/platform web/platform
-COPY server/package.json server/
-RUN npm ci --ignore-scripts -w apps/$APP
+COPY server server
+RUN npm ci --ignore-scripts -w apps/$APP -w server
 COPY apps/$APP/web apps/$APP/web
-RUN node web/platform/build.mjs apps/$APP
+COPY apps/$APP/server apps/$APP/server
+RUN node web/platform/build.mjs apps/$APP && node server/build.mjs apps/$APP
+# The command has the app's name, and /app leads to it.
+RUN mkdir -p /out /data \
+    && { echo '#!/usr/local/bin/node --disable-warning=ExperimentalWarning'; cat apps/$APP/dist/server.js; } > /out/$APP \
+    && chmod +x /out/$APP && ln -s $APP /out/app
 
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
-ARG APP
-ARG TARGETOS TARGETARCH
-WORKDIR /src
-COPY go.mod go.sum ./
-RUN go mod download
-COPY internal internal
-COPY apps/$APP apps/$APP
-COPY --from=web /src/apps/$APP/web/dist apps/$APP/web/dist
-# The binary has the app's name, and /app leads to it.
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/$APP ./apps/$APP/cmd/$APP \
-    && ln -s $APP /out/app && mkdir /data
+# The one for the platform that the image is for. Nothing runs in it here.
+FROM node:22-alpine AS node
 
 FROM scratch
-COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --from=node /usr/local/bin/node /usr/local/bin/
+COPY --from=node /usr/lib/libstdc++.so.6 /usr/lib/libgcc_s.so.1 /usr/lib/
+COPY --from=node /lib/ld-musl-*.so.1 /lib/
 COPY --from=build /out/ /
 # The database is in the current folder, unless a setting says otherwise. Mount a
 # volume on it that user 65532 can write to.

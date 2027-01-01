@@ -47,7 +47,7 @@ The secrets can be read from files instead, with `_FILE` after the name.
 
 | | |
 | --- | --- |
-| `internal/schema` | The synced types |
+| `web/src/schema.ts` | The synced types |
 | `web/src/model` | Reads an economy as a Book, and saves and opens it as a file |
 | `web/src/calc` | Every number, without UI. Its README lists them. |
 | `web/src/forecast`, `web/src/worker.ts` | The forecast, worked out on the device in a Web Worker, and kept there |

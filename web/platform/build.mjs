@@ -1,4 +1,4 @@
-// Builds an app's web folder into its web/dist, which the Go binary embeds:
+// Builds an app's web folder into its web/dist, which server/build.mjs puts in the server:
 //
 //   node web/platform/build.mjs apps/<app>
 //
@@ -15,7 +15,7 @@ const dist = join(root, "dist");
 const common = { bundle: true, minify: true, target: ["es2022", "safari16.4"], legalComments: "none", logLevel: "warning" };
 
 for (const name of await readdir(dist).catch(() => [])) {
-  if (name !== ".gitkeep") await rm(join(dist, name), { recursive: true });
+  await rm(join(dist, name), { recursive: true });
 }
 await mkdir(dist, { recursive: true });
 await cp(join(root, "static"), dist, { recursive: true });

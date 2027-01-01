@@ -1,7 +1,6 @@
-// Merging two changes to one text, word by word. internal/platform/store/words.go is the
-// other implementation, and internal/platform/testdata/conflicts.json holds cases for both.
+// Merging two changes to one text, word by word. web/platform/test/testdata/conflicts.json
+// has cases for it.
 
-// The two languages disagree on what else is a space.
 const wordsAndSpaces = /[ \t\r\n\u00a0]+|[^ \t\r\n\u00a0]+/g;
 const onlySpaces = /^[ \t\r\n\u00a0]*$/;
 

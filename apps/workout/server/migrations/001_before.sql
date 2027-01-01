@@ -1,0 +1,3 @@
+-- Workout had tables of its own before it shared its server with the other apps,
+-- some with the same names. Older versions of the server put them aside, and copied what's in them
+-- to the new ones in 002. 003 drops them.

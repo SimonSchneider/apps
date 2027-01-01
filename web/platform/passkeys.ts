@@ -1,5 +1,5 @@
 // Creating passkeys and signing in with them. The server checks the answers in
-// internal/platform/passkey.
+// server/passkeys.ts.
 import { api, type Entitlement, type User } from "./api.ts";
 
 export const canUsePasskeys = (): boolean => "PublicKeyCredential" in window;

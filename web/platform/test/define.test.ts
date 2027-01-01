@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { schema } from "../../../tests/server/app-ts/schema.ts";
 import { define, ref, text } from "../define.ts";
-import * as generated from "./schema.gen.ts";
-
-test("declaring types gives what the Go server generates", () => {
-  const { declared: _, ...rest } = schema;
-  assert.deepEqual(rest, { ...generated });
-});
 
 test("types that can't work are refused", () => {
   assert.throws(() => define({ book: { fields: { id: text() } } }), /reserved/);

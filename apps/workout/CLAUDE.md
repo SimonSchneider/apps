@@ -4,21 +4,18 @@ A strength workout log, in English. README.md says what it does and how to run i
 
 ## How it's put together
 
-`web/` is the app, in Preact and TypeScript on `web/platform`. `internal` is its
-server, on `internal/platform`. Both replaced an older app, whose data they still
-take over:
+`web/` is the app, in Preact and TypeScript on `web/platform`. `server` is what its
+server adds to the shared one. They replaced an older app:
 
-- At its first start, the server moves the older app's data to new tables
-  (`internal/store/before.go`), all or nothing, and drops the old ones.
-  `testdata/before.sql` is a database from before.
+- The server refuses a database of the older app, as `testdata/before.sql` has
+  one, and leaves it as it is. Older versions moved the data.
 - On a phone, `web/src/sync/before.ts` reads the older app's databases and adds
   what never reached the server. It never changes them. `screens/Brought.tsx`
   says what came along. `web/test/old` is that app's own code for storing, for the
   tests.
 - Exports and backups have records, as the old app stores them. Entities have
-  other ids and field-by-field times. `web/src/log/records.ts` and
-  `internal/store/records.go` turn one into the other: keep them in step, with
-  `testdata/records.json`.
+  other ids and field-by-field times. `web/src/log/records.ts` turns
+  one into the other, and `testdata/records.json` has cases for it.
 - Screens use `web/src/log/log.ts`, which has everything by the ids of records.
   `web/src/training.ts` has the workout that's going on, and `log/edits.ts` the
   changes to earlier ones, which can all be undone.

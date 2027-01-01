@@ -2,8 +2,6 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { addPeriod, newPlan, signIn, synced, unique } from "./helpers.ts";
 
-test.skip(!process.env["E2E_RUNTIME"], "only the TypeScript server has tools for agents");
-
 const redirect = "http://localhost:3118/callback";
 
 /** Connects a program the way that Claude does it, and returns what calls its tools. */

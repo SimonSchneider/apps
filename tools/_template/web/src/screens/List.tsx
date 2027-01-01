@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { Link } from "platform/ui/router.tsx";
 import { inOrder } from "../lists.ts";
-import { maxLength } from "../schema.gen.ts";
+import { maxLength } from "../schema.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { Icon, Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";

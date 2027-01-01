@@ -15,16 +15,12 @@ import type { Entity, Op, Rejection, SyncResponse } from "../../web/platform/syn
 import { Device as PasskeyDevice, type Created } from "./passkey.ts";
 import { clientId, clientSecret, Provider } from "./provider.ts";
 
-/** Which server to test. The Go one is a binary, and the TypeScript one runs in "node", "bun" or "deno". */
-export const runtime = process.env["E2E_RUNTIME"] ?? "go";
+/** What to run the server in: "node", "bun" or "deno". */
+const runtime = process.env["E2E_RUNTIME"] ?? "node";
 /** Whether to test the version for Cloudflare Workers instead. */
 export const worker = !!process.env["E2E_WORKER"];
 
-/** What a server with tools for AI agents says more about signing in. */
-export const agents = runtime === "go" ? {} : { agents: true };
-
 const COMMANDS: Record<string, string[]> = {
-  go: ["build/test"],
   node: ["node", "build/server.js"],
   bun: ["bun", "build/server.js"],
   deno: ["deno", "run", "-A", "build/server.js"],
@@ -98,7 +94,7 @@ export class Server {
   async run(): Promise<void> {
     const { host, port } = new URL(this.url);
     const settings = Object.entries({ ...this.#settings, URL: this.url }).map(([name, value]) => [`TEST_${name}`, value]);
-    const cwd = join(import.meta.dirname, runtime === "go" ? "app" : "app-ts");
+    const cwd = join(import.meta.dirname, "app");
     const [command, ...args] = COMMANDS[runtime]!;
     const options: SpawnOptions = { cwd, detached: true, stdio: ["ignore", "pipe", "pipe"] };
     const child = worker

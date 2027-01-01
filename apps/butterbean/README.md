@@ -4,7 +4,7 @@ A self-hosted shopping list, recipe collector and meal planner for your phone. I
 
 Butterbean is being built in stages. So far there are shared shopping lists, recipe books, meal plans and households; [the plan](docs/plan.md) says what comes next.
 
-- One binary with everything inside, and one SQLite file for the data
+- One file with everything inside, and one SQLite file for the data
 - Recipes [imported from websites](docs/architecture.md#online-only-features), or pasted from those that refuse, and [from AnyList](docs/anylist.md)
 - [AI assistants](#let-an-assistant-tidy-up-your-recipes) such as Claude can tidy up your recipes, if you let them
 - Installable web app that opens and works without a connection
@@ -89,7 +89,7 @@ Make up a setup code, for example with `openssl rand -hex 16`. Open Butterbean a
 Everything, photos included, is in the database file. This copies it safely while Butterbean is running, and replaces the previous copy once the new one is complete:
 
 ```sh
-butterbean backup backup.db                                # the binary
+node dist/server.js backup backup.db                       # without Docker
 docker exec butterbean /butterbean backup /data/backup.db  # Docker
 ```
 
@@ -145,20 +145,20 @@ A copy (fork) of this repository on GitHub does it, without a terminal. [Deployi
 
 Then open the address, enter your name and the setup code, and create your passkey. After that the code does nothing. Passkeys are on by default here, unless you set up a login provider.
 
-- **Settings** are the variables above, except those about files, the database and the address to listen on. Put them under `vars` in `cloudflare/wrangler.jsonc`. Secret ones go in the dashboard, under the Worker's settings, and stay when a new version is deployed.
+- **Settings** are the variables above, except those about files, the database and the address to listen on. Put them under `vars` in `server/wrangler.jsonc`. Secret ones go in the dashboard, under the Worker's settings, and stay when a new version is deployed.
 - **Lost every passkey?** Set `BUTTERBEAN_RECOVER` to the person's name and open Butterbean. The link is then in the Worker's logs. Remove the setting afterwards, as it makes a new link every time Butterbean starts.
 - **Backups:** Cloudflare can take the database back to any moment in the last 30 days, but there's no `backup` command. [Automatic backups](#automatic-backups-of-your-own-data) work here too. An [export](#move-to-another-server) is a copy you can keep, and also how to move to a server of your own or back.
 - **Use one address.** Butterbean remembers the first one that's opened. If you want a domain of your own, set it up before that, or set `BUTTERBEAN_URL` to it before anyone creates a passkey.
 
 ## Work on it
 
-You need the Go version in the `go.mod` at the top of the repository, a current Node 22 release and make. For the browser tests, run `npm ci` and `npx playwright install chromium` first.
+You need a current Node 22 release and make. For the browser tests, run `npm ci` and `npx playwright install chromium` first.
 
 ```sh
 make dev-login   # a login provider that lets you in under any name
 make dev         # in another terminal: the app on http://localhost:8080
-make check test  # formatting, types, unit tests
-make e2e         # browser tests against the real binary
+make check test  # types, unit tests
+make e2e         # browser tests against the real server
 make e2e-worker  # the same against the version for Cloudflare
 ```
 

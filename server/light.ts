@@ -1,11 +1,10 @@
 // Runs one app by itself on a small computer, in Node, Bun or Deno, without any
 // packages. The data is in one SQLite file.
-import { existsSync, readFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, realpathSync, renameSync, rmSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { Readable } from "node:stream";
 import { Server, type App, type Built, type Work } from "./app.ts";
 import { prefixOf, readConfig, recover } from "./config.ts";
-import type { Value } from "./database.ts";
 import { fetchPublic } from "./outside-light.ts";
 import { openFile } from "./sqlite.ts";
 import { DAY, HOUR } from "./store.ts";
@@ -24,8 +23,7 @@ export async function main(app: App, built: Built): Promise<void> {
       if (!res.ok) throw new Error(`the server answered ${res.status}`);
     } else if (args.length === 2 && args[0] === "backup") {
       if (!existsSync(file)) throw new Error(`there's no ${file}`); // or this would make one
-      if (existsSync(args[1]!)) throw new Error(`${args[1]} already exists`);
-      openFile(file).all("VACUUM INTO ?", args[1] as Value);
+      backUp(file, args[1]!);
     } else if (args.length === 2 && args[0] === "recover") {
       if (!existsSync(file)) throw new Error(`there's no ${file}`);
       const server = start();
@@ -37,6 +35,20 @@ export async function main(app: App, built: Built): Promise<void> {
   } catch (err) {
     console.error(`${app.id}:`, err instanceof Error ? err.message : err);
     process.exitCode = 1;
+  }
+}
+
+/** Copies the database to a file, also while the server runs. What was there is only replaced once the copy is whole. */
+function backUp(file: string, to: string): void {
+  if (existsSync(to) && realpathSync(to) === realpathSync(file)) throw new Error(`${to} is the database itself`);
+  const copy = `${to}.part`;
+  rmSync(copy, { force: true });
+  try {
+    openFile(file).all("VACUUM INTO ?", copy);
+    chmodSync(copy, 0o600);
+    renameSync(copy, to);
+  } finally {
+    rmSync(copy, { force: true });
   }
 }
 

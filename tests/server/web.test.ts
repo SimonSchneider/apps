@@ -32,7 +32,7 @@ function build(version: number): Record<string, string> {
 }
 
 const server = await Server.start();
-// The tests of the binary also run where there's no browser. Those of the version for Cloudflare Workers never do.
+// The tests in Node also run where there's no browser. Those of the version for Cloudflare Workers never do.
 const browser = await chromium.launch().catch((err: unknown) => {
   if (worker) throw err;
   return undefined;

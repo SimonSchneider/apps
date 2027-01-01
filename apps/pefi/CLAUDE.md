@@ -16,7 +16,7 @@ Pefi replaced pefigo, an older app. It was first made to give pefigo's numbers e
 - A forecast is worked out on the device, in a Web Worker (`web/src/worker.ts`). `web/src/forecast` starts it, shares one run between the screens that ask for the same forecast, and keeps finished ones on the device. A screen asks with `useForecast()`.
 - `ui/base.css` has what every screen is built from: use its steps and classes before adding new ones. A place's own rules are in a file next to its screens, and `style.css` only lists them, in the order they apply.
 - One thing is said one way everywhere: a recurrence with `recurrenceSaid`, an amount with `amount` and the economy's currency (`useCurrency()`), a date with `shortDate`. Things are added with "Add a …", in a sheet called "New …", and deleted with "Delete".
-- The comment at the top of `internal/schema` says how dates, offsets, amounts and patterns are written.
+- The comment at the top of `web/src/schema.ts` says how dates, offsets, amounts and patterns are written.
 
 ## The words
 

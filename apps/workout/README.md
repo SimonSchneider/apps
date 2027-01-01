@@ -2,7 +2,7 @@
 
 A strength workout log that works offline: everything is on the device, with or
 without an account. With an account, a server keeps several devices in step. It's
-one Go binary with the web app compiled in, a SQLite file for storage, and
+one file with the web app inside, a SQLite file for storage, and
 sign-in with passkeys or through any OpenID Connect provider.
 [It runs on Cloudflare](#running-it-on-cloudflare) too, database included.
 
@@ -78,8 +78,11 @@ offers it. It never does that in the middle of a workout.
 ## Running the server
 
 ```sh
-make build        # one binary, bin/workout, web app included (Go 1.27+ and Node 22)
+make build                # one file, dist/server.js, web app included
+node dist/server.js       # or with Bun or Deno
 ```
+
+It needs Node 22 and no packages.
 
 It is configured with environment variables:
 
@@ -116,7 +119,7 @@ from someone who has one, made under *Account*. Everyone's workouts stay separat
 ### Backup and restore
 
 ```sh
-WORKOUT_DB=/path/to/workout.db bin/workout backup workout-backup.db
+WORKOUT_DB=/path/to/workout.db node dist/server.js backup workout-backup.db
 ```
 
 This writes everything in the database to one file, and is safe while the
@@ -169,12 +172,11 @@ tagged `latest` and with the commit id (`.github/workflows/app.yml`). Pull
 requests run the tests without publishing. `ghcr.io/simonschneider/workout` is
 from the repository that Workout had before, and gets no new versions.
 
-The image is empty apart from the server binary and a list of root
-certificates (about 14 MB), so there is no operating system in it to keep
-patched. It runs as user 65532 and keeps the database in `/data`: a named
+The image is empty apart from Node and the server, so there is no operating
+system in it to keep patched. It runs as user 65532 and keeps the database in `/data`: a named
 volume works as is, a host directory must be writable by that user. If your
 sign-in provider uses a certificate from a private authority, mount that
-authority's certificate and point `SSL_CERT_FILE` at it.
+authority's certificate and point `NODE_EXTRA_CA_CERTS` at it.
 
 To back up the running container, write the backup to the volume and copy it
 out:
@@ -199,7 +201,7 @@ docker start workout
 ## Running it on Cloudflare
 
 The same server also runs on [Cloudflare Workers](https://workers.cloudflare.com),
-compiled to WebAssembly, with its database in a Durable Object. One person's or
+with its database in a Durable Object. One person's or
 a family's use should fit in the free plan.
 
 If you've never used Workers, open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages)
@@ -216,7 +218,7 @@ iPhone, add the app to the home screen from Safari's share menu. The installed
 app keeps its own data, so sign in once more there.
 
 - **Bringing your workouts along:** in the old app choose *Export backup*, and in the new one, once signed in, *Import backup*. Do this once per person.
-- **Settings** are the variables above, except `WORKOUT_ADDR` and `WORKOUT_DB`. Put them under `vars` in `cloudflare/wrangler.jsonc`, or in the dashboard if they're secret. Passkeys are on by default, unless you set up a provider.
+- **Settings** are the variables above, except `WORKOUT_ADDR` and `WORKOUT_DB`. Put them under `vars` in `server/wrangler.jsonc`, or in the dashboard if they're secret. Passkeys are on by default, unless you set up a provider.
 - **Your setup code** is the secret `SETUP_CODE` of the repository. What everyone stores counts towards your Cloudflare plan. On the free plan, syncing stops until the next day if the daily limit is used up; the app itself keeps working.
 - **Your own domain:** set it up before anyone opens the app, or set `WORKOUT_URL` to it before anyone creates a passkey. Otherwise the first address that is opened is the one that's kept.
 - **Lost every passkey?** Set `WORKOUT_RECOVER` to the person's name and open the app. The link is then in the Worker's logs. Remove the setting afterwards, as it makes a new link every time the server starts.
@@ -226,11 +228,11 @@ app keeps its own data, so sign in once more there.
 
 ## Developing
 
-You need Go, Node 22 and make. From this folder:
+You need Node 22 and make. From this folder:
 
 ```sh
-make check test   # types, vet and unit tests
-make e2e          # browser tests against the binary
+make check test   # types and unit tests
+make e2e          # browser tests against the server in Node
 make e2e-worker   # the same against the version for Cloudflare
 ```
 

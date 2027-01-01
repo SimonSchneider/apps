@@ -101,9 +101,9 @@ function shownValue(stored: string, show: (number: number) => string): string {
 // ---- amounts ----------------------------------------------------------------
 
 /**
- * The longest text of a stored amount or rate that the server takes: `amount`
- * of internal/schema, which is the Max of every such field. The test
- * fields-stored.test.ts holds it against schema.gen.ts.
+ * The longest text of a stored amount or rate that the server takes: `AMOUNT`
+ * of schema.ts, which is the longest of every such field. The test
+ * fields-stored.test.ts holds it against the schema.
  */
 export const LONGEST = 100;
 

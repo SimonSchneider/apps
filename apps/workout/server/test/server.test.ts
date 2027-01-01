@@ -40,8 +40,8 @@ test("people stay signed in for a year, unless a setting says otherwise", () => 
   assert.equal(start(app, { SESSION_TTL: "24h" }).config.sessionTtl, DAY);
 });
 
-// Only the Go server could move what was stored before there were entities. All
-// databases in use have been moved.
+// Older versions of the server moved what was stored before there were entities.
+// All databases in use have been moved.
 test("a database from before is left alone", () => {
   const folder = mkdtempSync(join(tmpdir(), "workout-"));
   try {

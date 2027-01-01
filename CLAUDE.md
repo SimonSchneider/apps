@@ -6,8 +6,7 @@ Several apps in one repository, built on a shared framework. README.md says how 
 
 - Run `make -C apps/<app> check test` before every commit, for each app you change. `e2e` and `e2e-worker` too, before a pull request with something you can see or a change to the server.
 - What's outside `apps` affects every app, so test them all.
-- Run `make -C apps/<app> generate` after changing its `internal/schema`. Never edit `schema.gen.ts` by hand.
-- Before writing something that another app has too, look in `internal/platform` and `web/platform`. If it isn't there, move it there instead of copying it.
+- Before writing something that another app has too, look in `server` and `web/platform`. If it isn't there, move it there instead of copying it.
 - Avoid new dependencies.
 - The repository is public. Don't commit secrets or personal data.
 

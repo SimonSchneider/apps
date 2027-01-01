@@ -3,8 +3,8 @@
 //
 //   {"id":"ex-squat","type":"exercise","updatedAt":1767000000000,"deleted":false,"name":"Squat"}
 //
-// Files with them have to stay readable. internal/store/records.go is the other
-// implementation, and testdata/records.json holds cases that both must agree on.
+// Files with them have to stay readable. testdata/records.json has
+// cases for it.
 import { LOCAL } from "platform/sync/local.ts";
 import type { Entity, Fields, Json, Op } from "platform/sync/protocol.ts";
 import { defaults, type TypeName } from "../schema.ts";

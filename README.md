@@ -1,6 +1,6 @@
 # Apps
 
-Small web apps that work offline and sync, and that you can host yourself. Each is one Go binary with the web app inside and a SQLite file for the data, and also runs on Cloudflare Workers.
+Small web apps that work offline and sync, and that you can host yourself. Each is one file of TypeScript for Node, with the web app inside and a SQLite file for the data, and also runs on Cloudflare Workers.
 
 | | |
 | --- | --- |
@@ -14,20 +14,20 @@ Each app's README says how to run it.
 
 ## Work on it
 
-You need Go, Node 22 and make. The npm packages of all apps are installed together, at the top of the repository, which make does by itself. Every app has the same targets:
+You need Node 22 and make. The npm packages of all apps are installed together, at the top of the repository, which make does by itself. Every app has the same targets:
 
 ```sh
-make -C apps/parplan check test  # formatting, types and unit tests
-make -C apps/parplan e2e         # browser tests against the binary
+make -C apps/parplan check test  # types and unit tests
+make -C apps/parplan e2e         # browser tests against the server in Node
 make -C apps/parplan e2e-worker  # tests in Cloudflare's own runtime
 make check test                  # the same for every app
 ```
 
 A pull request runs the tests of the apps it changes, and those of every app if it changes something outside `apps`. The check called `passed` covers them all.
 
-[The framework](docs/framework.md) says how the apps work, and [adding data](docs/adding-data.md) how most features start. What they share is in `internal/platform` (Go), `web/platform` (the web apps, which import it as `platform/…`) and `cloudflare`.
+[The framework](docs/framework.md) says how the apps work, and [adding data](docs/adding-data.md) how most features start. What they share is in `server` and `web/platform`, which the web apps import as `platform/…`.
 
-The Go code of all apps is one module, with its `go.mod` here at the top. That's why building an app's image needs this folder as its context, as `make -C apps/<app> image` does.
+Building an app's image needs this folder as its context, as `make -C apps/<app> image` does.
 
 ## Deploying
 
@@ -65,11 +65,11 @@ To put data back:
 
 ## Add an app
 
-1. `tools/new-app my-app "My app"` makes one that works right away, with shared lists as an example. The first name is the folder, the Worker, the binary and the image, and the start of its settings: `my-app` has `MY_APP_URL`. It can't change once the app has data. The second is what people call it.
-2. Replace the lists with what the app is about: [the types](docs/adding-data.md) in `internal/schema`, the screens, and the browser tests. What it says is in `web/src/shared.tsx`, `web/src/ui/widgets.tsx` and `internal/auth/auth.go`, in English.
+1. `tools/new-app my-app "My app"` makes one that works right away, with shared lists as an example. The first name is the folder, the Worker, the command and the image, and the start of its settings: `my-app` has `MY_APP_URL`. It can't change once the app has data. The second is what people call it.
+2. Replace the lists with what the app is about: [the types](docs/adding-data.md) in `web/src/schema.ts`, the screens, and the browser tests. What it says is in `web/src/shared.tsx`, `web/src/ui/widgets.tsx` and `server/app.ts`, in English.
 3. Draw `web/static/icon.svg`, and run `tools/icons my-app` for the sizes that phones want.
 4. Say what the app is in its README, its CLAUDE.md, its `web/static/manifest.webmanifest` and the table above.
-5. If it should have an address of its own, add it to `wrangler.jsonc` before the first deploy. Cloudflare then makes the DNS record and the certificate. Put the same address in `backup/apps.json`.
+5. If it should have an address of its own, add it to `server/wrangler.jsonc` before the first deploy. Cloudflare then makes the DNS record and the certificate. Put the same address in `backup/apps.json`.
 
    ```jsonc
    "routes": [{ "pattern": "my-app.example.com", "custom_domain": true }],
@@ -78,4 +78,4 @@ To put data back:
 6. Merge it to `main`. That creates the Worker and its database. The log of the deploy says the address.
 7. Open it and create the first account with the setup code.
 
-[Settings](docs/framework.md#settings) that aren't secret go under `vars` in `wrangler.jsonc`.
+[Settings](docs/framework.md#settings) that aren't secret go under `vars` in `server/wrangler.jsonc`.
