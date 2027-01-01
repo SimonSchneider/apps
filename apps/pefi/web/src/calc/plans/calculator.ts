@@ -74,7 +74,7 @@ function movesFor(all: readonly Move[], ways: Ways): Move[] {
 }
 
 /** The Baseline's forecast as loaded once for a Household. It throws when it can't be. */
-function loaded(h: Household): Loaded {
+export function loaded(h: Household): Loaded {
   return h.once("calculator", () => {
     try {
       return loadForecast(h);

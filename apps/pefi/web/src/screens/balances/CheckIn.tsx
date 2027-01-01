@@ -14,7 +14,7 @@ import { DayPicker } from "../../ui/DayPicker.tsx";
 import { AmountCell, useCellKeys, useKeyboardHeight } from "../../ui/fields/index.ts";
 import { amount, amountRange, dayMonth, num, shortDate, signedAmount } from "../../ui/format.ts";
 import { count, Sheet } from "../../ui/widgets.tsx";
-import { type CheckInRow, type Counted, checkIn, sameAsLast } from "./checkin.ts";
+import { type CheckInRow, type Counted, NONE, type Suggested, asSuggested, checkIn, sameAsLast } from "./checkin.ts";
 import { useHidden } from "./hidden.ts";
 import { swatchOf, groupsOf, unplannedEvents, withBalances } from "./order.ts";
 import type { Recorded } from "../../calc/plans/index.ts";
@@ -56,8 +56,8 @@ export function CheckIn({ economy }: { economy: Row<"economy"> }) {
   );
 }
 
-/** Every account's balance on one day, with the day's total. The children stand above the accounts. */
-export function CheckInDay({ economy, date, children }: { economy: Row<"economy">; date: string; children?: ComponentChildren }) {
+/** Every account's balance on one day, with the day's total. The children stand above the accounts. Nothing that is suggested is recorded by itself. */
+export function CheckInDay({ economy, date, suggested = NONE, children }: { economy: Row<"economy">; date: string; suggested?: Suggested; children?: ComponentChildren }) {
   const currency = useCurrency();
   const book = useBook();
   const { store, toast } = useApp();
@@ -90,14 +90,15 @@ export function CheckInDay({ economy, date, children }: { economy: Row<"economy"
     else if (row.entered) clear({ store, toast }, row.entered.balance, row.account.name);
   };
   const rows = day.groups.flatMap((group) => group.rows);
-  const same = sameAsLast(day);
+  const same = sameAsLast(day, suggested);
+  const offered = asSuggested(day, suggested);
   const lastShown = showQuiet ? day.quiet.at(-1) : rows.at(-1);
 
   const rowOf = (row: CheckInRow) => (
     <li key={row.account.id} class="checkin-row">
       <Link href={`/balances/accounts/${row.account.id}?from=checkin`} class="checkin-who">
         <span class="checkin-name">{row.account.name}</span>
-        <small>{said(row, date, currency)}</small>
+        <small>{said(row, date, currency, suggested.has(row.account.id))}</small>
       </Link>
       <div class="checkin-entry">
         {/* Enter and the keyboard's Next go from account to account, and put the keyboard away after the last. */}
@@ -105,7 +106,7 @@ export function CheckInDay({ economy, date, children }: { economy: Row<"economy"
           label={`${row.account.name}, balance on ${shortDate(date)}`}
           value={row.entered?.balance.amount ?? ""}
           optional
-          placeholder={row.last ? `${row.last.uncertain ? "≈ " : ""}${num(row.last.mean)}` : undefined}
+          placeholder={suggested.has(row.account.id) ? num(suggested.get(row.account.id)!) : row.last ? `${row.last.uncertain ? "≈ " : ""}${num(row.last.mean)}` : undefined}
           disabled={!editable}
           last={row === lastShown}
           onSave={(stored) => save(row, stored)}
@@ -121,6 +122,16 @@ export function CheckInDay({ economy, date, children }: { economy: Row<"economy"
     <div class="checkin">
       <div class="checkin-main">
         {children}
+        {editable && offered.length > 0 && (
+          <div class="card checkin-offer">
+            <p>
+              The accounts you spend from have a suggested balance: what they held last, and what was planned since. Type over one that isn’t right.
+            </p>
+            <button type="button" class="primary" onClick={() => recordAll({ store, toast }, economy.id, date, offered, "as suggested")}>
+              Record {count(offered.length, "suggested balance")}
+            </button>
+          </div>
+        )}
         {rows.length === 0 && day.quiet.length === 0 && (
           <div class="empty">
             <p>There are no accounts yet. Add the first one, and record what it holds.</p>
@@ -147,7 +158,7 @@ export function CheckInDay({ economy, date, children }: { economy: Row<"economy"
           <div class="checkin-after">
             {editable && day.total.count > 0 && same.length > 0 && (
               <p>
-                <button type="button" onClick={() => recordAll({ store, toast }, economy.id, date, same)}>
+                <button type="button" onClick={() => recordAll({ store, toast }, economy.id, date, same, "as last time")}>
                   Same as last time for the other {same.length}
                 </button>
                 <small>It isn’t needed: an account keeps its last balance until you record a new one. It only says that you looked.</small>
@@ -191,10 +202,11 @@ export function CheckInDay({ economy, date, children }: { economy: Row<"economy"
 }
 
 /** What stands under an account's name: what it held before, and since when. For an uncertain balance of the day, how wide it is. */
-function said(row: CheckInRow, day: string, currency: string | undefined): string {
+function said(row: CheckInRow, day: string, currency: string | undefined, suggested: boolean): string {
   const { last, now } = row;
   const wide = row.entered && spread(row.entered, currency);
   if (wide) return `Uncertain: ${wide}`;
+  if (suggested && !now) return last ? `Suggested. ${near(last.date, day)}: ${about(last, currency)}` : "Suggested";
   if (!last) return now ? "Its first balance" : "No balance yet";
   if (!now) return `Since ${near(last.date, day)}`;
   return `${near(last.date, day)}: ${about(last, currency)}`;

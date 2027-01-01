@@ -61,11 +61,22 @@ export function checkIn(book: Book, day: Day, hidden: ReadonlySet<string> = new 
   return { groups, quiet, total: dayTotal(rows.values()) };
 }
 
+/** What accounts should hold on the day, by account. Payday has some. */
+export type Suggested = ReadonlyMap<string, number>;
+
+export const NONE: Suggested = new Map();
+
+/** What is recorded for every account in sight that has a suggested balance, and none of the day or typed. */
+export function asSuggested(checkIn: CheckIn, suggested: Suggested): { account: string; amount: string }[] {
+  return checkIn.groups.flatMap((group) => group.rows.filter((row) => !row.now && !row.entered && suggested.has(row.account.id)).map((row) => ({ account: row.account.id, amount: String(suggested.get(row.account.id)) })));
+}
+
 /**
  * What "same as last time" writes: for every account in sight without a
  * balance of the day, its last one again. It changes no number, as an account
  * keeps its last balance anyway: it only says that the account was looked at.
+ * One that has a suggested balance isn't the same as last time.
  */
-export function sameAsLast(checkIn: CheckIn): { account: string; amount: string }[] {
-  return checkIn.groups.flatMap((group) => group.rows.filter((row) => !row.now && !row.entered && row.last).map((row) => ({ account: row.account.id, amount: row.last!.balance.amount })));
+export function sameAsLast(checkIn: CheckIn, suggested: Suggested = NONE): { account: string; amount: string }[] {
+  return checkIn.groups.flatMap((group) => group.rows.filter((row) => !row.now && !row.entered && row.last && !suggested.has(row.account.id)).map((row) => ({ account: row.account.id, amount: row.last!.balance.amount })));
 }

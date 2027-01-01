@@ -104,6 +104,13 @@
   color: var(--down);
 }
 
+.checkin-offer {
+  display: grid;
+  justify-items: start;
+  gap: var(--s2);
+  margin-bottom: var(--s4);
+}
+
 .checkin-after {
   display: grid;
   justify-items: start;

@@ -10,7 +10,7 @@ import { useMemo, useRef } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { Link, navigate, useSearch } from "platform/ui/router.tsx";
 import { type Day, dateOf, parseDate } from "../../../calc/day.ts";
-import { type Household, type Payday as Result, type PaydayTransfer, chargedDay, payday, startSkipped } from "../../../calc/plans/index.ts";
+import { type Household, type Payday as Result, type PaydayTransfer, chargedDay, payday, startSkipped, suggestedBalances } from "../../../calc/plans/index.ts";
 import { answer, useHousehold } from "../../../model/useHousehold.ts";
 import { useApp, useCurrency } from "../../../ui/context.tsx";
 import { DayPicker, WHOLE_DATE } from "../../../ui/DayPicker.tsx";
@@ -46,6 +46,7 @@ export function Payday({ economy }: { economy: Row<"economy"> }) {
   const balances = useRef<HTMLElement>(null);
   const transfers = useRef<HTMLElement>(null);
   const result = useMemo(() => (h && day !== undefined ? answer(() => payday(h, day, kept.entered)) : undefined), [h, day, kept]);
+  const suggested = useMemo(() => (h && day !== undefined ? answer(() => suggestedBalances(h, day, kept.entered)).value : undefined), [h, day, kept]);
   if (!h || day === undefined || !result) return null;
   const skipped = answer(() => startSkipped(h, day)).value;
   // The day is in the address, so that it stays when the page is loaded again. Today has none.
@@ -115,7 +116,7 @@ export function Payday({ economy }: { economy: Row<"economy"> }) {
                   </span>
                 </p>
               )}
-              <CheckInDay economy={economy} date={date} />
+              <CheckInDay economy={economy} date={date} suggested={suggested} />
             </section>
           </div>
         </>
