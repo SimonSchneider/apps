@@ -173,7 +173,8 @@ export function ConfirmDialog(props: { title: string; text?: string | undefined;
       <button type="button" class="btn danger" onClick={props.onConfirm}>
         {props.action}
       </button>
-      <button type="button" class="btn ghost" onClick={props.onClose}>
+      {/* The keyboard starts here, so that Enter doesn't do what can't be undone. */}
+      <button type="button" class="btn ghost" autofocus onClick={props.onClose}>
         Cancel
       </button>
     </Dialog>

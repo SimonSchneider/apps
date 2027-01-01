@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { readInvitation } from "platform/e2e/helpers.ts";
 import { goOffline, signIn, synced, unique } from "./helpers.ts";
 
 async function newList(page: Page, name: string, sharing?: string): Promise<void> {
@@ -89,7 +90,8 @@ test("a list can be shared with one person, and unshared", async ({ browser }) =
   await anna.getByRole("link", { name: "Sharing and settings" }).click();
   const link = await invite(anna);
 
-  // Bert follows the link before ever having signed in.
+  // Bert follows the link before ever having signed in, and reads what it's for.
+  await readInvitation(browser, link, `${annaName} invited you to the list Party`);
   const bert = await signIn(browser, bertName, link);
   await expect(bert.getByText(`${annaName} invited you to the list Party`)).toBeVisible();
   await bert.getByRole("button", { name: "Join Party" }).click();

@@ -113,7 +113,7 @@ test("a failed device write holds a new version until the user can retry", async
       };
     });
     await page.getByRole("button", { name: "Create list" }).click();
-    const warning = page.getByRole("alert").filter({ hasText: "Unsaved changes" });
+    const warning = page.getByRole("alert").filter({ hasText: "Changes aren’t saved" });
     await expect(warning).toBeVisible();
     release(2);
     await page.evaluate(async () => {
@@ -128,7 +128,7 @@ test("a failed device write holds a new version until the user can retry", async
     await page.waitForTimeout(800);
     await expect(page.locator("html")).toHaveAttribute("data-version", "1");
     await expect(warning).toBeVisible();
-    await warning.getByRole("button", { name: "Retry" }).click();
+    await warning.getByRole("button", { name: "Try again" }).click();
     await expect(warning).toBeHidden();
     await expect(page.getByText("Everything is synced")).toBeVisible();
     await page.getByRole("link", { name: "Lists", exact: true }).click();

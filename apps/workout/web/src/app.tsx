@@ -120,7 +120,7 @@ function CurrentScreen() {
   const at = (part: Part, children: ComponentChildren) => <Frame part={part}>{children}</Frame>;
   /** A screen that fills a phone, without the tabs. */
   const own = (children: ComponentChildren, part?: Part) => (
-    <Frame own part={part}>
+    <Frame own part={part} working={working}>
       {children}
     </Frame>
   );

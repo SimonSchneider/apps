@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { endSession, readInvitation } from "platform/e2e/helpers.ts";
 import { openFile, places, signIn, startEmpty, synced, unique } from "./helpers.ts";
 
 test("two people share an economy, only those who may edit change it, and a saved file opens next to it", async ({ browser }) => {
@@ -12,7 +13,8 @@ test("two people share an economy, only those who may edit change it, and a save
   await expect(first.getByText("Sign in to invite others.")).toBeVisible();
   await synced(first, 2);
   await first.close();
-  const anna = await signIn(context, unique("Anna"));
+  const annaName = unique("Anna");
+  const anna = await signIn(context, annaName);
   await synced(anna);
   await anna.goto("/more/sharing");
   await expect(anna.getByLabel("Name of the economy")).toHaveValue("Home");
@@ -20,6 +22,8 @@ test("two people share an economy, only those who may edit change it, and a save
   await anna.getByRole("button", { name: "Invite someone" }).click();
   const link = await anna.getByLabel("Invitation link").inputValue();
 
+  // Whoever follows the link reads what it's for before signing in.
+  await readInvitation(browser, link, `${annaName} invited you to the economy Home`);
   const name = unique("Bert");
   const bert = await signIn(browser, name, new URL(link).pathname);
   await expect(bert.getByText("invited you to the economy Home")).toBeVisible();
@@ -67,4 +71,9 @@ test("two people share an economy, only those who may edit change it, and a save
   await bert.goto("/more/economies");
   await expect(bert.getByRole("button", { name: /^Home/ })).toHaveCount(0);
   await expect(bert.getByRole("button", { name: /^My economy/ })).toBeVisible();
+});
+
+test("an ended session is said, with a way to sign in that a finger hits", async ({ browser }) => {
+  const page = await signIn(browser, unique("Anna"));
+  await endSession(page);
 });

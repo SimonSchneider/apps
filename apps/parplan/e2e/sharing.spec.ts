@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { endSession, readInvitation } from "platform/e2e/helpers.ts";
 import { addPeriod, goOffline, newPlan, signIn, synced, unique } from "./helpers.ts";
 
 test("two people plan together, also when one is offline", async ({ browser }) => {
@@ -8,12 +9,15 @@ test("two people plan together, also when one is offline", async ({ browser }) =
   const plan = await newPlan(first);
   await synced(first, 4);
   await first.close();
-  const kim = await signIn(context, unique("Kim"));
+  const kimName = unique("Kim");
+  const kim = await signIn(context, kimName);
   await synced(kim);
   await kim.goto(`${plan}/sharing`);
   await kim.getByRole("button", { name: "Bjud in någon" }).click();
   const link = await kim.getByLabel("Inbjudningslänk").inputValue();
 
+  // Whoever follows the link reads what it's for before signing in.
+  await readInvitation(browser, link, `${kimName} har bjudit in dig till planen`, "Logga in");
   const name = unique("Robin");
   const robin = await signIn(browser, name, new URL(link).pathname);
   await robin.getByRole("button", { name: /Gå med i/ }).click();
@@ -66,4 +70,9 @@ test("someone who may only look can't change anything", async ({ browser }) => {
   await expect(viewer.getByRole("button", { name: / 4 januari/ })).toBeDisabled();
   await viewer.getByRole("link", { name: "Familj" }).click();
   await expect(viewer.getByRole("region", { name: "Kim", exact: true }).getByLabel("Månadslön")).toBeDisabled();
+});
+
+test("an ended session is said, with a way to sign in that a finger hits", async ({ browser }) => {
+  const page = await signIn(browser, unique("Kim"));
+  await endSession(page, { text: "Du är utloggad", signIn: "Logga in" });
 });

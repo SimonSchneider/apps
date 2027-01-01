@@ -3,6 +3,7 @@
 // different says only that there.
 import type { ComponentChildren } from "preact";
 import type { FilesInApp, Texts } from "./app.ts";
+import type { BannerTexts } from "./ui/banner.tsx";
 
 /** "1 change", "2 changes". */
 export const count = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
@@ -126,6 +127,17 @@ export const english = ({ name, onlyHere, kind = (type) => type }: Words): Texts
     action: "Delete my account",
     confirm: { title: "Delete your account?", text: "This can’t be undone.", action: "Delete account" },
   },
+});
+
+/** What the banner says about the app itself. An app that shows one of these things elsewhere leaves it out. */
+export const englishBanner = (name: string): Required<BannerTexts> => ({
+  // "The app", as there's no tab once it's installed.
+  unsaved: "Changes aren’t saved. Keep the app open until they are.",
+  retry: "Try again",
+  outdated: `There’s a new version of ${name}.`,
+  update: "Update",
+  signedOut: { text: "You’re signed out. Changes stay on this device until you sign in.", signIn: "Sign in" },
+  offline: (waiting) => (waiting === 0 ? "Offline. You can go on anyway." : `Offline. ${count(waiting, "change")} will sync once you’re online.`),
 });
 
 export interface AgentWords {

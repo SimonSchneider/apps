@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Locator, type Page } from "@playwright/test";
 import { app } from "./config.ts";
 
 /** A name nobody else in the shared database has. */
@@ -44,6 +44,34 @@ export async function goOffline(page: Page): Promise<void> {
   // Makes it sync. Only one of the open tabs does, and it may be another one.
   for (const tab of page.context().pages()) await tab.evaluate(() => void dispatchEvent(new Event("online")));
   await expect(page.getByText(/^Offline\. /)).toBeVisible();
+}
+
+/**
+ * Opens an invitation as someone who isn't signed in. It says who it's from and
+ * what it's to before the login provider asks for anything, or that it's used up.
+ */
+export async function readInvitation(browser: Browser, link: string, text: string | RegExp, signIn = "Sign in"): Promise<void> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(link);
+  await expect(page.getByText(text)).toBeVisible();
+  await expect(page.getByRole("link", { name: signIn, exact: true })).toBeVisible();
+  expect(page.url()).toContain(new URL(link).pathname.split("/").pop()!);
+  await context.close();
+}
+
+/**
+ * Ends the session as the server would, and checks that the screen says so, with
+ * a way to sign in that's big enough for a finger.
+ */
+export async function endSession(page: Page, { text = "You’re signed out", signIn = "Sign in" } = {}): Promise<Locator> {
+  await page.context().clearCookies();
+  await page.reload();
+  const banner = page.getByRole("status").filter({ hasText: text });
+  await expect(banner).toBeVisible();
+  const box = (await banner.getByRole("link", { name: signIn }).boundingBox())!;
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  return banner;
 }
 
 /**

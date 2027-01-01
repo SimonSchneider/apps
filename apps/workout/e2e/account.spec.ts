@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { deviceWithPasskeys, importFile, logSet, reachesAccount, signIn, start, synced, unique, WIDE } from "./helpers.ts";
 import { passkeysUrl, setupCode } from "platform/e2e/config.ts";
+import { endSession, logIn } from "platform/e2e/helpers.ts";
 
 test("workouts from before signing in go along, and to other devices", async ({ browser }) => {
   const name = unique("Kim");
@@ -74,6 +75,67 @@ test("a backup token downloads the log in the format of the files", async ({ bro
   await page.getByRole("button", { name: /^Remove the backup token/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
   await expect(page.getByRole("list", { name: "Backup tokens" })).toBeHidden();
+});
+
+test("an ended session is said on every screen, but not above the Log button", async ({ browser, page: stranger }) => {
+  const name = unique("Kim");
+  const page = await signIn(browser, name);
+  const notice = await endSession(page);
+  for (const path of ["/", "/overview", "/session", "/exercises", "/routines", "/account"]) {
+    await page.goto(path);
+    await expect(notice).toBeVisible();
+  }
+  // It says what the line on the home screen would.
+  await page.goto("/");
+  await expect(notice).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in to sync" })).toBeHidden();
+
+  // The Log button is where it is without it.
+  await start(stranger, "Squat");
+  await start(page, "Squat");
+  const log = page.getByRole("button", { name: /^Log / });
+  await expect(log).toBeVisible();
+  await expect(notice).toBeHidden();
+  expect(await log.boundingBox()).toEqual(await stranger.getByRole("button", { name: /^Log / }).boundingBox());
+  await log.click();
+  await page.getByRole("button", { name: "Finish" }).click();
+  await expect(notice).toBeVisible();
+
+  await notice.getByRole("link", { name: "Sign in" }).click();
+  await logIn(page, name, { opensAgain: false });
+  await page.goto("/");
+  await expect(page.getByRole("status").getByText(/^Synced$|waiting to sync/)).toBeVisible();
+  await expect(notice).toBeHidden();
+
+  // Someone who never had an account isn't signed out.
+  await stranger.goto("/");
+  await expect(stranger.getByRole("link", { name: "Sign in to sync" })).toBeVisible();
+  await expect(stranger.getByText("You’re signed out")).toBeHidden();
+});
+
+test("a question is called by its title, starts on Cancel, and gives the keyboard back", async ({ browser }) => {
+  const page = await signIn(browser, unique("Kim"));
+  await page.goto("/account");
+  const others = page.getByRole("button", { name: "Sign out other devices" });
+  const dialog = page.getByRole("dialog", { name: "Sign out all other devices?" });
+  await others.focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  // Enter right away does nothing that can't be undone.
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(others).toBeFocused();
+  await expect(page.getByText("All other devices are signed out")).toBeHidden();
+
+  // The other sheets are called by their headings too.
+  await start(page, "Squat");
+  await logSet(page, 60, 6);
+  const set = page.getByRole("button", { name: "Edit set 1: 60 × 6" });
+  await set.click();
+  const sheet = page.getByRole("dialog", { name: "Squat, set 1" });
+  await sheet.getByRole("button", { name: "Cancel" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(set).toBeFocused();
 });
 
 test("every screen leads to the account, without one too", async ({ page }) => {

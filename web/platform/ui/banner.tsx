@@ -42,7 +42,9 @@ export function Banner(props: { store: Store; status: SyncStatus | "local"; text
     return (
       <p class={props.class} role="status">
         <span>{texts.signedOut.text}</span>
-        <a href={loginUrl()}>{texts.signedOut.signIn}</a>
+        <a class={props.actionClass} href={loginUrl()}>
+          {texts.signedOut.signIn}
+        </a>
       </p>
     );
   }

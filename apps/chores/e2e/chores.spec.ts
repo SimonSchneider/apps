@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { endSession, logIn, readInvitation } from "platform/e2e/helpers.ts";
 import { add, goOffline, group, newList, reachesAccount, signIn, synced, tick, unique } from "./helpers.ts";
 
 test("one tap does a chore, one moves it, and both can be undone", async ({ page }) => {
@@ -163,6 +164,47 @@ test("holding a button offers other days", async ({ page }) => {
   await expect(group(page, "This week").getByText("Bins")).toBeVisible();
 });
 
+test("a sheet is called by its title, and gives the keyboard back to what opened it", async ({ page }) => {
+  const list = await newList(page, "Home");
+  await add(page, "Bins", "10d");
+  await page.goto("/");
+  const opener = page.getByRole("button", { name: "New list" });
+  const sheet = page.getByRole("dialog", { name: "New list" });
+  // With its own button, with Escape, and with a tap next to it.
+  for (const close of [() => sheet.getByRole("button", { name: "Close" }).click(), () => page.keyboard.press("Escape"), () => page.mouse.click(200, 20)]) {
+    await opener.focus();
+    await page.keyboard.press("Enter");
+    await expect(sheet.getByLabel("Name")).toBeFocused();
+    await close();
+    await expect(sheet).toBeHidden();
+    await expect(opener).toBeFocused();
+  }
+
+  // After choosing something in it, too.
+  await page.goto(list);
+  await page.getByRole("link", { name: /^Bins/ }).click();
+  const earlier = page.getByRole("button", { name: "Done earlier…" });
+  await earlier.focus();
+  await page.keyboard.press("Enter");
+  const days = page.getByRole("dialog", { name: /^When was/ });
+  await expect(days.getByRole("button", { name: /^Today/ })).toBeFocused();
+  await days.getByRole("button", { name: /^Yesterday/ }).press("Enter");
+  await expect(days).toBeHidden();
+  await expect(earlier).toBeFocused();
+});
+
+test("an ended session is said on every screen, with a way to sign in that a finger hits", async ({ browser }) => {
+  const name = unique("Anna");
+  const page = await signIn(browser, name);
+  const banner = await endSession(page);
+  await page.goto("/");
+  await expect(banner).toBeVisible();
+  await banner.getByRole("link", { name: "Sign in" }).click();
+  await logIn(page, name, { opensAgain: false });
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(banner).toBeHidden();
+});
+
 test("certain days, once, and changing a chore", async ({ page }) => {
   const list = await newList(page, "Home");
   await page.getByRole("link", { name: "New chore" }).click();
@@ -201,17 +243,21 @@ test("two people share a list, also when one is offline", async ({ browser }) =>
   await add(first, "Bins");
   await synced(first, 2);
   await first.close();
-  const anna = await signIn(context, unique("Anna"));
+  const annaName = unique("Anna");
+  const anna = await signIn(context, annaName);
   await synced(anna);
   await anna.goto(`${list}/settings`);
   await anna.getByRole("button", { name: "Invite someone" }).click();
   const link = await anna.getByLabel("Invitation link").inputValue();
 
+  // Whoever follows the link reads what it's for before signing in.
+  await readInvitation(browser, link, `${annaName} invited you to the list Home`);
   const name = unique("Bert");
   const bert = await signIn(browser, name, new URL(link).pathname);
   await bert.getByRole("button", { name: "Join Home" }).click();
   await expect(bert).toHaveURL(new RegExp(`${list}$`));
   await expect(tick(bert, "Bins")).toBeVisible();
+  await readInvitation(browser, link, "This invitation was already used, or has expired.");
 
   await anna.goto(list);
   await goOffline(bert);

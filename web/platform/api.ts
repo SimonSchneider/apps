@@ -129,7 +129,7 @@ export const api = {
   removePasskey: (passkey: string) => call<void>("DELETE", `/auth/passkeys/${id(passkey)}`),
   createPasskeyLink: () => call<{ token: string }>("POST", "/auth/links"),
   previewPasskeyLink: (token: string) => call<{ name: string }>("GET", `/auth/links/${id(token)}`),
-  /** Like previewInvite, for someone who isn't signed in. Only on servers with passkeys. */
+  /** Like previewInvite, for someone who isn't signed in. */
   previewInviteToNewcomer: (token: string) => call<InvitePreview>("GET", `/auth/invites/${id(token)}`),
 
   sharing: (scope: string, signal?: AbortSignal) => call<Sharing>("GET", `/api/scopes/${id(scope)}/sharing`, undefined, signal),
