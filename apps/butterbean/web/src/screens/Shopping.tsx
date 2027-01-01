@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
-import { type Added, addedFor, meaning, stillWanted, takeOff } from "../lists.ts";
+import { type Added, addedFor, groceryList, meaning, stillWanted, takeOff } from "../lists.ts";
 import { myBranches, offersOn } from "../offers/offers.ts";
 import { stockOf } from "../recipes/home.ts";
 import { scaleIngredient, toItem } from "../recipes/ingredient.ts";
@@ -55,7 +55,7 @@ export function Shopping(props: ShoppingProps) {
   const unwanted = (i: Ruled<Row<"ingredient">>) => i.skip || has(i.name);
   const onOffer = (name: string) => [...new Set(offersOn(offers, meaning(store, name), shops).map((o) => o.shop.name))];
   const [chosen, setChosen] = useState(() => localStorage.getItem(LAST_LIST));
-  const list = lists.find((l) => l.id === chosen) ?? lists[0];
+  const list = lists.find((l) => l.id === chosen) ?? groceryList(store, lists);
   const added = new Map<string, Added[]>();
   const earlier: Added[] = [];
   const changed = new Set<string>();

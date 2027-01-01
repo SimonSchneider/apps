@@ -728,3 +728,32 @@ test("ordinary prices fill in a recipe's cost, also offline", async ({ browser }
   await page.reload();
   await expect(page.getByText("About 30 kr per serving")).toBeVisible();
 });
+
+test("groceries start on the list with stores, not the first by name", async ({ browser }) => {
+  const page = await signIn(browser, unique("Anna"));
+  for (const name of ["Garden", "Groceries", "Party"]) {
+    await page.goto("/");
+    await page.getByRole("button", { name: "New list" }).click();
+    await page.getByLabel("Name").fill(name);
+    await page.getByRole("button", { name: "Create list" }).click();
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+    if (name !== "Groceries") continue;
+    await page.getByRole("link", { name: "Add your stores" }).click();
+    await page.getByRole("button", { name: "Coop" }).click();
+  }
+  await newBook(page, "Weekdays");
+  await page.getByRole("link", { name: "Write a recipe" }).click();
+  await page.getByLabel("Name").fill("Soup");
+  await page.getByLabel(/^Ingredients/).fill("3 dl röda linser\n1 gul lök");
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("button", { name: "Add to a shopping list" }).click();
+  const list = page.getByRole("dialog").getByRole("combobox", { name: "List" });
+  await expect(list.locator("option:checked")).toHaveText("Groceries");
+  // What's chosen here is remembered, over any guess.
+  await list.selectOption({ label: "Party" });
+  await page.getByRole("button", { name: "Add 2 ingredients" }).click();
+  await expect(page.getByText("Added 2 ingredients to Party")).toBeVisible();
+  await page.getByRole("button", { name: "Add to a shopping list" }).click();
+  await expect(list.locator("option:checked")).toHaveText("Party");
+});
