@@ -363,13 +363,20 @@ div.transfer-row > .icon {
   margin: 0 0 var(--s3);
 }
 
-/* The balances' total is fixed to the bottom, so the room for it is under everything. */
-.payday {
-  padding-bottom: 5rem;
-}
-
+/*
+ * The balances' total belongs to the balances: it is at the bottom of the
+ * window while they are on screen, and not while the transfers above them are
+ * made, where it would read as an amount to move.
+ */
 .payday .checkin {
   padding-bottom: 0;
+}
+
+.payday .total-bar {
+  position: sticky;
+  inset: auto auto calc(var(--bar) + env(safe-area-inset-bottom));
+  /* As wide as the window, and at the end of the page right above the places, as where it sticks. */
+  margin: var(--s3) calc(-1 * var(--s4)) calc(-1 * var(--s6));
 }
 
 .payday-moves > h2 {
@@ -542,6 +549,13 @@ div.transfer-row > .icon {
   }
 }
 
+/* The places are a rail at the side, and Payday's total reaches the bottom. */
+@media (min-width: 48rem) {
+  .payday .total-bar {
+    bottom: 0;
+  }
+}
+
 /* In a wide window, what a screen is about stands next to its list. */
 @media (min-width: 64rem) {
   .money,
@@ -555,7 +569,6 @@ div.transfer-row > .icon {
 
   .payday {
     gap: var(--s5);
-    padding-bottom: 0;
   }
 
   .payday > section + section {
@@ -581,6 +594,7 @@ div.transfer-row > .icon {
   .payday .total-bar {
     position: static;
     order: -1;
+    margin: 0;
   }
 
   .payday .total-bar dl {

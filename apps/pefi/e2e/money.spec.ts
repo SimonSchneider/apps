@@ -428,12 +428,20 @@ test("on a phone, Payday leads to each of its parts, and nothing is in the way o
   await page.clock.setFixedTime(new Date(2026, 5, 25, 12));
   await openMade(page, tables());
   await page.goto("/money/payday");
+  // The day's total belongs to the balances: it isn't there while the transfers are made.
+  const total = page.getByRole("complementary", { name: "The day’s total" });
+  await expect(page.getByRole("region", { name: "To move" })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "2. Record balances" })).not.toBeInViewport();
+  await expect(total).not.toBeInViewport();
   await page.getByRole("button", { name: "2. Balances" }).click();
   await expect(page.getByRole("heading", { name: "2. Record balances" })).toBeInViewport();
   await expect(page.getByRole("button", { name: "2. Balances" })).not.toBeInViewport();
 
-  const total = page.getByRole("complementary", { name: "The day’s total" });
-  await expect(total).toBeVisible();
+  // With them it is at the bottom of the window, right above the places and as wide as the window.
+  await expect(total).toBeInViewport({ ratio: 1 });
+  const [bar, bottom] = [(await total.boundingBox())!, (await places(page).boundingBox())!];
+  expect(Math.abs(bar.y + bar.height - bottom.y)).toBeLessThanOrEqual(1);
+  expect(bar.width).toBe(page.viewportSize()!.width);
   // The day's total makes way for the keys of an amount that isn't a balance, and has those of one that is.
   await page.getByLabel("Top-up", { exact: true }).focus();
   await keyboard(300);
@@ -441,6 +449,8 @@ test("on a phone, Payday leads to each of its parts, and nothing is in the way o
   await expect(total).toBeHidden();
   await page.getByLabel("Checking, balance on 25 Jun 2026").focus();
   await expect(total.getByRole("group", { name: "Signs" })).toBeVisible();
+  // They are right above the keyboard.
+  await expect.poll(async () => { const box = (await total.boundingBox())!; return Math.round(box.y + box.height); }).toBe(page.viewportSize()!.height - 300);
   await page.getByLabel("Checking, balance on 25 Jun 2026").blur();
   await keyboard(0);
   await expect(total).toBeVisible();
