@@ -72,3 +72,16 @@ test("Forecast Start Days are looked for from the day after", () => {
   assert.deepEqual([start(PEFIGO, "*-*-01"), start(PEFI, "*-*-01")], ["2026-07-01", "2026-07-01"]);
   assert.equal(startSkipped(on(PEFI, { app_setting: [row.setting("forecast_start_days", "*-*-25")] }), PAYDAY), "2026-07-25");
 });
+
+test("what shares are bought for is taken from the day after the latest balance", () => {
+  const acme = "acc-startup-004";
+  const bought = (date: string): Tables => ({
+    account: [...tables()["account"]!, row.account(acme, { name: "Acme" })],
+    startup_share_account: [row.startup(acme)],
+    investment_round: [row.round("round-one-0123456789abcdef012345", acme, { date: dayOf("2025-01-01") })],
+    share_change: [row.shareChange("change-one-0123456789abcdef01234", acme, { date: dayOf(date), total_price: 600, cash_account_id: ids.checking })],
+  });
+  // 10 000 on the 25th, which has what was paid until then. The day after, 600 less.
+  assert.equal(checking(PEFI, "*-*-27", bought("2026-06-25"))["2026-06-27"], 10000);
+  assert.equal(checking(PEFI, "*-*-27", bought("2026-06-26"))["2026-06-27"], 9400);
+});

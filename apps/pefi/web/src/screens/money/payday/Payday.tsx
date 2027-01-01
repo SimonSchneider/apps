@@ -106,7 +106,7 @@ export function Payday({ economy }: { economy: Row<"economy"> }) {
               <h2 id="payday-balances" class="payday-part">
                 2. Record balances
               </h2>
-              <p class="hint">What each account holds once the day’s transfers are made. The forecast goes on from the day after.</p>
+              <p class="hint">What each account holds once the day’s transfers are made, so also what you moved for bills and cards to come. The forecast goes on from the day after.</p>
               {skipped !== undefined && (
                 <p class="note">
                   <Icon name="warning" />
