@@ -120,6 +120,105 @@ test("tags are searched, chosen and made while writing a recipe", async ({ brows
   await expect(chosen).toHaveText(["Dessert", "veg", "Vegetarian"]);
 });
 
+test("a recipe that is being written is still there after leaving the form", async ({ browser }) => {
+  const page = await signIn(browser, unique("Anna"));
+  await newBook(page, "Weekdays");
+  await synced(page);
+  const name = page.getByLabel("Name");
+  const ingredients = page.getByLabel(/^Ingredients/);
+  const chosen = page.getByRole("list", { name: "Chosen tags" }).getByRole("listitem");
+  const unsaved = page.getByText("isn’t saved yet");
+  const stored = () => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("butterbean.draft.")).length);
+
+  // A new one, after the browser's back, a reload, the arrow and a look at something else.
+  await page.getByRole("link", { name: "Write a recipe" }).click();
+  await expect(name).toHaveValue("");
+  await expect(unsaved).toBeHidden();
+  expect(await stored()).toBe(0); // nothing is written yet
+  await name.fill("Lentil soup");
+  await ingredients.fill("2 dl red lentils\n1 onion");
+  await page.getByLabel(/^Tags/).fill("Quick");
+  await page.getByLabel(/^Tags/).press("Enter");
+  await page.getByLabel("Choose a photo").setInputFiles(red);
+  await expectPhoto(page, "The chosen photo");
+  const held = async () => {
+    await expect(name).toHaveValue("Lentil soup");
+    await expect(ingredients).toHaveValue("2 dl red lentils\n1 onion");
+    await expect(chosen).toHaveText(["Quick"]);
+    await expectPhoto(page, "The chosen photo");
+    await expect(unsaved).toBeVisible();
+  };
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Weekdays" })).toBeVisible();
+  await page.goForward();
+  await held();
+  await page.reload();
+  await held();
+  await page.getByRole("link", { name: "Back" }).click();
+  await page.getByRole("link", { name: "Write a recipe" }).click();
+  await held();
+  await page.goto("/account");
+  await page.goto("/recipes/new");
+  await held();
+
+  // Starting over can be undone.
+  await page.getByRole("button", { name: "Start over" }).click();
+  await expect(name).toHaveValue("");
+  await expect(chosen).toHaveCount(0);
+  await expect(unsaved).toBeHidden();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await held();
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  await expect(page.getByRole("heading", { name: "Lentil soup" })).toBeVisible();
+  await expectPhoto(page, "Lentil soup");
+  expect(await stored()).toBe(0);
+  const recipe = page.url();
+  await page.goto("/recipes/new");
+  await expect(page.getByRole("button", { name: "Save recipe" })).toBeVisible();
+  await expect(name).toHaveValue("");
+  await expect(unsaved).toBeHidden();
+
+  // Changes to a saved one, which stays as it is until they're saved.
+  await page.goto(recipe);
+  await page.getByRole("link", { name: "Edit" }).click();
+  await name.fill("Red lentil soup");
+  await page.getByRole("button", { name: "Remove photo" }).click();
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page.getByRole("heading", { name: "Lentil soup" })).toBeVisible();
+  await page.reload();
+  await page.getByRole("link", { name: "Edit" }).click();
+  await expect(name).toHaveValue("Red lentil soup");
+  await expect(page.getByRole("img", { name: "The chosen photo" })).toBeHidden();
+  await expect(page.getByText("Your changes from earlier aren’t saved yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Discard changes" }).click();
+  await expect(name).toHaveValue("Lentil soup");
+  await expectPhoto(page, "The chosen photo");
+  await expect(unsaved).toBeHidden();
+  expect(await stored()).toBe(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(name).toHaveValue("Red lentil soup");
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  await expect(page.getByRole("heading", { name: "Red lentil soup" })).toBeVisible();
+  expect(await stored()).toBe(0);
+
+  // What's changed back needs no keeping.
+  await page.getByRole("link", { name: "Edit" }).click();
+  await name.fill("Soup");
+  expect(await stored()).toBe(1);
+  await name.fill("Red lentil soup");
+  expect(await stored()).toBe(0);
+  await page.reload();
+  await expect(name).toHaveValue("Red lentil soup");
+  await expect(unsaved).toBeHidden();
+
+  // Signing out forgets what was written.
+  await name.fill("Soup");
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  expect(await stored()).toBe(0);
+});
+
 test("a first recipe needs no recipe book beforehand", async ({ browser }) => {
   const page = await signIn(browser, unique("Anna"));
   await page.getByRole("link", { name: "Recipes" }).click();
@@ -305,6 +404,56 @@ test("a recipe is imported from a website", async ({ browser }) => {
   await expect(page.getByText("You already have this recipe")).toBeVisible();
 });
 
+test("an imported recipe that was changed is still there after leaving it", async ({ browser }) => {
+  const page = await signIn(browser, unique("Anna"));
+  await newBook(page, "Weekdays");
+  await synced(page);
+  const web = (title: string) => ({ title, description: "", servings: "", prepMinutes: 0, cookMinutes: 0, ingredients: ["3 ägg"], steps: [], tags: [], nutrition: "", sourceName: "Receptsajten", sourceUrl: `https://example.com/${title}`, photoUrl: "" });
+  let fetched = 0;
+  await page.route("/api/import", (route) => {
+    fetched++;
+    return route.fulfill({ json: web(new URL(route.request().postDataJSON().url).pathname.slice(1)) });
+  });
+  const name = page.getByLabel("Name");
+  const ingredients = page.getByLabel(/^Ingredients/);
+  const unsaved = page.getByText("isn’t saved yet");
+
+  // Left as it came, it's gone, and the next import starts empty.
+  await page.goto("/recipes/import?url=https%3A%2F%2Fexample.com%2Fpannkakor");
+  await expect(name).toHaveValue("pannkakor");
+  await page.goto("/recipes/import");
+  await expect(page.getByLabel("Web address of the recipe")).toHaveValue("");
+
+  // Changed, it's there again, without asking the website.
+  await page.goto("/recipes/import?url=https%3A%2F%2Fexample.com%2Fpannkakor");
+  await ingredients.fill("3 ägg\n6 dl mjölk");
+  expect(fetched).toBe(2);
+  await page.reload();
+  await expect(ingredients).toHaveValue("3 ägg\n6 dl mjölk");
+  await expect(unsaved).toBeVisible();
+  await page.goto("/recipes/import");
+  await expect(name).toHaveValue("pannkakor");
+  await expect(ingredients).toHaveValue("3 ägg\n6 dl mjölk");
+  expect(fetched).toBe(2);
+
+  // Another page that's shared comes first.
+  await page.goto("/recipes/import?url=https%3A%2F%2Fexample.com%2Fvafflor");
+  await expect(name).toHaveValue("vafflor");
+  await expect(unsaved).toBeHidden();
+  await ingredients.fill("3 ägg\n2 dl grädde");
+  await page.goto("/recipes/import");
+  await expect(name).toHaveValue("vafflor");
+  await page.getByRole("button", { name: "Start over" }).click();
+  await expect(page.getByLabel("Web address of the recipe")).toHaveValue("");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(ingredients).toHaveValue("3 ägg\n2 dl grädde");
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  await expect(page.getByRole("link", { name: "Receptsajten" })).toHaveAttribute("href", "https://example.com/vafflor");
+  await expect(page.getByRole("region", { name: "Ingredients" }).getByRole("listitem")).toHaveText(["3 ägg", "2 dl grädde"]);
+  await page.goto("/recipes/import");
+  await expect(page.getByLabel("Web address of the recipe")).toHaveValue("");
+});
+
 test("a shared recipe book is edited together", async ({ browser }) => {
   const [annaName, bertName] = [unique("Anna"), unique("Bert")];
   const anna = await signIn(browser, annaName);
@@ -467,6 +616,10 @@ test("a recipe is imported by pasting the page it's on", async ({ browser }) => 
     document.body.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
   }, red.buffer.toString("base64"));
   await expect(page.getByRole("img", { name: "The chosen photo" })).toBeVisible();
+  // With a photo of their own, it's kept for later, until they start over.
+  await page.goto("/recipes/import");
+  await expect(page.getByRole("img", { name: "The chosen photo" })).toBeVisible();
+  await page.getByRole("button", { name: "Start over" }).click();
 
   // Otherwise it's shown before saving.
   photo = { status: 200, contentType: "image/png", body: red.buffer };

@@ -234,6 +234,30 @@ textarea {
   color: var(--danger);
 }
 
+/* What a form says when it holds what was left unsaved, with a way to drop that. */
+.kept {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.5rem 0 1rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  font-size: 0.9375rem;
+  background: var(--card);
+}
+
+/* On a narrow screen the button goes below the text. */
+.kept span {
+  flex: 1 1 9rem;
+}
+
+.kept button {
+  flex: none;
+  margin-left: auto;
+}
+
 .buttons {
   display: flex;
   justify-content: flex-end;

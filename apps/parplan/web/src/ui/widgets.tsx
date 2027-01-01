@@ -12,6 +12,8 @@ export function Screen(props: {
   /** Back leads to where the user came from instead, if that's in the app. */
   returns?: boolean;
   action?: ComponentChildren;
+  /** A form with a button that saves it. It has no way to the account, which would be tapped by mistake. */
+  saves?: boolean;
   children: ComponentChildren;
   /** Takes the whole width instead of a column. */
   wide?: boolean;
@@ -29,7 +31,7 @@ export function Screen(props: {
         )}
         <h1>{props.title}</h1>
         {props.action}
-        <AccountLink class="icon-button" />
+        {!props.saves && <AccountLink class="icon-button" />}
       </header>
       <SyncBanner />
       <main class={props.wide ? "planner" : undefined}>{props.children}</main>

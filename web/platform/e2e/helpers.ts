@@ -65,8 +65,16 @@ async function countUnsynced(names: { app: string; database: string }): Promise<
   return n;
 }
 
-/** Checks that the account can be opened from each of these screens, and that back leads there again unless it's under a tab. */
-export async function reachesAccount(page: Page, paths: string[], { account = "Account", back = "Back", tabs = [] as string[] } = {}): Promise<void> {
+/**
+ * Checks that the account can be opened from each of these screens, and that back leads there again unless it's under a tab.
+ * Forms are screens with a button that saves them, which have no way there.
+ */
+export async function reachesAccount(page: Page, paths: string[], { account = "Account", back = "Back", tabs = [] as string[], forms = [] as string[] } = {}): Promise<void> {
+  for (const path of forms) {
+    await page.goto(path);
+    await expect(page.getByRole("link", { name: back, exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: account, exact: true })).toHaveCount(0);
+  }
   for (const path of [...paths, ...tabs]) {
     await page.goto(path);
     await page.getByRole("link", { name: account, exact: true }).click();

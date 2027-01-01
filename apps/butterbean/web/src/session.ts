@@ -1,8 +1,9 @@
 import { addDays, isDay, today, weekOf } from "./plan.ts";
+import type { FullRecipe, RecipeContent } from "./recipes/recipes.ts";
 
 /** Forgets all of the below, when someone signs out. */
 export function forgetPlaces(): void {
-  for (const key of Object.keys(localStorage)) if (key === HIDE || key === ORDER || key === WEEK || key.startsWith(SHOP) || key.startsWith(UNFOLDED) || key.startsWith(COOKING)) localStorage.removeItem(key);
+  for (const key of Object.keys(localStorage)) if (key === HIDE || key === ORDER || key === WEEK || key.startsWith(SHOP) || key.startsWith(UNFOLDED) || key.startsWith(COOKING) || key.startsWith(DRAFT)) localStorage.removeItem(key);
 }
 
 // Which shop a list was last filtered by. That depends on where this device
@@ -111,4 +112,47 @@ export function saveCooking(recipe: string, cooking: Cooking | undefined): void 
 /** Whether a timer of any recipe is running, or went off in the last minute. */
 export function timersRun(now = Date.now()): boolean {
   return Object.keys(localStorage).some((key) => key.startsWith(COOKING) && savedCooking(key.slice(COOKING.length), now)?.timers.some((t) => t.endsAt > now - 60_000));
+}
+
+// A recipe as someone is writing it, until it's saved. It's on this device
+// only, so that it's still there after a swipe back, a reload or a look at
+// something else. There's one for each recipe that's being changed, by its id,
+// one for a new recipe and one for an imported one, and each user has their own.
+const DRAFT = "butterbean.draft.";
+
+export interface RecipeDraft {
+  /** The fields that are edited as text. */
+  text: Record<string, string>;
+  tags: string[];
+  photo: string;
+  book?: string | undefined;
+  /** The saved recipe that they started from. Saving writes only what they changed about it. */
+  before?: FullRecipe | undefined;
+  /** What was imported, and the address that another app shared to import it. */
+  start?: RecipeContent | undefined;
+  from?: string | undefined;
+}
+
+export function savedDraft(user: string, recipe: string): RecipeDraft | undefined {
+  try {
+    const saved = JSON.parse(localStorage.getItem(`${DRAFT}${user}.${recipe}`) ?? "null") as RecipeDraft | null;
+    return saved && typeof saved.text === "object" && Array.isArray(saved.tags) && typeof saved.photo === "string" ? saved : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function saveDraft(user: string, recipe: string, draft: RecipeDraft | undefined): void {
+  try {
+    if (draft) localStorage.setItem(`${DRAFT}${user}.${recipe}`, JSON.stringify(draft));
+    else localStorage.removeItem(`${DRAFT}${user}.${recipe}`);
+  } catch {
+    // No room for it. It's then only kept while the form is open.
+  }
+}
+
+/** The photos of recipes that are being written, which no saved recipe may have. */
+export function draftPhotos(user: string): string[] {
+  const prefix = `${DRAFT}${user}.`;
+  return Object.keys(localStorage).flatMap((key) => (key.startsWith(prefix) && savedDraft(user, key.slice(prefix.length))?.photo) || []);
 }

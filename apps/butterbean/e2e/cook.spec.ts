@@ -94,7 +94,7 @@ test("a recipe is cooked offline, with its steps in any order", async ({ browser
   await expect(page.getByRole("region", { name: "Wednesday 23 December" }).getByRole("listitem")).toContainText("8 servings");
 });
 
-test("every screen leads to the account, also while cooking", async ({ browser }) => {
+test("every screen but a form leads to the account, also while cooking", async ({ browser }) => {
   const page = await signIn(browser, unique("Anna"));
   await page.goto("/recipes");
   await page.getByRole("button", { name: "Add" }).click();
@@ -117,8 +117,9 @@ test("every screen leads to the account, also while cooking", async ({ browser }
   await expect(page).toHaveURL(/\/lists\//);
   const list = new URL(page.url()).pathname;
   await synced(page);
-  await reachesAccount(page, [book, recipe, `${recipe}/edit`, `${recipe}/cook`, "/recipes/new", "/recipes/import", list, `${list}/categories`, `${list}/stores`, `/sharing/${list.split("/")[2]}`], {
+  await reachesAccount(page, [book, recipe, `${recipe}/cook`, "/recipes/import", list, `${list}/categories`, `${list}/stores`, `/sharing/${list.split("/")[2]}`], {
     tabs: ["/", "/recipes", "/plan", "/households"],
+    forms: [`${recipe}/edit`, "/recipes/new"],
   });
   await page.setViewportSize({ width: 1280, height: 800 });
   await reachesAccount(page, [`${recipe}/cook`], { tabs: ["/", recipe, list] });

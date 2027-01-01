@@ -13,7 +13,7 @@ export function Screen(props: {
   /** Back leads to where the user came from instead, if that's in the app. For screens that many others link to. */
   returns?: boolean;
   action?: ComponentChildren;
-  /** The action saves what's on the screen, so it stays in the corner. */
+  /** A form with a button that saves it. It has no way to the account, which would be tapped by mistake. */
   saves?: boolean;
   children: ComponentChildren;
   footer?: ComponentChildren;
@@ -40,12 +40,11 @@ export function Screen(props: {
     </Link>
   );
   // Screens without a way back have the tabs.
-  const account = !useSidebar() && props.back && <AccountLink class="icon-button" />;
+  const account = !useSidebar() && props.back && !props.saves && <AccountLink class="icon-button" />;
   const actions = (
     <>
-      {props.saves && account}
       {props.action}
-      {!props.saves && account}
+      {account}
     </>
   );
   if (props.bare) {

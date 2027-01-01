@@ -25,6 +25,7 @@ export class Photos {
   private readonly storage: PhotoStorage;
   private readonly transport: PhotoTransport;
   private readonly shrink: (photo: Blob) => Promise<Blob>;
+  private readonly drafts: () => string[];
   private readonly urls = new Map<string, string>();
   private readonly listeners = new Set<() => void>();
   private running: Promise<void> | undefined;
@@ -32,11 +33,13 @@ export class Photos {
   /** Photos that still have to be fetched from the web or sent to the server. */
   waiting = 0;
 
-  constructor(store: Store, storage: PhotoStorage, transport: PhotoTransport, shrink: (photo: Blob) => Promise<Blob> = shrinkPhoto) {
+  /** @param drafts the photos of recipes that are being written, which stay on the device until those are saved */
+  constructor(store: Store, storage: PhotoStorage, transport: PhotoTransport, shrink: (photo: Blob) => Promise<Blob> = shrinkPhoto, drafts: () => string[] = () => []) {
     this.store = store;
     this.storage = storage;
     this.transport = transport;
     this.shrink = shrink;
+    this.drafts = drafts;
   }
 
   /** Called when a photo has arrived, or the number waiting changed. */
@@ -166,7 +169,7 @@ export class Photos {
   }
 
   private async tidy(): Promise<void> {
-    const used = this.used();
+    const used = new Set([...this.used(), ...this.drafts()]);
     const unused: string[] = [];
     for (const id of await this.storage.ids()) {
       if (used.has(id)) continue;

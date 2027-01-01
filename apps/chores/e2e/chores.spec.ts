@@ -213,11 +213,11 @@ test("everything can be saved in a file and opened again", async ({ page }) => {
   await expect(group(page, "This week").getByText("Bins")).toBeVisible(); // as they were done
 });
 
-test("every screen leads to the account, and back", async ({ page }) => {
+test("every screen but a form leads to the account, and back", async ({ page }) => {
   const list = await newList(page, "Home");
   await add(page, "Bins");
   await page.getByRole("link", { name: "Bins" }).first().click();
   await expect(page.getByRole("heading", { name: "Bins" })).toBeVisible();
   const chore = new URL(page.url()).pathname;
-  await reachesAccount(page, ["/", "/new", "/history", "/import", list, `${list}/new`, `${list}/history`, `${list}/settings`, chore, `${chore}/history`, "/nowhere"]);
+  await reachesAccount(page, ["/", "/history", "/import", list, `${list}/history`, `${list}/settings`, `${chore}/history`, "/nowhere"], { forms: ["/new", `${list}/new`, chore] });
 });
