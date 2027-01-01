@@ -15,9 +15,14 @@ export async function signIn(on: Browser | BrowserContext, name: string, path = 
   return page;
 }
 
-/** Fills in the form for a new plan. The child is Ada, the parents Kim and Robin. */
+/** Opens the form for a new plan and fills it in. */
 export async function newPlan(page: Page, options: { name?: string; birthDate?: string } = {}): Promise<string> {
   await page.goto("/new");
+  return fillPlan(page, options);
+}
+
+/** Fills in the form for a new plan, which is open. The child is Ada, the parents Kim and Robin. */
+export async function fillPlan(page: Page, options: { name?: string; birthDate?: string } = {}): Promise<string> {
   await page.getByLabel("Namn").first().fill(options.name ?? "Ada");
   await page.getByLabel("Född, eller beräknad födsel").fill(options.birthDate ?? "2027-01-04");
   const [kim, robin] = [page.getByRole("group", { name: "Ena föräldern" }), page.getByRole("group", { name: "Andra föräldern" })];

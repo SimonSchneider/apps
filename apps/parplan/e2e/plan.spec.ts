@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addPeriod, newPlan, reachesAccount, synced } from "./helpers.ts";
+import { addPeriod, fillPlan, newPlan, reachesAccount, synced } from "./helpers.ts";
 
 test("a plan is made, checked and changed without an account", async ({ page }) => {
   await page.goto("/");
@@ -213,6 +213,36 @@ test("days change in the calendar by tapping, by week and by dragging", async ({
   await expect(page.getByRole("img", { name: /^Semester 1 feb\.? 2027, 1 dag$/ })).toBeVisible();
 });
 
+test("the tabs of a plan aren't steps to go back through", async ({ page }) => {
+  const tab = (name: string) => page.getByRole("navigation").getByRole("link", { name });
+  // The app opens on what's there: nothing yet.
+  await page.goto("/");
+  await page.getByRole("button", { name: "Skapa en plan" }).click();
+  const plan = await fillPlan(page);
+  await tab("Kalender").click();
+  await tab("Inkomst").click();
+  await expect(page).toHaveURL(`${plan}/money`);
+  // The phone's way back leads out of the plan, to the plans and not to the plan once more.
+  await page.goBack();
+  await expect(page).toHaveURL("/plans");
+  await expect(page.getByRole("heading", { name: "Planer" })).toBeVisible();
+
+  // A tab that was opened by a link in another one is a step back to that one, also by its tab.
+  await page.getByRole("link", { name: /Ledighet med Ada/ }).click();
+  await tab("Familj").click();
+  await page.getByRole("link", { name: "nuläge under Dagar" }).click();
+  await expect(page).toHaveURL(`${plan}/days`);
+  await tab("Familj").click();
+  await expect(page).toHaveURL(`${plan}/family`);
+  await page.goBack();
+  await expect(page).toHaveURL("/plans");
+
+  // The next time, the app opens on the plan, at the plan's own address.
+  await page.goto("/");
+  await expect(page).toHaveURL(plan);
+  await expect(page.getByRole("heading", { name: "Ledighet med Ada" })).toBeVisible();
+});
+
 test("the calendar tells work from being at home on the days without föräldrapenning", async ({ page }) => {
   await newPlan(page);
   await addPeriod(page, "Kim", "2027-02-01", "2027-02-14", 4);
@@ -310,6 +340,7 @@ test("a new version loads by itself, or is offered to someone who is busy", asyn
 
 test("every screen but a form leads to the account, and back", async ({ page }) => {
   const plan = await newPlan(page);
-  const paths = ["/", "/plans", "/rules", plan, ...["calendar", "days", "money", "family", "sharing"].map((tab) => `${plan}/${tab}`), "/nowhere"];
+  // The start has no screen of its own: it leads to the plan or to the plans.
+  const paths = ["/plans", "/rules", plan, ...["calendar", "days", "money", "family", "sharing"].map((tab) => `${plan}/${tab}`), "/nowhere"];
   await reachesAccount(page, paths, { account: "Konto", back: "Tillbaka", forms: ["/new"] });
 });

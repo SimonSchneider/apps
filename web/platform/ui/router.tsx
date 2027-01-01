@@ -7,6 +7,8 @@ const CHANGED = "app:navigate";
 interface Place {
   /** How many of the app's own screens come before it. */
   depth?: number;
+  /** The address of the screen that it was opened from. */
+  from?: string;
   scroll?: number;
   /** What a screen wants to find again, such as a search. */
   kept?: unknown;
@@ -27,12 +29,20 @@ export function scrollIn(find: () => Element | null): void {
   findScroller = find;
 }
 
+/** Whether the screen that shows was come back to, and not opened. */
+let returned = false;
+addEventListener("popstate", () => (returned = true));
+
+/** Whether the user came to this screen by going back to it, rather than by opening it. */
+export const cameBack = (): boolean => returned;
+
 export function navigate(path: string, opts: { replace?: boolean } = {}): void {
-  const { depth = 0 } = place();
-  if (opts.replace) history.replaceState({ depth }, "", path);
+  const { depth = 0, from } = place();
+  returned = false;
+  if (opts.replace) history.replaceState({ depth, from }, "", path);
   else {
     history.replaceState({ ...place(), scroll: scroller().scrollTop }, "");
-    history.pushState({ depth: depth + 1 }, "", path);
+    history.pushState({ depth: depth + 1, from: location.pathname }, "", path);
   }
   scroller().scrollTop = 0;
   dispatchEvent(new Event(CHANGED));
@@ -46,6 +56,15 @@ export function goBack(otherwise: string, then?: string): void {
   if (!place().depth) return navigate(then ?? otherwise, { replace: true });
   if (then) addEventListener("popstate", () => navigate(then, { replace: true }), { once: true });
   history.back();
+}
+
+/**
+ * Goes to a screen next to this one, such as another tab, which isn't a step
+ * to go back through. If this one was opened from that one, it returns there.
+ */
+export function goAside(path: string): void {
+  if (place().from === path) history.back();
+  else navigate(path, { replace: true });
 }
 
 /** Calls f whenever another screen opens. */

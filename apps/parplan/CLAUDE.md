@@ -7,6 +7,7 @@ Plans parental leave in Sweden for two parents, in Swedish.
 `web/src/plan` has the rules and the calculations. It has no UI, so it's easy to test. Everything else is laid out as in every app, and the planner's tabs share `screens/usePlan.ts`.
 
 - Everything belongs to a `plan`, which is also what is shared.
+- A plan's tabs are one place: going from one to another isn't a step to go back through (`goAside`), so that back leads out of the plan. The start, `/`, is no screen of its own: it leads on to the plan that was open last, or to all of them.
 - Without an account, data is in a database called `local`. It moves to the user's own at the first sign-in (`web/platform/sync/local.ts`).
 - Parents and calendar days have ids that follow from the plan, the parent and the date, so that two devices make the same one.
 - The type `rule` is a period of leave. `day` is a change in the calendar: leave for a child, vacation, no leave where a period has it, or whether a day without leave is work or at home.
