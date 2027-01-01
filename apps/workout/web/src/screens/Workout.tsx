@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "preact/hooks";
-import { goBack, navigate, scroller } from "platform/ui/router.tsx";
+import { navigate, scroller } from "platform/ui/router.tsx";
 import { fmtClock, fmtDuration, fmtSet, inferWarmup, prSetIds, sessionSets, summarize } from "../log/logic.ts";
 import type { Session, WorkoutSet } from "../log/types.ts";
 import { SAID_FOR, type Draft } from "../training.ts";
@@ -57,7 +57,7 @@ export function Workout({ session }: { session: Session }) {
   return (
     <main class="view workout">
       <Header
-        onBack={() => goBack("/")}
+        back="/"
         title={
           routine ? (
             <span class="workout-title">

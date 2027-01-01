@@ -8,7 +8,7 @@ test("workouts from before signing in go along, and to other devices", async ({ 
   await start(phone, "Squat");
   await logSet(phone, 80, 5);
   await phone.getByRole("button", { name: "Finish" }).click();
-  await phone.getByRole("button", { name: "Back" }).click();
+  await phone.getByRole("link", { name: "Back" }).click();
   await signIn(phone.context(), name);
   await synced(phone);
   const laptop = await signIn(browser, name);
@@ -19,7 +19,7 @@ test("workouts from before signing in go along, and to other devices", async ({ 
   await start(laptop);
   await logSet(laptop, 85, 5);
   await laptop.getByRole("button", { name: "Finish" }).click();
-  await laptop.getByRole("button", { name: "Back" }).click();
+  await laptop.getByRole("link", { name: "Back" }).click();
   await expect(laptop.getByText(/changes waiting to sync/)).toBeVisible();
   await laptop.context().setOffline(false);
   const [, open] = phone.context().pages();
@@ -34,7 +34,7 @@ test("signing out takes everything off the device, but asks if some isn't on the
   await logSet(page, 80, 5);
   await page.getByRole("button", { name: "Finish" }).click();
   await synced(page);
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("link", { name: "Back" }).click();
   await page.getByRole("link", { name: "Account", exact: true }).click();
   await expect(page.getByText("Everything is synced")).toBeVisible();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();

@@ -1,13 +1,12 @@
 // What the screens for the account and for signing in are built from.
 import type { ComponentChildren } from "preact";
-import { goBack } from "platform/ui/router.tsx";
 import { useApp } from "./context.tsx";
 import { Header } from "./widgets.tsx";
 
 export function Screen(props: { title: string; back?: string; children: ComponentChildren }) {
   return (
     <main class="view account">
-      <Header title={props.title} onBack={props.back === undefined ? undefined : () => goBack(props.back!)} />
+      <Header title={props.title} back={props.back} />
       {props.children}
     </main>
   );

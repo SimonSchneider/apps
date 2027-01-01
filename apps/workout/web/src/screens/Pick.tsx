@@ -16,7 +16,7 @@ export function Pick({ session }: { session: Session }) {
   return (
     <ExercisePicker
       title={swap ? `Instead of ${nameOf(swap)}` : "Exercise"}
-      onBack={() => goBack("/")}
+      back="/"
       groups={[
         ["Up next", named(suggested.filter((id) => id !== swap))],
         ["Your exercises", named(recent)],

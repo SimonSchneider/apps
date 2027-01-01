@@ -84,7 +84,7 @@ export function Routines() {
   const due = training.due();
   return (
     <main class="view routines">
-      <Header title="Routines" onBack={() => goBack("/")} />
+      <Header title="Routines" back="/" />
       <p class="hint">A routine is a list of exercises in the order you do them. The one you did longest ago is offered next.</p>
       {sortRoutines(training.routines()).map((r) => (
         <button key={r.id} type="button" class="card" onClick={() => navigate(routinePath(r.id))}>
@@ -110,7 +110,7 @@ export function EditRoutine({ id }: { id: string }) {
   const { name, exercises } = routines.load(id);
   return (
     <main class="view routines">
-      <Header title={saved ? "Routine" : "New routine"} onBack={() => goBack("/routines")} />
+      <Header title={saved ? "Routine" : "New routine"} back="/routines" />
       <RoutineName id={id} name={name} />
       {exercises.length > 0 && (
         <ol class="plan">
@@ -190,7 +190,7 @@ export function AddToRoutine({ id }: { id: string }) {
       ["More", more.map((name) => ({ id: exerciseId(name), name }))],
     ];
   });
-  const back = () => goBack(routinePath(id));
+  const done = () => goBack(routinePath(id));
   const toggle = (name: string) => {
     const exercise = ensureExercise(log, name);
     if (!exercise) return;
@@ -203,9 +203,9 @@ export function AddToRoutine({ id }: { id: string }) {
   return (
     <ExercisePicker
       title="Add exercises"
-      onBack={back}
+      back={routinePath(id)}
       action={
-        <button type="button" class="bar-action" onClick={back}>
+        <button type="button" class="bar-action" onClick={done}>
           Done
         </button>
       }

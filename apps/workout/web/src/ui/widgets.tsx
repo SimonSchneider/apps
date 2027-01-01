@@ -2,6 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { AccountLink } from "platform/ui/account.tsx";
 import { Dialog } from "platform/ui/dialog.tsx";
+import { BackLink } from "platform/ui/router.tsx";
 import { edit } from "../log/edits.ts";
 import { fmtSet, parseNumber, stepValue } from "../log/logic.ts";
 import type { WorkoutSet } from "../log/types.ts";
@@ -13,16 +14,19 @@ export const WEIGHT_STEP = 2.5;
 /** "1 set", "2 sets". */
 export const plural = (n: number, one: string, many = `${one}s`): string => `${Math.round(n).toLocaleString()} ${n === 1 ? one : many}`;
 
-/** The bar at the top of a screen that is opened from another one. Without the sidebar, it has the way to the account. */
-export function Header(props: { title: ComponentChildren; onBack?: (() => void) | undefined; action?: ComponentChildren }) {
+/**
+ * The bar at the top of a screen that is opened from another one. Back returns to that one, and leads to
+ * `back` if the app was opened here. Without the sidebar, the bar has the way to the account.
+ */
+export function Header(props: { title: ComponentChildren; back?: string | undefined; action?: ComponentChildren }) {
   const wide = useWide();
   return (
     <header class="bar">
       <div class="bar-side">
-        {props.onBack && (
-          <button type="button" class="icon-btn" aria-label="Back" onClick={props.onBack}>
+        {props.back !== undefined && (
+          <BackLink href={props.back} class="icon-btn" aria-label="Back">
             ‹
-          </button>
+          </BackLink>
         )}
       </div>
       <div class="bar-title">{props.title}</div>
