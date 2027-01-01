@@ -39,7 +39,7 @@ export function Money({ economy }: { economy: Row<"economy"> }) {
             </span>
             <Icon name="next" />
           </Link>
-          {list.error !== undefined ? <Unworked what="A month’s income and expenses" error={list.error} /> : <Month income={list.value.monthlyIncome} expenses={list.value.monthlyExpenses} left={list.value.monthlyLeft} />}
+          {list.error !== undefined ? <Unworked what={{ name: "A month’s income and expenses", several: true }} error={list.error} /> : <Month income={list.value.monthlyIncome} expenses={list.value.monthlyExpenses} left={list.value.monthlyLeft} />}
         </div>
         <div class="money-side">
           <nav class="card money-ways" aria-label="Money">

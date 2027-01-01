@@ -8,6 +8,7 @@ import { paint } from "../../ui/charts/colors.ts";
 import { Ring, type RingPart } from "../../ui/charts/Ring.tsx";
 import { paintOf } from "../../ui/fields/index.ts";
 import { Icon, count } from "../../ui/widgets.tsx";
+import { Unworked } from "../money/parts.tsx";
 import { typePaint } from "./chart.ts";
 
 /** pefigo's color of a category that isn't there anymore. */
@@ -63,9 +64,7 @@ export function MonthlyBudget({ h }: { h: Household }) {
     <section class="card overview-ring" aria-label="Monthly budget">
       <h2>Monthly budget</h2>
       {worked.error !== undefined ? (
-        <p class="field-error" role="alert">
-          {worked.error.includes("isn't on this device yet") ? "The budget can’t be added up yet: a gross Salary needs a tax table from Skatteverket, and it isn’t on this device." : `The budget can’t be worked out: ${worked.error}`}
-        </p>
+        <Unworked what={{ name: "The budget" }} error={worked.error} />
       ) : parts.length > 0 ? (
         <Ring label="Budget" parts={parts} currency={h.book.economy.currency || undefined} />
       ) : (

@@ -63,9 +63,36 @@ test("a forecast that can't be worked out says what to do about it", () => {
   const offline = problemOf("loading the Forecast: tax table 32 of 2026 isn't on this device yet", [{ table: 32, year: 2026 }], true);
   assert.match(offline.text, /^A gross Salary needs tax table 32 of 2026 from Skatteverket, and it isn’t on this device yet\. It is fetched the next time the device is online/);
   assert.equal(offline.retry, true);
-  // pefigo's own text names what is wrong, and the link leads to where it is put right.
-  assert.deepEqual(problemOf("no exchange rate for USD", [], false), { text: "The forecast can’t be worked out: no exchange rate for USD", link: { href: "/more/currency", text: "Exchange rates" } });
-  assert.deepEqual(problemOf("the stored Forecast Settings: bad", [], false).link, { href: "/more/forecast", text: "Forecast settings" });
-  assert.deepEqual(problemOf("no tax rate found for NORDVIK/NORDVIKS/2025", [], false).link, { href: "/money", text: "Salaries" });
-  assert.deepEqual(problemOf("something else", [], false), { text: "The forecast can’t be worked out: something else", retry: true });
+});
+
+test("what is wrong is said in plain words with where to put it right, and pefigo's chain of what it was doing stays out of it", () => {
+  const rate = problemOf("loading the Forecast: generating bill transfer templates: converting Bill Amounts in USD: no exchange rate from USD to SEK", [], false);
+  assert.deepEqual(rate, { text: "The forecast can’t be worked out: a Bill is in USD, and there is no exchange rate from USD to SEK yet.", link: { href: "/more/currency", text: "Exchange rates" } });
+  assert.deepEqual(problemOf("no exchange rate for USD", [], false), { text: "The forecast can’t be worked out: a Bill is in a currency that has no exchange rate yet.", link: { href: "/more/currency", text: "Exchange rates" } });
+  assert.deepEqual(problemOf("the stored Forecast Settings: bad", [], false), { text: "The forecast can’t be worked out: the days in the Forecast settings aren’t a date pattern.", link: { href: "/more/forecast", text: "Forecast settings" } });
+  // A gross Salary that can't be taxed is named, and the link leads to the Salaries.
+  const none = problemOf('loading the Forecast: generating salary transfer templates: salary "Harbor \\"Design\\"": no tax data for NORDVIK, NORDVIKS in 2025 or 2024: no tax rate found for NORDVIK/NORDVIKS/2025\nno tax rate found for NORDVIK/NORDVIKS/2024', [], false);
+  assert.deepEqual(none, {
+    text: "The forecast can’t be worked out. The gross Salary Harbor \"Design\" can’t be taxed: Skatteverket has no tax table for its kommun and församling, neither for the year nor for the year before.",
+    link: { href: "/money/salaries", text: "Salaries" },
+  });
+  assert.deepEqual(problemOf("no tax rate found for NORDVIK/NORDVIKS/2025", [], false).link, { href: "/money/salaries", text: "Salaries" });
+  const place = problemOf('loading transfer schedule: generating salary transfer templates: salary "Acme": no kommun and församling to look up its tax in', [], false);
+  assert.deepEqual(place, { text: "The forecast can’t be worked out. The gross Salary Acme has no kommun and församling yet, and it is taxed by their table.", link: { href: "/money/salaries", text: "Salaries" } });
+  // A recurrence that isn't a date pattern leads to the thing that has it.
+  assert.deepEqual(problemOf('loading the Forecast: salary abc has invalid recurrence "monthly"', [], false), { text: "The forecast can’t be worked out. A Salary recurs on days that aren’t a date pattern.", link: { href: "/money/salaries/abc", text: "Open the Salary" } });
+  assert.deepEqual(problemOf('bill account b1 has invalid recurrence ""', [], false).link, { href: "/money/bills/b1", text: "Open the Bill account" });
+  assert.deepEqual(problemOf('transfer template t1 has invalid recurrence "x"', [], false).link, { href: "/money/transfers/t1", text: "Open the transfer" });
+  // What has no plain words says so, and keeps pefigo's text for whoever wants to read it.
+  assert.deepEqual(problemOf("something else", [], false), { text: "The forecast can’t be worked out, because of something that is stored.", detail: "something else", retry: true });
+});
+
+test("the screens of Money say the same of what they can't work out", () => {
+  const transfers = { name: "The transfers", several: true };
+  assert.equal(problemOf("loading transfer schedule: generating bill transfer templates: converting Bill Amounts in USD: no exchange rate from USD to SEK", [], false, transfers).text, "The transfers can’t be worked out: a Bill is in USD, and there is no exchange rate from USD to SEK yet.");
+  assert.equal(problemOf("tax table 32 of 2026 isn't on this device yet", [{ table: 32, year: 2026 }], false, transfers).text, "Fetching tax table 32 of 2026 from Skatteverket, which a gross Salary needs. The transfers are worked out when it is here.");
+  assert.equal(
+    problemOf("tax table 32 of 2026 isn't on this device yet", [{ table: 32, year: 2026 }], true, { name: "The budget" }).text,
+    "A gross Salary needs tax table 32 of 2026 from Skatteverket, and it isn’t on this device yet. It is fetched the next time the device is online, and the budget is worked out then.",
+  );
 });

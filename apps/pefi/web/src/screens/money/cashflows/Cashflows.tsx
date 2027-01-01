@@ -37,7 +37,7 @@ export function Cashflows(_: { economy: Row<"economy"> }) {
         ))}
       </div>
       {shown.error !== undefined ? (
-        <Unworked what="The cashflows" error={shown.error} />
+        <Unworked what={{ name: "The cashflows", several: true }} error={shown.error} />
       ) : shown.value.flows.length === 0 ? (
         <>
           <p class="empty">{shown.value.leftOut.length === 0 ? "No transfer that recurs is active today, so no money flows." : "Every transfer that recurs and is active today is left out, so no money flows here."}</p>

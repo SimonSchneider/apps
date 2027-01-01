@@ -337,6 +337,83 @@ test("a transfer that is left out of the Cashflows says so on its page, and any 
   await expect(fromChecking).not.toContainText("Rent");
 });
 
+test("a Bill in a currency without a rate: every screen says so in plain words with the way to the rates, and what is stored can still be opened", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
+  const made = tables();
+  made["bill_amount"]!.push(row.billAmount("billamount-usd-0123456789abcdef0", "bill-power-0123456789abcdef01234", { amount: "fixed(20)", start_date: dayOf("2026-01-01"), currency: "USD" }));
+  // The rate server can't be reached.
+  await page.route("https://api.frankfurter.dev/**", (route) => route.abort());
+  await openMade(page, made);
+  const note = page.getByRole("main").getByRole("alert");
+  for (const [path, what] of [
+    ["/money", "A month’s income and expenses"],
+    ["/money/transfers", "The transfers"],
+    ["/money/budget", "The budget"],
+    ["/money/cashflows", "The cashflows"],
+    ["/money/payday?day=2026-06-25", "The day’s transfers"],
+  ] as const) {
+    await page.goto(path);
+    await expect(note).toHaveText(`${what} can’t be worked out: a Bill is in USD, and there is no exchange rate from USD to SEK yet. Exchange rates`);
+    await expect(note.getByRole("link", { name: "Exchange rates" })).toHaveAttribute("href", "/more/currency");
+  }
+  // Payday still records balances.
+  await expect(page.getByRole("heading", { name: "2. Record balances" })).toBeVisible();
+  await expect(page.getByLabel(/^Checking, balance on 25.Jun.2026$/)).toBeVisible();
+  // The Overview's budget says the same, and pefigo's chain of what it was doing is nowhere.
+  await page.goto("/");
+  const budget = page.getByRole("region", { name: "Monthly budget" });
+  await expect(budget.getByRole("alert")).toHaveText("The budget can’t be worked out: a Bill is in USD, and there is no exchange rate from USD to SEK yet. Exchange rates");
+  await expect(page.getByRole("main")).not.toContainText("loading transfer schedule");
+
+  // The transfers, the Salaries and the Bill accounts stay on screen by name, without a number, and each opens.
+  await page.goto("/money/transfers");
+  const list = page.locator(".transfer-list");
+  await expect(list.getByRole("region").locator("h2")).toHaveText(["Transfers", "Salaries", "Bill accounts"]);
+  await expect(list.getByRole("region", { name: "Transfers", exact: true }).getByRole("link")).toHaveCount(12);
+  await expect(list.getByRole("region", { name: "Salaries" }).getByRole("link")).toHaveText(["AcmeIncome → CheckingEvery month on the 25th"]);
+  await expect(list.locator(".amount")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "A month" })).toHaveCount(0);
+  await list.getByRole("region", { name: "Bill accounts" }).getByRole("link", { name: /^Home/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  await back(page).click();
+
+  // With a rate, typed where the note leads, the list and its sums are back.
+  await note.getByRole("link", { name: "Exchange rates" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Currency" })).toBeVisible();
+  await typeAmount(page.getByLabel("1 USD costs", { exact: true }), "10");
+  await back(page).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Transfers" })).toBeVisible();
+  await expect(note).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "A month" })).toBeVisible();
+});
+
+test("a gross Salary whose tax table isn't on the device, offline: the transfers say so, and are worked out when trying again has fetched it", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
+  // Skatteverket can't be reached, and then it can.
+  let down = true;
+  await page.route("https://skatteverket.entryscape.net/**", async (route) => {
+    if (down) return route.abort();
+    const rates = new URL(route.request().url()).pathname.endsWith("/c67b320b-ffee-4876-b073-dd9236cd2a99");
+    const results = rates ? [{ kommun: "NORDVIK", församling: "NORDVIKS", "summa, inkl. kyrkoavgift": "33.10", "summa, exkl. kyrkoavgift": "32.05" }] : [{ tabellnr: "32", "antal dgr": "30%", "inkomst fr.o.m.": "1", "inkomst t.o.m.": "", "kolumn 1": "30", "kolumn 5": "34" }];
+    return route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ results, resultCount: results.length }) });
+  });
+  const made = tables();
+  made["salary"] = [row.salary("salary-acme-0123456789abcdef0123", { name: "Acme", to_account_id: "acc-checking-01", is_gross: true, kommun: "NORDVIK", forsamling: "NORDVIKS" })];
+  await openMade(page, made);
+  await page.goto("/money/transfers");
+  const note = page.getByRole("main").getByRole("alert");
+  await expect(note).toContainText("A gross Salary needs");
+  await expect(note).toContainText("from Skatteverket, and it isn’t on this device yet. It is fetched the next time the device is online, and the transfers are worked out then.");
+  await expect(note).not.toContainText("generating salary transfer templates");
+  // The Salary is a tap away meanwhile.
+  await expect(page.getByRole("region", { name: "Salaries" }).getByRole("link", { name: /^Acme/ })).toBeVisible();
+
+  down = false;
+  await note.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("region", { name: "A month" })).toBeVisible();
+  await expect(note).toHaveCount(0);
+});
+
 test("on a phone, Payday leads to each of its parts, and nothing is in the way of an amount that is typed", async ({ page }) => {
   // A phone's keyboard, which a test browser doesn't have: it covers the bottom of what is seen.
   await page.addInitScript(() => {
