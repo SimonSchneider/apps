@@ -62,6 +62,11 @@ for (const [size, device] of Object.entries(sizes)) {
       // How far ahead is in the address, and ten years without one.
       const ranges = chart(page).getByRole("group", { name: "How far ahead" });
       await expect(ranges.getByRole("button", { name: "10 years ahead" })).toHaveAttribute("aria-pressed", "true");
+      // They fit in the window.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+      await ranges.getByRole("button", { name: "5 years ahead", exact: true }).click();
+      await expect(page).toHaveURL(/\/\?range=5$/);
+      await expect(ranges.getByRole("button", { name: "5 years ahead", exact: true })).toHaveAttribute("aria-pressed", "true");
       await ranges.getByRole("button", { name: "All of the forecast" }).click();
       await expect(page).toHaveURL(/\/\?range=max$/);
       await expect(ranges.getByRole("button", { name: "All of the forecast" })).toHaveAttribute("aria-pressed", "true");

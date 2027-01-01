@@ -40,8 +40,9 @@ export function worthBand(points: Points | undefined): Point[] | undefined {
   return points?.sum ? pointsOf(points, points.sum) : undefined;
 }
 
-/** How far ahead the chart looks, as pefigo's dashboard offers it: 10, 20 or 30 years from today, or all there is. */
+/** How far ahead the chart looks: 10, 20 or 30 years from today, or all there is, as pefigo's dashboard offers it, and 5 years. */
 export const RANGES = [
+  { id: "5", years: 5, name: "5 y", label: "5 years ahead" },
   { id: "10", years: 10, name: "10 y", label: "10 years ahead" },
   { id: "20", years: 20, name: "20 y", label: "20 years ahead" },
   { id: "30", years: 30, name: "30 y", label: "30 years ahead" },
@@ -50,10 +51,13 @@ export const RANGES = [
 
 export type Range = (typeof RANGES)[number];
 
-/** The range that the address asks for. Ten years without one, as in pefigo. */
+/** The range without one in the address: ten years, as in pefigo. */
+export const DEFAULT_RANGE: Range = RANGES[1];
+
+/** The range that the address asks for. */
 export function rangeIn(search: string): Range {
   const asked = new URLSearchParams(search).get("range");
-  return RANGES.find((range) => range.id === asked) ?? RANGES[0];
+  return RANGES.find((range) => range.id === asked) ?? DEFAULT_RANGE;
 }
 
 /**
