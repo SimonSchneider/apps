@@ -198,11 +198,23 @@ export class Training {
     this.log.put("session", { id: session.id, endedAt: null });
   }
 
+  /** Throws a workout away. Undone, it goes on where it was: at the same exercise, with what was dialled in. */
   discard(session: Session): Edit {
+    const { exerciseId, draft } = this;
     this.leave();
     const edit = deleteWorkout(this.log, session);
     this.keep();
-    return edit;
+    return {
+      ...edit,
+      undo: () => {
+        edit.undo();
+        if (this.active()?.id === session.id && !this.exerciseId) {
+          this.exerciseId = exerciseId;
+          if (draft) this.parked.set(draft.key, draft);
+        }
+        this.changed();
+      },
+    };
   }
 
   /** Closes workouts that were never finished, and extra ones if several are open. */

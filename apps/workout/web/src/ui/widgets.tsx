@@ -174,17 +174,7 @@ export function Sheet(props: { children: ComponentChildren }) {
   return <Dialog onClose={() => show()}>{props.children}</Dialog>;
 }
 
-/** Asks before something that can't be undone. Show it with show() from useApp. */
-export function Confirm(props: { question: string; text?: string; action: string; onConfirm: () => void }) {
-  const { show } = useApp();
-  const confirm = () => {
-    show();
-    props.onConfirm();
-  };
-  return <ConfirmDialog title={props.question} text={props.text} action={props.action} onClose={() => show()} onConfirm={confirm} />;
-}
-
-/** The same, for a screen that shows it itself. */
+/** Asks before something that can't be undone. */
 export function ConfirmDialog(props: { title: string; text?: string | undefined; action: string; onConfirm: () => void; onClose: () => void }) {
   return (
     <Dialog onClose={props.onClose}>

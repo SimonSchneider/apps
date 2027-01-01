@@ -123,15 +123,23 @@ test("a workout goes on where it was after the app was closed", async ({ page })
   expect(await page.evaluate(() => localStorage.getItem("workout.open"))).toBeNull();
 });
 
-test("a discarded workout can come back", async ({ page }) => {
+test("a workout is discarded without a question, and comes back as it was", async ({ page }) => {
   await start(page, "Squat");
   await logSet(page, 60, 5);
+  await page.getByRole("button", { name: "Next exercise" }).click();
+  await pick(page, "Farmer walk");
+  await page.getByLabel("kg", { exact: true }).fill("32.5");
   await page.getByRole("link", { name: "Back" }).click();
   await page.getByRole("button", { name: "Discard workout" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Discard workout" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByText("Workout discarded")).toBeVisible();
   await expect(page.getByRole("button", { name: "Start workout" })).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await page.getByRole("button", { name: "Resume workout" }).click();
+  // At the exercise it was at, with what was dialled in, and the set that was logged.
+  await expect(page.getByRole("button", { name: "Exercise: Farmer walk" })).toBeVisible();
+  await expect(page.getByLabel("kg", { exact: true })).toHaveValue("32.5");
+  await page.getByRole("button", { name: "‹ Previous Squat" }).click();
   await expect(page.getByRole("button", { name: "Edit set 1: 60 × 5" })).toBeVisible();
 });
 
@@ -242,7 +250,6 @@ test("a message stays as long as it takes to read, and Undo is big enough for a 
   await logSet(page, 60, 5);
   await page.getByRole("link", { name: "Back" }).click();
   await page.getByRole("button", { name: "Discard workout" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Discard workout" }).click();
   const undo = page.getByRole("button", { name: "Undo" });
   expect((await undo.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await undo.click();

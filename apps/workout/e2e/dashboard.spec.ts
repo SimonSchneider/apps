@@ -87,9 +87,18 @@ test("a phone goes from the overview to an exercise and back to where it was", a
   await page.getByRole("link", { name: "Overview" }).click();
   await page.getByRole("link", { name: "Squat", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "Squat" })).toBeVisible();
+  // No question first: it goes at once with its sets and the workouts that had nothing else, and all of it comes back.
   await page.getByRole("button", { name: "Delete" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete exercise" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByText("Squat deleted")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Nothing logged yet" })).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("link", { name: "Squat", exact: true }).first().click();
+  await expect(page.getByText(/^30 workouts since /)).toBeVisible();
+  await page.getByRole("link", { name: "Workouts", exact: true }).click();
+  await expect(list.getByRole("link")).toHaveCount(30);
+  await list.getByRole("link").first().click();
+  await expect(page.getByText("3 sets")).toBeVisible();
 });
 
 test("on a phone, deleting a set or a workout can be undone", async ({ page }) => {

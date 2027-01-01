@@ -129,11 +129,16 @@ test("a workout without sets leaves nothing, and a discarded one can come back",
   const session = t.active()!;
   t.logSet(session, "ex-squat", t.draftFor(session, "ex-squat"));
   const sets = t.sets();
+  // It's at another exercise than that of its last set, with something dialled in.
+  t.choose("Row");
+  t.dial(t.draftFor(session, "ex-row"), { weight: 42.5 });
   const { undo } = t.discard(session);
   assert.deepEqual([t.sessions(), t.sets()], [[], []]);
   undo();
   assert.deepEqual(t.active(), session);
   assert.deepEqual(t.sets(), sets);
+  assert.equal(t.current(session), "ex-row", "it goes on where it was");
+  assert.equal(t.draftFor(session, "ex-row").weight, 42.5);
 });
 
 test("workouts that were forgotten are closed when the app starts", async () => {
