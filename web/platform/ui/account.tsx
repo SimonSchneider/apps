@@ -303,7 +303,7 @@ function Passkeys() {
   // Without the list there's nothing to do here: the server has no passkeys, or can't be reached.
   if (error && !passkeys) {
     return (
-      <look.Screen title={t.title} back="/account" returns>
+      <look.Screen title={t.title} back="/account">
         <p class="empty">{error}</p>
       </look.Screen>
     );
