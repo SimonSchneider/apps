@@ -31,7 +31,7 @@ export interface TimeChartProps {
   totalLabel?: string;
   /** What a band is: "80 % of outcomes". */
   bandLabel?: string;
-  /** Special Dates and Events. They get a name in this order, while there is room. */
+  /** Special Dates and Events. Each gets a line, and a name in this order while there is room. */
   markers?: readonly Marker[];
   today?: Day;
   /** The first and the last day to show. Without them, all there is. */
@@ -72,7 +72,7 @@ export function TimeChart(props: TimeChartProps) {
   const [picked, setPicked] = useState<number | null>(null);
   const [byKeys, setByKeys] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
-  const { days } = layout;
+  const days = layout.stops;
   const rest = useMemo(() => restingDay(layout, today), [layout, today]);
   const at = picked === null ? -1 : nearest(days, picked);
   const day = at < 0 ? rest : days[at]!;
@@ -283,9 +283,9 @@ function Plot(props: { layout: TimeLayout; ids: string; mode: TimeMode; focus: s
       {layout.markers.map((m, i) => (
         <g key={i} class={m.today ? "chart-marker chart-today" : "chart-marker"} style={m.color ? { "--c": m.color } : undefined}>
           <line x1={m.x} x2={m.x} y1={m.y1} y2={m.y2} />
-          {m.label && !m.today && <circle cx={m.label.x + 3} cy={m.label.y - 4} r={3} />}
+          {m.label?.dot !== undefined && <circle cx={m.label.dot} cy={m.label.y - 4} r={3} />}
           {m.label && (
-            <text x={m.label.x + (m.today ? 0 : 9)} y={m.label.y} font-size={TICK_SIZE}>
+            <text x={m.label.x} y={m.label.y} font-size={TICK_SIZE}>
               {m.name}
             </text>
           )}
@@ -316,7 +316,7 @@ function Crosshair(props: { layout: TimeLayout; reading: Reading; mode: TimeMode
   );
 }
 
-/** The same numbers as rows: at most sixty days, the last of each month, quarter or year, as pefigo thins its Balance History. */
+/** The same numbers as rows: at most sixty days, the last of each month, quarter or year, which is how a long history stays readable. */
 function Table(props: { layout: TimeLayout; mode: TimeMode; total?: readonly Point[]; complete: boolean; totalLabel: string; currency?: string; markers?: readonly Marker[] }) {
   const { layout, mode, currency } = props;
   const rows = lastPerPeriod(layout.days, 60).map((day) => readingAt(layout, day, props.total, props.complete));

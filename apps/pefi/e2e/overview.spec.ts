@@ -143,6 +143,35 @@ test("accounts without a balance: the numbers are there, and the chart's place s
   await expect(page).toHaveURL(/\/balances$/);
 });
 
+test("Special Dates that are close together all have their line and their name in the chart, and the readout stops on them", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
+  const dates = [
+    ["2028-06-01", "Move"],
+    ["2028-07-01", "Preschool"],
+    ["2028-08-15", "Back at work"],
+    ["2036-01-01", "Retirement"],
+  ] as const;
+  await importMade(page, { ...household(), special_date: dates.map(([date, name], i) => row.specialDate(`day-${i}`, date, { name })), app_setting: [row.setting("default_currency", "SEK"), row.setting("forecast_samples", "200")] });
+  await overview(page);
+  await expect(status(page)).toContainText(has(`Forecast to ${shortDate("2036-01-01")}`));
+  // Today, the four Special Dates and the Event, by day. On a phone the three within three months have their names on three lines.
+  const marks = chart(page).locator(".chart-marker");
+  await expect(marks.locator("line")).toHaveCount(6);
+  await expect(marks.locator("text")).toHaveText(["Today", "Event event-apartment", "Move", "Preschool", "Back at work", "Retirement"]);
+  const heights = await marks.locator("text").evaluateAll((texts) => texts.map((t) => t.getAttribute("y")));
+  expect(new Set(heights.slice(2, 5)).size).toBe(3);
+
+  // With the keys the readout goes from day to day, and names the date it is on.
+  const slider = chart(page).getByRole("slider", { name: "Net worth by account type, over time" });
+  const when = chart(page).locator(".chart-readout-when");
+  await slider.focus();
+  for (let i = 0; i < 12 && !(await when.textContent())?.includes("Move"); i++) await slider.press("ArrowRight");
+  await expect(when).toContainText(has(`${shortDate("2028-06-01")}`));
+  await expect(when).toContainText("Move");
+  await slider.press("ArrowRight");
+  await expect(when).toContainText("Preschool");
+});
+
 test("without a Special Date the history is there, and the chart says what the forecast needs", async ({ page }) => {
   await importMade(page, { ...household(), special_date: [] });
   await overview(page);
