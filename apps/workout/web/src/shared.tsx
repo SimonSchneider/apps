@@ -1,8 +1,14 @@
 import type { App } from "platform/app.ts";
+import { english } from "platform/english.tsx";
 import { data } from "./data.ts";
 import { shortDate } from "./ui/format.ts";
 import { Copy, Screen, Section, Welcome } from "./ui/account.tsx";
-import { ConfirmDialog, plural } from "./ui/widgets.tsx";
+import { ConfirmDialog } from "./ui/widgets.tsx";
+
+const usual = english({
+  name: "Workout",
+  onlyHere: "Your workouts are only on this device. With an account they sync to your other devices, and stay if you lose this one.",
+});
 
 /** What the shared code says and looks like in this app. */
 export const workout: App = {
@@ -20,78 +26,15 @@ export const workout: App = {
     Copy,
   },
   texts: {
-    rejected: (n) => `The server didn’t take ${plural(n, "change")}`,
-    saveFailed: "Could not save. Is storage full or blocked?",
-    cantOpen: "Workout couldn’t open its data on this device. Check that the browser isn’t in private mode, and reload the page.",
-    errors: {
-      signedOut: "Sign in again to do this.",
-      forbidden: "You can’t do this.",
-      missing: "This isn’t there anymore.",
-      conflict: "This can’t be done now.",
-      server: "Something went wrong on the server. Try again in a moment.",
-      offline: "This needs a connection. Try again when you’re online.",
-    },
-    passkeyErrors: {
-      cancelled: "That was cancelled, or took too long. Try again.",
-      exists: "This device already has a passkey for your account.",
-      unsupported: "This device can’t make passkeys. Set up a screen lock first, or use your phone.",
-      failed: "This browser couldn’t use a passkey. Try another one.",
-    },
-    signIn: {
-      signIn: "Sign in",
-      offline: "Workout can’t reach its server. You need a connection to sign in.",
-      retry: "Try again",
-      unsupported: "This browser can’t use passkeys. Open Workout in another one, or update this one.",
-      withPasskey: "Sign in with a passkey",
-      anotherWay: "Sign in another way",
-      first: "Create the first account. You can invite others after that.",
-      setupCode: "Setup code, from the server’s settings",
-      name: "Your name",
-      createAccount: "Create account",
-      noPassword: "There’s no password. You sign in with your face, finger or screen lock.",
-      createAndJoin: "Create account",
-      haveAccount: "Already have an account?",
-      newHere: "New here? Ask someone who uses this server for an invitation. You can also log without an account, on just this device.",
-    },
-    invite: {
-      title: "Invitation",
-      usedUp: "This invitation was already used, or has expired. Ask for a new one.",
-      to: (invite) => `${invite.invitedBy} invited you to log your workouts here. Only you see them.`,
-      join: (name) => `Join ${name}`,
-    },
-    link: {
-      text: (name) => `Sign in to ${name}’s account on this device. It gets a passkey, so next time your face, finger or screen lock is enough.`,
-      add: "Add passkey",
-      usedUp: "This link was already used, or has expired. Make a new one.",
-      unsupported: "This browser can’t use passkeys. Open the link in another one.",
-      toApp: "Go to Workout",
-    },
-    passkeys: {
-      title: "Passkeys",
-      text: "A passkey lets you sign in with your face, finger or screen lock. Apple, Google and password managers usually copy it to your other devices.",
-      none: "No passkeys yet",
-      unknown: "Passkey",
-      dates: (created, used) => `Added ${created}, last used ${used}`,
-      remove: "Remove",
-      removeLabel: (name) => `Remove ${name}`,
-      add: "Add a passkey on this device",
-      added: "Passkey added",
-      otherDevice: "Sign in on another device",
-      link: { label: "Passkey link", text: "Open this link on your other device within 10 minutes. It works once. Anyone who opens it gets into your account, so don’t share it." },
-      confirm: { title: (name) => `Remove ${name}?`, text: "Every device that signed in with this passkey is signed out, which may include this one.", action: "Remove passkey" },
-    },
-    backups: {
-      title: "Automatic backups",
-      text: "With a backup token, a program such as your home server can download everything you logged.",
-      list: "Backup tokens",
-      token: "Backup token",
-      dates: (created, used) => `Added ${created}, ${used ? `last used ${used}` : "never used"}`,
-      remove: "Remove",
-      removeLabel: (created) => `Remove the backup token from ${created}`,
-      create: "Create a backup token",
-      made: { label: "Backup token", text: "Copy the token now, as it’s only shown once. Whoever has it can download your workouts, but not change anything." },
-      address: { label: "Address for backups", text: "The program downloads from this address." },
-      confirm: { title: "Remove this backup token?", text: "Whatever uses it can’t download your workouts anymore. Backups it already made stay.", action: "Remove token" },
+    ...usual,
+    signIn: { ...usual.signIn, name: "Your name", createAndJoin: "Create account", newHere: "New here? Ask someone who uses this server for an invitation. You can also log without an account, on just this device." },
+    invite: { ...usual.invite, to: (invite) => `${invite.invitedBy} invited you to log your workouts here. Only you see them.` },
+    account: { ...usual.account, status: { ...usual.account.status, signedOut: "Signed out. What you log stays on this device until you sign in." } },
+    inviteToAccount: {
+      title: "Invite someone",
+      text: "They get an account of their own. You don’t see each other’s workouts.",
+      create: "Create an invitation",
+      link: { label: "Invitation link", text: "Send them this link. It makes one account." },
     },
   },
 };

@@ -1,4 +1,5 @@
 import type { App } from "platform/app.ts";
+import { usualLook } from "platform/ui/look.tsx";
 import { data } from "./data.ts";
 import { copying } from "./plan/transfer.ts";
 import { Confirm, CopyLink, count, Screen, Welcome } from "./ui/widgets.tsx";
@@ -23,21 +24,7 @@ export const parplan: App = {
       copyOf: (name) => `${name} (kopia)`,
     },
   },
-  look: {
-    date: (ms) => new Date(ms).toLocaleDateString("sv-SE"),
-    classes: { primary: "primary", other: "", link: "button", main: "primary wide", below: "wide below", plain: "wide", row: "", error: "error" },
-    Welcome,
-    Screen,
-    Section: (props) => (
-      <>
-        <h2>{props.title}</h2>
-        <p>{props.text}</p>
-        {props.children}
-      </>
-    ),
-    Confirm,
-    Copy: CopyLink,
-  },
+  look: { ...usualLook, date: (ms) => new Date(ms).toLocaleDateString("sv-SE"), Welcome, Screen, Confirm, Copy: CopyLink },
   texts: {
     rejected: (n) => `${count(n, "ändring", "ändringar")} kunde inte sparas, troligen för att din behörighet har ändrats.`,
     saveFailed: "Ändringar kunde inte sparas. Kontrollera att det finns ledigt utrymme på enheten.",
@@ -115,6 +102,22 @@ export const parplan: App = {
       made: { label: "Ny kod", text: "Kopiera koden nu, för den visas bara en gång. Den som har den kan ladda ner dina planer, men inte ändra något." },
       address: { label: "Adress för säkerhetskopior", text: "Programmet laddar ner från den här adressen." },
       confirm: { title: "Ta bort koden?", text: "Det som använder den kan inte ladda ner dina planer längre. Kopior som redan finns blir kvar.", action: "Ta bort" },
+    },
+    account: {
+      title: "Konto",
+      onlyHere: "Dina planer finns bara på den här enheten. Med ett konto synkas de till dina andra enheter, och du kan dela dem med andra.",
+      signIn: "Logga in",
+      sync: "Synk",
+      status: { synced: "Allt är synkat", syncing: "Synkar…", offline: "Offline", signedOut: "Utloggad" },
+      waiting: (changes) => `${count(changes, "ändring", "ändringar")} väntar`,
+      passkeys: "Logga in på andra enheter, eller ta bort en förlorad",
+      agents: "Låt till exempel Claude läsa och ändra planer",
+      signOut: "Logga ut",
+      leave: {
+        title: "Logga ut nu?",
+        text: (changes) => `${count(changes, "ändring", "ändringar")} på den här enheten har inte nått servern än och går förlorade.`,
+        action: "Logga ut ändå",
+      },
     },
     agents: {
       title: "AI-assistenter",

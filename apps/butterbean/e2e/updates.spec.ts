@@ -130,7 +130,7 @@ test("a failed device write holds a new version until the user can retry", async
     await expect(warning).toBeVisible();
     await warning.getByRole("button", { name: "Retry" }).click();
     await expect(warning).toBeHidden();
-    await expect(page.getByText("Up to date")).toBeVisible();
+    await expect(page.getByText("Everything is synced")).toBeVisible();
     await page.getByRole("link", { name: "Lists", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("data-version", "2");
     await expect(page.getByRole("link", { name: /Groceries/ })).toBeVisible();

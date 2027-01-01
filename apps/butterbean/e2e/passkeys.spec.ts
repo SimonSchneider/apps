@@ -14,7 +14,7 @@ test("the first account takes the setup code", async ({ browser }) => {
   await anna.getByLabel("Setup code").fill("not the setup code");
   await anna.getByLabel("Your name").fill("Anna");
   await anna.getByRole("button", { name: "Create account" }).click();
-  await expect(anna.getByText("That isn’t the setup code")).toBeVisible();
+  await expect(anna.getByText("Wrong setup code")).toBeVisible();
   await anna.getByLabel("Setup code").fill(setupCode);
   await anna.getByRole("button", { name: "Create account" }).click();
   await expect(anna.getByText("No lists yet")).toBeVisible();
@@ -65,7 +65,7 @@ test("an ended session leads back to where they were", async () => {
   await anna.getByRole("link", { name: "Sign in", exact: true }).click();
   await anna.getByRole("button", { name: "Sign in" }).click();
   await expect(anna).toHaveURL(/\/account$/);
-  await expect(anna.getByText("Up to date")).toBeVisible();
+  await expect(anna.getByText("Everything is synced")).toBeVisible();
 });
 
 test("another device gets in by a link, until its passkey is removed", async ({ browser }) => {
@@ -140,7 +140,7 @@ test("a household moves here from another server, with its photos", async ({ bro
   // There's a household called Home here too, and it's taken to be the same.
   await expect(anna.getByLabel("Who can use what Home shares").locator("option:checked")).toHaveText("Everyone in Home");
   await anna.getByRole("button", { name: "Import", exact: true }).click();
-  await expect(anna.getByText("Up to date")).toBeVisible();
+  await expect(anna.getByText("Everything is synced")).toBeVisible();
   await synced(anna);
 
   // Seen from a device that has everything from the server.

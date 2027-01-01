@@ -8,27 +8,6 @@ import type { KnownPrices } from "./offers/regular.ts";
 export * from "platform/api.ts";
 export { errorMessage } from "platform/errors.ts";
 
-/** A program that may read and change the user's recipes. */
-export interface Agent {
-  id: string;
-  name: string;
-  createdAt: number;
-  usedAt: number;
-}
-
-/** A program that asks to do that. */
-export interface AgentRequest {
-  name: string;
-  /** Where the answer goes. */
-  host: string;
-  /** It runs on this computer. */
-  local: boolean;
-  /** Where to go to say no. */
-  deny: string;
-  /** The name of who would allow it. */
-  user: string;
-}
-
 export interface Sharing extends SharingOfAll {
   households: { id: string; name: string; role: Role }[];
 }
@@ -59,12 +38,6 @@ async function callPhoto(method: string, path: string, body?: BodyInit, type?: s
 export const api = {
   ...shared,
   sharing: shared.sharing as (scope: string, signal?: AbortSignal) => Promise<Sharing>,
-  agents: () => call<Agent[]>("GET", "/api/agents"),
-  removeAgent: (agent: string) => call<void>("DELETE", `/api/agents/${id(agent)}`),
-  /** The query is that of the address where the agent sent the user. */
-  agentRequest: (query: string) => call<AgentRequest>("GET", `/api/agents/request${query}`),
-  allowAgent: (query: string) => call<{ redirect: string }>("POST", `/api/agents/request${query}`),
-
   shareWithHousehold: (scope: string, household: string, role: Role) =>
     call<void>("PUT", `/api/scopes/${id(scope)}/households/${id(household)}`, { role }),
   unshareWithHousehold: (scope: string, household: string) =>

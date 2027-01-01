@@ -25,10 +25,6 @@ a.btn.primary {
   gap: 10px;
 }
 
-.who {
-  font-size: 22px;
-}
-
 .rows {
   margin: 0;
   padding: 0;
@@ -48,6 +44,29 @@ a.btn.primary {
   display: block;
   color: var(--muted);
   font-size: 14px;
+}
+
+.row-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.row-link .icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+
+.account .lead {
+  color: var(--muted);
 }
 
 .copy {

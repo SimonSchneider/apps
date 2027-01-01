@@ -1,7 +1,15 @@
 import type { App } from "platform/app.ts";
+import { english } from "platform/english.tsx";
+import { usualLook } from "platform/ui/look.tsx";
 import { data } from "./data.ts";
 import { openPlan } from "./plan.ts";
-import { Confirm, CopyLink, count, Screen, Welcome } from "./ui/widgets.tsx";
+import { Confirm, CopyLink, Screen, Welcome } from "./ui/widgets.tsx";
+
+const usual = english({
+  name: "Butterbean",
+  onlyHere: "", // it always takes an account
+  kind: (type) => ({ book: "recipe book", plan: "meal plan" })[type] ?? type,
+});
 
 /** What the shared code says and looks like in this app. */
 export const butterbean: App = {
@@ -13,98 +21,37 @@ export const butterbean: App = {
     return { list: `/lists/${scope}`, book: `/books/${scope}`, plan: "/plan" }[type] ?? "/households";
   },
   files: "own",
-  look: {
-    date: (ms) => new Date(ms).toLocaleDateString(),
-    classes: { primary: "primary", other: "", link: "button", main: "primary wide", below: "wide below", plain: "wide", row: "", error: "error" },
-    Welcome,
-    Screen,
-    Section: (props) => (
-      <>
-        <h2>{props.title}</h2>
-        <p>{props.text}</p>
-        {props.children}
-      </>
-    ),
-    Confirm,
-    Copy: CopyLink,
-  },
+  look: { ...usualLook, Welcome, Screen, Confirm, Copy: CopyLink },
   texts: {
-    rejected: (n) => `${count(n, "change")} couldn’t be saved, probably because your access changed.`,
-    saveFailed: "Couldn’t save changes. Check the free space on this device.",
-    cantOpen: "Butterbean couldn’t open its data on this device. Check that your browser isn’t in private mode, then reload.",
-    errors: {
-      signedOut: "Sign in again to do this.",
-      forbidden: "Only owners can do this.",
-      missing: "This no longer exists, or you no longer have access.",
-      conflict: "There has to be at least one owner.",
-      server: "Something went wrong on the server. Try again in a moment.",
-      offline: "This needs a connection to the server. Try again when you’re online.",
-    },
-    passkeyErrors: {
-      cancelled: "That was cancelled, or took too long. Try again.",
-      exists: "This device already has a passkey for your account.",
-      unsupported: "This device can’t make passkeys. Set up a screen lock first, or use your phone.",
-      failed: "This browser couldn’t use a passkey. Try another one.",
-    },
-    signIn: {
-      signIn: "Sign in",
-      offline: "Butterbean can’t reach its server. You need a connection to sign in.",
-      retry: "Try again",
-      unsupported: "This browser can’t use passkeys. Open Butterbean in another one, or update this one.",
-      withPasskey: "Sign in with a passkey",
-      anotherWay: "Sign in another way",
-      first: "Create the first account. You can invite others after that.",
-      setupCode: "Setup code, from the server’s settings",
-      name: "Your name, as others see it",
-      createAccount: "Create account",
-      noPassword: "There’s no password. You sign in with your face, finger or screen lock.",
-      createAndJoin: "Create account and join",
-      haveAccount: "Already have an account?",
-      newHere: "New here? Ask someone who uses this Butterbean for an invitation.",
-    },
-    invite: {
-      title: "Invitation",
-      usedUp: "This invitation was already used, or has expired. Ask for a new one.",
-      to: (invite) => (
-        <p>
-          {invite.invitedBy} invited you to the {{ book: "recipe book", plan: "meal plan" }[invite.type] ?? invite.type} <strong>{invite.name}</strong>.
-        </p>
-      ),
-      join: (name) => `Join ${name}`,
-    },
-    link: {
-      text: (name) => `Sign in to ${name}’s account on this device. It gets a passkey, so next time your face, finger or screen lock is enough.`,
-      add: "Add passkey",
-      usedUp: "This link was already used, or has expired. Make a new one.",
-      unsupported: "This browser can’t use passkeys. Open the link in another one.",
-      toApp: "Go to Butterbean",
-    },
-    passkeys: {
-      title: "Passkeys",
-      text: "A passkey lets you sign in with your face, finger or screen lock. Apple, Google and password managers usually copy it to your other devices.",
-      none: "No passkeys yet",
-      unknown: "Passkey",
+    ...usual,
+    signIn: { ...usual.signIn, newHere: "New here? Ask someone who uses this Butterbean for an invitation." },
+    account: { ...usual.account, agents: "Let one tidy up your recipes" },
+    agents: {
+      title: "AI assistants",
+      text: "Let an assistant such as Claude tidy up your recipes: correct them, tag them, and write down how to prepare each ingredient.",
+      address: { label: "Address for assistants", text: "Add this address in the assistant, as a custom connector or MCP server. It then sends you back here to allow it." },
+      hint: "What it changes can’t be undone here. Make an export first if it’s going through many recipes.",
+      connected: "Connected assistants",
       dates: (created, used) => `Added ${created}, last used ${used}`,
       remove: "Remove",
       removeLabel: (name) => `Remove ${name}`,
-      add: "Add a passkey on this device",
-      added: "Passkey added",
-      otherDevice: "Sign in on another device",
-      link: { label: "Passkey link", text: "Open this link on your other device within 10 minutes. It works once. Anyone who opens it gets into your account, so don’t share it." },
-      confirm: { title: (name) => `Remove ${name}?`, text: "Every device that signed in with this passkey is signed out, which may include this one.", action: "Remove" },
-    },
-    backups: {
-      title: "Automatic backups",
-      text: "With a backup token, a program such as your home server can download everything you see here.",
-      list: "Backup tokens",
-      token: "Backup token",
-      dates: (created, used) => `Added ${created}, ${used ? `last used ${used}` : "never used"}`,
-      remove: "Remove",
-      removeLabel: (created) => `Remove the backup token from ${created}`,
-      create: "Create a backup token",
-      made: { label: "Backup token", text: "Copy the token now, as it’s only shown once. Whoever has it can download your data, but not change anything." },
-      address: { label: "Address for backups", text: "The program downloads from this address." },
-      confirm: { title: "Remove this backup token?", text: "Whatever uses it can’t download your data anymore. Backups it already made stay.", action: "Remove" },
+      confirm: { title: (name) => `Remove ${name}?`, text: "It can’t read or change your recipes anymore. What it changed stays.", action: "Remove" },
+      connect: "Connect an assistant",
+      asks: ({ name, user }) => (
+        <>
+          <strong>{name}</strong> wants to use Butterbean as {user}.
+        </>
+      ),
+      can: (
+        <>
+          <p>It can read your recipes and change any you can edit, including recipes in shared books.</p>
+          <p>It can see the names and IDs of households you can edit, custom category names from your lists and ingredient category choices. It can change those choices for the whole household.</p>
+        </>
+      ),
+      where: ({ local, host }) => `${local ? "It’s a program on this computer." : `Your answer goes to ${host}.`} Only allow it if you just asked for this yourself. You can remove it under Account.`,
+      allow: "Allow",
+      deny: "Don’t allow",
+      invalid: "This request isn’t valid. Try to connect again from the assistant.",
     },
   },
 };

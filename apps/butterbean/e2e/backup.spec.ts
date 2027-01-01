@@ -38,6 +38,7 @@ test("a program downloads what the app exports, and the app imports it", async (
   const start = line.length + 1;
   const fromApp: Contents = JSON.parse(exported.subarray(start, start + Number(line.slice(magic.length))).toString());
 
+  await anna.goto("/account");
   await anna.getByRole("button", { name: "Create a backup token" }).click();
   const token = await anna.getByLabel("Backup token", { exact: true }).inputValue();
   if (process.env["SHOTS"]) await anna.screenshot({ path: `${process.env["SHOTS"]}/backups.png`, fullPage: true });
@@ -66,7 +67,7 @@ test("a program downloads what the app exports, and the app imports it", async (
   await bert.goto("/account/move");
   await bert.getByLabel("A file from Butterbean").setInputFiles(file);
   await bert.getByRole("button", { name: "Import", exact: true }).click();
-  await expect(bert.getByText("Up to date")).toBeVisible();
+  await expect(bert.getByText("Everything is synced")).toBeVisible();
   await bert.goto("/recipes");
   await bert.getByRole("link", { name: /Stew/ }).click();
   await expect(bert.getByRole("region", { name: "Ingredients" }).getByRole("listitem")).toHaveCount(2);

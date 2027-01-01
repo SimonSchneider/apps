@@ -1,7 +1,7 @@
 import { render, type ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { openSession as openShared, useStatus, type Session as SharedSession } from "platform/session.ts";
-import { Passkeys } from "platform/ui/account.tsx";
+import { sharedScreen } from "platform/ui/account.tsx";
 import { navigate, onNavigate, usePath } from "platform/ui/router.tsx";
 import { showToast, Toasts } from "platform/ui/toast.tsx";
 import type { User } from "./api.ts";
@@ -139,10 +139,9 @@ function CurrentScreen() {
   if (path === "/routines") return own(<Routines />, "routines");
   if ((id = idIn("/routines/:id", path))) return own(<EditRoutine key={id} id={id} />, "routines");
   if ((id = idIn("/routines/:id/add", path))) return own(<AddToRoutine key={id} id={id} />, "routines");
-  if (path === "/account") return own(<Account />);
-  if (path === "/account/passkeys") return own(<Passkeys />);
   if (idIn("/invite/:id", path)) return own(<Invite />);
-  return <GoHome />;
+  const shared = sharedScreen(path, { account: <Account />, onJoined: () => {} });
+  return shared ? own(shared) : <GoHome />;
 }
 
 /** For what isn't there, such as a workout that was deleted or is over. */

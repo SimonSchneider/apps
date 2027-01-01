@@ -2,10 +2,9 @@ import type { FunctionComponent } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { useStatus, type Session } from "platform/session.ts";
 import type { Row } from "platform/sync/store.ts";
-import { Passkeys } from "platform/ui/account.tsx";
+import { sharedScreen } from "platform/ui/account.tsx";
 import { useChanges } from "platform/ui/hooks.ts";
 import { match, navigate, usePath } from "platform/ui/router.tsx";
-import { Invite } from "platform/ui/signin.tsx";
 import { showToast, Toasts } from "platform/ui/toast.tsx";
 import { keepForecastsIn } from "./forecast/device.ts";
 import { openEconomy } from "./model/economy.ts";
@@ -107,10 +106,7 @@ function CurrentScreen(props: { onJoined: () => void }) {
   if (path === "/more/fields" && onOwnComputer()) return <InEconomy screen={Fields} />;
   if (path === "/more/economies") return <Economies />;
   if ((params = match("/open/:id", path))) return <Open id={params["id"]!} />;
-  if (path === "/account") return <Account />;
-  if (path === "/account/passkeys") return <Passkeys />;
-  if ((params = match("/invite/:token", path))) return <Invite token={params["token"]!} onAccepted={props.onJoined} />;
-  return <Missing />;
+  return sharedScreen(path, { account: <Account />, onJoined: props.onJoined }) ?? <Missing />;
 }
 
 /** A screen about the economy that is open. Without one, this is where people start. */
