@@ -42,29 +42,32 @@ export function Budget(_: { economy: Row<"economy"> }) {
           </Link>
         </div>
       ) : (
-        <div class="budget">
-          <section class="card budget-total" aria-label="Monthly budget">
-            <div class="budget-sums">
-              <h2>A month, as of today</h2>
-              <p class="figure amount">{amount(grandTotal, currency)}</p>
-              <p class="hint">In {count(categories.length, "category", "categories")}</p>
-              {categories.some((c) => c.entries.some((e) => e.shared)) && <p class="hint">What isn’t charged once a month counts by its share of a month: a twelfth of what it is charged in the twelve months from this one.</p>}
+        <>
+          <div class="budget">
+            <section class="card budget-total" aria-label="Monthly budget">
+              <div class="budget-sums">
+                <h2>A month, as of today</h2>
+                <p class="figure amount">{amount(grandTotal, currency)}</p>
+                <p class="hint">In {count(categories.length, "category", "categories")}</p>
+                {categories.some((c) => c.entries.some((e) => e.shared)) && <p class="hint">What isn’t charged once a month counts by its share of a month: a twelfth of what it is charged in the twelve months from this one.</p>}
+              </div>
+              <Ring label="Budget" parts={parts} selected={picked} onSelect={setPicked} currency={currency} />
+            </section>
+            <div class="budget-list">
+              {only && (
+                <p class="only">
+                  Only {only.name}.{" "}
+                  <button type="button" class="text-button" onClick={() => setPicked(null)}>
+                    Show every category
+                  </button>
+                </p>
+              )}
+              {(only ? [only] : categories).map((category) => (
+                <CategoryCard key={category.id} category={category} />
+              ))}
             </div>
-            <Ring label="Budget" parts={parts} selected={picked} onSelect={setPicked} currency={currency} />
-          </section>
-          <div class="budget-list">
-            {only && (
-              <p class="only">
-                Only {only.name}.{" "}
-                <button type="button" class="text-button" onClick={() => setPicked(null)}>
-                  Show every category
-                </button>
-              </p>
-            )}
-            {(only ? [only] : categories).map((category) => (
-              <CategoryCard key={category.id} category={category} />
-            ))}
           </div>
+          {/* After the two columns, not in them: what stays in view next to the list must not follow the page over this. */}
           {flows?.value && flows.value.flows.length > 0 && (
             <section class="card budget-flows">
               <h2>Transfers, by account type</h2>
@@ -75,7 +78,7 @@ export function Budget(_: { economy: Row<"economy"> }) {
               </Link>
             </section>
           )}
-        </div>
+        </>
       )}
     </Screen>
   );
