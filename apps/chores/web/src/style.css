@@ -356,6 +356,14 @@ select:disabled {
   flex: none;
 }
 
+/* Inviting someone: what they may do, and the button. */
+.invite {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+  margin-bottom: 0.875rem;
+}
+
 .row-link {
   display: flex;
   flex: 1;

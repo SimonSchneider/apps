@@ -4,6 +4,7 @@
 import type { ComponentChildren, FunctionComponent } from "preact";
 import type { AgentRequest, InvitePreview } from "./api.ts";
 import type { AppData } from "./schema.ts";
+import type { Role } from "./sync/protocol.ts";
 import type { Copying } from "./transfer.ts";
 
 export interface App {
@@ -190,6 +191,35 @@ export interface Texts {
     confirm: ToConfirm & { title: string };
     /** Said on the start screen afterwards. */
     done: string;
+  };
+
+  /**
+   * Who takes part in something that people share, in an app where they do: its
+   * members, its invitations, and leaving it. type is what it is, such as "list".
+   */
+  people?: {
+    title: string;
+    /** The user's own name in the list: "Anna (you)". */
+    you: (name: string) => string;
+    roles: Record<Role, string>;
+    /** What the menu with a member's role is for. */
+    access: (name: string) => string;
+    /** In that menu. */
+    remove: string;
+    /** An invitation that nobody used yet, with its role, and how long it works. */
+    invitation: (role: string) => string;
+    validUntil: (date: string) => string;
+    withdraw: string;
+    /** What the menu next to the button for inviting is for. */
+    inviteAs: string;
+    invite: string;
+    link: ToCopy;
+    /** What the phone's own way to send the link calls it. */
+    subject: (name: string) => string;
+    /** Without an account: what one would do here, and the way to it. */
+    local: { text: (type: string) => string; signIn: string };
+    leave: (type: string) => string;
+    leaving: ToConfirm & { title: (name: string) => string };
   };
 
   /** Inviting someone to an account and nothing else, in an app where people share nothing. */

@@ -33,7 +33,7 @@ store.batch(() => { … }); // many edits at once: all or nothing, and one rende
 store.can("editor", book); // whether to offer editing at all
 ```
 
-A new root type also needs a place in the app's screens for sharing and invitations.
+A new root type also needs a place in the app's screens for sharing and invitations. `People` and `Leave` in `web/platform/ui/people.tsx` are most of it.
 
 ## Choosing types and fields
 

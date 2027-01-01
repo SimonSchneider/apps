@@ -48,6 +48,9 @@ export function useSharing<S extends Sharing>(id: string, store: Store, status: 
   };
   const change = (work: () => Promise<unknown>) => attempt(() => work().then(() => load()));
   return {
+    /** What it's about, with the user's role in it. */
+    scope,
+    status,
     info,
     error,
     link,
