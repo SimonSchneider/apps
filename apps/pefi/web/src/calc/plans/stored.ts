@@ -128,7 +128,7 @@ export function storedOf(book: Book): Stored {
         compareText(a.name, b.name) ||
         compareNumber(storedDay(a.event !== null, a.start, a.startOffset), storedDay(b.event !== null, b.start, b.startOffset)) ||
         compareNumber(a.createdAt ?? 0, b.createdAt ?? 0) ||
-        // pefigo leaves the rest to the order they were stored in, which an imported one's order says. One made here has none, and comes after, as toPefigo writes it.
+        // pefigo leaves the rest to the order they were stored in, which the order of one that came from there says. One made here has none, and comes after.
         compareNumber(a.order ?? Infinity, b.order ?? Infinity) ||
         compareText(a.id, b.id),
     ),

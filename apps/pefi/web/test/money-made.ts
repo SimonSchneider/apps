@@ -3,8 +3,7 @@
 import { type Day, dayOf } from "../src/calc/day.ts";
 import { type Household, givenOf, household, ratesOf } from "../src/calc/plans/index.ts";
 import type { Book } from "../src/model/book.ts";
-import { importedId } from "../src/model/ids.ts";
-import { bookOfExport, convert } from "../src/model/pefigo.ts";
+import { bookOfExport, convert, importedId } from "./pefigo.ts";
 import { type Tables, file, row } from "./made.ts";
 
 export const ECONOMY = "00000000-0000-4000-8000-000000000001";

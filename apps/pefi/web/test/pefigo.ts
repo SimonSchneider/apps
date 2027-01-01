@@ -1,18 +1,17 @@
-// Reads an export of pefigo, the app that pefi replaces, and writes one.
+// Reads an export of pefigo, the app that pefi replaced: for the tests, whose
+// made-up households are such exports (made.ts), as are the cases of the
+// reference (testdata/reference). The app itself no longer reads them.
 //
 // An export is {schema_version, exported_at, tables}: every table of pefigo's
-// database with its rows as they are stored. pefigo's own export from Settings
-// and tools/export-pefigo.py both make one. The script adds format, version and
-// checks. `tables` below says where every column goes, and CLAUDE.md how the
-// values differ. Files that people exported must stay importable.
-import type { Fields, Json } from "platform/sync/protocol.ts";
-import { dateOf, dayOf, fromParts, parts } from "../calc/day.ts";
-import { validPattern } from "../calc/pattern.ts";
-import { maxLength } from "../schema.gen.ts";
-import { bookOf, kinds, rowOf, type Book, type Kind } from "./book.ts";
-import { latestInFile, type Latest } from "./check.ts";
-import { balanceId, fileIdOf, importedId, madeIdOf, rateId } from "./ids.ts";
-import { LATEST } from "./stamps.ts";
+// database with its rows as they are stored. `tables` below says where every
+// column goes.
+import type { Fields } from "platform/sync/protocol.ts";
+import { dateOf, dayOf, fromParts, parts } from "../src/calc/day.ts";
+import { validPattern } from "../src/calc/pattern.ts";
+import { bookOf, kinds, rowOf, type Book, type Kind } from "../src/model/book.ts";
+import { type SavedFile, savedFile } from "../src/model/file.ts";
+import { balanceId, prefixOf } from "../src/model/ids.ts";
+import { maxLength } from "../src/schema.gen.ts";
 
 /** The schema of pefigo that this knows: the name of its latest migration. */
 export const SCHEMA = "0034_share_change_cash_account.sql";
@@ -23,11 +22,7 @@ export interface Imported {
   id: string;
   /** Every field that pefigo has a say about, also those that are empty. */
   fields: Fields;
-  /**
-   * What pefigo has no column for, and the import takes to be so until someone
-   * says otherwise here: these are written as if before every other edit
-   * (`assumedStamp`), so they never replace what was decided here.
-   */
+  /** What pefigo has no column for, and the export still says in its way: a Transfer Template with Matkort in its name is left out of Cashflows. */
   assumed?: Fields;
 }
 
@@ -38,13 +33,6 @@ export interface Problem {
   what: string;
   /** How many rows it is about. */
   rows: number;
-}
-
-/** What export-pefigo.py wrote into the file to check an import against. */
-export interface Checks {
-  /** The rows of each table. */
-  rows: Record<string, number>;
-  latest: Latest | undefined;
 }
 
 export interface Converted {
@@ -60,17 +48,6 @@ export interface Converted {
   /** How many entities of each kind they became. */
   counts: Record<Kind, number>;
   problems: Problem[];
-  /** Left out by pefigo's own export. */
-  checks: Checks | undefined;
-  /** The sum of every account's latest balance, worked out from the file's rows as the script does. */
-  latest: Latest;
-  /**
-   * Whether this economy exported the file itself (`exportFile`). Then what
-   * was made here has its own id, and the file says nothing about pefigo:
-   * nothing is marked as brought from there, and nothing is deleted for not
-   * being in it.
-   */
-  own: boolean;
 }
 
 /** The file is no export of pefigo that can be imported. The message is for the person who chose it. */
@@ -115,8 +92,7 @@ const LEFT_OUT_OF_CASHFLOWS = "Matkort";
  * no id: see convert. A column that isn't here has no home, and is reported.
  *
  * `without` has the fields of the type that no column of the table is for, and
- * why. toPefigo leaves them out. importedAt is one of every type: it is a note
- * of the import's.
+ * why. importedAt is one of every type: the time of the export.
  */
 export const tables: Record<string, { type: Kind; columns: Record<string, Column>; without?: Record<string, string> }> = {
   account_type: { type: "accountType", columns: { name: text("name"), color }, without: { createdAt: "pefigo doesn't store when an Account Type was made" } },
@@ -368,15 +344,6 @@ const settings: Record<string, { field: string; number?: true }> = {
   forecast_start_days: { field: "forecastStartDays" },
 };
 
-/**
- * The columns of a table that pefigo requires a number in, where pefi may
- * have none. The time a row was made isn't one: it only orders things, and a
- * row needn't have it.
- */
-export function requiredNumbers(table: string): string[] {
-  return Object.entries(tables[table]?.columns ?? {}).flatMap(([column, c]) => (c.is === "number" && !c.nullable && c !== createdAt ? [column] : []));
-}
-
 /** Every table an export has to have. One without a table would look as if everything in it had been deleted. */
 export const exported = [...Object.keys(tables), "account_snapshot", "startup_share_account", "app_setting"].sort();
 
@@ -389,7 +356,6 @@ const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)$/;
 const PLAIN = "-?[0-9]+(?:\\.[0-9]+)?";
 const FIXED = new RegExp(`^fixed\\((${PLAIN})\\)$`);
 const SPREAD = new RegExp(`^(uniform|normal)\\((${PLAIN}),(${PLAIN})\\)$`);
-const IS_PLAIN = new RegExp(`^${PLAIN}$`);
 /** The days that are dates with a year of four digits. */
 const [FIRST_DAY, LAST_DAY] = [-719_162, 2_932_896];
 
@@ -401,16 +367,8 @@ type RawRow = Record<string, unknown>;
  * clock. Throws NotAnExport for a file that can't be imported at all.
  */
 export function convert(file: unknown, economyId: string): Converted {
-  const { version, exportedAt, raw, checks, added } = opened(file);
-  const own = added?.["economy"] === economyId;
-  const idOf = (oldId: string): string | undefined => (own ? madeIdOf(oldId) : undefined) ?? importedId(economyId, oldId);
-  // Where the file has 0 for a number that the economy it is of doesn't have (`empty` in model/export.ts).
-  const emptied = new Set<string>();
-  for (const [table, columns] of Object.entries(isObject(added?.["empty"]) ? added["empty"] : {})) {
-    for (const [column, ids] of Object.entries(isObject(columns) ? columns : {})) for (const id of Array.isArray(ids) ? ids : []) emptied.add(JSON.stringify([table, column, id]));
-  }
-  // Which transfers have the switch on, where the file says so. One of pefigo says nothing, and the name decides.
-  const leftOutOfCashflows = Array.isArray(added?.["left_out_of_cashflows"]) ? new Set<unknown>(added["left_out_of_cashflows"]) : undefined;
+  const { version, exportedAt, raw } = opened(file);
+  const idOf = (oldId: string): string | undefined => importedId(economyId, oldId);
   const found = new Map<string, Problem>();
   const problem = (where: string, what: string, rows = 1) => {
     const known = found.get(`${where}\n${what}`);
@@ -499,11 +457,10 @@ export function convert(file: unknown, economyId: string): Converted {
           fields[c.field] = typeof value === "string" ? read.fit(column, c.field, value) : "";
           if (typeof value !== "string" || !isDate(value)) read.unreadable(column, value);
         } else if (c.is === "number") {
-          const left = emptied.size > 0 && emptied.has(JSON.stringify([table, column, row["id"]]));
-          const ok = !left && typeof value === "number" && Number.isFinite(value);
+          const ok = typeof value === "number" && Number.isFinite(value);
           fields[c.field] = ok ? value : null;
           // Nothing is fine where pefigo allows it, and for the time a row was made, which only orders things.
-          const empty = left || ((value === null || value === undefined) && (c.nullable || c === createdAt));
+          const empty = (value === null || value === undefined) && (c.nullable || c === createdAt);
           if (!ok && !empty) read.unreadable(column, value);
         } else if (c.is === "bool") {
           const on = value === true || value === 1 ? true : value === false || value === 0 ? false : undefined;
@@ -543,11 +500,10 @@ export function convert(file: unknown, economyId: string): Converted {
         if (column !== "id" && !(column in columns) && value !== null) problem(`${table}.${column}`, "is a column that pefi doesn’t know, and is left out");
       }
       if (type === "account") Object.assign(fields, { startup: false, taxRate: null, valuationDiscount: null });
-      if (type === "transfer" && !own) fields["order"] = stored.get(row)!;
-      if (!own) fields["importedAt"] = exportedAt;
-      if (type === "transfer" && leftOutOfCashflows) fields["noCashflow"] = leftOutOfCashflows.has(row["id"]);
+      if (type === "transfer") fields["order"] = stored.get(row)!;
+      fields["importedAt"] = exportedAt;
       // pefigo's Cashflows leaves these out by their name. Here the transfer says so, and the name means nothing.
-      const leftOut = type === "transfer" && !leftOutOfCashflows && typeof row["name"] === "string" && row["name"].includes(LEFT_OUT_OF_CASHFLOWS);
+      const leftOut = type === "transfer" && typeof row["name"] === "string" && row["name"].includes(LEFT_OUT_OF_CASHFLOWS);
       add(`${table}.id`, { type, id, fields, ...(leftOut && { assumed: { noCashflow: true } }) });
     }
   }
@@ -587,7 +543,7 @@ export function convert(file: unknown, economyId: string): Converted {
         continue;
       }
       read.refTo("account_id", "account", row["account_id"]);
-      const fields: Fields = { account, date: dateOf(date as number), amount: read.amountOf("balance", "amount", row["balance"]), ...(!own && { importedAt: exportedAt }) };
+      const fields: Fields = { account, date: dateOf(date as number), amount: read.amountOf("balance", "amount", row["balance"]), importedAt: exportedAt };
       add(`${table}.date`, { type: "balance", id: balanceId(account, date as number), fields });
       for (const [column, value] of Object.entries(row)) {
         if (!["account_id", "date", "balance"].includes(column) && value !== null) problem(`${table}.${column}`, "is a column that pefi doesn’t know, and is left out");
@@ -595,15 +551,7 @@ export function convert(file: unknown, economyId: string): Converted {
     }
   }
 
-  // Exchange rates, which pefigo fetches when it needs them and has no table for.
-  for (const given of Array.isArray(added?.["rates"]) ? (added["rates"] as unknown[]) : []) {
-    const { currency, rate, date } = isObject(given) ? given : {};
-    const read = typeof currency === "string" && /^[A-Z]{3}$/.test(currency) && typeof rate === "number" && rate > 0 && Number.isFinite(rate) && typeof date === "string" && (date === "" || isDate(date));
-    if (read) add("pefi.rates", { type: "rate", id: rateId(economyId, currency), fields: { currency, rate, date } });
-    else problem("pefi.rates", "has a value that can’t be read");
-  }
-
-  const economy: Fields = { currency: "", forecastSamples: null, forecastInterval: "", forecastStartDays: "", ...(!own && { importedAt: exportedAt }) };
+  const economy: Fields = { currency: "", forecastSamples: null, forecastInterval: "", forecastStartDays: "", importedAt: exportedAt };
   for (const row of raw["app_setting"]!) {
     const { key, value } = row;
     const setting = typeof key === "string" && Object.hasOwn(settings, key) ? settings[key] : undefined;
@@ -623,11 +571,11 @@ export function convert(file: unknown, economyId: string): Converted {
   const rows = Object.fromEntries(exported.map((name) => [name, raw[name]!.length]));
   const counts = Object.fromEntries(kinds.map((kind) => [kind, 0])) as Record<Kind, number>;
   for (const e of entities) counts[e.type]++;
-  return { economyId, exportedAt, schemaVersion: version, economy, entities, rows, counts, problems: [...found.values()], checks, latest: latestInFile(raw), own };
+  return { economyId, exportedAt, schemaVersion: version, economy, entities, rows, counts, problems: [...found.values()] };
 }
 
 /** Checks that it is an export, of a schema that can be read, with every table. */
-function opened(file: unknown): { version: string; exportedAt: number; raw: Record<string, RawRow[]>; checks: Checks | undefined; added: Record<string, unknown> | undefined } {
+function opened(file: unknown): { version: string; exportedAt: number; raw: Record<string, RawRow[]> } {
   const not = (why: string) => new NotAnExport(`This isn’t an export of pefigo: ${why}.`);
   if (!isObject(file)) throw not("it holds something else");
   if ("format" in file && file["format"] !== "pefigo") throw not("it is of another app");
@@ -647,18 +595,7 @@ function opened(file: unknown): { version: string; exportedAt: number; raw: Reco
   }
   const missing = exported.filter((name) => !(name in raw));
   if (missing.length > 0) throw not(`it has no table ${missing.join(", ")}`);
-  // What pefi adds to a file that it writes itself (model/export.ts). pefigo's have none of it.
-  return { version, exportedAt, raw, checks: checksOf(file["checks"]), added: isObject(file["pefi"]) ? file["pefi"] : undefined };
-}
-
-function checksOf(given: unknown): Checks | undefined {
-  if (!isObject(given)) return undefined;
-  const rows: Record<string, number> = {};
-  if (isObject(given["rows"])) for (const [name, n] of Object.entries(given["rows"])) if (typeof n === "number") rows[name] = n;
-  const l = given["latest_balances_total"];
-  const count = (value: unknown) => (typeof value === "number" ? value : 0);
-  const latest = isObject(l) ? { total: typeof l["total"] === "number" ? l["total"] : null, accounts: count(l["accounts"]), withoutBalance: count(l["without_snapshot"]), unreadable: count(l["unreadable"]) } : undefined;
-  return { rows, latest };
+  return { version, exportedAt, raw };
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -712,97 +649,6 @@ function storedOrder(rows: RawRow[]): Map<RawRow, number> {
 /** When a row was made as the calculations order by it: a time that can't be read counts as 0. */
 const madeAt = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) ? value : 0);
 
-/**
- * An economy as an export of pefigo. convert and then this gives back every
- * row of every table, except that:
- *
- *   - the rows of a table are in the order of their ids, not in the order they
- *     were stored in, which no query of pefigo reads. Except for the Transfer
- *     Templates: they are by created_at, and those of one moment in the order
- *     they were stored in (`order`), which decides where pefigo lists them,
- *   - updated_at is left out, except for investment rounds,
- *   - a column that can be NULL has NULL where the export had an empty text,
- *   - one date in an Event's recurrence is written with zeros (1970-01-21),
- *   - booleans are true and false, and account.is_isk is 0 or 1, as pefigo's
- *     own export has them,
- *   - exported_at is in UTC, and schema_version is the one that pefi knows.
- *
- * Several share changes of one account on one day are each written as a row
- * of their own, as everything else, so that pefi reads all of them back.
- * pefigo's own table takes one per account and day (its unique key on
- * account_id and date), and would refuse the others: `sameDayShareChanges`
- * counts them.
- *
- * What was made here has an id that says so (`fileIdOf` in ids.ts), and what
- * pefigo has no column for is left out (`without` in `tables`), such as
- * exchange rates and whether a Transfer Template is left out of the
- * Cashflows. model/export.ts adds those to the file that the app saves.
- *
- * `at` is the moment the export says it was made. Without one it is the moment
- * of the export that the economy came from, so that the same comes back.
- */
-export function toPefigo(book: Book, at?: number): { schema_version: string; exported_at: string; tables: Record<string, Record<string, Json>[]> } {
-  const economy = book.economy.id;
-  const old = (id: string): string => fileIdOf(economy, id);
-  const out: Record<string, Record<string, Json>[]> = {};
-  for (const [table, { type, columns }] of Object.entries(tables)) {
-    out[table] = (type === "transfer" ? asStored(book.transfer) : (book[type] as unknown as (Record<string, Json> & { id: string })[])).map((row) => {
-      const inEvent = "event_id" in columns && row["event"] !== null;
-      const back: Record<string, Json> = { id: old(row.id) };
-      for (const [column, c] of Object.entries(columns)) {
-        if (c.is === "dropped") {
-          if (c.back !== undefined) back[column] = c.back;
-          continue;
-        }
-        const value = row[c.field]!;
-        if (c.is === "text") back[column] = c.nullable && value === "" ? null : value;
-        else if (c.is === "date" || c.is === "number") back[column] = value;
-        else if (c.is === "bool") back[column] = c.asNumber ? Number(value !== !!c.inverted) : value !== !!c.inverted;
-        else if (c.is === "ref") back[column] = value === null ? null : old(value as string);
-        else if (c.is === "day") {
-          // A start without a date counts as 1970-01-01, which is day 0.
-          if (inEvent && c.offset) back[column] = row[c.offset] ?? (c.nullable ? null : 0);
-          else back[column] = value === "" ? (c.nullable ? null : 0) : dayOf(value as string);
-        } else if (c.is === "amount") back[column] = amountBack(value as string);
-        else back[column] = inEvent && c.once && row[c.once] !== null ? dateOf(row[c.once] as number) : value;
-      }
-      return back;
-    });
-  }
-  out["account_snapshot"] = book.balance.map((b) => ({ account_id: b.account === null ? null : old(b.account), date: b.date === "" ? 0 : dayOf(b.date), balance: amountBack(b.amount) }));
-  out["startup_share_account"] = book.account.filter((a) => a.startup).map((a) => ({ account_id: old(a.id), tax_rate: a.taxRate, valuation_discount_factor: a.valuationDiscount }));
-  const e = book.economy as unknown as Record<string, Json>;
-  out["app_setting"] = Object.entries(settings).flatMap(([key, { field }]) => (e[field] === "" || e[field] === null ? [] : [{ key, value: String(e[field]) }]));
-  // A moment in UTC, as pefigo writes it, and not a day.
-  const made = new Date(at ?? book.economy.importedAt ?? book.economy.createdAt ?? 0).toISOString().replace(".000Z", "Z");
-  return { schema_version: SCHEMA, exported_at: made, tables: out };
-}
-
-/**
- * How many share changes are not the first of their account on their day, as
- * toPefigo writes the day: in an Event, the days after its date. pefigo's
- * database holds one per account and day, so it can't take these rows of an
- * export.
- */
-export function sameDayShareChanges(book: Pick<Book, "shareChange">): number {
-  const days = new Set(book.shareChange.map((c) => JSON.stringify([c.account, c.event !== null ? (c.offset ?? 0) : c.date === "" ? 0 : dayOf(c.date)])));
-  return book.shareChange.length - days.size;
-}
-
-/**
- * Transfer Templates by the moment they were made, and those of one moment in
- * the order pefigo stored them. One made here has no place, and comes after
- * those that have one, by id.
- */
-function asStored(transfers: Book["transfer"]): (Record<string, Json> & { id: string })[] {
-  const place = (row: Book["transfer"][number]) => row.order ?? Infinity;
-  // The sort keeps the order of the ids where nothing else decides.
-  return [...transfers].sort((a, b) => madeAt(a.createdAt) - madeAt(b.createdAt) || (place(a) === place(b) ? 0 : place(a) < place(b) ? -1 : 1)) as unknown as (Record<string, Json> & { id: string })[];
-}
-
-/** An amount as pefigo stores it: a number alone is fixed(…) there. */
-const amountBack = (value: string): string => (IS_PLAIN.test(value) ? `fixed(${value})` : value);
-
 /** The Book of what an export holds, as it would be in an economy that has nothing else. */
 export function bookOfExport(converted: Converted, name = ""): Book {
   const { economyId, economy, entities } = converted;
@@ -810,4 +656,34 @@ export function bookOfExport(converted: Converted, name = ""): Book {
     rowOf("economy", economyId, economyId, { ...economy, name }),
     entities.map((e) => rowOf(e.type, e.id, economyId, { ...e.assumed, ...e.fields })),
   );
+}
+
+/** Stamps have 12 hex digits for the time, and an export is of a time that fits. */
+const LATEST = 2 ** 48 - 1;
+
+/**
+ * The file that Pefi saves, of what an export holds: what a browser test
+ * opens to start from a made-up household or a reference case.
+ */
+export function savedOf(exported: unknown, name = "My economy"): SavedFile {
+  return savedFile(bookOfExport(convert(exported, crypto.randomUUID()), name));
+}
+
+/** An id of pefigo that can be kept. Its own are 15 or 32 characters, and the longest that fits after a prefix is 41. */
+const OLD_ID = /^[A-Za-z0-9_-]{1,32}$/;
+
+/**
+ * The id that something has here when its id in pefigo is oldId, or undefined
+ * if that id can't be kept: the economy's id in 22 characters, and the old id
+ * after it, so that within an economy the ids sort as pefigo's do, which is
+ * how pefigo decides between entries of the same day.
+ */
+export function importedId(economyId: string, oldId: string): string | undefined {
+  return OLD_ID.test(oldId) ? `${prefixOf(economyId)}-${oldId}` : undefined;
+}
+
+/** The id in pefigo of something that came from there into this economy, or undefined if it was made here. */
+export function oldIdOf(economyId: string, id: string): string | undefined {
+  const prefix = `${prefixOf(economyId)}-`;
+  return id.startsWith(prefix) ? id.slice(prefix.length) : undefined;
 }

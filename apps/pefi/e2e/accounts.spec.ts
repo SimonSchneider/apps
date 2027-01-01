@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { amount } from "../web/src/ui/format.ts";
 import { row as made } from "../web/test/made.ts";
-import { importMade, made as household } from "./balances.made.ts";
-import { places, sizes, written } from "./helpers.ts";
+import { openMade, made as household } from "./balances.made.ts";
+import { openFile, places, sizes, written } from "./helpers.ts";
 import { reference } from "./reference.ts";
 
 /** Figures are grouped with spaces that don't break, which nobody types in a test. */
@@ -17,7 +17,7 @@ for (const [size, device] of Object.entries(sizes)) {
     test.use(device);
 
     test("an account is added, given a balance and a growth model, deleted and brought back", async ({ page }) => {
-      await importMade(page);
+      await openMade(page);
       await places(page).getByRole("link", { name: "Balances" }).click();
       await page.getByRole("navigation", { name: "Balances" }).getByRole("link", { name: "Accounts" }).click();
       // The Net Worth, with what is above zero as Assets and the loan as Liabilities, and the accounts by type.
@@ -99,7 +99,7 @@ for (const [size, device] of Object.entries(sizes)) {
 }
 
 test("an account’s page changes what it is, and says what can’t be saved next to the field", async ({ page }) => {
-  await importMade(page);
+  await openMade(page);
   await accounts(page);
   await row(page, "Savings").click();
   // A name is needed: an empty one isn't saved.
@@ -170,7 +170,7 @@ test("an account’s page changes what it is, and says what can’t be saved nex
 });
 
 test("a Startup Share account has its own settings, and no balances", async ({ page }) => {
-  await importMade(page);
+  await openMade(page);
   await accounts(page);
   await page.getByRole("link", { name: "Add an account" }).click();
   const sheet = page.getByRole("dialog", { name: "New account" });
@@ -209,7 +209,7 @@ test("a Startup Share account has its own settings, and no balances", async ({ p
 test("a growth model of an Event that isn’t planned never applies today, and says what it waits for", async ({ page }) => {
   // Two growth models of one account: the stored plan's, and a higher one from the day of an Event that isn't planned, which was a year ago.
   await page.clock.setFixedTime(new Date(2026, 11, 31, 12));
-  await importMade(page, {
+  await openMade(page, {
     ...household(),
     event: [made.event("event-cabin-01", 20454, { name: "The cabin", planned: false })],
     growth_model: [
@@ -233,21 +233,18 @@ test("a growth model of an Event that isn’t planned never applies today, and s
 interface Case {
   name: string;
   today: string;
-  export: unknown;
+  export: { tables: { account: { id: string; name: string }[] } };
   expect: { accounts: { id: string; current_balance: number | null }[]; net_worth?: { total: number; assets: number; liabilities: number }; dashboard?: { net_worth: { total: number; assets: number; liabilities: number } } };
 }
 
-test("a reference case of pefigo is imported, and the accounts hold what pefigo said", async ({ page }) => {
+test("the accounts of a reference case hold what pefigo said", async ({ page }) => {
   // Six accounts, one of them Startup Shares that are worth what their rounds say.
   const c = reference<Case>("generated/60");
-  const names = new Map((c.export as { tables: { account: { id: string; name: string }[] } }).tables.account.map((a) => [a.id, a.name]));
+  const names = new Map(c.export.tables.account.map((a) => [a.id, a.name]));
   // The day pefigo answered on.
   await page.clock.install({ time: new Date(`${c.today}T12:00:00`) });
   await page.goto("/");
-  await page.getByRole("link", { name: "Import from pefigo" }).click();
-  await page.getByLabel("Export of pefigo").setInputFiles({ name: "pefigo-export.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(c.export)) });
-  await page.getByRole("button", { name: "Import", exact: true }).click();
-  await expect(page.getByText("Everything in the file is here")).toBeVisible();
+  await openFile(page, c.export);
   await accounts(page);
   const expected = c.expect.net_worth ?? c.expect.dashboard!.net_worth;
   await expect(worth(page)).toContainText(has(amount(expected.total)));

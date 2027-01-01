@@ -123,23 +123,75 @@ test("today and the dates in range are marked, today first", () => {
   for (const m of layout.markers) assert.equal(m.x, layout.x(m.day));
 });
 
-test("names of dates never overlap, and those without room have none", () => {
+/** The names that are placed, as boxes. */
+const boxes = (layout: ReturnType<typeof layoutTime>) => layout.markers.filter((m) => m.label).map((m) => ({ ...m.label!, row: m.row, name: m.name, at: m.x }));
+
+test("names of dates never overlap, and no line runs through the name of another date", () => {
   for (const width of [326, 700, 1180]) {
     const layout = layoutTime({ ...input, markers, width });
-    const boxes = layout.markers.filter((m) => m.label).map((m) => ({ row: m.row, y: m.label!.y, from: m.label!.x, to: m.label!.x + m.name.length * 11 * 0.58 + (m.today ? 0 : 9), name: m.name }));
-    for (const a of boxes) {
+    const all = boxes(layout);
+    for (const a of all) {
       assert.ok(a.from >= 0 && a.to <= width, `${a.name} at ${width}`);
-      for (const b of boxes) if (a !== b && a.y === b.y) assert.ok(a.to < b.from || b.to < a.from, `${a.name} over ${b.name} at ${width}`);
+      for (const b of all) {
+        if (a === b || a.row !== b.row) continue;
+        if (a.line === b.line) assert.ok(a.to < b.from || b.to < a.from, `${a.name} over ${b.name} at ${width}`);
+        // The line of a name further up passes those under it.
+        if (a.row === "top" && a.line > b.line) assert.ok(a.at <= b.x || a.at >= b.to, `the line of ${a.name} through ${b.name} at ${width}`);
+      }
     }
-    assert.ok(layout.markers[0]!.label, "today always has its name");
+    // Every date has its line. Only on a phone one has no name: it is longer than the room on either side of its line.
+    assert.equal(layout.markers.length, 6);
+    assert.deepEqual(layout.markers.filter((m) => !m.label).map((m) => m.name), width < 400 ? ["A name that is rather long"] : [], `at ${width}`);
   }
-  // On a phone the three dates within a few months can't all be named on two lines.
-  const phone = layoutTime({ ...input, markers });
-  assert.ok(phone.markers.filter((m) => m.row === "top" && !m.label).length >= 1);
-  // The room for names is there before any are placed: two lines above, one below.
-  assert.equal(phone.plot.top, 6 + 2 * 14);
-  assert.equal(phone.plot.bottom, 260 - 20 - 14);
+});
+
+test("dates that are close have their names on lines of their own, next to their lines, and the plot gives them the room", () => {
+  // The three dates within a few months make stairs: the one furthest right is lowest.
+  const chart = layoutTime({ ...input, markers, width: 700 });
+  const of = (name: string) => chart.markers.find((m) => m.name === name)!;
+  assert.deepEqual(["Close by", "A name that is rather long", "Car paid off"].map((name) => of(name).label!.line), [0, 1, 2]);
+  for (const name of ["Close by", "A name that is rather long", "Car paid off"]) {
+    // Its dot is on its line, which ends there.
+    assert.equal(of(name).label!.dot, of(name).x);
+    assert.equal(of(name).y1, of(name).label!.y - 4);
+  }
+  // One with no other date under it has its name above its line.
+  const later = of("Later");
+  assert.equal(later.label!.line, 0);
+  assert.ok(later.label!.from < later.x && later.label!.to > later.x);
+  // As many lines of names as were used: three above, one below. Without dates there is only today.
+  assert.equal(chart.plot.top, 6 + 3 * 14);
+  assert.equal(chart.plot.bottom, 260 - 20 - 14);
   assert.equal(layoutTime(input).plot.top, 6 + 14);
+  // Near the right edge a name is to the left of its line.
+  const edge = layoutTime({ ...input, markers: [{ day: d("2030-12-31"), name: "The end of it all" }, { day: d("2030-11-30"), name: "Just before it" }] });
+  const [before, end] = [edge.markers.find((m) => m.name === "Just before it")!, edge.markers.find((m) => m.name === "The end of it all")!];
+  assert.ok(end.label!.to <= end.x + 3 && before.label!.to <= before.x + 3);
+  assert.deepEqual([before.label!.line, end.label!.line], [0, 1]);
+});
+
+test("when there are more dates in one place than lines of names, the first ones given are named and all have their line", () => {
+  const many: Marker[] = Array.from({ length: 9 }, (_, i) => ({ day: d("2028-01-01") + i * 7, name: `Date number ${i + 1}` }));
+  const layout = layoutTime({ ...input, markers: many });
+  assert.equal(layout.markers.length, 10);
+  // A chart this high has four lines of names: today has its own place, further left.
+  assert.deepEqual(layout.markers.filter((m) => m.label && !m.today).map((m) => m.name), ["Date number 1", "Date number 2", "Date number 3", "Date number 4"]);
+  assert.equal(layout.plot.top, 6 + 4 * 14);
+  for (const m of layout.markers) assert.deepEqual([m.y2, m.label ? true : m.y1 === layout.plot.top], [layout.plot.bottom, true]);
+  // A name above its line would take the room of the lowest of them: it goes next to its line, and all keep theirs.
+  const beside = layoutTime({ ...input, markers: [...many, { day: d("2030-04-13"), name: "X1" }] });
+  const x1 = beside.markers.find((m) => m.name === "X1")!;
+  assert.deepEqual([x1.label!.line, x1.label!.dot], [0, x1.x]);
+  assert.equal(beside.markers.filter((m) => m.label).length, 6);
+  // A higher chart has more.
+  assert.equal(layoutTime({ ...input, height: 384, markers: many }).markers.filter((m) => m.label && !m.today).length, 6);
+});
+
+test("the readout stops on the days with a point and on the dates between them", () => {
+  const layout = layoutTime({ ...input, markers });
+  assert.ok(layout.stops.includes(d("2027-06-01")) && !layout.days.includes(d("2027-06-01")));
+  assert.equal(layout.stops.length, layout.days.length + 5);
+  assert.deepEqual(readingAt(layout, d("2027-06-01")).markers, ["Car paid off"]);
 });
 
 test("series are named at their ends on a wide chart only, and names that would touch are left out", () => {

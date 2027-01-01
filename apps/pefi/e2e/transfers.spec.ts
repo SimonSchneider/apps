@@ -2,10 +2,10 @@
 // ending, duplicating and deleting transfers, phone-sized and wide.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { amount, signedAmount } from "../web/src/ui/format.ts";
-import { ids, tables } from "../web/test/money-made.ts";
-import { importMade } from "./balances.made.ts";
+import { tables } from "../web/test/money-made.ts";
+import { openMade } from "./balances.made.ts";
 import { lastWritten, places, signIn, sizes, synced, unique, written } from "./helpers.ts";
-import { exactly, has, importCase, reference } from "./reference.ts";
+import { exactly, has, openCase, reference } from "./reference.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -50,11 +50,11 @@ for (const [size, device] of Object.entries(sizes)) {
   test.describe(`in a ${size} window`, () => {
     test.use(device);
 
-    test("the list of an imported reference case has pefigo's rows", async ({ page }) => {
+    test("the list of a reference case has pefigo's rows", async ({ page }) => {
       // 23 rows, 5 of them groups, in every state, and 6 that the Baseline leaves out.
       const c = reference("generated/78");
       const schedule = c.expect["schedule"];
-      await importCase(page, c);
+      await openCase(page, c);
       await open(page);
 
       // Every row in pefigo's order, with its state and what it moves today.
@@ -96,7 +96,7 @@ for (const [size, device] of Object.entries(sizes)) {
 
     test("an income, an expense and a transfer between accounts are made, ended, duplicated, deleted and brought back", async ({ page }) => {
       await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
-      await importMade(page);
+      await openMade(page);
       await open(page);
       await expect(page.getByText("There are no transfers yet.")).toBeVisible();
 
@@ -243,17 +243,16 @@ for (const [size, device] of Object.entries(sizes)) {
 
 test("a transfer in an Event happens on days after it, and an End can be in another Event", async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
-  await importMade(page, tables());
-  // The ids the import gave: the economy's own prefix before pefigo's.
-  await page.goto("/money/transfers");
-  await row(page, "Rent").click();
-  await expect(page.getByRole("heading", { level: 1, name: "Rent" })).toBeVisible();
-  const prefix = new URL(page.url()).pathname.split("/").pop()!.replace(ids.rent, "");
-  const [move, yearOff, checking] = [prefix + ids.move, prefix + ids.yearOff, prefix + ids.checking];
+  await openMade(page, tables());
+  // The ids of the two Events and of the account, which the form's choices have.
+  await page.goto("/money/transfers/new");
+  const sheet = page.getByRole("dialog", { name: "New transfer" });
+  const chosen = async (label: string, name: RegExp) => (await field(sheet, label).locator("option").filter({ hasText: name }).first().getAttribute("value"))!;
+  const [move, yearOff, checking] = [await chosen("Event", /^Move/), await chosen("Event", /^A year off/), await chosen("From", /^Checking/)];
+  expect([move, yearOff, checking].every((id) => id.length > 8)).toBe(true);
 
   // The address says where a new one starts: in the Event, from the account.
   await page.goto(`/money/transfers/new?event=${move}&from=${checking}`);
-  const sheet = page.getByRole("dialog", { name: "New transfer" });
   await expect(field(sheet, "Event")).toHaveValue(move);
   await expect(field(sheet, "From")).toHaveValue(checking);
   await expect(field(sheet, "Start")).toHaveValue("+0");
@@ -269,7 +268,7 @@ test("a transfer in an Event happens on days after it, and an End can be in anot
   expect((await written(page)).at(-1)!.fields).toMatchObject({ name: "Movers", from: checking, event: move, recurrence: "", onceOffset: 3, start: "", startOffset: 3, amount: "12000", disabled: false });
   await expect(page.getByRole("region", { name: "Today" })).toContainText(/once, on 4\sMarch\s2027\./);
 
-  // The rent ends with the move, though it isn't in that Event: pefigo's End in an Event.
+  // The rent ends with the move, though it isn't in that Event: an End in an Event.
   await page.goto("/money/transfers");
   await row(page, "Rent").click();
   const ends = page.getByRole("list", { name: "Ends" }).getByRole("listitem");
@@ -289,7 +288,7 @@ test("a transfer in an Event happens on days after it, and an End can be in anot
 
 test("someone who may only look sees every transfer and changes none", async ({ browser }) => {
   const anna = await signIn(browser, unique("Anna"));
-  await importMade(anna, tables());
+  await openMade(anna, tables());
   await synced(anna);
   await anna.goto("/more/sharing");
   await anna.getByLabel("Name of the economy").fill("Home");

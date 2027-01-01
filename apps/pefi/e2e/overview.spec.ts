@@ -4,10 +4,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { amount, num, shortDate } from "../web/src/ui/format.ts";
 import { household, row } from "../web/test/made.ts";
-import { importMade } from "./balances.made.ts";
+import { openMade } from "./balances.made.ts";
 import { places, sizes, startEmpty } from "./helpers.ts";
 import { TIMES_78, budgetOf } from "./budgeted.ts";
-import { has, importCase, reference } from "./reference.ts";
+import { has, openCase, reference } from "./reference.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -35,7 +35,7 @@ for (const [size, device] of Object.entries(sizes)) {
     test("the Overview of a reference case has pefigo's Net Worth and budget, and a forecast that finishes", async ({ page }) => {
       const c = reference(CASE);
       const { net_worth: worth, account_type_groups: groups } = c.expect["dashboard"];
-      await importCase(page, c);
+      await openCase(page, c);
       await overview(page);
 
       // pefigo's four numbers.
@@ -92,7 +92,7 @@ for (const [size, device] of Object.entries(sizes)) {
 
 test("a finished forecast is there at once after loading again without the network, and an edit starts a new one", async ({ page }) => {
   const c = reference(CASE);
-  await importCase(page, c);
+  await openCase(page, c);
   await overview(page);
   await finished(page);
   await expect(status(page)).not.toContainText("kept from");
@@ -130,11 +130,10 @@ test("an economy without accounts says where to start", async ({ page }) => {
   await startEmpty(page);
   await expect(page.getByText("Nothing to see yet.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Add an account" })).toHaveAttribute("href", "/balances/accounts/new");
-  await expect(page.getByRole("link", { name: "Import from pefigo" })).toHaveAttribute("href", "/more/import");
 });
 
 test("accounts without a balance: the numbers are there, and the chart's place says what to record", async ({ page }) => {
-  await importMade(page, { ...household(), account_snapshot: [], startup_share_account: [], investment_round: [], share_change: [], startup_share_option: [] });
+  await openMade(page, { ...household(), account_snapshot: [], startup_share_account: [], investment_round: [], share_change: [], startup_share_option: [] });
   await overview(page);
   await expect(sums(page)).toContainText(has(`Net worth${amount(0)}`));
   await expect(page.getByText("No balance is recorded yet.")).toBeVisible();
@@ -143,8 +142,37 @@ test("accounts without a balance: the numbers are there, and the chart's place s
   await expect(page).toHaveURL(/\/balances$/);
 });
 
+test("Special Dates that are close together all have their line and their name in the chart, and the readout stops on them", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
+  const dates = [
+    ["2028-06-01", "Move"],
+    ["2028-07-01", "Preschool"],
+    ["2028-08-15", "Back at work"],
+    ["2036-01-01", "Retirement"],
+  ] as const;
+  await openMade(page, { ...household(), special_date: dates.map(([date, name], i) => row.specialDate(`day-${i}`, date, { name })), app_setting: [row.setting("default_currency", "SEK"), row.setting("forecast_samples", "200")] });
+  await overview(page);
+  await expect(status(page)).toContainText(has(`Forecast to ${shortDate("2036-01-01")}`));
+  // Today, the four Special Dates and the Event, by day. On a phone the three within three months have their names on three lines.
+  const marks = chart(page).locator(".chart-marker");
+  await expect(marks.locator("line")).toHaveCount(6);
+  await expect(marks.locator("text")).toHaveText(["Today", "Event event-apartment", "Move", "Preschool", "Back at work", "Retirement"]);
+  const heights = await marks.locator("text").evaluateAll((texts) => texts.map((t) => t.getAttribute("y")));
+  expect(new Set(heights.slice(2, 5)).size).toBe(3);
+
+  // With the keys the readout goes from day to day, and names the date it is on.
+  const slider = chart(page).getByRole("slider", { name: "Net worth by account type, over time" });
+  const when = chart(page).locator(".chart-readout-when");
+  await slider.focus();
+  for (let i = 0; i < 12 && !(await when.textContent())?.includes("Move"); i++) await slider.press("ArrowRight");
+  await expect(when).toContainText(has(`${shortDate("2028-06-01")}`));
+  await expect(when).toContainText("Move");
+  await slider.press("ArrowRight");
+  await expect(when).toContainText("Preschool");
+});
+
 test("without a Special Date the history is there, and the chart says what the forecast needs", async ({ page }) => {
-  await importMade(page, { ...household(), special_date: [] });
+  await openMade(page, { ...household(), special_date: [] });
   await overview(page);
   await expect(chart(page).getByRole("slider", { name: "Net worth by account type, over time" })).toBeVisible();
   await expect(chart(page).getByRole("alert")).toContainText("The forecast here runs to your last Special Date, and there is none yet.");
@@ -165,7 +193,7 @@ test("a gross Salary whose tax table isn't on the device, offline: the forecast 
   });
   const gross = "salary-acme-0123456789abcdef0123";
   const tables = household();
-  await importMade(page, { ...tables, salary: [row.salary(gross, { name: "Acme", to_account_id: "acc-checking-01", is_gross: true, kommun: "NORDVIK", forsamling: "NORDVIKS" })], special_date: [row.specialDate("day-retirement", "2027-06-01")], app_setting: [row.setting("default_currency", "SEK"), row.setting("forecast_samples", "200")] });
+  await openMade(page, { ...tables, salary: [row.salary(gross, { name: "Acme", to_account_id: "acc-checking-01", is_gross: true, kommun: "NORDVIK", forsamling: "NORDVIKS" })], special_date: [row.specialDate("day-retirement", "2027-06-01")], app_setting: [row.setting("default_currency", "SEK"), row.setting("forecast_samples", "200")] });
   await overview(page);
   await expect(chart(page).getByRole("alert")).toContainText("A gross Salary needs");
   await expect(chart(page).getByRole("alert")).toContainText("from Skatteverket, and it isn’t on this device yet.");

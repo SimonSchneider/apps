@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { amount } from "../web/src/ui/format.ts";
 import { row, type Tables } from "../web/test/made.ts";
-import { importMade } from "./balances.made.ts";
-import { signIn, sizes, synced, unique, written } from "./helpers.ts";
+import { openMade } from "./balances.made.ts";
+import { openFile, signIn, sizes, synced, unique, written } from "./helpers.ts";
 import { reference } from "./reference.ts";
 
 /** Figures are grouped with spaces that don't break, which nobody types in a test. */
@@ -73,17 +73,14 @@ for (const [size, device] of Object.entries(sizes)) {
   test.describe(`in a ${size} window`, () => {
     test.use(device);
 
-    test("a reference case of pefigo is imported, and its bills cost what pefigo said", async ({ page }) => {
+    test("the bills of a reference case cost what pefigo said", async ({ page }) => {
       // Two Bill accounts, one of them switched off, with eight Bills, some in other currencies.
       const c = reference<Case>("generated/75");
       await page.clock.install({ time: new Date(`${c.today}T12:00:00`) });
-      // An import brings no rates: the first visit fetches them, here the ones pefigo counted with.
+      // The household has no rates: the first visit fetches them, here the ones pefigo counted with.
       const server = await rateServer(page, Object.fromEntries(c.given.rates.filter((r) => r.rate !== undefined).map((r) => [r.from + r.to, r.rate!])));
       await page.goto("/");
-      await page.getByRole("link", { name: "Import from pefigo" }).click();
-      await page.getByLabel("Export of pefigo", { exact: true }).setInputFiles({ name: "pefigo-export.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(c.export)) });
-      await page.getByRole("button", { name: "Import", exact: true }).click();
-      await expect(page.getByText("Everything in the file is here")).toBeVisible();
+      await openFile(page, c.export);
 
       await page.goto("/money/bills");
       await expect(page.getByRole("heading", { level: 1, name: "Bills" })).toBeVisible();
@@ -130,7 +127,7 @@ for (const [size, device] of Object.entries(sizes)) {
       await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
       // The rate server can't be reached.
       const server = await rateServer(page, { EURSEK: 11.47 }, true);
-      await importMade(page, home());
+      await openMade(page, home());
       await page.goto("/money/bills");
       await expect(page.getByText("There are no bills yet.")).toBeVisible();
 
@@ -291,7 +288,7 @@ for (const [size, device] of Object.entries(sizes)) {
 test("a bill made for an Event is in it, and so is its amount", async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
   await rateServer(page, { EURSEK: 11.5 });
-  await importMade(page, { ...withBills(), event: [row.event("event-move-00001", 20878, { name: "Move" })] });
+  await openMade(page, { ...withBills(), event: [row.event("event-move-00001", 20878, { name: "Move" })] });
   await page.goto("/money/bills");
   await billsOf(page, "Home").first().getByRole("link").click();
   const event = (await page.getByLabel("Event", { exact: true }).locator("option", { hasText: "Move" }).getAttribute("value"))!;
@@ -318,7 +315,7 @@ test("a bill account that doesn't pay once a month warns about its bills by the 
   await rateServer(page);
   const BOAT = "bill-boat-0123456789abcdef012345";
   // The bill account pays on the 10th of every third month. The boat costs 3 600 a year, and the chimney sweep 300 each time.
-  await importMade(page, {
+  await openMade(page, {
     ...home(),
     bill_account: [row.billAccount(HOME, { name: "Quarterly", from_account_id: "acc-checking-01", recurrence: "*-*/3-10" })],
     bill: [row.bill(BOAT, HOME, { name: "Boat" }), row.bill("bill-chimney-0123456789abcdef012", HOME, { name: "Chimney" })],
@@ -357,7 +354,7 @@ test("a bill account that doesn't pay once a month warns about its bills by the 
 test("someone who may only look sees every bill and changes none, nor fetches a rate", async ({ browser }) => {
   const anna = await signIn(browser, unique("Anna"));
   const annas = await rateServer(anna, { EURSEK: 11.5 }, true);
-  await importMade(anna, withBills());
+  await openMade(anna, withBills());
   await synced(anna);
   await anna.goto("/more/sharing");
   await anna.getByLabel("Name of the economy", { exact: true }).fill("Home");

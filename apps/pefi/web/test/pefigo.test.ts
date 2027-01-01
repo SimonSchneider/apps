@@ -1,12 +1,9 @@
 // What an export of pefigo becomes, rule by rule, with made-up tables.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Fields } from "platform/sync/protocol.ts";
-import { dayOf } from "../src/calc/day.ts";
-import { importedId, prefixOf } from "../src/model/ids.ts";
-import { bookOfExport, convert, exported, NotAnExport, sameDayShareChanges, tables, toPefigo, type Converted } from "../src/model/pefigo.ts";
-import { defaults } from "../src/schema.gen.ts";
+import { prefixOf } from "../src/model/ids.ts";
+import { bookOfExport, convert, NotAnExport, type Converted } from "./pefigo.ts";
 import { AT, AT_MS, file, household, row, SCHEMA } from "./made.ts";
 
 const ECONOMY = "00000000-0000-4000-8000-000000000001";
@@ -218,10 +215,6 @@ test("a Transfer Template with Matkort in its name is taken to be left out of th
   // In an economy with nothing else, it is so.
   const book = bookOfExport(c);
   assert.deepEqual(book.transfer.map((t) => [t.name, t.noCashflow]), [["Matkort", true], ["Lunch (Matkort), monthly", true], ["matkort", false], ["Mat kort", false], ["Rent", false]]);
-  // And it isn't written back: the name says it to pefigo, and to the next import.
-  const back = toPefigo(book).tables["transfer_template"]!;
-  assert.deepEqual(back.map((r) => ({ ...r })), given.tables["transfer_template"]!.map(({ updated_at: _, ...r }) => r));
-  assert.deepEqual(convert(file({ transfer_template: back }), ECONOMY).entities.map((e) => e.assumed), c.entities.filter((e) => e.type === "transfer").map((e) => e.assumed));
 });
 
 test("a Startup Share account is an account with its tax and discount", () => {
@@ -267,22 +260,12 @@ test("every row of the household finds its place", () => {
     event: 1, specialDate: 1, yearlyParams: 1, rate: 0,
   });
   assert.equal(Object.values(c.rows).reduce((a, b) => a + b), 33);
-  // 12 500.5 on the checking account, the middle of 100 000 and 200 000 in savings, and the mortgage. Not the shares.
-  assert.deepEqual(c.latest, { total: 12500.5 + 150000 - 2000000, accounts: 3, withoutBalance: 0, unreadable: 0 });
-  assert.equal(c.checks, undefined);
   const refs = fieldsOf(c, "transfer-rent-0123456789abcdef01");
   assert.equal(refs["order"], 0);
   assert.equal(refs["from"], `${P}-acc-checking-01`);
   assert.equal(refs["category"], `${P}-category-housing-0123456789abcde`);
   // The longest id that pefigo makes still fits: 22, a dash and 32.
   assert.equal((refs["category"] as string).length, 55);
-});
-
-test("the file of the export script has numbers to check against", () => {
-  const made = { format: "pefigo", version: 1, ...file(household()), checks: { rows: { account: 4, account_snapshot: 4 }, rows_left_out: { api_cache: 12 }, latest_balances_total: { total: -1837499.5, accounts: 3, without_snapshot: 0, unreadable: 0 } } };
-  const c = convert(made, ECONOMY);
-  assert.deepEqual(c.checks, { rows: { account: 4, account_snapshot: 4 }, latest: { total: -1837499.5, accounts: 3, withoutBalance: 0, unreadable: 0 } });
-  assert.deepEqual(c.problems, []);
 });
 
 test("what pefigo fetched or worked out is left out without a word, and what is unknown is reported", () => {
@@ -385,75 +368,6 @@ test("rows that can't be kept whole are reported", () => {
   assert.equal(c.counts.balance, 1);
 });
 
-/** The columns of every table in pefigo's schema, read from the copy of it that the export script is tested with. */
-function schemaOfPefigo(): Map<string, string[]> {
-  const sql = readFileSync(new URL("../../tools/schema-0034.sql", import.meta.url), "utf8");
-  const found = new Map<string, string[]>();
-  for (const [, name, body] of sql.matchAll(/CREATE TABLE "?(\w+)"? \(([^;]*)\);/g)) {
-    // A comma inside brackets is in a key of two columns, and not between two columns.
-    const parts = body!.replace(/\([^()]*\)/g, "").split(",");
-    const columns = parts.map((part) => part.trim().split(/\s+/)[0]!).filter((word) => word !== "" && !["FOREIGN", "PRIMARY", "UNIQUE", "CHECK"].includes(word));
-    found.set(name!, columns);
-  }
-  return found;
-}
-
-test("every table of pefigo and every column has a home or a reason", () => {
-  const schema = schemaOfPefigo();
-  assert.equal(schema.size, 30);
-  assert.equal(exported.length, 25);
-  // The five that hold nothing to move: what pefigo fetched or worked out, its unused users, and the migrator's notes.
-  assert.deepEqual([...schema.keys()].filter((name) => !exported.includes(name)).sort(), ["api_cache", "favicon_cache", "forecast_cache", "schema_migrations", "user"]);
-  const special: Record<string, string[]> = { account_snapshot: ["account_id", "date", "balance"], startup_share_account: ["account_id", "tax_rate", "valuation_discount_factor"], app_setting: ["key", "value"] };
-  for (const name of exported) {
-    const known = special[name] ?? ["id", ...Object.keys(tables[name]!.columns)];
-    assert.deepEqual([...schema.get(name)!].sort(), [...known].sort(), name);
-  }
-  for (const [name, { columns }] of Object.entries(tables)) {
-    for (const [column, c] of Object.entries(columns)) if (c.is === "dropped") assert.ok(c.why.length > 20, `${name}.${column}`);
-  }
-  // The made-up rows of these tests have every one of the columns, and none is unknown.
-  const made = file(household());
-  for (const name of exported) assert.deepEqual(Object.keys(made.tables[name]![0]!).sort(), [...schema.get(name)!].sort(), name);
-  assert.deepEqual(convert(made, ECONOMY).problems, []);
-});
-
-test("every field of pefi has a column of pefigo or a reason", () => {
-  const types = defaults as unknown as Record<string, Record<string, unknown>>;
-  for (const [name, { type, columns, without }] of Object.entries(tables)) {
-    const homes = new Set<string>(["importedAt"]);
-    for (const c of Object.values(columns)) {
-      if (c.is === "dropped") continue;
-      homes.add(c.field);
-      if ((c.is === "day" || c.is === "pattern") && (c.is === "day" ? c.offset : c.once)) homes.add((c.is === "day" ? c.offset : c.once)!);
-    }
-    const lacking = Object.keys(types[type]!).filter((field) => !homes.has(field));
-    assert.deepEqual(lacking.sort(), Object.keys(without ?? {}).sort(), `${name}: the fields of ${type} without a column`);
-    for (const [field, why] of Object.entries(without ?? {})) assert.ok(why.length > 20, `${name}: ${field}`);
-  }
-  // What toPefigo writes has none of them.
-  const back = toPefigo(bookOfExport(convert(file(household()), ECONOMY)));
-  for (const [name, { without }] of Object.entries(tables)) for (const r of back.tables[name]!) for (const field of ["importedAt", ...Object.keys(without ?? {})]) assert.equal(field in r, false, `${name}.${field}`);
-});
-
-test("an export comes back as it was", () => {
-  const given = file(household());
-  const back = toPefigo(bookOfExport(convert(given, ECONOMY)));
-  assert.equal(back.schema_version, SCHEMA);
-  assert.equal(back.exported_at, AT);
-  const sorted = (rows: Record<string, unknown>[]) =>
-    rows
-      .map((r) => {
-        const { updated_at, ...rest } = r;
-        return "pre_money_shares" in r ? r : rest;
-      })
-      .sort((a, b) => (JSON.stringify([a["id"] ?? a["account_id"] ?? a["key"], a["date"]]) < JSON.stringify([b["id"] ?? b["account_id"] ?? b["key"], b["date"]]) ? -1 : 1));
-  for (const name of exported) assert.deepEqual(sorted(back.tables[name]!), sorted(given.tables[name]!), name);
-  // In an Event, the one date is written back as pefigo stores it.
-  const deposit = back.tables["transfer_template"]!.find((r) => r["id"] === "transfer-deposit-0123456789abcde")!;
-  assert.deepEqual([deposit["recurrence"], deposit["start_date"], deposit["event_id"]], ["1970-01-21", 20, "event-apartment"]);
-});
-
 test("Transfer Templates made in the same moment keep the order pefigo stored them in", () => {
   // The file has a table's rows as pefigo stored them, which is no order of the ids.
   const stored = [
@@ -471,66 +385,7 @@ test("Transfer Templates made in the same moment keep the order pefigo stored th
   assert.equal("order" in fieldsOf(c, "salary-one-001"), false);
   assert.deepEqual(c.problems, []);
 
-  // Back, the rows of one moment are in that order again, and the moments in theirs.
-  const back = toPefigo(bookOfExport(c)).tables["transfer_template"]!;
-  assert.deepEqual(back.map((r) => r["id"]), ["transfer-b-early", "transfer-z-first", "transfer-y-second", "transfer-a-third", "transfer-m-alone"]);
-  assert.equal(back.some((r) => "order" in r), false);
-  // So what comes back says the same again.
-  assert.deepEqual(order(convert(file({ transfer_template: back }), ECONOMY)), order(c));
-
   // A later export without one of them keeps the others where they were among each other.
   const later = convert(file({ transfer_template: stored.filter((r) => r["id"] !== "transfer-z-first") }), ECONOMY);
   assert.deepEqual(order(later), { "transfer-m-alone": 0, "transfer-y-second": 0, "transfer-a-third": 1, "transfer-b-early": 0 });
-  assert.deepEqual(toPefigo(bookOfExport(later)).tables["transfer_template"]!.map((r) => r["id"]), ["transfer-b-early", "transfer-y-second", "transfer-a-third", "transfer-m-alone"]);
-
-  // One made here has no place: it comes after those of its moment that have one.
-  c.entities.push({ type: "transfer", id: "a-made-here-0123456789", fields: { name: "New", createdAt: 100 } });
-  assert.deepEqual(toPefigo(bookOfExport(c)).tables["transfer_template"]!.map((r) => r["id"]).slice(1, 5), ["transfer-z-first", "transfer-y-second", "transfer-a-third", "a-made-here-0123456789"]);
-});
-
-test("several share changes of one account on one day all go back, though pefigo's table takes one", () => {
-  const given = file({
-    account: [row.account("acc-shares-0001"), row.account("acc-shares-0002")],
-    startup_share_account: [row.startup("acc-shares-0001"), row.startup("acc-shares-0002")],
-    event: [row.event("event-exit-0001", 21000), row.event("event-exit-0002", 21500)],
-    share_change: [
-      row.shareChange("change-0000001", "acc-shares-0001", { date: 20500 }),
-      // Another account on that day, and the same account on another day: neither is a second one.
-      row.shareChange("change-0000002", "acc-shares-0002", { date: 20500 }),
-      row.shareChange("change-0000003", "acc-shares-0001", { date: 20501 }),
-      // As pefigo stores it, the day of one in an Event is the days after it: these two are both at 30, of different Events.
-      row.shareChange("change-0000004", "acc-shares-0001", { date: 30, event_id: "event-exit-0001" }),
-      row.shareChange("change-0000005", "acc-shares-0001", { date: 30, event_id: "event-exit-0002" }),
-    ],
-  });
-  const c = convert(given, ECONOMY);
-  assert.deepEqual(c.problems, []);
-  // The export of a pefigo has none on the same day but through the quirk of the Events.
-  assert.equal(sameDayShareChanges(bookOfExport(c)), 1);
-  // Two more that were made here, on the day of the first.
-  for (const id of ["made-here-change-0001", "made-here-change-0002"]) c.entities.push({ type: "shareChange", id, fields: { account: importedId(ECONOMY, "acc-shares-0001")!, date: "2026-02-16", shares: 5, price: 50, createdAt: 7 } });
-  const book = bookOfExport(c);
-  assert.equal(dayOf("2026-02-16"), 20500);
-  assert.equal(sameDayShareChanges(book), 3);
-  const back = toPefigo(book).tables["share_change"]!;
-  assert.deepEqual(back.map((r) => [r["id"], r["account_id"], r["date"]]), [
-    ["change-0000001", "acc-shares-0001", 20500],
-    ["change-0000002", "acc-shares-0002", 20500],
-    ["change-0000003", "acc-shares-0001", 20501],
-    ["change-0000004", "acc-shares-0001", 30],
-    ["change-0000005", "acc-shares-0001", 30],
-    ["made-here-change-0001", "acc-shares-0001", 20500],
-    ["made-here-change-0002", "acc-shares-0001", 20500],
-  ]);
-  // And pefi reads every one of them back.
-  const again = convert(file({ ...given.tables, share_change: back }), ECONOMY);
-  assert.deepEqual(again.problems, []);
-  assert.equal(again.counts.shareChange, 7);
-});
-
-test("what was made here goes back with its own id", () => {
-  const c = convert(file({ account: [row.account("acc-checking-01")] }), ECONOMY);
-  c.entities.push({ type: "account", id: "made-here-0123456789", fields: { name: "New", payoutTo: importedId(ECONOMY, "acc-checking-01")! } });
-  const accounts = toPefigo(bookOfExport(c)).tables["account"]!;
-  assert.deepEqual(accounts.map((a) => [a["id"], a["cash_flow_destination_id"]]), [["acc-checking-01", null], ["made-here-0123456789", "acc-checking-01"]]);
 });

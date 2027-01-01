@@ -13,7 +13,7 @@ export interface Copy {
 /**
  * The fields of a copy. `order` isn't copied: it is the place of the original
  * among those that pefigo stored in the same moment, and the copy was made
- * here, now. Neither is `importedAt`, as no export has the copy.
+ * here, now. Neither is `importedAt`, as the copy didn't come from pefigo.
  */
 export function copyOf(transfer: Row<"transfer">, ends: readonly Row<"transferEnd">[], now: number): Copy {
   const { name, from, to, amountType, amount, percent, priority, recurrence, onceOffset, start, startOffset, disabled, noCashflow, category, event } = transfer;

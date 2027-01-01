@@ -18,7 +18,6 @@ import { Future } from "./screens/Future.tsx";
 import { FutureDates } from "./screens/future/dates/Dates.tsx";
 import { EventPage } from "./screens/future/events/EventPage.tsx";
 import { ForecastPage } from "./screens/future/forecast/Forecast.tsx";
-import { Import } from "./screens/Import.tsx";
 import { Missing } from "./screens/Missing.tsx";
 import { Money } from "./screens/Money.tsx";
 import { Budget } from "./screens/money/budget/Budget.tsx";
@@ -107,8 +106,6 @@ function CurrentScreen(props: { onJoined: () => void }) {
   // The kit's sampler writes made-up rows, so everywhere else this address leads nowhere.
   if (path === "/more/fields" && onOwnComputer()) return <InEconomy screen={Fields} />;
   if (path === "/more/economies") return <Economies />;
-  // Also for the first economy, which the import then makes.
-  if (path === "/more/import") return <Import />;
   if ((params = match("/open/:id", path))) return <Open id={params["id"]!} />;
   if (path === "/account") return <Account />;
   if (path === "/account/passkeys") return <Passkeys />;

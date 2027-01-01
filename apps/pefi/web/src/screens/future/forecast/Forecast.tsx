@@ -2,14 +2,13 @@
 // this device as one watches. And what pefigo's page doesn't have: a view
 // with other dates for Events, and the two ways of sampling side by side.
 import { useMemo } from "preact/hooks";
-import { useMedia } from "platform/ui/hooks.ts";
 import type { Row } from "platform/sync/store.ts";
 import { navigate, useSearch } from "platform/ui/router.tsx";
 import { dateOf, dayOf } from "../../../calc/day.ts";
 import { parseDuration } from "../../../calc/duration.ts";
 import { bounds } from "../../../calc/plans/index.ts";
 import { Dates } from "../../../forecast/Dates.tsx";
-import { PHONE, WIDE, datesShown, markersDrawn } from "../../../forecast/dates.ts";
+import { datesShown, markersDrawn } from "../../../forecast/dates.ts";
 import { ForecastStatus } from "../../../forecast/Status.tsx";
 import type { Asked } from "../../../forecast/job.ts";
 import { useForecasts } from "../../../forecast/useForecast.ts";
@@ -19,13 +18,9 @@ import { percent } from "../../../ui/format.ts";
 import { Screen } from "../../../ui/widgets.tsx";
 import { type View, addressOf, eventDates, paramsOf, viewIn } from "./address.ts";
 import { Changed } from "./Changed.tsx";
-import { Compare } from "./Compare.tsx";
-import { RUNS, comparisonAsked } from "./compare.ts";
 import { Events } from "./Events.tsx";
 import { Parameters } from "./Parameters.tsx";
 import { firstDay, seriesOf } from "./series.ts";
-
-const wide = typeof matchMedia === "function" ? matchMedia("(min-width: 48rem)") : undefined;
 
 /** The band that the comparisons draw when the page's own is switched off. */
 const USUAL_BAND = 0.8;
@@ -33,20 +28,19 @@ const USUAL_BAND = 0.8;
 export function ForecastPage(_: { economy: Row<"economy"> }) {
   const h = useHousehold();
   const search = useSearch();
-  const roomy = useMedia(wide!);
   const view = useMemo(() => viewIn(search), [search]);
   const events = useMemo(() => (h ? eventDates(view, h.book) : undefined), [view, h?.book]);
-  // What is asked for, in the order it is worked out: the page's own forecast, the Net Worth as planned and
-  // with the Events of this view, and every run of the two ways.
+  // What is asked for, in the order it is worked out: the page's own forecast, and the Net Worth as planned and
+  // with the Events of this view.
   const asked = useMemo((): (Asked | undefined)[] => {
     const params = paramsOf(view, events);
     const total = { ...params, groupBy: "total" as const, quantiles: bounds(view.band > 0 ? view.band : USUAL_BAND) };
     const { events: _without, ...planned } = total;
-    return [{ params }, events ? { params: planned } : undefined, events ? { params: total } : undefined, ...(view.compare ? comparisonAsked(total) : Array.from({ length: RUNS * 2 }, () => undefined))];
+    return [{ params }, events ? { params: planned } : undefined, events ? { params: total } : undefined];
   }, [view, events]);
   const forecasts = useForecasts(asked);
   if (!h) return null;
-  const [forecast, planned, changed, ...runs] = forecasts as [(typeof forecasts)[number], (typeof forecasts)[number], (typeof forecasts)[number], ...typeof forecasts];
+  const [forecast, planned, changed] = forecasts as [(typeof forecasts)[number], (typeof forecasts)[number], (typeof forecasts)[number]];
   const change = (next: View) => navigate(addressOf(next), { replace: true });
   const { setup } = forecast;
   const currency = h.book.economy.currency || undefined;
@@ -56,8 +50,8 @@ export function ForecastPage(_: { economy: Row<"economy"> }) {
   const last = setup ? dayOf(setup.max) : h.today;
   // The Events that this view moves or counts are what it is about, so they are marked before the others.
   const moved = events ? h.book.event.flatMap((event) => (events[event.id] ? [{ date: events[event.id]!, name: event.name }] : [])) : [];
-  const dates = setup ? datesShown(h.book, setup.marklines, h.today, first, last, roomy ? WIDE : PHONE, moved) : [];
-  const markers = markersDrawn(dates, h.today);
+  const dates = setup ? datesShown(h.book, setup.marklines, h.today, first, last) : [];
+  const markers = markersDrawn(dates, h.today, moved);
   const bandLabel = view.band > 0 ? `${percent(view.band, 1)} of outcomes` : undefined;
   const usualBand = `${percent(view.band > 0 ? view.band : USUAL_BAND, 1)} of outcomes`;
   // The one Event that a link from its page asks about, by its name.
@@ -88,7 +82,6 @@ export function ForecastPage(_: { economy: Row<"economy"> }) {
           <Parameters view={view} onChange={change} />
           <Events book={h.book} view={view} changed={events !== undefined} onChange={change} />
         </div>
-        <Compare on={view.compare} onSwitch={(compare) => change({ ...view, compare })} forecasts={runs} samples={view.samples} today={h.today} from={from} bandLabel={usualBand} currency={currency} />
       </div>
     </Screen>
   );

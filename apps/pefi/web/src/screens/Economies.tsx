@@ -4,8 +4,9 @@ import { createEconomy, economies } from "../model/economy.ts";
 import { maxLength } from "../schema.gen.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { Icon, Screen, Sheet } from "../ui/widgets.tsx";
+import { OpenFile } from "./settings/File.tsx";
 
-/** Every economy the user takes part in, to open another one or to start one. Nearly everyone has exactly one. */
+/** Every economy the user takes part in, to open another one, to start one, or to open one that was saved as a file. Nearly everyone has exactly one. */
 export function Economies() {
   const store = useStore();
   const { economy, open, status } = useApp();
@@ -35,6 +36,7 @@ export function Economies() {
       <button type="button" class="wide below" onClick={() => setAdding(true)}>
         <Icon name="plus" /> New economy
       </button>
+      <OpenFile class="wide below" />
       {adding && <NewEconomy onClose={() => setAdding(false)} onMade={go} />}
     </Screen>
   );

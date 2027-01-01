@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { balanceId, importedId, oldIdOf, prefixOf, rateId, VALID_ID } from "../src/model/ids.ts";
-import { creationStamp, importStamp } from "../src/model/stamps.ts";
+import { balanceId, prefixOf, rateId, VALID_ID } from "../src/model/ids.ts";
+import { creationStamp } from "../src/model/stamps.ts";
+import { importedId, oldIdOf } from "./pefigo.ts";
 
 /** What the server takes as a stamp, see internal/platform/store/merge.go. */
 const STAMP = /^[0-9a-f]{16}-[0-9a-z]{8}$/;
@@ -76,37 +77,10 @@ test("a rate's id follows from the economy and the currency", () => {
   assert.notEqual(rateId("00000000-0000-0000-0000-000000000000", "EUR")[22], "-");
 });
 
-test("the stamp of an import has the export's time, and the rest follows from what it is about", () => {
-  // 2026-12-31 12:00:00 UTC is 1798718400000 ms, which is 1a2cbf8a600 in hex.
-  const at = Date.UTC(2026, 11, 31, 12);
-  assert.equal(at, 1798718400000);
-  const stamp = importStamp(at, "AAAAAAAAAAAAAAAAAAAAAA-UyXLiIeUZgBkZDK");
-  assert.match(stamp, STAMP);
-  assert.equal(stamp.slice(0, 12), "01a2cbf8a600");
-  assert.equal(importStamp(at, "AAAAAAAAAAAAAAAAAAAAAA-UyXLiIeUZgBkZDK"), stamp);
-  // Written down, so that a change is noticed: other devices make the same one.
-  assert.equal(stamp, "01a2cbf8a600dbde-fjedupo2");
-  assert.notEqual(importStamp(at, "AAAAAAAAAAAAAAAAAAAAAA-UyXLiIeUZgBkZDL"), stamp);
-  assert.notEqual(importStamp(at, "AAAAAAAAAAAAAAAAAAAAAA-UyXLiIeUZgBkZDK", 1), stamp);
-  assert.equal(importStamp(at + 1000, "AAAAAAAAAAAAAAAAAAAAAA-UyXLiIeUZgBkZDK").slice(12), stamp.slice(12));
-  // A later export has the later stamp, whatever it is about.
-  assert.ok(importStamp(at + 1, "a") > importStamp(at, "zzzz"));
-  assert.throws(() => importStamp(-1, "a"));
-  assert.throws(() => importStamp(2 ** 48, "a"));
-  assert.throws(() => importStamp(1.5, "a"));
-});
-
-test("ten thousand entities of one export get ten thousand stamps", () => {
-  const prefix = prefixOf(crypto.randomUUID());
-  const stamps = new Set<string>();
-  for (let i = 0; i < 10_000; i++) stamps.add(importStamp(1798718400000, `${prefix}-${i.toString(36).padStart(15, "0")}`));
-  assert.equal(stamps.size, 10_000);
-});
-
 test("the stamp that makes an economy is before every time", () => {
   const stamp = creationStamp("00000000-0000-0000-0000-000000000000");
   assert.match(stamp, STAMP);
-  assert.ok(stamp < importStamp(1, "anything"));
+  assert.ok(stamp < "0000000000010000-00000000");
   assert.equal(stamp.slice(0, 17), "0000000000000000-");
   assert.notEqual(creationStamp(crypto.randomUUID()), stamp);
 });

@@ -2,6 +2,7 @@
 // was given and what it answered. The cases are made up.
 import { readFileSync, readdirSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
+import { openFile } from "./helpers.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface Case {
@@ -40,15 +41,12 @@ async function rates(page: Page, c: Case): Promise<void> {
   });
 }
 
-/** Imports the case's export on a device whose clock says the day pefigo answered on, and fetches the rates it was given. */
-export async function importCase(page: Page, c: Case): Promise<void> {
+/** Opens the case's household on a device whose clock says the day pefigo answered on, and fetches the rates it was given. */
+export async function openCase(page: Page, c: Case): Promise<void> {
   await page.clock.install({ time: new Date(`${c.today}T12:00:00`) });
   await rates(page, c);
   await page.goto("/");
-  await page.getByRole("link", { name: "Import from pefigo" }).click();
-  await page.getByLabel("Export of pefigo").setInputFiles({ name: "pefigo-export.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(c.export)) });
-  await page.getByRole("button", { name: "Import", exact: true }).click();
-  await expect(page.getByText("Everything in the file is here")).toBeVisible();
+  await openFile(page, c.export);
   if (c.given.rates.length === 0) return;
   await page.goto("/more/currency");
   for (const { from, rate } of c.given.rates) {

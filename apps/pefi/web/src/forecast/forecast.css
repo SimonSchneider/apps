@@ -77,10 +77,6 @@
   cursor: pointer;
 }
 
-.forecast-dates summary small {
-  font-weight: 400;
-}
-
 .forecast-dates li {
   display: flex;
   align-items: center;
@@ -104,11 +100,6 @@
   flex: none;
   text-align: end;
   font-variant-numeric: tabular-nums;
-}
-
-/* One that the chart has no room to draw. */
-.forecast-date-quiet .swatch {
-  opacity: 0.45;
 }
 
 .forecast-dates .hint {

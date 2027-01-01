@@ -25,11 +25,6 @@ export function Overview({ economy }: { economy: Row<"economy"> }) {
               Add an account
             </Link>
           )}
-          {can && (
-            <Link href="/more/import" class="button">
-              Import from pefigo
-            </Link>
-          )}
         </div>
       </Screen>
     );
