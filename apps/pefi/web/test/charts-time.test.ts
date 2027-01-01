@@ -25,8 +25,8 @@ const input = { series: all, mode: "stacked" as const, width: 326, height: 260, 
 test("a stack reaches from its liabilities to its assets, and zero is a tick", () => {
   const layout = layoutTime(input);
   const values = layout.yTicks.map((t) => Math.round(layout.y.invert(t.y)));
-  assert.deepEqual(values, [-3_000_000, -2_000_000, -1_000_000, 0, 1_000_000, 2_000_000]);
-  assert.deepEqual(layout.yTicks.map((t) => t.label), ["\u22123\u00a0mkr", "\u22122\u00a0mkr", "\u22121\u00a0mkr", "0", "1\u00a0mkr", "2\u00a0mkr"]);
+  assert.deepEqual(values, [-3_000_000, -2_000_000, -1_000_000, 0, 1_000_000]);
+  assert.deepEqual(layout.yTicks.map((t) => t.label), ["\u22123\u00a0mkr", "\u22122\u00a0mkr", "\u22121\u00a0mkr", "0", "1\u00a0mkr"]);
   assert.equal(layout.yTicks.filter((t) => t.zero).length, 1);
   // Upwards is towards the top of the screen.
   assert.ok(layout.y(1_000_000) < layout.y(0) && layout.y(0) < layout.y(-1_000_000));
@@ -69,7 +69,26 @@ test("the band of the sum is drawn only while every series is shown", () => {
   assert.ok(banded.band.startsWith(`M${x} `), banded.band.slice(0, 30));
   // And it counts for how high the chart reaches.
   const high = layoutTime({ ...input, total: total.map((p) => ({ ...p, hi: 9_000_000 })) });
-  assert.ok(high.y.invert(high.yTicks.at(-1)!.y) >= 9_000_000);
+  const reach = high.y.invert(high.plot.top);
+  assert.ok(reach >= 9_000_000 && reach < 9_500_000, `${reach}`);
+  // Of a point after the last day that is shown, only what the band is on that day counts.
+  const cut = layoutTime({ ...input, to: d("2028-06-30"), total: total.map((p, i) => ({ ...p, hi: i < 2 ? 2_000_000 : 50_000_000 })) });
+  const early = cut.y.invert(cut.plot.top);
+  assert.ok(early < 30_000_000, `${early}`);
+});
+
+test("the axis ends close to the values, and not a step of round numbers after them", () => {
+  // 5.2 million up and 2.1 down: round numbers would make it 10 and 5, twice as much as there is.
+  const at = (id: string, value: number): TimeSeries => ({ id, name: id, history: [{ day: d("2025-12-31"), value }, { day: today, value }] });
+  for (const mode of ["stacked", "lines"] as const) {
+    for (const height of [200, 260, 384]) {
+      const layout = layoutTime({ ...input, height, mode, series: [at("House", 5_200_000), at("Loan", -2_100_000)] });
+      const used = (layout.y(-2_100_000) - layout.y(5_200_000)) / (layout.plot.bottom - layout.plot.top);
+      assert.ok(used > 0.9 && used <= 1, `${used} of ${height}, ${mode}`);
+      assert.ok(layout.yTicks.length >= 3 && layout.yTicks.every((t) => t.y >= layout.plot.top && t.y <= layout.plot.bottom));
+      assert.ok(layout.yTicks.some((t) => t.zero));
+    }
+  }
 });
 
 test("a hidden series is left out, and the others keep their colors", () => {

@@ -6,8 +6,8 @@ import { axisAmounts } from "../format.ts";
 import { type Paint, paint } from "./colors.ts";
 import { type Measure, estimate } from "./measure.ts";
 import { areaPath, linePath, stackPath } from "./path.ts";
-import { type Joined, type Point, indexAt, join, pointAt, thin, unionDays } from "./points.ts";
-import { type Scale, linear, niceTicks, tickCount, timeTicks } from "./scale.ts";
+import { type Joined, type Point, join, pointAt, thin, unionDays } from "./points.ts";
+import { type Scale, closeTicks, linear, tickCount, timeTicks } from "./scale.ts";
 import { columns, sample, stack, withCrossings } from "./stack.ts";
 
 /** One group of a chart over time: an account type, an account, or the total. */
@@ -179,15 +179,11 @@ export function layoutTime(input: TimeInput, all: readonly Drawn[] = prepare(inp
     stacked = withCrossings(on, drawn.map((s) => sample(s.joined.points, on)));
     const { top, bottom } = stack(stacked.rows);
     [low, high] = [Math.min(0, ...bottom), Math.max(0, ...top)];
-    for (const p of totalBand) [low, high] = [Math.min(low, p.lo ?? p.value), Math.max(high, p.hi ?? p.value)];
+    for (const p of showBand ? within(input.total!, Math.max(from, start), to) : []) [low, high] = [Math.min(low, p.lo ?? p.value), Math.max(high, p.hi ?? p.value)];
   } else {
     if (input.close) [low, high] = [Infinity, -Infinity];
     for (const s of drawn) {
-      const { points } = s.joined;
-      for (let i = Math.max(0, indexAt(points, from)); i < points.length && points[i]!.day <= to; i++) {
-        const p = points[i]!;
-        [low, high] = [Math.min(low, p.lo ?? p.value, p.value), Math.max(high, p.hi ?? p.value, p.value)];
-      }
+      for (const p of within(s.joined.points, from, to)) [low, high] = [Math.min(low, p.lo ?? p.value, p.value), Math.max(high, p.hi ?? p.value, p.value)];
     }
   }
 
@@ -208,19 +204,7 @@ export function layoutTime(input: TimeInput, all: readonly Drawn[] = prepare(inp
     // The room around the plot: names of dates above and below, amounts on the left, names of series on the right.
     const top = 6 + topLines * LABEL_LINE;
     const bottom = height - 20 - bottomLines * LABEL_LINE;
-    const ticks = niceTicks(low, high, tickCount(bottom - top, 44));
-    // A whole step of empty room for a small debt squeezes everything else: there the axis ends at the values instead of on a line.
-    const step = ticks[1]! - ticks[0]!;
-    const pad = (high - low) * 0.03;
-    let [floor, ceiling] = [ticks[0]!, ticks.at(-1)!];
-    if (ticks.length > 2 && low - floor > step * 0.75) {
-      ticks.shift();
-      floor = low - pad;
-    }
-    if (ticks.length > 2 && ceiling - high > step * 0.75) {
-      ticks.pop();
-      ceiling = high + pad;
-    }
+    const { ticks, floor, ceiling } = closeTicks(low, high, tickCount(bottom - top, 44));
     const format = axisAmounts(ticks, input.currency);
     const labels = ticks.map(format);
     const left = Math.ceil(Math.max(24, ...labels.map((l) => measure(l, TICK_SIZE))) + 8);
@@ -293,6 +277,12 @@ export function layoutTime(input: TimeInput, all: readonly Drawn[] = prepare(inp
     }
     return layout;
   }
+}
+
+/** The points from one day to another, with where the line between two points crosses either end: all that is seen of them. */
+function within(points: readonly Point[], from: Day, to: Day): Point[] {
+  const edges = [from, to].flatMap((day) => pointAt(points, day) ?? []);
+  return [...edges, ...points.filter((p) => p.day > from && p.day < to)];
 }
 
 /** Days in order, with some more that must be among them. */
