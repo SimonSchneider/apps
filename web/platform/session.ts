@@ -25,6 +25,21 @@ export function savedUser(): User | undefined {
 
 export const saveUser = (user: User): void => localStorage.setItem(key(), JSON.stringify(user));
 
+// What to say once the app has started again in this tab: signing out ends by
+// loading the start screen, which would otherwise appear without a word.
+const said = () => `${app.id}.said`;
+
+/** Takes what the page before this one left to say, if anything. */
+export function takeSaid(): string | undefined {
+  try {
+    const text = sessionStorage.getItem(said()) ?? undefined;
+    sessionStorage.removeItem(said());
+    return text;
+  } catch {
+    return undefined; // a browser that keeps nothing
+  }
+}
+
 export interface SessionOptions {
   /** Returns what turns edits that were made before anyone signed in into the user's. False if nothing can be made before that. */
   adopt?: ((user: string) => (op: Op) => Op) | false;
@@ -44,8 +59,8 @@ export interface Session {
   live: LiveSync | undefined;
   /** For whoever wants to know, besides useStatus. */
   onSynced: () => void;
-  /** Takes everything off the device, once the server did its part: signing out, unless it says otherwise. */
-  signOut: (first?: () => Promise<void>) => Promise<void>;
+  /** Takes everything off the device, once the server did its part: signing out, unless it says otherwise. done is what the start screen then says. */
+  signOut: (first?: () => Promise<void>, done?: string) => Promise<void>;
   onStatus: (status: SyncStatus) => void;
 }
 
@@ -83,7 +98,7 @@ export async function openSession(user: User | undefined, options: SessionOption
   });
   return session;
 
-  async function signOut(first = api.logout): Promise<void> {
+  async function signOut(first = api.logout, done = texts.account.leave.done): Promise<void> {
     if (!user) return;
     // A sync meanwhile may find that the session has ended. They know, and it isn't done yet.
     const { onStatus } = session;
@@ -98,6 +113,11 @@ export async function openSession(user: User | undefined, options: SessionOption
     channel.postMessage("signed out");
     storage.close();
     await Promise.all([Storage.delete(data, user.id), options.forget?.(user.id)]);
+    try {
+      sessionStorage.setItem(said(), done);
+    } catch {
+      // It goes unsaid.
+    }
     location.href = "/";
   }
 }

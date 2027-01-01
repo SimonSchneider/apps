@@ -39,6 +39,7 @@ test("signing out takes everything off the device, but asks if some isn't on the
   await page.getByRole("link", { name: "Account", exact: true }).click();
   await expect(page.getByText("Everything is synced")).toBeVisible();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "You’re signed out" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Sign in to sync" })).toBeVisible();
   await expect(page.getByText("Your workouts will show up here.")).toBeVisible();
   expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).toEqual(["workout2-local"]);

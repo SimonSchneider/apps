@@ -1,11 +1,11 @@
 import { render } from "preact";
 import { api, safeReturn, type User } from "./api.ts";
 import { app } from "./app.ts";
-import { savedUser, saveUser, type Session } from "./session.ts";
+import { savedUser, saveUser, takeSaid, type Session } from "./session.ts";
 import { HttpError } from "./sync/syncer.ts";
 import { match } from "./ui/router.tsx";
 import { AddByLink, SignIn } from "./ui/signin.tsx";
-import { toasting } from "./ui/toast.tsx";
+import { showToast, Toasts, toasting } from "./ui/toast.tsx";
 import { followUpdates } from "./updates.ts";
 
 export interface StartOptions<S extends Session> {
@@ -37,6 +37,7 @@ async function open<S extends Session>(root: HTMLElement, options: StartOptions<
   const link = match("/passkey/:token", location.pathname);
   if (link) return render(<AddByLink token={link["token"]!} />, root);
 
+  const said = takeSaid();
   let user = savedUser();
   if (!user && (user = options.userBefore?.())) saveUser(user);
   if (!user && options.needsAccount) {
@@ -45,7 +46,14 @@ async function open<S extends Session>(root: HTMLElement, options: StartOptions<
       saveUser(user);
     } catch (err) {
       const offline = !(err instanceof HttpError && err.status === 401);
-      return render(<SignIn returnTo={location.pathname + location.search} offline={offline} />, root);
+      if (said) showToast({ text: said });
+      return render(
+        <>
+          <SignIn returnTo={location.pathname + location.search} offline={offline} />
+          <Toasts />
+        </>,
+        root,
+      );
     }
   } else {
     // Start right away, and find out meanwhile whether someone has just signed in or changed their name.
@@ -60,6 +68,7 @@ async function open<S extends Session>(root: HTMLElement, options: StartOptions<
   }
   const session = await options.open(user);
   await options.show(session, root);
+  if (said) showToast({ text: said });
   followUpdates(async () => {
     if (toasting() || options.busy?.(session)) return false;
     return session.store.saved().then(

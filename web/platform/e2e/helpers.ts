@@ -132,12 +132,13 @@ const inEnglish = {
   createToken: "Create a backup token",
   deleteAccount: "Delete account",
   deleteMine: "Delete my account",
+  deleted: "Your account is deleted",
 };
 
 /**
  * Goes through what every app has under the account, as someone who is signed in,
  * and deletes the account at the end: the screens look and say the same things in
- * every app, each in its own way.
+ * every app, each in its own way. It ends on the start screen, which says what happened.
  */
 export async function leavesAccount(page: Page, words: Partial<typeof inEnglish> = {}): Promise<void> {
   const t = { ...inEnglish, ...words };
@@ -173,5 +174,6 @@ export async function leavesAccount(page: Page, words: Partial<typeof inEnglish>
   const confirm = page.getByRole("dialog").getByRole("button", { name: t.deleteAccount });
   expect(await color(confirm)).toBe(dangerous);
   await confirm.click();
-  await expect(page).toHaveURL((url) => url.pathname === "/");
+  await expect(page.getByRole("status").filter({ hasText: t.deleted })).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/");
 }

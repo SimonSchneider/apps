@@ -108,6 +108,7 @@ export const english = ({ name, onlyHere, kind = (type) => type }: Words): Texts
       title: "Sign out now?",
       text: (changes, more) => `${[changes > 0 && count(changes, "change"), more].filter(Boolean).join(" and ")} on this device haven’t reached the server yet, and will be lost.`,
       action: "Sign out anyway",
+      done: "You’re signed out",
     },
     signOutOthers: "Sign out other devices",
     others: {
@@ -126,6 +127,7 @@ export const english = ({ name, onlyHere, kind = (type) => type }: Words): Texts
     signIn: "Sign in again",
     action: "Delete my account",
     confirm: { title: "Delete your account?", text: "This can’t be undone.", action: "Delete account" },
+    done: "Your account is deleted",
   },
 });
 

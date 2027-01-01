@@ -117,6 +117,7 @@ export const parplan: App = {
         title: "Logga ut nu?",
         text: (changes) => `${count(changes, "ändring", "ändringar")} på den här enheten har inte nått servern än och går förlorade.`,
         action: "Logga ut ändå",
+        done: "Du är utloggad",
       },
       signOutOthers: "Logga ut andra enheter",
       others: {
@@ -135,6 +136,7 @@ export const parplan: App = {
       signIn: "Logga in igen",
       action: "Ta bort mitt konto",
       confirm: { title: "Ta bort ditt konto?", text: "Det går inte att ångra.", action: "Ta bort kontot" },
+      done: "Ditt konto är borttaget",
     },
     agents: {
       title: "AI-assistenter",

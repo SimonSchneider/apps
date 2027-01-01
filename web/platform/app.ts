@@ -165,8 +165,8 @@ export interface Texts {
     /** And about AI assistants, in an app that has tools for them. */
     agents?: string;
     signOut: string;
-    /** Before signing out loses something: changes, and what else the app says is waiting. */
-    leave: { title: string; text: (changes: number, more?: string) => string; action: string };
+    /** Before signing out loses something: changes, and what else the app says is waiting. done is said on the start screen afterwards. */
+    leave: { title: string; text: (changes: number, more?: string) => string; action: string; done: string };
     signOutOthers: string;
     /** The text says what to do about a lost device as well, where people sign in with passkeys. */
     others: { title: string; text: (passkeys: boolean) => string; action: string; done: string };
@@ -185,6 +185,8 @@ export interface Texts {
     signIn: string;
     action: string;
     confirm: ToConfirm & { title: string };
+    /** Said on the start screen afterwards. */
+    done: string;
   };
 
   /** Inviting someone to an account and nothing else, in an app where people share nothing. */

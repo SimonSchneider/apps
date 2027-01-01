@@ -186,7 +186,7 @@ function DeleteAccount({ user, signOut }: { user: User; signOut: Session["signOu
   const remove = () => {
     setConfirming(false);
     setBusy(true);
-    signOut(() => api.deleteAccount(user.id)).catch((err) => {
+    signOut(() => api.deleteAccount(user.id), t.done).catch((err) => {
       say(errorMessage(err));
       setBusy(false);
       void load(); // signing in may be too long ago by now

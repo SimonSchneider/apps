@@ -645,6 +645,7 @@ test("signing out clears the device", async ({ browser }) => {
   });
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("You’re signed out");
   expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).toEqual([]);
 });
 
