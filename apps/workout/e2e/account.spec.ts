@@ -163,6 +163,34 @@ test("every screen leads to the account, without one too", async ({ page }) => {
   expect(await width("Sign in")).toBe(await width("Export backup"));
 });
 
+test("every screen has a name and a heading, and an address that doesn't exist says so", async ({ page }) => {
+  await start(page, "Squat");
+  await expect(page).toHaveTitle("Workout");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await logSet(page, 80, 5);
+  await page.getByRole("button", { name: "Finish" }).click();
+  const past = new URL(page.url()).pathname;
+  const names = { "/": "Workout", "/overview": "Overview · Workout", "/session": "Workouts · Workout", "/exercises": "Exercises · Workout", "/routines": "Routines · Workout", "/routines/new": "New routine · Workout", "/account": "Account · Workout" };
+  for (const [path, name] of Object.entries(names)) {
+    await page.goto(path);
+    await expect(page).toHaveTitle(name);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  }
+  await expect(page.getByRole("heading", { level: 1, name: "Account" })).toBeVisible();
+  await page.goto(past);
+  await expect(page).toHaveTitle(/^Today.* · Workout$/);
+
+  // A workout that's gone, or an address that never was, leads home and says why.
+  await page.goto("/session/gone");
+  await expect(page.getByRole("status").filter({ hasText: "That page doesn’t exist" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start workout" })).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/");
+  // A workout that's over is no surprise.
+  await page.goto("/workout");
+  await expect(page.getByRole("button", { name: "Start workout" })).toBeVisible();
+  await expect(page.getByText("That page doesn’t exist")).toBeHidden();
+});
+
 test("the account has what every app has, and deleting it ends on the start screen", async ({ browser }) => {
   const page = await signIn(browser, unique("Kim"));
   await leavesAccount(page, { saving: "“Export backup” under Account", today: new Date().toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) }); // the browser's language

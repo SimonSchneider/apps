@@ -109,11 +109,14 @@ h2 {
   min-height: 52px;
 }
 
-.bar-title {
+/* The screen's heading, which looks the same wherever the bar is. */
+.bar .bar-title {
   flex: 1;
   text-align: center;
   font-size: 18px;
   font-weight: 600;
+  line-height: inherit;
+  letter-spacing: normal;
 }
 
 /* As wide on both sides, so that the title is in the middle. */

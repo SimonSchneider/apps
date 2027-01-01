@@ -25,6 +25,7 @@ import { idIn } from "./ui/address.ts";
 import { keepAwake, scheduleRestAlert } from "./ui/alerts.ts";
 import { hideTip } from "./ui/charts.tsx";
 import { AppContext, StatusContext, useApp, useTraining, type App as AppValue } from "./ui/context.tsx";
+import { useTitle } from "./ui/widgets.tsx";
 import { Frame, Tabs, type Part } from "./ui/frame.tsx";
 import { isWide, useWide } from "./ui/wide.ts";
 
@@ -117,7 +118,11 @@ function CurrentScreen() {
   useEffect(() => scheduleRestAlert(training));
   useEffect(() => keepAwake(working), [working]);
 
-  const at = (part: Part, children: ComponentChildren) => <Frame part={part}>{children}</Frame>;
+  const at = (part: Part, children: ComponentChildren) => (
+    <Frame part={part}>
+      <Named title={TITLES[part]}>{children}</Named>
+    </Frame>
+  );
   /** A screen that fills a phone, without the tabs. */
   const own = (children: ComponentChildren, part?: Part) => (
     <Frame own part={part} working={working}>
@@ -146,8 +151,21 @@ function CurrentScreen() {
   return path === "/account" ? at("account", shared) : own(shared, "account");
 }
 
-/** For what isn't there, such as a workout that was deleted or is over. */
+/** What the browser's tab and history call each part of the app. A screen that fills a phone has a bar at the top, which names it. */
+const TITLES: Record<Part, string> = { "": "Workout", overview: "Overview", session: "Workouts", exercises: "Exercises", routines: "Routines", account: "Account" };
+
+function Named(props: { title: string; children: ComponentChildren }) {
+  useTitle(props.title);
+  return <>{props.children}</>;
+}
+
+/** For what isn't there, such as a workout that was deleted or is over. It leads home, and says so unless it's a workout that just ended. */
 function GoHome() {
-  useEffect(() => navigate("/", { replace: true }), []);
+  const { toast } = useApp();
+  useEffect(() => {
+    const over = location.pathname === "/workout" || location.pathname === "/pick";
+    navigate("/", { replace: true });
+    if (!over) toast("That page doesn’t exist");
+  }, []);
   return null;
 }
