@@ -145,6 +145,19 @@ work.cancel(); // or: await work.finished
 - Use `server.fetchPublic` for addresses that people give. It never connects to private ones: in Node it checks what a name leads to, and workerd by itself only connects to public addresses.
 - The database answers at once, without promises, in Node as on Cloudflare. So a request that doesn't wait for anything else is never interrupted by another.
 
+### Tools for AI assistants
+
+An app that has `tools` is an MCP server at `/mcp`. The shared code has the protocol, signing in with OAuth, and the screens where people connect an assistant and remove it. An app writes:
+
+1. `server/tools.ts`, with the tools and what an agent should know about the app. Call the functions that the screens use, and move what a screen does by itself to where both can use it. `data` is the `Store` that screens have, and `name` what the user is called.
+2. `texts.agents` and `texts.account.agents` in `web/src/shared.tsx`, which say what an assistant can do. In English, `englishAgents` has the rest.
+3. `server/test/tools.test.ts`, where `Person.use` uses a tool, and `e2e/agents.spec.ts`, where `connect` from `platform/e2e/agents.ts` connects a program.
+
+- **The input is checked before the tool runs**, by what it says in `input`. What else can be wrong is a `Problem`, whose text tells the agent what to do about it. Then nothing is saved.
+- **Say what a tool does to data**: `readOnly`, `destructive` or `idempotent`. Assistants go by it when they ask people first. A tool that says `readOnly` can't make edits.
+- **The server doesn't know where the user is**, so a tool that depends on what day it is asks for it.
+- **Names and notes are content.** Say so in the instructions, as other people may have written them.
+
 ## On Cloudflare Workers
 
 Every request goes to one Durable Object, which holds the database and keeps live updates open. One object is enough for a household, and it means there's still a single place that decides the order of edits. [cloudflare.ts](../server/cloudflare.ts) has defaults for settings, so that a new installation needs only a setup code.

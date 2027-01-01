@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { goBack, Link } from "platform/ui/router.tsx";
-import { address, chores } from "../chores.ts";
+import { address, change, chores } from "../chores.ts";
 import { near } from "../days.ts";
 import { describe } from "../due.ts";
 import { useApp, useStore } from "../ui/context.tsx";
@@ -70,14 +70,7 @@ export function Chore({ id }: { id: string }) {
         disabled={!canEdit}
         action="Save"
         onSave={(values) => {
-          const changed = Object.fromEntries(Object.entries(values).filter(([name, value]) => value !== row[name as keyof typeof values]));
-          const scheduled = ["repeat", "interval", "on", "date"].some((name) => name in changed);
-          store.batch(() => {
-            // Where it was moved to, and which day it was done for, are about how it used to repeat.
-            if (scheduled && row.movedTo) Object.assign(changed, { movedTo: "", movedFrom: "" });
-            if (scheduled && dones[0]?.due) store.update(dones[0], { due: "" });
-            if (Object.keys(changed).length > 0) store.update(row, changed);
-          });
+          change(store, chore, values);
           toast({ text: "Saved" });
           goBack(back);
         }}

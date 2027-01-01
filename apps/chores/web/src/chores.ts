@@ -2,6 +2,7 @@
 import type { Row, Store } from "platform/sync/store.ts";
 import { add, between, today } from "./days.ts";
 import { nextDue, unmoved } from "./due.ts";
+import type { Types } from "./schema.ts";
 
 /** A chore with what follows from when it was done. */
 export interface Chore {
@@ -82,6 +83,21 @@ export function complete(store: Store, { row, dones }: Chore, by: string, day = 
       }
       if (again) store.update(row, { movedTo });
     });
+}
+
+/** What people say about a chore. */
+export type Values = Pick<Types["chore"], "name" | "link" | "repeat" | "interval" | "on" | "date" | "times">;
+
+/** Changes what someone said about a chore. */
+export function change(store: Store, { row, dones }: Chore, values: Values): void {
+  const changed: Partial<Types["chore"]> = Object.fromEntries(Object.entries(values).filter(([name, value]) => value !== row[name as keyof Values]));
+  const scheduled = ["repeat", "interval", "on", "date"].some((name) => name in changed);
+  store.batch(() => {
+    // Where it was moved to, and which day it was done for, are about how it used to repeat.
+    if (scheduled && row.movedTo) Object.assign(changed, { movedTo: "", movedFrom: "" });
+    if (scheduled && dones[0]?.due) store.update(dones[0], { due: "" });
+    if (Object.keys(changed).length > 0) store.update(row, changed);
+  });
 }
 
 /** Moves a chore to another day until it's done, and returns a way to undo that. */

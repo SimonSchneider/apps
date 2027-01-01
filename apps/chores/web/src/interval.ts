@@ -6,7 +6,7 @@ const units = [
   ["d", 1, "day"],
 ] as const;
 
-const LONGEST = 36_500;
+export const LONGEST = 36_500;
 
 /** The number of days, or undefined if it makes no sense. A number alone is days. */
 export function parseInterval(text: string): number | undefined {

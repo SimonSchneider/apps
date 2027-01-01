@@ -62,7 +62,9 @@ function watch(page: Page): string[] {
   });
   page.on("pageerror", (error) => problems.push(`${address(page)}: ${error.message}`));
   page.on("requestfailed", (request) => {
-    if (own(request.url())) problems.push(`${address(page)}: the request for ${new URL(request.url()).pathname} failed: ${request.failure()?.errorText}`);
+    // Leaving a page calls off what it was still asking for.
+    const calledOff = request.failure()?.errorText === "net::ERR_ABORTED";
+    if (own(request.url()) && !calledOff) problems.push(`${address(page)}: the request for ${new URL(request.url()).pathname} failed: ${request.failure()?.errorText}`);
   });
   page.on("response", (response) => {
     if (own(response.url()) && response.status() >= 400 && !expected(response.url(), response.status())) problems.push(`${address(page)}: ${new URL(response.url()).pathname} answered ${response.status()}`);
