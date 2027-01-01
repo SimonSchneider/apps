@@ -276,14 +276,20 @@ test("two people share a list, also when one is offline", async ({ browser }) =>
   await anna.getByRole("button", { name: "Undo" }).click();
   await expect(anna.getByRole("button", { name: /^Remove / })).toHaveCount(1);
 
-  // Making someone an owner can be taken back, so it happens at once.
+  // The only owner can't leave, and reads what to do first. Making someone an owner can be taken back, so it happens at once.
   await anna.goto(`${list}/settings`);
   await bert.goto(`${list}/settings`);
   const access = anna.getByLabel(`Access for ${name}`);
+  const leave = anna.getByRole("button", { name: "Leave the list" });
+  await expect(anna.getByText("You’re the only owner. To leave the list, make someone else an owner first.")).toBeVisible();
+  await expect(leave).toBeHidden();
+  await expect(bert.getByRole("button", { name: "Leave the list" })).toBeVisible();
   await access.selectOption("owner");
   await expect(bert.getByRole("button", { name: "Invite someone" })).toBeVisible();
+  await expect(leave).toBeVisible();
   await access.selectOption("editor");
   await expect(bert.getByRole("button", { name: "Invite someone" })).toBeHidden();
+  await expect(leave).toBeHidden();
 
   // Removing someone can't, so it asks first. Cancel leaves them in, and the menu as it was.
   await access.selectOption("remove");

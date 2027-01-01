@@ -76,6 +76,18 @@ test("someone who may only look can't change anything", async ({ browser }) => {
   await expect(viewer.getByRole("button", { name: / 4 januari/ })).toBeDisabled();
   await viewer.getByRole("link", { name: "Familj" }).click();
   await expect(viewer.getByRole("region", { name: "Kim", exact: true }).getByLabel("Månadslön")).toBeDisabled();
+
+  // The only owner can't leave. Whoever was invited can, and needs a new invitation after that.
+  await expect(kim.getByText("Du är ensam ägare. Gör någon annan till ägare först om du vill lämna planen.")).toBeVisible();
+  await expect(kim.getByRole("button", { name: "Lämna planen" })).toBeHidden();
+  await viewer.goto(`${plan}/sharing`);
+  await viewer.getByRole("button", { name: "Lämna planen" }).click();
+  const question = viewer.getByRole("dialog", { name: "Lämna Ledighet med Ada?" });
+  await expect(question).toContainText("Du behöver en ny inbjudan för att komma tillbaka.");
+  await question.getByRole("button", { name: "Lämna" }).click();
+  await expect(viewer).toHaveURL(/\/plans$/);
+  await expect(viewer.getByRole("link", { name: /Ledighet med Ada/ })).toHaveCount(0);
+  await expect(kim.getByRole("list", { name: "Personer" }).getByRole("listitem")).toHaveCount(1);
 });
 
 test("an ended session is said, with a way to sign in that a finger hits", async ({ browser }) => {

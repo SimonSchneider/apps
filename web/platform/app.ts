@@ -221,6 +221,8 @@ export interface Texts {
     local: { text: (type: string) => string; signIn: string };
     leave: (type: string) => string;
     leaving: ToConfirm & { title: (name: string) => string };
+    /** In place of leaving, for the only owner: what to do first. */
+    onlyOwner: (type: string) => string;
   };
 
   /** Inviting someone to an account and nothing else, in an app where people share nothing. */

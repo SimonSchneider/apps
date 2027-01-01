@@ -145,6 +145,7 @@ export const english = ({ name, onlyHere, saving, kind = (type) => type }: Words
     local: { text: (type) => `Sign in to invite others. You then see and change the same ${kind(type)}, each on your own devices.`, signIn: "Sign in to share" },
     leave: (type) => `Leave the ${kind(type)}`,
     leaving: { title: (thing) => `Leave ${thing}?`, text: "You need a new invitation to come back.", action: "Leave" },
+    onlyOwner: (type) => `You’re the only owner. To leave the ${kind(type)}, make someone else an owner first.`,
   },
   deleteAccount: {
     title: "Delete account",

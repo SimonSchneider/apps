@@ -145,6 +145,7 @@ export const parplan: App = {
       local: { text: () => "Logga in för att bjuda in den andra föräldern. Ni ser och ändrar då samma plan, var och en på sina enheter.", signIn: "Logga in för att dela" },
       leave: () => "Lämna planen",
       leaving: { title: (plan) => `Lämna ${plan}?`, text: "Du behöver en ny inbjudan för att komma tillbaka.", action: "Lämna" },
+      onlyOwner: () => "Du är ensam ägare. Gör någon annan till ägare först om du vill lämna planen.",
     },
     deleteAccount: {
       title: "Ta bort kontot",

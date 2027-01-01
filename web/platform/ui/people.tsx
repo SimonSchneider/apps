@@ -121,8 +121,9 @@ export interface Leaving {
 
 /**
  * The button for leaving, which asks first and then goes to `to`. Nothing for
- * someone who can't leave: alone, or there by way of a household. `ask` is for
- * an app with more to ask.
+ * someone who can't leave: alone, or there by way of a household. The only
+ * owner can't either, and reads what to do first, as the server would refuse.
+ * `ask` is for an app with more to ask.
  */
 export function Leave({ sharing, name, user, to, ask }: Props & { to: string; ask?: ((leaving: Leaving) => ComponentChildren) | undefined }) {
   const { look, texts } = app;
@@ -131,6 +132,7 @@ export function Leave({ sharing, name, user, to, ask }: Props & { to: string; as
   const [asking, setAsking] = useState(false);
   const me = info?.members.find((m) => m.id === user);
   if (!info || !me || info.members.length < 2) return null;
+  if (me.role === "owner" && !info.members.some((m) => m !== me && m.role === "owner")) return <p class="hint">{t.onlyOwner(scope.type)}</p>;
   const close = () => setAsking(false);
   const leave: Leaving["leave"] = (first) => {
     close();
