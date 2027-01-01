@@ -683,6 +683,12 @@ small.late {
 
 .toast {
   bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  /* It lies on a chore of a long list. Taps go through it to the row, and only its button takes them. */
+  pointer-events: none;
+}
+
+.toast button {
+  pointer-events: auto;
 }
 
 .days {
