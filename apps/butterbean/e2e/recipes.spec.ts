@@ -389,6 +389,7 @@ test("a recipe is imported from a website", async ({ browser }) => {
   const ingredients = page.getByRole("region", { name: "Ingredients" });
   await expect(ingredients.getByText(/^About 310 kcal per serving/)).toBeVisible();
   await page.getByRole("button", { name: "6 dl mjölk" }).click();
+  await page.getByRole("button", { name: "Always skip" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(ingredients.getByText(/^About 210 kcal per serving/)).toBeVisible();
   await expect(ingredients.getByText(/999 kcal/)).toBeHidden();

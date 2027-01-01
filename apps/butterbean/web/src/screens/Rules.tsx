@@ -86,7 +86,10 @@ export function EditRule(props: { rule?: Rule; ingredient?: string; onClose: () 
   // What has a rule isn't used as it's written, so whether that's at home doesn't matter.
   const canStock = props.ingredient !== undefined && !props.rule;
   const there = canStock ? findAtHome(store, parseIngredient(props.ingredient!).name) : undefined;
-  const [what, setWhat] = useState<"skip" | "replace" | "always" | "now">(there ? (there.always ? "always" : "now") : rule?.replacement ? "replace" : "skip");
+  // A tap on a recipe's line chooses nothing yet: it's easily done while reading, and a rule goes for every recipe.
+  const [what, setWhat] = useState<"skip" | "replace" | "always" | "now" | undefined>(
+    there ? (there.always ? "always" : "now") : rule?.replacement ? "replace" : canStock ? undefined : "skip",
+  );
   const skip = what !== "replace";
   const [ingredient, setIngredient] = useState(rule?.ingredient ?? parseIngredient(props.ingredient ?? "").name);
   const [replacement, setReplacement] = useState(rule?.replacement ?? "");
@@ -94,6 +97,7 @@ export function EditRule(props: { rule?: Rule; ingredient?: string; onClose: () 
   const [error, setError] = useState("");
   const save = (e: Event) => {
     e.preventDefault();
+    if (!what) return;
     if (!parseIngredient(ingredient).name) return setError("Write which ingredient it is.");
     if (what === "always" || what === "now") {
       const always = what === "always";
@@ -126,6 +130,7 @@ export function EditRule(props: { rule?: Rule; ingredient?: string; onClose: () 
             </>
           )}
         </div>
+        {!what && <p class="hint">It’s used as the recipe says. Choose one to change that in every recipe.</p>}
         <IngredientField label="Ingredient" value={ingredient} maxLength={maxLength.ingredientRule.ingredient} onChange={setIngredient} />
         {(what === "always" || what === "now") && (
           <p class="hint">
@@ -186,7 +191,7 @@ export function EditRule(props: { rule?: Rule; ingredient?: string; onClose: () 
           <button type="button" onClick={props.onClose}>
             Cancel
           </button>
-          <button type="submit" class="primary">
+          <button type="submit" class="primary" disabled={!what}>
             Save
           </button>
         </div>
