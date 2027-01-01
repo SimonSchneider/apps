@@ -61,7 +61,7 @@ The first version kept everything in the address. Those links still work: open t
 
 ## Develop
 
-You need Node 22 and make.
+You need Node 26 and make.
 
 ```sh
 make check test   # types and unit tests

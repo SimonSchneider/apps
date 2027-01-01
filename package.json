@@ -3,11 +3,19 @@
   "private": true,
   "type": "module",
   "workspaces": ["apps/*", "web/platform", "server"],
+  "devEngines": {
+    "packageManager": { "name": "npm", "version": ">=12", "onFail": "warn" }
+  },
   "devDependencies": {
     "@playwright/test": "1.63.0",
-    "@types/node": "22.20.8",
+    "@types/node": "26.6.12",
     "fake-indexeddb": "6.2.9",
     "typescript": "7.1.2",
     "wrangler": "4.177.0"
+  },
+  "allowScripts": {
+    "esbuild": false,
+    "fsevents": false,
+    "workerd": false
   }
 }
