@@ -32,11 +32,12 @@ const end = dayOf("2056-04-12");
 
 test("the range is in the address, and ten years without one, as in pefigo", () => {
   assert.equal(rangeIn("").id, "10");
+  assert.equal(rangeIn("?range=5").years, 5);
   assert.equal(rangeIn("?range=20").years, 20);
   assert.equal(rangeIn("?range=30").years, 30);
   assert.equal(rangeIn("?range=max").years, undefined);
-  assert.equal(rangeIn("?range=5").id, "10");
-  assert.deepEqual(RANGES.map((r) => r.name), ["10 y", "20 y", "30 y", "All"]);
+  assert.equal(rangeIn("?range=7").id, "10");
+  assert.deepEqual(RANGES.map((r) => r.name), ["5 y", "10 y", "20 y", "30 y", "All"]);
 });
 
 test("the chart ends so many years from today, and not after the forecast does", () => {
@@ -44,6 +45,7 @@ test("the chart ends so many years from today, and not after the forecast does",
     const to = lastDay(rangeIn(`?range=${id}`), today, last === undefined ? undefined : dayOf(last));
     return to === undefined ? undefined : dateOf(to);
   };
+  assert.equal(until("5", "2056-04-12"), "2031-12-31");
   assert.equal(until("10", "2056-04-12"), "2036-12-31");
   assert.equal(until("20", "2056-04-12"), "2046-12-31");
   // The forecast ends before thirty years have passed.

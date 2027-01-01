@@ -11,7 +11,7 @@ import { ForecastStatus, ProblemNote } from "../../forecast/Status.tsx";
 import { useForecast } from "../../forecast/useForecast.ts";
 import { TimeChart } from "../../ui/charts/TimeChart.tsx";
 import { shortDate } from "../../ui/format.ts";
-import { BAND, RANGES, lastDay, overviewForecast, rangeIn, worthBand, worthSeries } from "./chart.ts";
+import { BAND, DEFAULT_RANGE, RANGES, lastDay, overviewForecast, rangeIn, worthBand, worthSeries } from "./chart.ts";
 
 // The Event pages ask for the same forecast, to share its run.
 export { BAND, overviewForecast } from "./chart.ts";
@@ -32,7 +32,7 @@ export function WorthChart({ h }: { h: Household }) {
   const last = to ?? Math.max(...series.flatMap((s) => (s.history.length ? [s.history.at(-1)!.day] : [])), h.today);
   const dates = useMemo(() => datesShown(h.book, dashboard.marklines, h.today, first, last), [h.book, dashboard, h.today, first, last]);
   const markers = useMemo(() => markersDrawn(dates, h.today), [dates, h.today]);
-  const choose = (id: string) => navigate(id === RANGES[0].id ? "/" : `/?range=${id}`, { replace: true });
+  const choose = (id: string) => navigate(id === DEFAULT_RANGE.id ? "/" : `/?range=${id}`, { replace: true });
   return (
     <section class="card overview-chart" aria-label="Net worth over time">
       <div class="overview-chart-head">
