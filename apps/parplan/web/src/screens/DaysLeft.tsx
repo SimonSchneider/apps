@@ -196,7 +196,7 @@ function Split({ years, plan }: { years: SuggestedYear[]; plan: PlanView }) {
           { kind: "before4", label: `Förslag före 4-årsdagen, ${monthOf(addYears(born, SAVE_UNTIL_AGE))}`, why: `Högst ${saveable(c.births)} dagar får sparas längre än så.` },
           {
             kind: "saved",
-            label: `Förslag därefter, till ${monthOf(addYears(born, LAST_AGE))}`,
+            label: `Förslag efter 4-årsdagen, till ${monthOf(addYears(born, LAST_AGE))}`,
             why: last && last.birthDate > c.birthDate ? `Väntar till ${genitive(last.name)} 4-årsdag, eftersom ${last.name} har dagar som måste tas ut före den.` : `Kan tas ut tills ${c.name} fyller ${LAST_AGE}.`,
           },
         ];

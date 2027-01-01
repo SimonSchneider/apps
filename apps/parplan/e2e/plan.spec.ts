@@ -128,7 +128,7 @@ test("the days per year show what they're for", async ({ page }) => {
   await page.getByRole("navigation").getByRole("link", { name: "Dagar" }).click();
   // 480 - 240 in the plan - 96 that can be saved.
   const split = page.locator(".split dl > div");
-  await expect(split).toHaveText([/^I planen240$/, /^Förslag före 4-årsdagen, januari 2031.*144$/, /^Förslag därefter, till januari 2039.*96$/]);
+  await expect(split).toHaveText([/^I planen240$/, /^Förslag före 4-årsdagen, januari 2031.*144$/, /^Förslag efter 4-årsdagen, till januari 2039.*96$/]);
   const year = (n: number) => page.locator(".years > li").filter({ hasText: new RegExp(`^${n}`) });
   await expect(year(2027)).toContainText("Ada, i planen: 240");
   await expect(year(2031)).toContainText("Ada fyller 4 i januari");
