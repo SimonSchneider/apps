@@ -1,0 +1,68 @@
+{
+ "app": "workout",
+ "version": 1,
+ "records": [
+  {
+   "name": "Legs",
+   "exercises": [
+    "ex-squat",
+    "ex-dip"
+   ],
+   "createdAt": 5,
+   "id": "026a5e1b-d06b-4508-beaa-d7e55f57e158",
+   "type": "routine",
+   "updatedAt": 1798795868999,
+   "deleted": false
+  },
+  {
+   "name": "Squat",
+   "id": "ex-squat",
+   "type": "exercise",
+   "updatedAt": 1798795869000,
+   "deleted": false
+  },
+  {
+   "name": "Dip",
+   "id": "ex-dip",
+   "type": "exercise",
+   "updatedAt": 1798795869000,
+   "deleted": false
+  },
+  {
+   "startedAt": 1000,
+   "endedAt": 2000,
+   "routineId": "026a5e1b-d06b-4508-beaa-d7e55f57e158",
+   "plan": [
+    "ex-squat"
+   ],
+   "id": "de624fe9-2452-41bb-90e3-5090f5a6d12c",
+   "type": "session",
+   "updatedAt": 1798795869000,
+   "deleted": false
+  },
+  {
+   "sessionId": "de624fe9-2452-41bb-90e3-5090f5a6d12c",
+   "exerciseId": "ex-squat",
+   "weight": 100,
+   "reps": 5,
+   "warmup": false,
+   "at": 1500,
+   "id": "5a0549c2-5294-4b28-b504-0f0eef53e091",
+   "type": "set",
+   "updatedAt": 1798795869000,
+   "deleted": false
+  },
+  {
+   "sessionId": "de624fe9-2452-41bb-90e3-5090f5a6d12c",
+   "exerciseId": "ex-squat",
+   "weight": 40,
+   "reps": 8,
+   "warmup": true,
+   "at": 1200,
+   "id": "d11780f4-1951-4902-ad86-1c56732c1e5d",
+   "type": "set",
+   "updatedAt": 1798795869000,
+   "deleted": false
+  }
+ ]
+}

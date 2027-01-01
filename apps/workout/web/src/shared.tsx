@@ -9,6 +9,7 @@ export const workout: App = {
   id: "workout",
   name: "Workout",
   data,
+  files: "own",
   look: {
     date: shortDate,
     classes: { primary: "btn primary", other: "btn", link: "", main: "btn small", below: "btn small", plain: "btn small", row: "link", error: "problem" },

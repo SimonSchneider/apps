@@ -11,30 +11,24 @@
 // original does.
 //
 // Who takes part in an economy and what was deleted from it aren't in a file.
-import type { Fields } from "platform/sync/protocol.ts";
+import { FILE_VERSION, type Fields, type Saved as AnySaved, type SavedFile } from "platform/sync/protocol.ts";
 import type { Row, Store } from "platform/sync/store.ts";
-import { defaults, maxLength, type TypeName, type Types } from "../schema.ts";
+import { readSaved as read } from "platform/transfer.ts";
+import { maxLength, schema, type TypeName, type Types } from "../schema.ts";
 import { references } from "../ui/edit.ts";
 import { kinds, type Book, type Kind } from "./book.ts";
 import { creation } from "./economy.ts";
 import { balanceId, rateId } from "./ids.ts";
 
 /** One entity in a file. */
-export interface Saved {
-  id: string;
+export interface Saved extends AnySaved {
   type: TypeName;
-  scope: string;
-  fields: Fields;
-}
-
-export interface SavedFile {
-  entities: Saved[];
 }
 
 /** An economy with everything in it, as a file. */
 export function savedFile(book: Book): SavedFile {
   const saved = ({ id, type, scope, ...fields }: Row<TypeName>): Saved => ({ id, type, scope, fields: fields as unknown as Fields });
-  return { entities: [saved(book.economy), ...kinds.flatMap((kind) => (book[kind] as Row<Kind>[]).map(saved))] };
+  return { app: "pefi", version: FILE_VERSION, entities: [saved(book.economy), ...kinds.flatMap((kind) => (book[kind] as Row<Kind>[]).map(saved))] };
 }
 
 /**
@@ -55,36 +49,11 @@ export function fileName(economy: string, date: string): string {
  * isn't what its field holds, as the server refuses those.
  */
 export function readSaved(text: string): Saved[] | undefined {
-  let entities: unknown;
-  try {
-    entities = (JSON.parse(text) as { entities?: unknown } | null)?.entities;
-  } catch {
-    return undefined;
-  }
-  if (!Array.isArray(entities)) return undefined;
-  const known = (entities as (Partial<Saved> | null)[]).filter((e): e is Saved => typeof e?.id === "string" && typeof e.scope === "string" && typeof e.type === "string" && Object.hasOwn(defaults, e.type) && typeof e.fields === "object" && e.fields !== null && e.fields["deleted"] !== true);
-  if (!known.some(isEconomy)) return undefined;
-  return known.map(({ id, type, scope, fields }) => ({ id, type, scope, fields: checked(type, fields) }));
+  const saved = read({ app: "pefi", schema }, text, { marks: ["economy"] }) as Saved[] | undefined;
+  return saved?.some(isEconomy) ? saved : undefined;
 }
 
 const isEconomy = (e: Saved): boolean => e.type === "economy" && e.id === e.scope;
-
-/** The fields of a type that a file has a fitting value for. A reference is still the id that the file has. */
-function checked(type: TypeName, fields: Fields): Fields {
-  const out: Fields = {};
-  const refs: Record<string, unknown> = type === "economy" ? {} : references[type];
-  for (const [name, standard] of Object.entries(defaults[type])) {
-    const value = fields[name];
-    if (name in refs) {
-      if (typeof value === "string") out[name] = value;
-    } else if (typeof value === "string") {
-      if (typeof standard === "string") out[name] = value.slice(0, (maxLength[type] as Record<string, number>)[name]);
-    } else if (typeof value === "number") {
-      if (standard === null && Number.isFinite(value)) out[name] = value;
-    } else if (typeof value === "boolean" && typeof standard === "boolean") out[name] = value;
-  }
-  return out;
-}
 
 /**
  * Makes a new economy of each one in a file, and returns their ids. One that

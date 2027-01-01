@@ -4,6 +4,7 @@
 import type { ComponentChildren, FunctionComponent } from "preact";
 import type { AgentRequest, InvitePreview } from "./api.ts";
 import type { AppData } from "./schema.ts";
+import type { Copying } from "./transfer.ts";
 
 export interface App {
   /** The app's folder. What the browser stores for it starts with this. */
@@ -15,6 +16,29 @@ export interface App {
   look: Look;
   /** Where to go after joining something, in an app where people share things. */
   joined?: (type: string, scope: string) => string;
+  /**
+   * How people save what they have as a file, and open one. "own" is for an app
+   * with its own screens for that. tests/app checks that it works, either way.
+   */
+  files: FilesInApp | "own";
+}
+
+export interface FilesInApp {
+  copying: Copying;
+  /** Where everything that can be shared is listed, if that's not the start page. */
+  all?: string;
+  texts: {
+    title: string;
+    text: string;
+    save: string;
+    open: string;
+    /** It's from another app, or a newer version. */
+    notOurs: string;
+    empty: string;
+    opened: (copies: number) => string;
+    /** The name of something that's still here under its own. */
+    copyOf: (name: string) => string;
+  };
 }
 
 export let app: App;

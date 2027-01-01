@@ -9,6 +9,7 @@ export const info: App = {
   data,
   // The economy may not be on the device yet when the invitation is accepted.
   joined: (_, economy) => `/open/${economy}`,
+  files: "own",
   look: {
     date: (ms) => new Date(ms).toLocaleDateString(),
     classes: { primary: "primary", other: "", link: "button", main: "primary wide", below: "wide below", plain: "wide", row: "", error: "error" },

@@ -37,6 +37,7 @@ Then point a reverse proxy at port 8080.
 The secrets can be read from files instead, with `_FILE` after the name.
 
 - **Lost every passkey?** `docker exec newapp /newapp recover Anna` prints a link that lets Anna add a new one.
+- **Back up your own lists** from anywhere with a token from the account page. [The script](../../README.md#back-up) does it for all apps. The account page can also save them in a file, without a token or an account, and opens both kinds.
 - **Back up** the whole server with `docker exec newapp /newapp backup /data/backup.db`. Don't copy the live file.
 
 ## Develop

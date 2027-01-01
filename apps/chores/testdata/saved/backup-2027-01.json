@@ -1,0 +1,104 @@
+{
+ "user": "T5P3HUGYSRBJSEMRO7AMMT7TDX",
+ "entities": [
+  {
+   "id": "ae0717be-e642-4145-af46-5fa174e43883",
+   "type": "list",
+   "scope": "ae0717be-e642-4145-af46-5fa174e43883",
+   "fields": {
+    "name": "Home",
+    "key": "old-list"
+   }
+  },
+  {
+   "id": "e02fc8c9-bd61-4cf6-b9e2-d1fc39569b5f",
+   "type": "chore",
+   "scope": "ae0717be-e642-4145-af46-5fa174e43883",
+   "fields": {
+    "name": "Bins",
+    "link": "example.com",
+    "repeat": "on",
+    "on": "week 1 4",
+    "createdOn": "2026-12-01",
+    "key": "old-chore"
+   }
+  },
+  {
+   "id": "02307fd2-d8e9-4b5d-83a1-ba15bc7eb472",
+   "type": "chore",
+   "scope": "ae0717be-e642-4145-af46-5fa174e43883",
+   "fields": {
+    "name": "Plants",
+    "repeat": "days",
+    "interval": 7,
+    "createdOn": "2026-12-02",
+    "movedTo": "2027-01-03",
+    "movedFrom": "2026-12-20"
+   }
+  },
+  {
+   "id": "6e44d3d9-2a01-4151-bbb0-e270b62ad619",
+   "type": "chore",
+   "scope": "ae0717be-e642-4145-af46-5fa174e43883",
+   "fields": {
+    "name": "Taxes",
+    "date": "2027-05-02",
+    "createdOn": "2026-12-03",
+    "times": 1
+   }
+  },
+  {
+   "id": "e02fc8c9-bd61-4cf6-b9e2-d1fc39569b5f-2026-12-07",
+   "type": "done",
+   "scope": "ae0717be-e642-4145-af46-5fa174e43883",
+   "fields": {
+    "chore": "e02fc8c9-bd61-4cf6-b9e2-d1fc39569b5f",
+    "day": "2026-12-07",
+    "due": "2026-12-07",
+    "name": "Anna"
+   }
+  },
+  {
+   "id": "e02fc8c9-bd61-4cf6-b9e2-d1fc39569b5f-2026-12-10",
+   "type": "done",
+   "scope": "ae0717be-e642-4145-af46-5fa174e43883",
+   "fields": {
+    "chore": "e02fc8c9-bd61-4cf6-b9e2-d1fc39569b5f",
+    "day": "2026-12-10",
+    "due": "2026-12-10",
+    "name": "Anna"
+   }
+  },
+  {
+   "id": "02307fd2-d8e9-4b5d-83a1-ba15bc7eb472-2026-12-20",
+   "type": "done",
+   "scope": "ae0717be-e642-4145-af46-5fa174e43883",
+   "fields": {
+    "chore": "02307fd2-d8e9-4b5d-83a1-ba15bc7eb472",
+    "day": "2026-12-20",
+    "due": "2026-12-19",
+    "name": "Bert"
+   }
+  },
+  {
+   "id": "1f9df982-6dc4-4dcc-a619-9861a5c56f9a",
+   "type": "list",
+   "scope": "1f9df982-6dc4-4dcc-a619-9861a5c56f9a",
+   "fields": {
+    "name": "Cabin"
+   }
+  },
+  {
+   "id": "0f9d5f3c-d36f-4cc0-9717-da1b209c6d8a",
+   "type": "chore",
+   "scope": "1f9df982-6dc4-4dcc-a619-9861a5c56f9a",
+   "fields": {
+    "name": "Gutters",
+    "repeat": "on",
+    "on": "year 10-15",
+    "createdOn": "2026-12-04"
+   }
+  }
+ ],
+ "households": {}
+}

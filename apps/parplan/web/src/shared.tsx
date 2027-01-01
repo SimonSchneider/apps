@@ -1,5 +1,6 @@
 import type { App } from "platform/app.ts";
 import { data } from "./data.ts";
+import { copying } from "./plan/transfer.ts";
 import { Confirm, CopyLink, count, Screen, Welcome } from "./ui/widgets.tsx";
 
 /** What the shared code says and looks like in this app. */
@@ -8,6 +9,20 @@ export const parplan: App = {
   name: "Parplan",
   data,
   joined: (_, plan) => `/plans/${plan}`,
+  files: {
+    copying,
+    all: "/plans",
+    texts: {
+      title: "Säkerhetskopia",
+      text: "Spara alla planer som du ser här i en fil. När du läser in den blir de nya planer som är dina egna, och de som redan finns ändras inte.",
+      save: "Spara en fil",
+      open: "Läs in en fil",
+      notOurs: "Filen är ingen säkerhetskopia från Parplan, eller från en nyare version.",
+      empty: "Det finns inga planer i filen.",
+      opened: (plans) => (plans === 1 ? "Planen är inläst" : `${plans} planer är inlästa`),
+      copyOf: (name) => `${name} (kopia)`,
+    },
+  },
   look: {
     date: (ms) => new Date(ms).toLocaleDateString("sv-SE"),
     classes: { primary: "primary", other: "", link: "button", main: "primary wide", below: "wide below", plain: "wide", row: "", error: "error" },

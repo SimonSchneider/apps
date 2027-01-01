@@ -1,5 +1,6 @@
 import type { App } from "platform/app.ts";
 import { data } from "./data.ts";
+import { copying } from "./files.ts";
 import { Confirm, CopyLink, count, Screen, Welcome } from "./ui/widgets.tsx";
 
 /** What the shared code says and looks like in this app. */
@@ -8,6 +9,19 @@ export const newapp: App = {
   name: "New app",
   data,
   joined: (_, list) => `/lists/${list}`,
+  files: {
+    copying,
+    texts: {
+      title: "Files",
+      text: "Save all lists that you see here in a file. Opening it adds them as new lists of your own, and what’s already here doesn’t change.",
+      save: "Save a file",
+      open: "Open a file",
+      notOurs: "That isn’t a file from New app, or it’s from a newer version.",
+      empty: "There are no lists in that file.",
+      opened: (lists) => `${count(lists, "list")} added`,
+      copyOf: (name) => `${name} (copy)`,
+    },
+  },
   look: {
     date: (ms) => new Date(ms).toLocaleDateString(),
     classes: { primary: "primary", other: "", link: "button", main: "primary wide", below: "wide below", plain: "wide", row: "", error: "error" },

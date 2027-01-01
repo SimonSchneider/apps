@@ -1,15 +1,15 @@
 import { useState } from "preact/hooks";
 import { errorMessage, loginUrl } from "../api.ts";
-import { exportPlans, importPlans, readPlans } from "../plan/transfer.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { Backups, useOffered } from "platform/ui/account.tsx";
-import { Link, navigate } from "platform/ui/router.tsx";
-import { saveJson } from "platform/ui/save.ts";
+import { Files } from "platform/ui/files.tsx";
+import { Link } from "platform/ui/router.tsx";
 import { Confirm, count, Icon, Screen } from "../ui/widgets.tsx";
 
 export function Account() {
   const { user, status, signOut, toast } = useApp();
-  const waiting = useStore().unsyncedCount;
+  const store = useStore();
+  const waiting = store.unsyncedCount;
   const [confirming, setConfirming] = useState(false);
   const { passkeys, agents } = useOffered();
   if (!user || status === "local") {
@@ -19,7 +19,7 @@ export function Account() {
         <a class="button primary wide" href={loginUrl("/")}>
           Logga in
         </a>
-        <InFile />
+        <Files store={store} />
       </Screen>
     );
   }
@@ -64,7 +64,7 @@ export function Account() {
           </li>
         )}
       </ul>
-      <InFile />
+      <Files store={store} />
       <Backups />
       <button type="button" class="wide" onClick={() => (waiting > 0 ? setConfirming(true) : void leave())}>
         Logga ut
@@ -82,42 +82,5 @@ export function Account() {
         />
       )}
     </Screen>
-  );
-}
-
-/** Keeping plans in a file, and getting them back. */
-function InFile() {
-  const store = useStore();
-  const { toast } = useApp();
-  const save = () => saveJson(`parplan-${new Date().toLocaleDateString("sv-SE")}.json`, exportPlans(store));
-  const read = async (file: File | undefined) => {
-    if (!file) return;
-    const saved = readPlans(await file.text().catch(() => ""));
-    if (!saved) return toast({ text: "Filen är ingen säkerhetskopia från Parplan." });
-    const plans = importPlans(store, saved);
-    if (plans.length === 0) return toast({ text: "Det finns inga planer i filen." });
-    navigate(plans.length === 1 ? `/plans/${plans[0]}` : "/plans");
-    toast({ text: plans.length === 1 ? "Planen är inläst" : `${plans.length} planer är inlästa` });
-  };
-  return (
-    <>
-      <h2>Säkerhetskopia</h2>
-      <p>Spara alla planer som du ser här i en fil. När du läser in den blir de nya planer som är dina egna, och de som redan finns ändras inte.</p>
-      <div class="files">
-        <button type="button" disabled={store.all("plan").length === 0} onClick={save}>
-          Spara en fil
-        </button>
-        <label class="button">
-          Läs in en fil
-          <input
-            type="file"
-            onChange={(e) => {
-              void read(e.currentTarget.files?.[0]);
-              e.currentTarget.value = ""; // so that the same one can be chosen again
-            }}
-          />
-        </label>
-      </div>
-    </>
   );
 }

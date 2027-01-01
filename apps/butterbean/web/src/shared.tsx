@@ -12,6 +12,7 @@ export const butterbean: App = {
     if (type === "plan") openPlan(scope);
     return { list: `/lists/${scope}`, book: `/books/${scope}`, plan: "/plan" }[type] ?? "/households";
   },
+  files: "own",
   look: {
     date: (ms) => new Date(ms).toLocaleDateString(),
     classes: { primary: "primary", other: "", link: "button", main: "primary wide", below: "wide below", plain: "wide", row: "", error: "error" },

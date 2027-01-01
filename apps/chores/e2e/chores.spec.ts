@@ -163,3 +163,21 @@ test("importing from the old app", async ({ page }) => {
   await choose(file);
   await expect(page.getByText("Everything in it is here already.")).toBeVisible();
 });
+
+test("everything can be saved in a file and opened again", async ({ page }) => {
+  await newList(page, "Home");
+  await add(page, "Bins");
+  await tick(page, "Bins").click();
+  await add(page, "Plants");
+  await page.goto("/account");
+  const saving = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save a file" }).click();
+  const file = await (await saving).path();
+  const open = page.getByLabel("Open a file");
+  await open.setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await expect(page.getByRole("status")).toContainText("isn’t a file from Chores");
+  await open.setInputFiles(file);
+  await expect(page.getByRole("heading", { name: "Home (copy)" })).toBeVisible();
+  await expect(group(page, "Today").getByText("Plants")).toBeVisible();
+  await expect(group(page, "This week").getByText("Bins")).toBeVisible(); // as they were done
+});
