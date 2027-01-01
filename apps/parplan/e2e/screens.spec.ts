@@ -11,6 +11,23 @@ const tooWide = (page: Page) =>
     return [document.documentElement.scrollWidth - width, ...past.map((e) => `${e.tagName} ${e.textContent!.slice(0, 40)}`)];
   });
 
+test("the sheets for a period and a goal open at the bottom of a phone", async ({ page }) => {
+  await newPlan(page);
+  const sheet = page.getByRole("dialog");
+  const bottom = async () => {
+    const box = (await sheet.boundingBox())!;
+    return Math.round(box.y + box.height);
+  };
+  await page.getByRole("button", { name: "Lägg till en period" }).click();
+  await expect(sheet).toBeVisible();
+  expect(await bottom()).toBe(page.viewportSize()!.height);
+  await sheet.getByRole("button", { name: "Stäng" }).click();
+  await tab(page, "Dagar").click();
+  await page.locator("section").filter({ hasText: "Egna mål" }).getByRole("button", { name: "Lägg till" }).click();
+  await expect(sheet).toBeVisible();
+  expect(await bottom()).toBe(page.viewportSize()!.height);
+});
+
 test("with two children, every choice in the calendar is on the screen", async ({ page }) => {
   const plan = await newPlan(page);
   await addPeriod(page, "Kim", "2027-02-01", "2027-02-05", 5);

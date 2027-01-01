@@ -1448,7 +1448,8 @@ summary {
 }
 
 @media (max-width: 59.99rem) {
-  .columns > * + * {
+  /* Not a sheet, which has margins of its own that put it at the bottom. */
+  .columns > * + *:not(dialog) {
     margin-top: 1.25rem;
   }
 }
