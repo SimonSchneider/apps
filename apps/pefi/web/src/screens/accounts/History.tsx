@@ -3,6 +3,7 @@
 import { useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { dateOf, dayOf, today as todayIs } from "../../calc/day.ts";
+import { record } from "../../model/balances.ts";
 import type { Book } from "../../model/book.ts";
 import { balanceId } from "../../model/ids.ts";
 import { TimeChart } from "../../ui/charts/TimeChart.tsx";
@@ -12,7 +13,7 @@ import { amount, shortDate } from "../../ui/format.ts";
 import { count } from "../../ui/widgets.tsx";
 import { spread } from "../balances/CheckIn.tsx";
 import { type Recorded, accountHistory, recordedOn } from "../../calc/plans/index.ts";
-import { clear, record } from "../balances/write.ts";
+import { clear } from "../balances/write.ts";
 import { balanceError } from "./checks.ts";
 
 /** How many balances are listed before the rest is asked for. */

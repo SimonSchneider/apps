@@ -1,8 +1,8 @@
-// Writing balances. A balance's id follows from its account and its day
-// (model/ids.ts), so two devices that record the same day make the same one.
+// Writing balances, with a way to undo it. model/balances.ts records one.
 import type { Row, Store } from "platform/sync/store.ts";
 import type { Toast } from "platform/ui/toast.tsx";
 import type { Book } from "../../model/book.ts";
+import { record } from "../../model/balances.ts";
 import { balanceId } from "../../model/ids.ts";
 import { shortDate } from "../../ui/format.ts";
 import { count } from "../../ui/widgets.tsx";
@@ -11,15 +11,6 @@ import { balancesOf, moveDate } from "./table.ts";
 interface Doing {
   store: Store;
   toast: (toast: Toast) => void;
-}
-
-/** Records what an account held on a date: a new balance, or another amount for the one that is there. */
-export function record(store: Store, economyId: string, accountId: string, date: string, amount: string): void {
-  const id = balanceId(accountId, date);
-  const known = store.get("balance", id);
-  if (known) {
-    if (known.amount !== amount) store.update(known, { amount });
-  } else store.put("balance", id, economyId, { account: accountId, date, amount });
 }
 
 /** Deletes a balance, and offers to bring it back. */

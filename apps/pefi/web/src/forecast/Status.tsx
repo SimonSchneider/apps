@@ -2,7 +2,7 @@
 // long it took on this device, or why there is none and what to do about it.
 import { Link } from "platform/ui/router.tsx";
 import { useChanges } from "platform/ui/hooks.ts";
-import { taxTables } from "../tax/device.ts";
+import { taxTables } from "../tax/here.ts";
 import { Icon } from "../ui/widgets.tsx";
 import type { Forecast } from "./follow.ts";
 import { type Problem, missingSaid, problemOf, progressSaid } from "./said.ts";

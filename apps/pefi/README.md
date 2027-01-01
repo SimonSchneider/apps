@@ -4,6 +4,12 @@ Personal finances for a household: what every account holds, what comes in and g
 
 Under More, "Save as a file" saves everything in an economy. "Open a saved file", on the start screen and under Economies, makes a new economy of such a file, and changes nothing that is there.
 
+## Let an assistant help
+
+Pefi is an [MCP](https://modelcontextprotocol.io) server, so you can ask an AI assistant about your economy, have it work out forecasts with events on other dates, and have it record balances. It can't change anything else. It takes an account.
+
+Under Account, then AI assistants, is the address to add in the assistant as a custom connector, and what's connected. What it reads, your balances and salaries included, goes to whoever runs it.
+
 ## Run it on Cloudflare
 
 GitHub deploys it with the other apps, see [Deploying](../../README.md#deploying). Then open its address, choose "Sign in", and create the first account with the setup code. Others get in with an invitation to an economy, under More and Sharing.

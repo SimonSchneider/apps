@@ -1,7 +1,7 @@
 // The forecast on a screen. Every screen that shows one asks here.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { plainOf, useHousehold, wantTax } from "../model/useHousehold.ts";
-import { taxTables } from "../tax/device.ts";
+import { taxTables } from "../tax/here.ts";
 import { VERSION, forecasts } from "./device.ts";
 import { Follow, type Forecast, type Wanted } from "./follow.ts";
 import type { Asked } from "./job.ts";
