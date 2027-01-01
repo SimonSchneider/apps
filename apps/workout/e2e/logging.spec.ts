@@ -87,6 +87,34 @@ test("a logged set can be taken back", async ({ page }) => {
   await expect(sets).toHaveCount(2);
 });
 
+test("a workout goes on where it was after the app was closed", async ({ page }) => {
+  await start(page, "Squat");
+  await logSet(page, 60, 5);
+  await page.getByRole("button", { name: "Next exercise" }).click();
+  await pick(page, "Farmer walk");
+  await page.getByRole("button", { name: "Next exercise" }).click();
+  await pick(page, "Plank");
+  await page.getByRole("button", { name: "‹ Previous Farmer walk" }).click();
+  await page.getByLabel("kg", { exact: true }).fill("32.5");
+  await page.getByRole("button", { name: "Increase reps" }).click();
+  const reps = await page.getByLabel("reps", { exact: true }).inputValue();
+  await page.getByRole("button", { name: "Warm-up", exact: true }).click();
+  await synced(page, 6);
+  await page.reload();
+  // Not at Squat, where the last set was, and with what was dialled in and picked.
+  await expect(page.getByRole("button", { name: "Exercise: Farmer walk" })).toBeVisible();
+  await expect(page.getByLabel("kg", { exact: true })).toHaveValue("32.5");
+  await expect(page.getByLabel("reps", { exact: true })).toHaveValue(reps);
+  await expect(page.getByRole("button", { name: "Warm-up", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "‹ Previous Squat" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Next › Plank" })).toBeVisible();
+
+  // Once it's over, nothing of it is kept.
+  await page.getByRole("button", { name: "Finish" }).click();
+  await expect(page.getByText("1 set", { exact: false })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("workout.open"))).toBeNull();
+});
+
 test("a discarded workout can come back", async ({ page }) => {
   await start(page, "Squat");
   await logSet(page, 60, 5);

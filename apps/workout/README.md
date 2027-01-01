@@ -25,8 +25,12 @@ Everything else is inferred:
 - Started one by mistake? **Discard workout** under *Resume workout* throws it away. It asks first if sets are logged, and can be undone for ten seconds.
 - A workout left open is closed automatically after 4 hours without a set.
 
-Tap any logged set to correct or delete it. *Export backup* / *Import backup*
-on the home screen save and restore all data as a JSON file.
+Tap any logged set to correct or delete it. Closing the app or loading the page
+again in the middle of a workout loses nothing: it opens on the same exercise,
+with the weight and reps you had dialled in.
+
+*Export backup* / *Import backup* on the home screen save and restore all data
+as a JSON file.
 
 ### Let an assistant help
 

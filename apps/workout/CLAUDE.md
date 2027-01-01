@@ -29,3 +29,5 @@ server adds to the shared one. They replaced an older app:
   workout screen everything has a fixed height, and what can be long is cut or
   scrolls sideways. What's said there goes in the rest timer, not in a message
   at the bottom. `e2e/logging.spec.ts` has the sizes it must fit.
+- What isn't logged yet (the exercise that's open, what's dialled in, what was
+  picked) is in `localStorage` until the workout ends: `training.ts`.
