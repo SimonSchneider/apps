@@ -73,7 +73,7 @@ export function madeInApp(store: Store, onto?: { economy: string; account: strin
   store.update(store.get("account", savings)!, { payoutPattern: "*-12-31" });
   store.update(store.get("account", savings)!, { payoutTo: checking });
 
-  // balances/write.ts record: an amount as it is typed, which may be uncertain.
+  // model/balances.ts record: an amount as it is typed, which may be uncertain.
   const balance = (of: string, date: string, amount: string) => store.put("balance", balanceId(of, date), id, { account: of, date, amount });
   balance(checking, "2026-05-01", "21500.50");
   balance(checking, "2026-06-01", "24300");

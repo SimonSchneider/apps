@@ -27,6 +27,14 @@ Everything else is inferred:
 Tap any logged set to correct or delete it. *Export backup* / *Import backup*
 on the home screen save and restore all data as a JSON file.
 
+### Let an assistant help
+
+Workout is an [MCP](https://modelcontextprotocol.io) server, so you can ask an
+AI assistant how your training goes, and have it add and correct workouts and
+make routines. It takes an account. Under Account, then *AI assistants*, is the
+address to add in the assistant as a custom connector, and what's connected.
+What the assistant reads goes to whoever runs it. Its changes can't be undone.
+
 ### Routines
 
 Working out what is due from past workouts needs a few of them to go by. If

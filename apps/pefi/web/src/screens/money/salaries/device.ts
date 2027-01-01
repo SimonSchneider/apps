@@ -4,7 +4,7 @@
 import { useChanges } from "platform/ui/hooks.ts";
 import type { Household } from "../../../calc/plans/index.ts";
 import { plainOf } from "../../../model/useHousehold.ts";
-import { taxTables } from "../../../tax/device.ts";
+import { taxTables } from "../../../tax/here.ts";
 import type { TaxDevice } from "./tax.ts";
 
 /** Renders again when answers come, and when Skatteverket can or can't be reached. */

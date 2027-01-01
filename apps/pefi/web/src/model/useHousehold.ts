@@ -1,7 +1,7 @@
 import { useChanges } from "platform/ui/hooks.ts";
 import type { Household } from "../calc/plans/index.ts";
 import type { TaxQuestion } from "../tax/answers.ts";
-import { taxTables } from "../tax/device.ts";
+import { taxTables } from "../tax/here.ts";
 import { Households } from "./households.ts";
 import { useBook } from "./useBook.ts";
 

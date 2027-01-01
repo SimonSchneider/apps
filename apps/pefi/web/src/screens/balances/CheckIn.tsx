@@ -7,6 +7,7 @@ import { useMemo, useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { Link, navigate, useSearch } from "platform/ui/router.tsx";
 import { dateOf, dayOf, today as todayIs } from "../../calc/day.ts";
+import { record } from "../../model/balances.ts";
 import { useBook } from "../../model/useBook.ts";
 import { useApp, useCurrency } from "../../ui/context.tsx";
 import { DayPicker } from "../../ui/DayPicker.tsx";
@@ -17,7 +18,7 @@ import { type CheckInRow, type Counted, checkIn, sameAsLast } from "./checkin.ts
 import { useHidden } from "./hidden.ts";
 import { swatchOf, groupsOf, unplannedEvents, withBalances } from "./order.ts";
 import type { Recorded } from "../../calc/plans/index.ts";
-import { clear, record, recordAll } from "./write.ts";
+import { clear, recordAll } from "./write.ts";
 
 const DATE = /^[1-9]\d{3}-\d\d-\d\d$/;
 

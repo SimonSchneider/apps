@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { Link } from "platform/ui/router.tsx";
 import { dateOf, dayOf, today as todayIs } from "../../calc/day.ts";
+import { record } from "../../model/balances.ts";
 import { useBook } from "../../model/useBook.ts";
 import { useApp, useCurrency } from "../../ui/context.tsx";
 import { AmountCell, restingAmount } from "../../ui/fields/index.ts";
@@ -15,7 +16,7 @@ import { Icon } from "../../ui/widgets.tsx";
 import { useHidden } from "./hidden.ts";
 import { swatchOf, unplannedEvents } from "./order.ts";
 import { type Mark, type TableRow, columnsOf, tableOf } from "./table.ts";
-import { changeDate, clear, record, removeDate } from "./write.ts";
+import { changeDate, clear, removeDate } from "./write.ts";
 
 /** A year that someone is still typing is below this: 2, 20, 202. */
 const WHOLE = /^[1-9]\d{3}-\d\d-\d\d$/;

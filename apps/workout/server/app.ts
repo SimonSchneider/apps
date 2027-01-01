@@ -4,6 +4,7 @@ import { english } from "../../../server/english.ts";
 import { toEntity } from "../../../server/store.ts";
 import { logId, toRecord } from "../web/src/log/records.ts";
 import { schema } from "../web/src/schema.ts";
+import { tools } from "./tools.ts";
 
 export const app: App = {
   id: "workout",
@@ -19,6 +20,7 @@ export const app: App = {
     const rows = store.db.all<Parameters<typeof toEntity>[0]>("SELECT id, type, scope_id, fields, stamps FROM entities WHERE scope_id = ? AND id <> ? ORDER BY seq", log, log);
     return { app: "workout", version: 1, records: rows.map((row) => toRecord(toEntity(row))) };
   },
+  tools,
   routes({ routes, config }) {
     // Where the app went before it had these screens itself. A phone that still
     // has that version goes on using it until it finds the new one. What it sends

@@ -87,6 +87,7 @@ export class TaxTables {
   }
 
   private async open(): Promise<void> {
+    if (typeof indexedDB === "undefined") return; // on the server, which only keeps them while it runs
     const opening = indexedDB.open(DATABASE, 1);
     opening.onupgradeneeded = () => {
       opening.result.createObjectStore("rates");
@@ -210,7 +211,3 @@ function numberOf(row: Row | null, churchMember: boolean): number | undefined {
     return undefined; // the calculation says what's wrong with the row
   }
 }
-
-/** The app's own. It asks again for what's missing when the device comes online. */
-export const taxTables = new TaxTables();
-if (typeof addEventListener === "function") addEventListener("online", () => void taxTables.retry());
