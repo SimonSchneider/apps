@@ -529,10 +529,6 @@ div.transfer-row > .icon {
     top: var(--s4);
   }
 
-  .budget-flows {
-    grid-column: 1 / -1;
-  }
-
   .cashflows {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
