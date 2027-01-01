@@ -12,7 +12,13 @@ test("two people plan together, also when one is offline", async ({ browser }) =
   const kimName = unique("Kim");
   const kim = await signIn(context, kimName);
   await synced(kim);
-  await kim.goto(`${plan}/sharing`);
+  // The plan's name leads to the page about the plan: its name, who is in it, and deleting it.
+  await kim.goto(plan);
+  await kim.getByRole("link", { name: "Ledighet med Ada: namn och personer" }).click();
+  await expect(kim).toHaveURL(new RegExp(`${plan}/sharing$`));
+  await expect(kim.getByRole("heading", { name: "Planen", exact: true })).toBeVisible();
+  await expect(kim.getByLabel("Planens namn")).toHaveValue("Ledighet med Ada");
+  await expect(kim.getByRole("button", { name: "Ta bort planen" })).toBeVisible();
   await kim.getByRole("button", { name: "Bjud in någon" }).click();
   const link = await kim.getByLabel("Inbjudningslänk").inputValue();
 
@@ -70,6 +76,8 @@ test("someone who may only look can't change anything", async ({ browser }) => {
   const viewer = await signIn(browser, unique("Farmor"), new URL(await kim.getByLabel("Inbjudningslänk").inputValue()).pathname);
   await viewer.getByRole("button", { name: /Gå med i/ }).click();
   await expect(viewer.getByText("Du kan se planen, men inte ändra den.")).toBeVisible();
+  // The name isn't theirs to change, so it doesn't lead anywhere.
+  await expect(viewer.getByRole("heading", { name: "Ledighet med Ada" }).getByRole("link")).toHaveCount(0);
   await expect(viewer.getByRole("button", { name: /^Kim med Ada/ })).toBeDisabled();
   await expect(viewer.getByRole("button", { name: /^Lägg till/ })).toHaveCount(0);
   await viewer.getByRole("link", { name: "Kalender" }).click();

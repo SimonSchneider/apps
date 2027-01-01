@@ -9,7 +9,7 @@ import { navigate } from "platform/ui/router.tsx";
 import { Confirm, Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
 
-/** The name of a plan, and who takes part in it. */
+/** The plan itself: its name, who takes part in it, and deleting it. */
 export function Sharing(props: { id: string }) {
   const plan = useStore().get("plan", props.id);
   return plan ? <SharingOf key={plan.id} plan={plan} /> : <Missing plan />;
@@ -23,7 +23,7 @@ function SharingOf({ plan }: { plan: Row<"plan"> }) {
   const isOwner = store.can("owner", plan.id);
 
   return (
-    <Screen title="Dela planen" back={`/plans/${plan.id}`}>
+    <Screen title="Planen" back={`/plans/${plan.id}`}>
       <NameField label="Planens namn" value={plan.name} maxLength={maxLength.plan.name} disabled={!store.can("editor", plan.id)} onSave={(name) => store.update(plan, { name })} />
 
       <People sharing={sharing} name={plan.name} user={user?.id} />

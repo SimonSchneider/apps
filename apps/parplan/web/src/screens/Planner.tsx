@@ -36,6 +36,7 @@ export function Planner(props: { id: string; tab: string | undefined }) {
       title={plan.row.name || "Plan"}
       back="/plans"
       wide
+      about={plan.canEdit ? { href: `/plans/${props.id}/sharing`, label: `${plan.row.name || "Plan"}: namn och personer` } : undefined}
       action={
         <Link href={`/plans/${props.id}/sharing`} class="button share">
           <Icon name="people" />
