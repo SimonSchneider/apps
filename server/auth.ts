@@ -40,6 +40,8 @@ export interface AuthConfig {
   publicUrl: URL;
   /** The OIDC provider, if there is one. */
   provider?: { issuer: string; id: string; secret: string };
+  /** Reaches the provider, if not every address is open to the server. */
+  fetchProvider?: typeof fetch;
   sessionTtl: number;
   /** Missing if there are no passkeys. */
   site?: Site;
@@ -68,7 +70,7 @@ export class Auth {
     this.config = config;
     this.store = store;
     this.live = live;
-    this.provider = config.provider && new Provider({ ...config.provider, redirect: new URL(CALLBACK, config.publicUrl).href });
+    this.provider = config.provider && new Provider({ ...config.provider, redirect: new URL(CALLBACK, config.publicUrl).href }, config.fetchProvider);
   }
 
   session(request: Request): Session | undefined {

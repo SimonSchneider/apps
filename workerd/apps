@@ -1,0 +1,17 @@
+#!/bin/sh
+# Runs several apps in one workerd, Cloudflare's runtime, on your own computer:
+#
+#   workerd/apps                    runs those that have an address, such as PARPLAN_URL
+#   workerd/apps backup FOLDER      copies their databases, also while they run
+#   workerd/apps restore APP FILE   puts a copy back, while they don't. FILE may be - for stdin
+#   workerd/apps healthcheck        fails unless all of them work
+#
+# README.md next to this has the settings.
+set -eu
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+[ $# = 0 ] || exec node --disable-warning=ExperimentalWarning "$here/apps.mjs" "$@"
+
+config=$(node --disable-warning=ExperimentalWarning "$here/apps.mjs" config)
+PATH=$PATH:$here/../node_modules/.bin
+# The config names files by their whole paths, which start at the import path /.
+exec workerd serve -I / "$config"

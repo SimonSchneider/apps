@@ -7,6 +7,8 @@
 !apps/*/package.json
 !apps/*/server
 !apps/*/web
+!workerd
 apps/*/web/dist
 server/test
+workerd/test
 **/node_modules

@@ -77,6 +77,8 @@ offers it. It never does that in the middle of a workout.
 
 ## Running the server
 
+To run several of the apps together, see [Several apps at home](../../workerd/README.md).
+
 ```sh
 make build                # one file, dist/server.js, web app included
 node dist/server.js       # or with Bun or Deno

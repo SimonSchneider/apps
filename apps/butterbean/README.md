@@ -21,6 +21,8 @@ If Butterbean shows **Unsaved changes**, keep that tab open. Check the free spac
 
 ## Run it
 
+To run several of the apps together, see [Several apps at home](../../workerd/README.md).
+
 You need https for both Butterbean and the login provider, because browsers only allow offline apps on https (or on localhost). To do without a login provider, see [passkeys](#passkeys).
 
 1. In PocketID, create an OIDC client with the callback URL `https://food.example.com/auth/callback`, using your own address. Limit the client to a user group if not everyone should get in.
