@@ -2,17 +2,9 @@
   "name": "apps",
   "private": true,
   "type": "module",
-  "workspaces": [
-    "apps/*",
-    "web/platform",
-    "server"
-  ],
+  "workspaces": ["apps/*", "web/platform", "server"],
   "devEngines": {
-    "packageManager": {
-      "name": "npm",
-      "version": ">=12",
-      "onFail": "warn"
-    }
+    "packageManager": { "name": "npm", "version": ">=12", "onFail": "warn" }
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
