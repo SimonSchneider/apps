@@ -57,8 +57,12 @@ test("everything can be saved in a file and opened again", async ({ page }) => {
   await page.goto("/account");
   const saving = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save a file" }).click();
-  const file = await (await saving).path();
+  const saved = await saving;
+  const file = await saved.path();
+  // A download is easy to miss, so the app says what the file is called. Only such files can be chosen.
+  await expect(page.getByRole("status")).toHaveText(`Saved as ${saved.suggestedFilename()}`);
   const open = page.getByLabel("Open a file");
+  await expect(open).toHaveAttribute("accept", ".json,application/json");
   await open.setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
   await expect(page.getByRole("status")).toContainText("isn’t a file from New app");
   await open.setInputFiles(file);

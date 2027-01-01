@@ -8,6 +8,7 @@ import { ConfirmDialog } from "./ui/widgets.tsx";
 const usual = english({
   name: "Workout",
   onlyHere: "Your workouts are only on this device. With an account they sync to your other devices, and stay if you lose this one.",
+  saving: "“Export backup” under Account",
 });
 
 /** What the shared code says and looks like in this app. */

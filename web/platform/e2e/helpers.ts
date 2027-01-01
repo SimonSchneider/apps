@@ -132,6 +132,8 @@ const inEnglish = {
   createToken: "Create a backup token",
   deleteAccount: "Delete account",
   deleteMine: "Delete my account",
+  /** The app's own button for saving a file, and where it is, as the screen for deleting says it. */
+  saving: "“Save a file” under Account",
   deleted: "Your account is deleted",
   /** Today's date as the app writes it, which is how most apps do. */
   today: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
@@ -175,6 +177,7 @@ export async function leavesAccount(page: Page, words: Partial<typeof inEnglish>
   const dangerous = await color(toDelete);
   expect(await color(page.getByRole("button", { name: t.signOut, exact: true }))).not.toBe(dangerous);
   await toDelete.click();
+  await expect(page.getByText(t.saving)).toBeVisible();
   const mine = page.getByRole("button", { name: t.deleteMine });
   expect(await color(mine)).toBe(dangerous);
   await mine.click();

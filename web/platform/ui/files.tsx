@@ -9,7 +9,11 @@ import { showToast } from "./toast.tsx";
 export function Files({ store }: { store: Store }) {
   const { copying, texts, all } = app.files as FilesInApp;
   const { classes, Section } = app.look;
-  const save = () => saveJson(`${app.id}-${new Date().toLocaleDateString("sv-SE")}.json`, saveAll(store)); // YYYY-MM-DD
+  const save = () => {
+    const name = `${app.id}-${new Date().toLocaleDateString("sv-SE")}.json`; // YYYY-MM-DD
+    saveJson(name, saveAll(store));
+    showToast({ text: texts.saved(name) });
+  };
   const open = async (file: File) => {
     const saved = readSaved(store, await file.text().catch(() => ""), copying);
     if (!saved) return showToast({ text: texts.notOurs });
@@ -28,6 +32,7 @@ export function Files({ store }: { store: Store }) {
           {texts.open}
           <input
             type="file"
+            accept=".json,application/json"
             onChange={(e) => {
               const file = e.currentTarget.files?.[0];
               if (file) void open(file);

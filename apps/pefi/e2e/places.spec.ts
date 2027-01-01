@@ -111,6 +111,6 @@ test("every screen leads to the account, and back, also before there is an econo
 
 test("the account has what every app has, and deleting it ends on the start screen", async ({ browser }) => {
   const page = await signIn(browser, unique("Anna"));
-  await leavesAccount(page);
+  await leavesAccount(page, { saving: "“Save as a file” under More" });
   await expect(page.getByRole("button", { name: "Start empty" })).toBeVisible();
 });

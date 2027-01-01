@@ -1,4 +1,5 @@
 // Backups as files, in the format that the app has always had.
+import { savedAs } from "platform/english.tsx";
 import { saveJson } from "platform/ui/save.ts";
 import { openBackup, savedLog } from "../log/file.ts";
 import { plural } from "./widgets.tsx";
@@ -6,8 +7,10 @@ import type { App } from "./context.tsx";
 
 const today = () => new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD
 
-export function exportData({ log }: App): void {
-  saveJson(`workout-${today()}.json`, savedLog(log));
+export function exportData({ log, toast }: App): void {
+  const name = `workout-${today()}.json`;
+  saveJson(name, savedLog(log));
+  toast(savedAs(name));
 }
 
 export function importData({ log, toast }: App): void {

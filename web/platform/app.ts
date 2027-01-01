@@ -31,6 +31,8 @@ export interface FilesInApp {
     title: string;
     text: string;
     save: string;
+    /** Once it's saved, under this name. */
+    saved: (file: string) => string;
     open: string;
     /** It's from another app, or a newer version. */
     notOurs: string;
@@ -176,7 +178,7 @@ export interface Texts {
   /** The screen for deleting one's account. */
   deleteAccount: {
     title: string;
-    /** What happens, and that it can't be undone. */
+    /** What happens, that it can't be undone, and which button of the app saves a file first. */
     text: string;
     /** Before what others take over, and each of those. */
     shared: string;

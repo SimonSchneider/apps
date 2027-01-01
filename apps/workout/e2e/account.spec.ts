@@ -165,7 +165,7 @@ test("every screen leads to the account, without one too", async ({ page }) => {
 
 test("the account has what every app has, and deleting it ends on the start screen", async ({ browser }) => {
   const page = await signIn(browser, unique("Kim"));
-  await leavesAccount(page, { today: new Date().toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) }); // the browser's language
+  await leavesAccount(page, { saving: "“Export backup” under Account", today: new Date().toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" }) }); // the browser's language
   await expect(page.getByRole("link", { name: "Sign in to sync" })).toBeVisible();
 });
 

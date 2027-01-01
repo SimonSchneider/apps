@@ -17,6 +17,7 @@ export const parplan: App = {
       title: "Säkerhetskopia",
       text: "Spara alla planer som du ser här i en fil. När du läser in den blir de nya planer som är dina egna, och de som redan finns ändras inte.",
       save: "Spara en fil",
+      saved: (file) => `Sparad som ${file}`,
       open: "Läs in en fil",
       notOurs: "Filen är ingen säkerhetskopia från Parplan, eller från en nyare version.",
       empty: "Det finns inga planer i filen.",
@@ -129,7 +130,7 @@ export const parplan: App = {
     },
     deleteAccount: {
       title: "Ta bort kontot",
-      text: "Det här tar bort ditt konto i Parplan och alla planer som bara du ser, från servern och från den här enheten. Det går inte att ångra, så spara en fil först om du vill behålla något.",
+      text: "Det här tar bort ditt konto i Parplan och alla planer som bara du ser, från servern och från den här enheten. Det går inte att ångra, så använd ”Spara en fil” under Konto först om du vill behålla något.",
       shared: "Det du delar finns kvar hos de andra. Du är ensam ägare till de här, så någon annan blir ägare:",
       takesOver: (plan, to) => `${plan}: ${to}`,
       signInAgain: "Logga in igen först, så att vi vet att det är du.",

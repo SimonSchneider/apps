@@ -1,3 +1,4 @@
+import { savedAs } from "platform/english.tsx";
 import type { Row } from "platform/sync/store.ts";
 import { navigate } from "platform/ui/router.tsx";
 import { saveJson } from "platform/ui/save.ts";
@@ -18,7 +19,7 @@ export function SaveFileRow({ economy }: { economy: Row<"economy"> }) {
     if (!book) return;
     const name = fileName(economy.name, dateOf(today()));
     saveJson(name, savedFile(book));
-    toast({ text: `Saved as ${name}.` });
+    toast({ text: `${savedAs(name)}.` });
   };
   return (
     <li>

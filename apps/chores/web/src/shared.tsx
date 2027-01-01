@@ -9,6 +9,7 @@ import { Confirm, CopyLink, Screen, Welcome } from "./ui/widgets.tsx";
 const usual = english({
   name: "Chores",
   onlyHere: "Your lists are only on this device. With an account, they sync to your other devices, and you can share them.",
+  saving: "“Save a file” under Account",
 });
 
 /** What the shared code says and looks like in this app. */

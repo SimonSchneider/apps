@@ -8,6 +8,7 @@ import { Confirm, CopyLink, Screen, Welcome } from "./ui/widgets.tsx";
 const usual = english({
   name: "Butterbean",
   onlyHere: "", // it always takes an account
+  saving: "“Export” under “Export and import”",
   kind: (type) => ({ book: "recipe book", plan: "meal plan" })[type] ?? type,
 });
 
