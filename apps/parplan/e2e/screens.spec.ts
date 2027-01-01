@@ -32,6 +32,16 @@ for (const width of [320, 360, 412]) {
   test.describe(`at ${width} px`, () => {
     test.use({ viewport: { width, height: 700 } });
 
+    test("the plan's name can be read in the header", async ({ page }) => {
+      await newPlan(page, { name: "Elsa" });
+      const title = page.getByRole("heading", { name: "Ledighet med Elsa" });
+      await expect(title).toBeVisible();
+      // Nothing of it is cut off, on one line or two.
+      expect(await title.evaluate((h) => h.scrollHeight <= h.clientHeight + 1 && h.scrollWidth <= h.clientWidth + 1)).toBe(true);
+      await expect(page.getByRole("link", { name: "Dela" })).toBeVisible();
+      expect(await tooWide(page)).toEqual([0]);
+    });
+
     test("no page is wider than the window, with long names and high salaries", async ({ page }) => {
       await page.goto("/new");
       await page.getByLabel("Namn").first().fill("Alexandra-Josefina och Maximilian");
