@@ -116,6 +116,19 @@ test("a calculation gets what the device has, is told what's missing, and has it
   assert.deepEqual([asked, tax.version], [[], 2]);
 });
 
+test("who asks for what is on its way waits for it, and it's asked for once", async () => {
+  const tax = await opened();
+  let told = 0;
+  tax.subscribe(() => told++);
+  const question = { home: member, year: 2026 };
+  const have = () => Object.keys(tax.answers().tables).length;
+  const first = tax.want([question]);
+  const second = tax.want([question]).then(have);
+  assert.equal(await second, 1);
+  await first;
+  assert.deepEqual([asked.length, new Set(asked).size, told], [3, 3, 1]);
+});
+
 test("the answers are there for the next page, offline too, as plain data", async () => {
   const first = await opened();
   await first.want([{ home: member, year: 2026 }]);
