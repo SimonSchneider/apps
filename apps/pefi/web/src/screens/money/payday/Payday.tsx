@@ -15,14 +15,13 @@ import { answer, useHousehold } from "../../../model/useHousehold.ts";
 import { useApp, useCurrency } from "../../../ui/context.tsx";
 import { DayPicker, WHOLE_DATE } from "../../../ui/DayPicker.tsx";
 import { AmountField } from "../../../ui/fields/index.ts";
-import { amount, num, percent, shortDate, signedAmount, unit } from "../../../ui/format.ts";
+import { amount, num, percent, shortDate, signedAmount } from "../../../ui/format.ts";
 import { Icon, Screen, count } from "../../../ui/widgets.tsx";
 import { CheckInDay } from "../../balances/CheckIn.tsx";
 import { moneyPlace, sourceHref } from "../links.ts";
 import { Unworked } from "../parts.tsx";
 import { routeSaid } from "../transfers/said.ts";
 import { type Keeping, type Kept, moveKey, useKept } from "./kept.ts";
-import { pasted } from "./pasted.ts";
 
 const HERE = "/money/payday";
 
@@ -58,8 +57,8 @@ export function Payday({ economy }: { economy: Row<"economy"> }) {
   const names = new Map(h.book.account.map((a) => [a.id, a.name]));
   const name = (id: string) => names.get(id) || "An account without a name";
   const copy = (value: number) =>
-    navigator.clipboard.writeText(pasted(value)).then(
-      () => app.toast({ text: `Copied ${pasted(value)}` }),
+    navigator.clipboard.writeText(String(value)).then(
+      () => app.toast({ text: `Copied ${value}` }),
       () => app.toast({ text: "Couldn’t copy. Select the amount instead." }),
     );
   return (
@@ -156,7 +155,7 @@ function Day({ result, kept, keeping, name, onCopy }: DayProps) {
               label={t.name || "No name"}
               value={t.entered ?? null}
               optional
-              placeholder={`${num(t.expected, Number.isInteger(t.expected) ? 0 : 2)} expected`}
+              placeholder={`${num(t.expected)} expected`}
               onSave={(value: number | null) => keeping.enter(t.id, value ?? undefined)}
               hint={routeSaid(t.from, t.to, name)}
             />
@@ -184,9 +183,9 @@ function Day({ result, kept, keeping, name, onCopy }: DayProps) {
                     <span class="sr-only">to </span>
                     <span>{name(move.to)}</span>
                   </p>
-                  <p class="payday-amount amount">{decimal(move.amount, currency)}</p>
+                  <p class="payday-amount amount">{amount(move.amount, currency)}</p>
                   <div class="payday-actions">
-                    <button type="button" onClick={() => onCopy(move.amount)} aria-label={`Copy ${pasted(move.amount)}`}>
+                    <button type="button" onClick={() => onCopy(move.amount)} aria-label={`Copy ${move.amount}`}>
                       Copy
                     </button>
                     <label class="payday-done">
@@ -251,9 +250,6 @@ function Day({ result, kept, keeping, name, onCopy }: DayProps) {
   );
 }
 
-/** An amount to the öre where it has any, as a bank wants it typed. */
-const decimal = (value: number, currency: string | undefined): string => (Math.round(value * 100) % 100 === 0 ? amount(value, currency) : `${num(value, 2)}\u00a0${unit(currency)}`);
-
 /** How a transfer's amount of the day is known, in a word or two. */
 function knownBy(t: PaydayTransfer, name: (accountId: string) => string): string | undefined {
   if (t.amount === null) return "not one number";
@@ -275,7 +271,7 @@ function ChargedRow({ transfer: t, name }: { transfer: PaydayTransfer; name: (ac
           {how !== undefined && ` · ${how}`}
         </small>
       </span>
-      <span class="amount">{t.amount === null ? "–" : decimal(t.amount, currency)}</span>
+      <span class="amount">{t.amount === null ? "–" : amount(t.amount, currency)}</span>
       <Icon name="next" />
     </>
   );

@@ -50,6 +50,11 @@ export interface Ways {
    * Off: those that say so themselves (`transfer.noCashflow`).
    */
   readonly cashflowsSkipMatkort: boolean;
+  /**
+   * What to move between two accounts on a payday is the exact sum, such as
+   * 3 087,10. Off: the nearest whole number, as people move whole kronor.
+   */
+  readonly movesHaveFractions: boolean;
 }
 
 export const PEFIGO: Ways = {
@@ -59,6 +64,7 @@ export const PEFIGO: Ways = {
   halfRateRoundsUp: true,
   budgetCountsEveryCharge: true,
   cashflowsSkipMatkort: true,
+  movesHaveFractions: true,
 };
 
 export const PEFI: Ways = {
@@ -68,6 +74,7 @@ export const PEFI: Ways = {
   halfRateRoundsUp: false,
   budgetCountsEveryCharge: false,
   cashflowsSkipMatkort: false,
+  movesHaveFractions: false,
 };
 
 /** The ways to count by: pefi's, unless something says otherwise. */

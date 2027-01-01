@@ -3,6 +3,7 @@
 // economy: nothing stored has a place for it, and it is about one sitting. Only
 // the latest days are kept.
 import { useMemo, useState } from "preact/hooks";
+import { round } from "../../../calc/gonum.ts";
 import type { Move } from "../../../calc/plans/index.ts";
 
 export interface Kept {
@@ -20,6 +21,9 @@ const key = (economyId: string): string => `pefi.payday.${economyId}`;
 /** A move by its accounts and its amount: one whose amount changes after it was ticked is another move, and isn't made yet. */
 export const moveKey = (move: Move): string => `${move.from}>${move.to}=${move.amount}`;
 
+/** A tick from when moves still had fractions, as the move is named now: what was made in the bank stays made. */
+const inWhole = (key: string): string => key.replace(/=(-?\d+\.\d+)$/, (_, amount: string) => `=${round(Number(amount))}`);
+
 function readAll(economyId: string): Record<string, Kept> {
   try {
     const all: unknown = JSON.parse(localStorage.getItem(key(economyId)) ?? "{}");
@@ -36,7 +40,7 @@ export function readKept(economyId: string, day: string): Kept {
   if (kept && typeof kept.entered === "object" && kept.entered !== null) {
     for (const [id, value] of Object.entries(kept.entered)) if (typeof value === "number" && Number.isFinite(value)) entered[id] = value;
   }
-  return { entered, done: kept && Array.isArray(kept.done) ? kept.done.filter((d): d is string => typeof d === "string") : [] };
+  return { entered, done: kept && Array.isArray(kept.done) ? kept.done.filter((d): d is string => typeof d === "string").map(inWhole) : [] };
 }
 
 /** Keeps a day, and of the others the latest. A day with nothing typed and nothing ticked isn't kept. */
