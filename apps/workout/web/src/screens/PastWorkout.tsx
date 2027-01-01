@@ -1,3 +1,4 @@
+import { useRef } from "preact/hooks";
 import { goBack } from "platform/ui/router.tsx";
 import { deleteWorkout } from "../log/edits.ts";
 import { fmtDay, fmtDuration, prSetIds, summarize } from "../log/logic.ts";
@@ -17,10 +18,16 @@ export function PastWorkout({ session }: { session: Session }) {
   const groups = summarize(training.sets(), session.id);
   const count = groups.reduce((n, g) => n + g.sets.length, 0);
   const open = !session.endedAt;
+  const leaving = useRef(false);
+  // The workout goes once this screen is left. It has nothing to show for one
+  // that isn't there, and the app would say that the page doesn't exist.
   const remove = () => {
-    const { undo } = open ? training.discard(session) : deleteWorkout(log, session);
-    goBack("/");
-    toast("Workout deleted", undo);
+    if (leaving.current) return;
+    leaving.current = true;
+    void goBack("/").then(() => {
+      const { undo } = open ? training.discard(session) : deleteWorkout(log, session);
+      toast("Workout deleted", undo);
+    });
   };
   return (
     <main class="view session">

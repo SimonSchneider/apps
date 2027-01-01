@@ -110,6 +110,11 @@ test("on a phone, deleting a set or a workout can be undone", async ({ page }) =
   await expect(page.getByText("3 sets")).toBeVisible();
 
   // No question first: the workout goes at once, and comes back as it was.
+  // Also when the browser is slow to go back, which it sometimes is.
+  await page.evaluate(() => {
+    const back = history.back.bind(history);
+    history.back = () => void setTimeout(back, 300);
+  });
   await page.getByRole("button", { name: "Delete workout" }).click();
   await expect(page.getByText("Workout deleted")).toBeVisible();
   await expect(rows).toHaveCount(2);
