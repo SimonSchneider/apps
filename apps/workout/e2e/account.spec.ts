@@ -76,6 +76,31 @@ test("a backup token downloads the log in the format of the files", async ({ bro
   await expect(page.getByRole("list", { name: "Backup tokens" })).toBeHidden();
 });
 
+test("a question is called by its title, starts on Cancel, and gives the keyboard back", async ({ browser }) => {
+  const page = await signIn(browser, unique("Kim"));
+  await page.goto("/account");
+  const others = page.getByRole("button", { name: "Sign out other devices" });
+  const dialog = page.getByRole("dialog", { name: "Sign out all other devices?" });
+  await others.focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  // Enter right away does nothing that can't be undone.
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(others).toBeFocused();
+  await expect(page.getByText("All other devices are signed out")).toBeHidden();
+
+  // The other sheets are called by their headings too.
+  await start(page, "Squat");
+  await logSet(page, 60, 6);
+  const set = page.getByRole("button", { name: "Edit set 1: 60 × 6" });
+  await set.click();
+  const sheet = page.getByRole("dialog", { name: "Squat, set 1" });
+  await sheet.getByRole("button", { name: "Cancel" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(set).toBeFocused();
+});
+
 test("every screen leads to the account, without one too", async ({ page }) => {
   await start(page, "Squat");
   await logSet(page, 80, 5);
