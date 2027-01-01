@@ -729,7 +729,7 @@ select:disabled {
   text-decoration: line-through;
 }
 
-small.late {
+.late {
   font-weight: 600;
   color: var(--danger);
 }

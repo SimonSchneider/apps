@@ -39,10 +39,16 @@ export function useActions(store: Store, follow?: { changed: (id: string, done: 
 
 const lower = (text: string) => (/^(To|Yes)/.test(text) ? text.toLowerCase() : text);
 
+/** "3 days late", or undefined if it isn't. */
+export function lateBy(due: string, now: string): string | undefined {
+  const days = between(due, now);
+  return days > 0 ? (days === 1 ? "1 day late" : `${days} days late`) : undefined;
+}
+
 /** How late or how soon, in as little room as possible. */
 function when(due: string, now: string): string {
   const days = between(now, due);
-  if (days < 0) return days === -1 ? "1 day late" : `${-days} days late`;
+  if (days < 0) return lateBy(due, now)!;
   if (days === 0) return "Today";
   return days < 7 ? near(due, now) : show(due, { day: "numeric", month: "short", ...(due.slice(0, 4) !== now.slice(0, 4) && { year: "numeric" }) });
 }

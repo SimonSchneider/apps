@@ -249,6 +249,35 @@ test("a message names a day as the app writes days", async ({ page }) => {
   await expect(page.locator(".toast")).toContainText("Bins: moved to Monday");
 });
 
+test("a chore’s own screen says how things stand: moved, late, and done today", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2027, 0, 1, 12));
+  await newList(page, "Home");
+  await add(page, "Bins");
+  await page.getByRole("link", { name: /^Bins/ }).click();
+  const lead = page.locator(".lead").first();
+  await expect(lead).toHaveText("Every week. Due today.");
+  await page.getByRole("button", { name: "Move…" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Monday/ }).click();
+  await expect(lead).toHaveText("Every week. Moved to Monday, was due today.");
+
+  // Once it is done today, it says so, and the button takes that back instead of doing it again.
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(lead).toHaveText("Every week. Done today. Due 8 January.");
+  await expect(main.getByRole("button", { name: "Done", exact: true })).toHaveCount(0);
+  await expect(page.locator(".toast")).toContainText("Bins: done");
+  await main.getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator(".toast")).toBeHidden();
+  await expect(main.getByRole("button", { name: "Done", exact: true })).toBeVisible();
+  await expect(lead).toHaveText("Every week. Moved to Monday, was due today.");
+
+  // Days later it is late, as its row in the list says.
+  await page.clock.setFixedTime(new Date(2027, 0, 6, 12));
+  await page.reload();
+  await expect(lead).toHaveText("Every week. Moved to 4 January, was due 1 January, 2 days late.");
+  await expect(lead.locator(".late")).toHaveText("2 days late");
+});
+
 test("a sheet is called by its title, and gives the keyboard back to what opened it", async ({ page }) => {
   const list = await newList(page, "Home");
   await add(page, "Bins", "10d");
@@ -332,7 +361,7 @@ test("certain days, once, and changing a chore", async ({ page }) => {
   await page.getByRole("link", { name: "History" }).click();
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await page.getByRole("link", { name: "Plants" }).click();
-  await expect(page.getByText("Once. Finished.")).toBeVisible();
+  await expect(page.getByText("Once. Done today. Finished.")).toBeVisible();
   await page.getByRole("button", { name: "Delete the chore" }).click();
   await expect(page.getByText("Nothing was done")).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();

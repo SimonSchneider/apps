@@ -1,12 +1,12 @@
 import { useState } from "preact/hooks";
 import { app } from "platform/app.ts";
 import { goBack, Link } from "platform/ui/router.tsx";
-import { address, change, chores } from "../chores.ts";
+import { address, change, chores, dueBefore } from "../chores.ts";
 import { near } from "../days.ts";
 import { describe } from "../due.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { ChoreForm } from "../ui/form.tsx";
-import { ChooseDay, useActions } from "../ui/rows.tsx";
+import { ChooseDay, lateBy, useActions } from "../ui/rows.tsx";
 import { useToday } from "../ui/today.ts";
 import { count, Icon, Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
@@ -24,10 +24,17 @@ export function Chore({ id }: { id: string }) {
   const canEdit = store.can("editor", row.scope);
   const back = `/lists/${row.scope}`;
   const link = address(row.link);
+  // How things stand, in the words of its row in a list.
+  const today = dones[0]?.day === now ? dones[0] : undefined;
+  const was = dueBefore(chore);
+  const overdue = due && lateBy(due, now);
   return (
     <Screen title={row.name} back={back} saves={canEdit} whole>
       <p class="lead">
-        {describe(row)}. {due ? `Due ${lower(near(due, now))}.` : "Finished."}
+        {describe(row)}. {today && `Done today${today.name ? ` by ${today.name}` : ""}. `}
+        {!due ? "Finished" : was ? `Moved to ${lower(near(due, now))}, was due ${lower(near(was, now))}` : `Due ${lower(near(due, now))}`}
+        {overdue && ", "}
+        {overdue && <strong class="late">{overdue}</strong>}.
       </p>
       {!canEdit && <p class="lead">{app.texts.people!.viewOnly("list")}</p>}
       {link && (
@@ -37,9 +44,22 @@ export function Chore({ id }: { id: string }) {
       )}
       {canEdit && (
         <div class="pair">
-          <button type="button" class="primary" onClick={() => actions.done(chore)}>
-            Done
-          </button>
+          {today ? (
+            // Doing it again would only change who did it.
+            <button
+              type="button"
+              onClick={() => {
+                store.remove(today);
+                actions.undone(id);
+              }}
+            >
+              Undo
+            </button>
+          ) : (
+            <button type="button" class="primary" onClick={() => actions.done(chore)}>
+              Done
+            </button>
+          )}
           <button type="button" onClick={() => setChoosing("done")}>
             Done earlier…
           </button>

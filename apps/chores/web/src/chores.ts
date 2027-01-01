@@ -103,6 +103,12 @@ export function change(store: Store, { row, dones }: Chore, values: Values): voi
   });
 }
 
+/** The day that a chore was due before someone moved it, or undefined if nobody did, or it was done since. */
+export function dueBefore({ row, dones, due }: Chore): string | undefined {
+  const moved = due !== undefined && row.movedTo === due && row.movedFrom === (dones[0]?.day ?? "");
+  return moved ? unmoved(row, dones[0]) : undefined;
+}
+
 /** Moves a chore to another day until it's done, and returns a way to undo that. */
 export function move(store: Store, { row, dones }: Chore, day: string): () => void {
   const { movedTo, movedFrom } = row;
