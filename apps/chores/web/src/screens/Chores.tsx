@@ -19,7 +19,7 @@ import { NewList } from "./NewList.tsx";
 const WAIT = 1500;
 
 interface Held {
-  groups: { title: string; open: boolean; ids: string[] }[];
+  groups: { title: string; open: boolean; empty: string | undefined; ids: string[] }[];
   /** The chores that go to other places when the wait is over. */
   leaving: Map<string, Leaving>;
   /** Goes up with every tap, which starts the wait again. */
@@ -124,7 +124,7 @@ function ToDo({ list, lists }: { list: Row<"list"> | undefined; lists: Row<"list
     glide(new Map([...latest.current.leaving].map(([id, { done }]) => [id, done])));
     hold(undefined);
   };
-  const groups = held?.groups ?? grouped(shown, now).map((g) => ({ title: g.title, open: g.open, ids: g.chores.map((c) => c.row.id) }));
+  const groups = held?.groups ?? grouped(shown, now).map((g) => ({ title: g.title, open: g.open, empty: g.empty, ids: g.chores.map((c) => c.row.id) }));
   const actions = useActions(store, {
     changed: (id, done, undo) => {
       const was = latest.current;
@@ -170,19 +170,22 @@ function ToDo({ list, lists }: { list: Row<"list"> | undefined; lists: Row<"list
     );
   };
   const chosen = choosing && all.get(choosing.id);
-  const nothing = shown.length === 0 ? "No chores yet" : "Nothing left to do";
+  const filled = groups.filter((g) => g.ids.length > 0);
   return (
     <div class="todo" ref={root}>
-      {groups.length === 0 && <p class="empty">{nothing}</p>}
-      {groups.map((g) => (
-        <details key={g.title} class="group" data-group={g.title} open={g.open || groups.length === 1}>
-          <summary>
-            <h2>{g.title}</h2>
-            <span>{g.ids.length}</span>
-          </summary>
-          <ul>{g.ids.map((id) => all.get(id)).map((c) => c && row(c))}</ul>
-        </details>
-      ))}
+      {shown.length === 0 ? (
+        <p class="empty">No chores yet</p>
+      ) : (
+        groups.map((g) => (
+          <details key={g.title} class="group" data-group={g.title} open={g.open || (filled.length === 1 && filled[0] === g)}>
+            <summary>
+              <h2>{g.title}</h2>
+              <span>{g.ids.length}</span>
+            </summary>
+            {g.ids.length > 0 ? <ul>{g.ids.map((id) => all.get(id)).map((c) => c && row(c))}</ul> : <p class="none">{g.empty}</p>}
+          </details>
+        ))
+      )}
       {doneToday.length > 0 && (
         <details key="done" class="group" data-group="Done today">
           <summary>
