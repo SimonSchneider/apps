@@ -28,7 +28,7 @@ FROM node:26-alpine AS node
 
 FROM scratch
 COPY --from=node /usr/local/bin/node /usr/local/bin/
-COPY --from=node /usr/lib/libstdc++.so.6 /usr/lib/libgcc_s.so.1 /usr/lib/
+COPY --from=node /usr/lib/libstdc++.so.6 /usr/lib/libgcc_s.so.1 /usr/lib/libatomic.so.1 /usr/lib/
 COPY --from=node /lib/ld-musl-*.so.1 /lib/
 COPY --from=build /out/ /
 # The database is in the current folder, unless a setting says otherwise. Mount a
