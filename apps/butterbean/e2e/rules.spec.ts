@@ -83,8 +83,15 @@ test("a household shares its rules, but not those of one person", async ({ brows
   await synced(anna);
 
   const ben = await signIn(browser, unique("Ben"), link);
+  // Joining takes a while, and whoever goes elsewhere meanwhile stays there.
+  const joined = ben.waitForResponse((res) => res.request().method() === "POST" && res.url().includes("/api/invites/"));
+  await ben.route("**/api/invites/**", async (route) => {
+    await new Promise((ok) => setTimeout(ok, 500));
+    await route.continue();
+  });
   await ben.getByRole("button", { name: /^Join/ }).click();
   await ben.getByRole("link", { name: "Account" }).click();
+  await joined;
   await ben.getByRole("link", { name: /Skipped and replaced/ }).click();
   await expect(ben.getByRole("list", { name: "Skipped and replaced ingredients" }).getByRole("listitem")).toHaveText(["Skip korianderEveryone in Home"]);
 });
