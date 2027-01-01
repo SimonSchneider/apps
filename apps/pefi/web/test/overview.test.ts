@@ -30,13 +30,14 @@ const today = h.today;
 const first = Math.min(...dashboard.series.flatMap((s) => (s.history[0] ? [dayOf(s.history[0].date)] : [])));
 const end = dayOf("2056-04-12");
 
-test("the range is in the address, and ten years without one, as in pefigo", () => {
-  assert.equal(rangeIn("").id, "10");
+test("the range is in the address, and five years without one", () => {
+  assert.equal(rangeIn("").id, "5");
   assert.equal(rangeIn("?range=5").years, 5);
+  assert.equal(rangeIn("?range=10").years, 10);
   assert.equal(rangeIn("?range=20").years, 20);
   assert.equal(rangeIn("?range=30").years, 30);
   assert.equal(rangeIn("?range=max").years, undefined);
-  assert.equal(rangeIn("?range=7").id, "10");
+  assert.equal(rangeIn("?range=7").id, "5");
   assert.deepEqual(RANGES.map((r) => r.name), ["5 y", "10 y", "20 y", "30 y", "All"]);
 });
 
@@ -79,7 +80,7 @@ test("the chart marks every Special Date and Event in its time, and names the ne
 });
 
 test("every date in view is in the list, in the order of the days", () => {
-  const dates = datesShown(book, dashboard.marklines, today, first, lastDay(rangeIn(""), today, end)!);
+  const dates = datesShown(book, dashboard.marklines, today, first, lastDay(rangeIn("?range=10"), today, end)!);
   assert.deepEqual(dates.map((d) => d.day), dates.map((d) => d.day).sort((a, b) => a - b));
   assert.equal(dates.filter((d) => !d.event).length, 10);
   // The planned Events: the two that aren't planned are in no number, and so not in the chart.
