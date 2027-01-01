@@ -47,6 +47,33 @@ test("it warns when a plan breaks the rules", async ({ page }) => {
   await expect(page.getByRole("row", { name: /Mest per dag/ })).toContainText("1 267 kr");
 });
 
+test("a warning leads to its days in the calendar, which marks them", async ({ page }) => {
+  await newPlan(page);
+  await addPeriod(page, "Kim", "2027-01-04", "2027-06-30");
+  await addPeriod(page, "Robin", "2027-02-01", "2027-05-31"); // 60 days together until 1 April
+  await addPeriod(page, "Robin", "2028-01-10", "2028-03-05", 4); // after the first birthday
+  const rules = page.getByRole("region", { name: "Kontroll mot reglerna" });
+  const day = (label: RegExp) => page.getByRole("button", { name: label });
+
+  await rules.getByRole("listitem").filter({ hasText: "För många dubbeldagar" }).getByRole("link", { name: "Visa april 2027 i kalendern" }).click();
+  await expect(page.getByRole("heading", { name: "2027", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "April 2027" })).toBeInViewport();
+  await expect(day(/ 2 april/)).toHaveAccessibleName(/Robin: ledig med Ada \(går inte: För många dubbeldagar\)/);
+  await expect(day(/ 2 april/)).toHaveClass(/wrong/);
+  await expect(day(/ 1 april/)).not.toHaveAccessibleName(/går inte/);
+
+  // Another year than the calendar opens with.
+  await page.goBack();
+  await rules.getByRole("listitem").filter({ hasText: "Robin kan förlora sin SGI" }).getByRole("link", { name: "Visa januari 2028 i kalendern" }).click();
+  await expect(page.getByRole("heading", { name: "2028", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Vecka 2 i januari, se upp: Robin kan förlora sin SGI" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Vecka 2 i januari" })).toHaveClass(/caution/);
+  await page.getByRole("button", { name: "Förra året" }).click();
+  await expect(page.getByRole("heading", { name: "2027", exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "2027", exact: true })).toBeVisible();
+});
+
 test("a plan counts from what was used on a date", async ({ page }) => {
   await newPlan(page);
   await addPeriod(page, "Kim", "2027-01-04", "2027-02-28");

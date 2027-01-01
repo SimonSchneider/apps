@@ -56,7 +56,7 @@ export function Overview({ plan }: { plan: PlanView }) {
         </ul>
         <Timeline plan={plan} />
       </div>
-      <Issues issues={result.issues} />
+      <Issues issues={result.issues} plan={row.id} />
         <section>
           <div class="with-action">
             <h2>Perioder</h2>
@@ -119,9 +119,16 @@ function dates(start: string, end: string): string {
   return `${format(from, from.getFullYear() !== to.getFullYear())} – ${format(to, true)}`;
 }
 
-const kinds = { error: "Går inte", warn: "Se upp", info: "Tänk på" };
+export const kinds = { error: "Går inte", warn: "Se upp", info: "Tänk på" };
 
-function Issues({ issues }: { issues: Issue[] }) {
+/** Where the calendar shows the first of the days that something is about. */
+function inCalendar(plan: string, issue: Issue): { href: string; month: string } | undefined {
+  const first = parseDate(issue.days?.[0] ?? issue.weeks?.[0]);
+  if (!first) return undefined;
+  return { href: `/plans/${plan}/calendar?year=${first.getFullYear()}&month=${first.getMonth() + 1}`, month: first.toLocaleDateString("sv-SE", { month: "long", year: "numeric" }) };
+}
+
+function Issues({ issues, plan }: { issues: Issue[]; plan: string }) {
   return (
     <section aria-label="Kontroll mot reglerna">
       <h2>Kontroll mot reglerna</h2>
@@ -134,18 +141,26 @@ function Issues({ issues }: { issues: Issue[] }) {
             </div>
           </li>
         )}
-        {issues.map((i) => (
-          <li key={i.title + i.text} class={i.type}>
-            <Icon name={i.type === "info" ? "info" : "alert"} />
-            <div>
-              <strong>
-                <span class="unseen">{kinds[i.type]}: </span>
-                {i.title}
-              </strong>
-              <p>{i.text}</p>
-            </div>
-          </li>
-        ))}
+        {issues.map((i) => {
+          const where = inCalendar(plan, i);
+          return (
+            <li key={i.title + i.text} class={i.type}>
+              <Icon name={i.type === "info" ? "info" : "alert"} />
+              <div>
+                <strong>
+                  <span class="unseen">{kinds[i.type]}: </span>
+                  {i.title}
+                </strong>
+                <p>{i.text}</p>
+                {where && (
+                  <Link href={where.href} class="where">
+                    Visa {where.month} i kalendern
+                  </Link>
+                )}
+              </div>
+            </li>
+          );
+        })}
       </ul>
       <p class="hint">
         Planen är en hjälp, och Försäkringskassan avgör. <Link href="/rules">Så räknar vi</Link>

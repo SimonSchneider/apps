@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from "preact/hooks";
-import { initials, PARENTS, swedishDate, yearStats, type Pi } from "../plan/calc.ts";
-import { holidays, isWeekday, parseDate, toYMD, weekRows } from "../plan/dates.ts";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { initials, PARENTS, swedishDate, yearStats, type Issue, type Pi } from "../plan/calc.ts";
+import { holidays, isPlanYear, isWeekday, parseDate, toYMD, weekRows } from "../plan/dates.ts";
 import { clearOwnLeave, hasOwnLeave, paint, paintable, painted, type Brush } from "../plan/model.ts";
+import { Link, navigate, scroller, useSearch } from "platform/ui/router.tsx";
 import { Confirm, Icon, Segments } from "../ui/widgets.tsx";
+import { kinds } from "./Overview.tsx";
 import type { PlanView } from "./usePlan.ts";
 
 /** What a drag has gone over so far. It's saved when it ends. */
@@ -14,16 +16,47 @@ interface Stroke {
 /** Both parents' days, to change one by one or many at once. */
 export function Calendar({ plan }: { plan: PlanView }) {
   const { store, row, data, schedule, result } = plan;
-  const [year, setYear] = useState(() => {
+  const [usual] = useState(() => {
     const now = new Date().getFullYear();
     const years = result.months.map((m) => m.year);
     return years.length === 0 || years.includes(now) ? now : now < years[0]! ? years[0]! : years.at(-1)!;
   });
+  // The year is in the address, so that a link can lead to it, and to one of its months.
+  const asked = new URLSearchParams(useSearch());
+  const year = isPlanYear(Number(asked.get("year"))) ? Number(asked.get("year")) : usual;
+  const month = Number(asked.get("month"));
+  const setYear = (to: number) => {
+    const top = scroller().scrollTop;
+    navigate(`${location.pathname}?year=${to}`, { replace: true });
+    scroller().scrollTop = top;
+  };
   const [pi, setPi] = useState<Pi>(0);
   const [kind, setKind] = useState<string>("vacation");
   const [stroke, setStroke] = useState<Stroke>();
   const [resetting, setResetting] = useState(false);
   const grid = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const section = grid.current!.children[month - 1];
+    if (!section) return;
+    // Below what stays at the top of the window: the choices, or the tabs in a wide one.
+    const fixed = [...document.querySelectorAll<HTMLElement>(".brush, .tabs")].filter((e) => getComputedStyle(e).position === "sticky");
+    const covered = Math.max(0, ...fixed.map((e) => parseFloat(getComputedStyle(e).top) + e.offsetHeight));
+    scroller().scrollTop += section.getBoundingClientRect().top - covered - 8;
+    // Only this once. Coming back later leads to where the user was then.
+    setYear(year);
+  }, [month]);
+  // The days and weeks that a warning is about, by parent. What's against the rules comes first.
+  const marks = useMemo(() => {
+    const days = new Map<string, Issue>();
+    const weeks = new Map<string, Issue[]>();
+    for (const issue of result.issues) {
+      for (const day of issue.days ?? []) if (!days.has(`${issue.parent} ${day}`)) days.set(`${issue.parent} ${day}`, issue);
+      for (const week of issue.weeks ?? []) weeks.set(week, [...(weeks.get(week) ?? []), issue]);
+    }
+    return { days, weeks };
+  }, [result]);
+  const why = (issue: Issue) => `${kinds[issue.type].toLowerCase()}: ${issue.title}`;
+  const look = (issues: (Issue | undefined)[]) => (issues.some((i) => i?.type === "error") ? "wrong" : issues.some(Boolean) ? "caution" : "");
   const children = data.children;
   const child = children.find((c) => c.id === kind);
   const brush: Brush = child ? { child: child.id } : kind === "home" ? { home: true } : { vacation: true };
@@ -85,11 +118,11 @@ export function Calendar({ plan }: { plan: PlanView }) {
       {plan.canEdit && kind === "home" && <p class="hint">Hemma obetalt är en vardag utan både lön och föräldrapenning. Ta bort det om {data.parents[pi].name} jobbar den dagen.</p>}
       {data.from && <p class="hint">Dagar före {swedishDate(data.from)} är bleka. De är bara till för minnet och räknas inte.</p>}
       <div class="year">
-        <button type="button" class="icon-button" aria-label="Förra året" onClick={() => setYear(year - 1)}>
+        <button type="button" class="icon-button" aria-label="Förra året" disabled={!isPlanYear(year - 1)} onClick={() => setYear(year - 1)}>
           <Icon name="back" />
         </button>
         <h2>{year}</h2>
-        <button type="button" class="icon-button" aria-label="Nästa år" onClick={() => setYear(year + 1)}>
+        <button type="button" class="icon-button" aria-label="Nästa år" disabled={!isPlanYear(year + 1)} onClick={() => setYear(year + 1)}>
           <Icon name="next" />
         </button>
         <ul class="legend">
@@ -113,6 +146,21 @@ export function Calendar({ plan }: { plan: PlanView }) {
           <li>
             <span class="holiday">1</span> Helgdag
           </li>
+          {result.issues.some((i) => i.type === "error" && i.days) && (
+            <li>
+              <i class="dot wrong" /> {kinds.error}
+            </li>
+          )}
+          {result.issues.some((i) => i.type === "warn" && (i.days || i.weeks)) && (
+            <li>
+              <i class="dot caution" /> {kinds.warn}
+            </li>
+          )}
+          {(marks.days.size > 0 || marks.weeks.size > 0) && (
+            <li>
+              Varför står under <Link href={`/plans/${row.id}`}>Plan</Link>
+            </li>
+          )}
         </ul>
       </div>
       <div
@@ -146,21 +194,31 @@ export function Calendar({ plan }: { plan: PlanView }) {
                 </span>
               ))}
               {weeks.map((w) => [
-                <button key={w.week} type="button" class="week" disabled={!plan.canEdit} aria-label={`Vecka ${w.week} i ${name.toLowerCase()}`} onClick={() => toggleWeek(w.days.filter((d) => d !== undefined))}>
+                <button
+                  key={w.week}
+                  type="button"
+                  class={`week ${look(marks.weeks.get(w.monday) ?? [])}`}
+                  disabled={!plan.canEdit}
+                  aria-label={[`Vecka ${w.week} i ${name.toLowerCase()}`, ...(marks.weeks.get(w.monday) ?? []).map(why)].join(", ")}
+                  title={(marks.weeks.get(w.monday) ?? []).map(why).join(", ")}
+                  onClick={() => toggleWeek(w.days.filter((d) => d !== undefined))}
+                >
                   {w.week}
                 </button>,
                 ...w.days.map((date, i) => {
                   if (!date) return <span key={`${w.week}-${i}`} />;
-                  const what = PARENTS.map((p) => {
+                  const does = (p: Pi) => {
                     const id = onLeave(p, date);
-                    if (onVacation(p, date)) return `${data.parents[p].name}: semester`;
-                    if (id) return `${data.parents[p].name}: ledig med ${children.find((c) => c.id === id)?.name ?? ""}`;
-                    if (atHome(p, date)) return `${data.parents[p].name}: hemma obetalt`;
+                    if (onVacation(p, date)) return "semester";
+                    if (id) return `ledig med ${children.find((c) => c.id === id)?.name ?? ""}`;
+                    if (atHome(p, date)) return "hemma obetalt";
                     // In other weeks it goes without saying.
-                    return i < 5 && !free.has(date) && schedule.leaveInWeek(p, date) ? `${data.parents[p].name}: jobbar` : "";
-                  }).filter(Boolean);
+                    return i < 5 && !free.has(date) && schedule.leaveInWeek(p, date) ? "jobbar" : "";
+                  };
+                  const issues = PARENTS.map((p) => (onLeave(p, date) && !onVacation(p, date) ? marks.days.get(`${p} ${date}`) : undefined));
+                  const what = PARENTS.map((p) => does(p) && `${data.parents[p].name}: ${does(p)}${issues[p] ? ` (${why(issues[p])})` : ""}`).filter(Boolean);
                   const label = [parseDate(date)!.toLocaleDateString("sv-SE", { weekday: "short", day: "numeric", month: "long" }), free.get(date), ...what].filter(Boolean).join(", ");
-                  const classes = ["day", (i > 4 || free.has(date)) && "free", free.has(date) && "holiday", date === today && "today", data.from && date < data.from && "past"].filter(Boolean).join(" ");
+                  const classes = ["day", (i > 4 || free.has(date)) && "free", free.has(date) && "holiday", date === today && "today", data.from && date < data.from && "past", look(issues)].filter(Boolean).join(" ");
                   return (
                     <button key={date} type="button" class={classes} data-date={date} disabled={!plan.canEdit} title={label} aria-label={label}>
                       <span>{Number(date.slice(8))}</span>
@@ -232,7 +290,7 @@ function monthsOf(year: number) {
   return Array.from({ length: 12 }, (_, m) => {
     const prefix = `${year}-${String(m + 1).padStart(2, "0")}`;
     const name = new Date(year, m, 1).toLocaleDateString("sv-SE", { month: "long" });
-    const weeks = rows.map((r) => ({ week: r.week, days: r.days.map((d) => (d?.startsWith(prefix) ? d : undefined)) })).filter((r) => r.days.some(Boolean));
+    const weeks = rows.map((r) => ({ ...r, days: r.days.map((d) => (d?.startsWith(prefix) ? d : undefined)) })).filter((r) => r.days.some(Boolean));
     return { name: name[0]!.toUpperCase() + name.slice(1), weeks };
   });
 }

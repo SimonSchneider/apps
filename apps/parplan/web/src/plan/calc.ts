@@ -362,6 +362,12 @@ export interface Issue {
   type: "error" | "warn" | "info";
   title: string;
   text: string;
+  /** Whose days it's about, when it is about some, for showing them in the calendar. */
+  parent?: Pi;
+  /** The days it's about, in order. */
+  days?: string[];
+  /** The weeks it's about, as their Mondays, in order. */
+  weeks?: string[];
 }
 
 export interface Result {
@@ -510,7 +516,7 @@ function findIssues(schedule: Schedule, pools: Pool[], refused: { pi: Pi; pool: 
       spent: [`Dagarna för ${child} är slut`, `Alla dagar är uttagna. ${which}`],
       level: ["Lägstanivådagar för tidigt", `De första ${SJUK_FIRST} dagarna för ett barn måste tas ut på sjukpenningnivå. ${which}`],
     } satisfies Record<Refusal, [string, string]>)[why];
-    issues.push({ type: "error", title, text });
+    issues.push({ type: "error", title, text, parent: pi, days: dates });
   }
   for (const pool of pools) {
     if (pool.usedOn("sjuk") > pool.total.sjuk || pool.usedOn("lagsta") > pool.total.lagsta || PARENTS.some((pi) => pool.start[pi].sjuk > pool.total.sjuk - pool.reserved)) {
@@ -555,6 +561,8 @@ function freeDays(schedule: Schedule, pi: Pi): Issue[] {
       type: "warn",
       title: "Helg utan arbetsdag intill",
       text: `${name} har föräldrapenning på ${nDays(wrong.length)} då man normalt är ledig, den första ${swedishDate(wrong[0]!)}. Det kräver föräldrapenning även arbetsdagen före eller efter, till exempel fredag eller måndag.`,
+      parent: pi,
+      days: wrong,
     },
   ];
 }
@@ -590,6 +598,8 @@ function shortWeeks(schedule: Schedule, pi: Pi): Issue[] {
       type: "warn",
       title: `${parents[pi].name} kan förlora sin SGI`,
       text: `Efter ${genitive(first.child.name)} 1-årsdag behövs minst ${DAYS_FOR_SGI} dagar föräldrapenning i veckan för den som inte jobbar. Så är det inte ${when}. SGI:n avgör även sjukpenning och vab. Jobbar ${parents[pi].name} de andra dagarna? Ange det på perioden eller i kalendern.`,
+      parent: pi,
+      weeks: short.map((w) => toYMD(w.monday)),
     },
   ];
 }

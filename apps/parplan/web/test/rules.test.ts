@@ -130,6 +130,17 @@ test("weekends need a workday next to them", () => {
   assert.deepEqual(titles(easter, "warn"), ["Helg utan arbetsdag intill"]);
 });
 
+test("a warning says whose days or weeks it's about, for the calendar to show", () => {
+  const find = (r: Result, title: string) => r.issues.find((i) => i.title === title)!;
+  const together = calculate(plan({ periods: [period(0, "2027-01-04", "2027-03-14"), period(1, "2027-01-04", "2027-03-14")] })); // 70 days, and 60 are allowed
+  const double = find(together, "För många dubbeldagar");
+  assert.deepEqual([double.parent, double.days], [1, range("2027-03-05", 10)]);
+  const weekend = find(calculate(plan({ leave: [new Map([["2027-02-06", "ada"], ["2027-02-07", "ada"]]), new Map()] })), "Helg utan arbetsdag intill");
+  assert.deepEqual([weekend.parent, weekend.days], [0, ["2027-02-06", "2027-02-07"]]);
+  const sgi = find(calculate(plan({ periods: [period(1, "2028-01-10", "2028-01-23", 4)] })), "Robin kan förlora sin SGI");
+  assert.deepEqual([sgi.parent, sgi.weeks], [1, ["2028-01-10", "2028-01-17"]]); // by their Mondays
+});
+
 test("five days a week protect the SGI after the first birthday", () => {
   const warned = (days: number, change: Partial<Child> = {}) => titles(calculate(plan({ children: [{ ...ada, ...change }], periods: [period(1, "2028-01-10", "2028-03-05", days)] })), "warn").includes("Robin kan förlora sin SGI");
   assert.equal(warned(4), true);
