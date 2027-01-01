@@ -22,6 +22,11 @@ test("groups by when something is due", async () => {
     grouped(chores(store).values(), now).map((g) => [g.title, ...g.chores.map((c) => c.due)]),
     [["Overdue", "2026-12-29"], ["Today", now], ["Tomorrow", "2026-12-31"], ["This week", "2027-01-06"], ["This month", "2027-01-07", "2027-01-29"], ["Later", "2027-01-30"]],
   );
+  assert.deepEqual(
+    grouped([], now).map((g) => g.title),
+    ["Today", "Tomorrow"],
+    "these show without chores too",
+  );
 });
 
 test("doing and moving a chore, and undoing it", async () => {

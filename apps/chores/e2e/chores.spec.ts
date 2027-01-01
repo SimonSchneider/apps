@@ -65,7 +65,9 @@ test("certain days, once, and changing a chore", async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`${list}$`));
   await expect(page.getByRole("link", { name: "Open the link of Plants" })).toHaveAttribute("href", "https://example.com/plants");
   await tick(page, "Plants").click();
-  await expect(page.getByText("Nothing left to do")).toBeVisible();
+  await expect(group(page, "Today").getByText("Nothing to do today")).toBeVisible();
+  await expect(group(page, "Tomorrow").getByText("Nothing to do tomorrow")).toBeVisible();
+  await expect(group(page, "Overdue")).toHaveCount(0);
   await page.getByRole("link", { name: "History" }).click();
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await page.getByRole("link", { name: "Plants" }).click();

@@ -36,13 +36,16 @@ export interface Group {
   title: string;
   /** Whether it's shown without asking for it. */
   open: boolean;
+  /** What it says without chores. Groups without this only show with chores. */
+  empty: string | undefined;
   chores: Chore[];
 }
 
-const groups: [string, number, boolean][] = [
+/** What they're called, up to how many days from now, whether they're open, and what they say when empty, if they show then. */
+const groups: [string, number, boolean, string?][] = [
   ["Overdue", -1, true],
-  ["Today", 0, true],
-  ["Tomorrow", 1, true],
+  ["Today", 0, true, "Nothing to do today"],
+  ["Tomorrow", 1, true, "Nothing to do tomorrow"],
   ["This week", 7, true],
   ["This month", 30, false],
   ["Later", Infinity, false],
@@ -52,12 +55,12 @@ const groups: [string, number, boolean][] = [
 export function grouped(all: Iterable<Chore>, now = today()): Group[] {
   const sorted = [...all].filter((c) => c.due !== undefined).sort(byDue);
   let from = 0;
-  return groups.flatMap(([title, days, open]) => {
+  return groups.flatMap(([title, days, open, empty]) => {
     let to = from;
     while (to < sorted.length && !(between(now, sorted[to]!.due!) > days)) to++;
     const chores = sorted.slice(from, to);
     from = to;
-    return chores.length > 0 ? [{ title, open, chores }] : [];
+    return chores.length > 0 || empty ? [{ title, open, empty, chores }] : [];
   });
 }
 
