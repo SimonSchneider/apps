@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dateOf, dayOf } from "../src/calc/day.ts";
 import { dashboardForecast, givenOf, household } from "../src/calc/plans/index.ts";
-import { PHONE, WIDE, datesShown, markersDrawn } from "../src/forecast/dates.ts";
+import { datesShown, markersDrawn } from "../src/forecast/dates.ts";
 import type { Points } from "../src/forecast/job.ts";
 import { bookOfExport, convert } from "../src/model/pefigo.ts";
 import { BAND, RANGES, lastDay, overviewForecast, rangeIn, typePaint, worthBand, worthSeries } from "../src/screens/overview/chart.ts";
@@ -56,29 +56,28 @@ test("the chart ends so many years from today, and not after the forecast does",
 });
 
 /** The names that the chart is given, in the order it names them in, and the Events with a v. */
-function marked(range: string, room: typeof PHONE): { all: number; names: string[] } {
+function marked(range: string): { all: number; names: string[] } {
   const to = lastDay(rangeIn(`?range=${range}`), today, end)!;
-  const dates = datesShown(book, dashboard.marklines, today, first, to, room);
+  const dates = datesShown(book, dashboard.marklines, today, first, to);
   return { all: dates.length, names: markersDrawn(dates, today).map((m) => (m.row === "bottom" ? `${m.name} v` : m.name)) };
 }
 
-test("on a phone the chart marks at most four Special Dates and three Events, spread over its time", () => {
-  // Ten years ahead: 10 Special Dates and 5 Events are in view. The lines are at least two years apart.
-  assert.deepEqual(marked("10", PHONE), { all: 15, names: ["New car v", "S1", "S5", "A summer house v", "S8"] });
-  // Twenty: the near ones first, and four years apart.
-  assert.deepEqual(marked("20", PHONE), { all: 20, names: ["New car v", "S1", "S6", "S10", "S12"] });
-  // Thirty years and all of it end with the forecast, at the last Special Date, which is always marked.
-  assert.deepEqual(marked("30", PHONE), { all: 24, names: ["New car v", "S1", "S8", "S12", "S19"] });
-  assert.deepEqual(marked("max", PHONE), marked("30", PHONE));
+test("the chart marks every Special Date and Event in its time, and names the nearest ahead first", () => {
+  // Ten years ahead: 10 Special Dates and 5 Events are in view. None is left out for being close to another.
+  const ten = marked("10");
+  assert.equal(ten.all, 15);
+  assert.equal(ten.names.length, 15);
+  assert.deepEqual(ten.names.slice(0, 4), ["New car v", "S1", "Move v", "S2"]);
+  assert.equal(marked("20").names.length, 20);
+  // Thirty years and all of it end with the forecast, at the last Special Date, which is named before all others.
+  const thirty = marked("30");
+  assert.equal(thirty.names.length, 24);
+  assert.equal(thirty.names[0], "S19");
+  assert.deepEqual(marked("max"), thirty);
 });
 
-test("a wide window has room for ten Special Dates and six Events", () => {
-  assert.deepEqual(marked("10", WIDE), { all: 15, names: ["New car v", "S1", "S3", "S5", "A summer house v", "S6", "S8", "S10"] });
-  assert.deepEqual(marked("max", WIDE), { all: 24, names: ["New car v", "S1", "S4", "A summer house v", "S7", "S9", "S11", "S12", "S13", "S15", "S16", "S19"] });
-});
-
-test("every date in view is in the list, in the order of the days, whether the chart marks it or not", () => {
-  const dates = datesShown(book, dashboard.marklines, today, first, lastDay(rangeIn(""), today, end)!, PHONE);
+test("every date in view is in the list, in the order of the days", () => {
+  const dates = datesShown(book, dashboard.marklines, today, first, lastDay(rangeIn(""), today, end)!);
   assert.deepEqual(dates.map((d) => d.day), dates.map((d) => d.day).sort((a, b) => a - b));
   assert.equal(dates.filter((d) => !d.event).length, 10);
   // The planned Events: the two that aren't planned are in no number, and so not in the chart.
@@ -88,9 +87,9 @@ test("every date in view is in the list, in the order of the days, whether the c
   const [s1, s2] = [dates.find((d) => d.name === "S1")!, dates.find((d) => d.name === "S2")!];
   assert.equal(s1.color, "#2f6fd0");
   assert.equal(s2.color, paintOf(book.specialDate, book.specialDate.find((s) => s.name === "S2")!).color);
-  // Dates that a screen is about come before all others.
-  const asked = datesShown(book, dashboard.marklines, today, first, end, PHONE, [{ date: "2028-11-30", name: "S3" }]);
-  assert.deepEqual(asked.filter((d) => d.drawn && !d.event).map((d) => d.name), ["S3", "S8", "S12", "S19"]);
+  // Dates that a screen is about are named before all others.
+  const all = datesShown(book, dashboard.marklines, today, first, end);
+  assert.deepEqual(markersDrawn(all, today, [{ date: "2028-11-30", name: "S3" }]).slice(0, 2).map((m) => m.name), ["S3", "S19"]);
 });
 
 test("the series have the paint that the ring gives their Account Type", () => {
