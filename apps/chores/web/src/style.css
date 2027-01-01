@@ -425,7 +425,9 @@ select:disabled {
 }
 
 .toast button {
-  min-height: 2rem;
+  /* As high as a finger needs, without making the message higher. */
+  min-height: 2.75rem;
+  margin-block: -0.375rem;
   border: 0;
   color: inherit;
   background: none;

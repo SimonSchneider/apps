@@ -31,6 +31,8 @@ test("a plan is made, checked and changed without an account", async ({ page }) 
   await page.getByRole("button", { name: /^Robin med Ada/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Ta bort" }).click();
   await expect(page.locator(".tiles strong")).toHaveText(["240", "0", "240"]);
+  // Big enough for a finger.
+  expect((await page.getByRole("button", { name: "Ångra" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await page.getByRole("button", { name: "Ångra" }).click();
   await expect(page.locator(".tiles strong")).toHaveText(["240", "182", "58"]);
 });
