@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { endSession, logIn, readInvitation } from "platform/e2e/helpers.ts";
 import { add, goOffline, group, newList, reachesAccount, signIn, synced, tick, unique } from "./helpers.ts";
 
@@ -167,6 +167,72 @@ test("holding a button offers other days", async ({ page }) => {
   await page.getByRole("button", { name: "Do Bins today" }).click({ delay: 700 });
   await page.getByRole("dialog").getByRole("button", { name: /^In a week/ }).click();
   await expect(group(page, "This week").getByText("Bins")).toBeVisible();
+});
+
+test("lifting the finger after a hold doesn’t press what opened under it", async ({ page, context }) => {
+  // A short window, so that the sheet opens under the finger.
+  await page.setViewportSize({ width: 412, height: 560 });
+  await newList(page, "Home");
+  const names = ["Bins", "Dust", "Fridge", "Mop", "Oven", "Plants", "Sheets"];
+  for (const name of names) await add(page, name, "10d");
+  const cdp = await context.newCDPSession(page);
+  const touch = (type: "touchStart" | "touchEnd", touchPoints: { x: number; y: number }[]) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+  const sheet = page.getByRole("dialog");
+  const toast = page.locator(".toast");
+  await expect(toast).toBeHidden({ timeout: 10_000 });
+  const move = (name: string) => page.getByRole("button", { name: `Move ${name} to tomorrow` });
+  const field = sheet.getByLabel("Another day");
+
+  /** Holds the button of the row that is as far down as something in the sheet, and lifts the finger over that. */
+  const holdOver = async (button: (name: string) => Locator, what: (sheet: Locator) => Locator) => {
+    // Where it is in the sheet, which a mouse opens as well.
+    await button(names[0]!).click({ delay: 700 });
+    const target = (await what(sheet).boundingBox())!;
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    // Not on the line between two rows.
+    for (const y of [0, 12].map((down) => target.y + target.height / 2 + down)) {
+      for (const name of names) {
+        const box = (await button(name).boundingBox())!;
+        if (y < box.y + 4 || y > box.y + box.height - 4) continue;
+        const finger = { x: box.x + box.width / 2, y };
+        await touch("touchStart", [finger]);
+        await expect(sheet).toBeVisible();
+        expect(await what(sheet).evaluate((e, { x, y }) => e.contains(document.elementFromPoint(x, y)), finger)).toBe(true);
+        await touch("touchEnd", []);
+        // Time for a click to come, if one does.
+        await page.waitForTimeout(600);
+        return name;
+      }
+    }
+    throw new Error("No row is that far down.");
+  };
+  const tap = async (button: Locator) => {
+    const box = (await button.boundingBox())!;
+    await touch("touchStart", [{ x: box.x + 20, y: box.y + 20 }]);
+    await touch("touchEnd", []);
+  };
+
+  // Over a day: it isn't chosen. The next tap is one.
+  let name = await holdOver((name) => tick(page, name), (sheet) => sheet.getByRole("button", { name: /^Today/ }));
+  await expect(sheet).toBeVisible();
+  await expect(toast).toBeHidden();
+  await tap(sheet.getByRole("button", { name: /^Yesterday/ }));
+  await expect(toast).toContainText(`${name}: done yesterday`);
+  await toast.getByRole("button", { name: "Undo" }).click();
+
+  // Over the field for another day: its keyboard doesn't open.
+  await holdOver((name) => tick(page, name), () => field);
+  await expect(sheet).toBeVisible();
+  await expect(field).not.toBeFocused();
+  await page.keyboard.press("Escape");
+
+  // The same for moving it.
+  name = await holdOver(move, (sheet) => sheet.getByRole("button", { name: /^In 2 days/ }));
+  await expect(sheet).toBeVisible();
+  await expect(toast).toBeHidden();
+  await tap(sheet.getByRole("button", { name: /^Tomorrow/ }));
+  await expect(toast).toContainText(`${name}: moved to tomorrow`);
 });
 
 test("a message names a day as the app writes days", async ({ page }) => {
