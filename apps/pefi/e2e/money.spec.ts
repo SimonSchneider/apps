@@ -2,6 +2,7 @@
 // pefigo answered for a reference case, phone-sized and wide.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { amount, signedAmount } from "../web/src/ui/format.ts";
+import { dayOf } from "../web/src/calc/day.ts";
 import { row } from "../web/test/made.ts";
 import { tables } from "../web/test/money-made.ts";
 import { openMade } from "./balances.made.ts";
@@ -382,4 +383,44 @@ test("Payday's moves are whole numbers, whatever the amounts are", async ({ page
   await moves.getByRole("button", { name: "Copy 1801" }).click();
   await expect(page.locator(".toast")).toContainText("Copied 1801");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("1801");
+});
+
+test("Payday suggests what the accounts that money is spent from should hold, and records it only when told to", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 25, 12));
+  const made = tables();
+  const [card, bills] = ["acc-card-000001", "acc-bills-00001"];
+  const filled = { from_account_id: "acc-checking-01", recurrence: "*-*-25", priority: 2, start_date: dayOf("2025-01-01") };
+  const spent = { recurrence: "*-*-27", start_date: dayOf("2025-01-01"), amount_type: "percent", amount_fixed: "fixed(0)", amount_percent: 1 };
+  made["account"]!.push(row.account(card, { name: "Card" }), row.account(bills, { name: "Bills" }));
+  made["account_snapshot"]!.push(row.snapshot(card, dayOf("2026-06-01"), "fixed(0)"), row.snapshot(bills, dayOf("2026-06-01"), "fixed(700)"));
+  made["transfer_template"]!.push(
+    row.transfer("transfer-card-0123456789abcdef01", { ...filled, name: "To the card", to_account_id: card, amount_fixed: "fixed(4000)" }),
+    row.transfer("transfer-bills-0123456789abcdef0", { ...filled, name: "To the bills", to_account_id: bills, amount_fixed: "fixed(9000)" }),
+    row.transfer("transfer-spent-0123456789abcdef0", { ...spent, name: "Spent", from_account_id: card }),
+    row.transfer("transfer-paid-0123456789abcdef01", { ...spent, name: "Paid", from_account_id: bills }),
+  );
+  await openMade(page, made);
+  await page.goto("/money/payday");
+  const balances = page.getByRole("region", { name: "2. Record balances" });
+  const total = page.getByRole("complementary", { name: "The day’s total" });
+  const field = (name: string) => balances.getByLabel(`${name}, balance on 25 Jun 2026`);
+  await expect(total).toContainText("Recorded 0 of 4");
+  // The 700 from 1 June are still there, as nothing was paid since.
+  await expect(field("Bills")).toHaveAttribute("placeholder", exactly("9 700"));
+  await expect(field("Card")).toHaveAttribute("placeholder", exactly("4 000"));
+  await expect(balances.getByText("Suggested.")).toHaveCount(2);
+
+  // One that is off is typed over, and the button records the other.
+  await expect(balances.getByRole("button", { name: "Record 2 suggested balances" })).toBeVisible();
+  const before = (await written(page)).length;
+  await field("Card").fill("4250");
+  await field("Card").blur();
+  await balances.getByRole("button", { name: "Record 1 suggested balance" }).click();
+  await expect(total).toContainText("Recorded 2 of 4");
+  await expect(balances.getByRole("button", { name: /suggested/ })).toBeHidden();
+  await expect.poll(async () => (await written(page)).slice(before).map((edit) => edit.fields["amount"])).toEqual(["4250", "9700"]);
+  // The accounts without one can still be the same as last time.
+  await expect(balances.getByRole("button", { name: "Same as last time for the other 2" })).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(balances.getByRole("button", { name: "Record 1 suggested balance" })).toBeVisible();
 });

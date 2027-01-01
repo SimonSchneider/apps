@@ -106,7 +106,7 @@ In `plans/`, in the order the work flows:
 | `template.ts`, `schedule.ts` | The Transfer Schedule: its order, what is charged on a day, what a template moves in a month |
 | `startups.ts` | Startup Share accounts: what they hold and are worth on a day |
 | `forecast.ts` | `loadForecast`: the accounts and the schedule of a forecast, and the engine's input |
-| `accounts.ts`, `history.ts`, `budget.ts`, `dashboard.ts`, `calculator.ts`, `cashflows.ts`, `templates.ts`, `baseline.ts` | One page's numbers each |
+| `accounts.ts`, `history.ts`, `budget.ts`, `dashboard.ts`, `calculator.ts`, `suggested.ts`, `cashflows.ts`, `templates.ts`, `baseline.ts` | One page's numbers each |
 | `recorded.ts`, `growths.ts` | The recorded balances and the growth models as the screens list them |
 | `chart.ts`, `worker.ts` | A forecast's chart and its run |
 

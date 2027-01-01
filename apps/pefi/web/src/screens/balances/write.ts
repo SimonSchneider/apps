@@ -19,8 +19,8 @@ export function clear(app: Doing, balance: Row<"balance">, accountName: string):
   app.toast({ text: `The balance of ${accountName} on ${shortDate(balance.date)} is deleted`, action: { label: "Undo", run: () => app.store.restore(balance) } });
 }
 
-/** Records several balances of one date at once, such as "same as last time", and offers to take them back. */
-export function recordAll(app: Doing, economyId: string, date: string, balances: readonly { account: string; amount: string }[]): void {
+/** Records several balances of one date at once, as said: "as last time" or "as suggested". Offers to take them back. */
+export function recordAll(app: Doing, economyId: string, date: string, balances: readonly { account: string; amount: string }[], as: string): void {
   if (balances.length === 0) return;
   app.store.batch(() => {
     for (const { account, amount } of balances) record(app.store, economyId, account, date, amount);
@@ -32,7 +32,7 @@ export function recordAll(app: Doing, economyId: string, date: string, balances:
         if (made) app.store.remove(made);
       }
     });
-  app.toast({ text: `Recorded ${count(balances.length, "account")} as last time`, action: { label: "Undo", run: undo } });
+  app.toast({ text: `Recorded ${count(balances.length, "account")} ${as}`, action: { label: "Undo", run: undo } });
 }
 
 /** Deletes every balance of a date, and offers to bring them back. */
