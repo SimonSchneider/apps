@@ -1,0 +1,31 @@
+# One pull request a month, with every update of the npm packages and the
+# actions. Node and npm aren't in it: new major versions of those are for
+# someone to decide, and smaller ones come by themselves.
+version: 2
+
+multi-ecosystem-groups:
+  monthly:
+    schedule:
+      interval: monthly
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    multi-ecosystem-group: monthly
+    patterns: ["*"]
+    # As in .npmrc.
+    cooldown:
+      default-days: 3
+    ignore:
+      # Ours, in web/platform. The one on npm is something else.
+      - dependency-name: platform
+      # Goes with the version of Node.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directories: [/, /.github/actions/setup]
+    multi-ecosystem-group: monthly
+    patterns: ["*"]
+    cooldown:
+      default-days: 3
