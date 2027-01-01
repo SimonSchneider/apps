@@ -176,6 +176,42 @@ test("Special Dates that are close together all have their line and their name i
   await expect(when).toContainText("Preschool");
 });
 
+test("on a phone a finger that moves sideways over the chart reads it, and one that moves up scrolls the page", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
+  await openMade(page, { ...household(), app_setting: [row.setting("default_currency", "SEK"), row.setting("forecast_samples", "200")] });
+  await overview(page);
+  await expect(status(page)).toContainText("futures in");
+  const slider = chart(page).getByRole("slider", { name: "Net worth by account type, over time" });
+  await slider.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const box = (await slider.boundingBox())!;
+  const touch = await page.context().newCDPSession(page);
+  // An iPhone says that a finger has no force.
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", ...at: { x: number; y: number }[]) => touch.send("Input.dispatchTouchEvent", { type, touchPoints: at.map((p) => ({ ...p, force: 0 })) });
+  const day = async () => Number(await slider.getAttribute("aria-valuenow"));
+  const scrolled = () => page.evaluate(() => scrollY);
+  const y = box.y + box.height / 2;
+  const before = await scrolled();
+
+  await send("touchStart", { x: box.x + box.width * 0.5, y });
+  await expect(chart(page).locator(".chart-cross")).toBeVisible();
+  const first = await day();
+  for (const part of [0.6, 0.7, 0.8]) await send("touchMove", { x: box.x + box.width * part, y });
+  await expect.poll(day).toBeGreaterThan(first);
+  for (const part of [0.7, 0.6, 0.5]) await send("touchMove", { x: box.x + box.width * part, y });
+  await expect.poll(day).toBe(first);
+  await send("touchEnd");
+  // The day stays selected, and the page stayed where it was.
+  await expect(chart(page).locator(".chart-cross")).toBeVisible();
+  expect(await day()).toBe(first);
+  expect(await scrolled()).toBe(before);
+
+  const x = box.x + box.width / 2;
+  await send("touchStart", { x, y });
+  for (let i = 1; i <= 6; i++) await send("touchMove", { x, y: y - i * 20 });
+  await send("touchEnd");
+  await expect.poll(scrolled).toBeGreaterThan(before);
+});
+
 test("without a Special Date the history is there, and the chart says what the forecast needs", async ({ page }) => {
   await openMade(page, { ...household(), special_date: [] });
   await overview(page);

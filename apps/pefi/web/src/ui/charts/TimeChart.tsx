@@ -142,7 +142,8 @@ export function TimeChart(props: TimeChartProps) {
         aria-valuenow={Math.max(0, nearest(days, day))}
         aria-valuetext={days.length ? spoken(reading, mode, props.totalLabel ?? "Total", currency) : "Nothing to show"}
         onPointerDown={pick}
-        onPointerMove={(e) => (e.pointerType === "mouse" || e.pressure > 0) && pick(e)}
+        // Only a pen can move over the chart without touching it, besides the mouse. Don't ask for pressure: an iPhone says that a finger has none.
+        onPointerMove={(e) => (e.pointerType !== "pen" || e.buttons > 0) && pick(e)}
         onPointerLeave={(e) => e.pointerType === "mouse" && setPicked(null)}
         onKeyDown={onKeyDown}
       >
