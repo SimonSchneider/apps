@@ -21,11 +21,8 @@ const money = async (page: Page) => {
 const ways = (page: Page) => page.getByRole("navigation", { name: "Money" });
 const back = (page: Page) => page.getByRole("link", { name: "Back", exact: true });
 
-/** An amount to the öre where it has any, as Payday writes one. */
-const decimal = (value: number): string => (Math.round(value * 100) % 100 === 0 ? amount(value) : `${value.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, " ")} kr`);
-
-/** The moves pefigo answered, as Payday lists them: from, to and the amount. */
-const movesOf = (c: Case, calculator: any): RegExp[] => calculator.transfers.map((t: any) => has(`${accountName(c, t.from_account_id)} → to ${accountName(c, t.to_account_id)}${decimal(t.amount)}`));
+/** The moves pefigo answered, as Payday lists them: from, to and the amount, which pefi rounds to a whole number. */
+const movesOf = (c: Case, calculator: any): RegExp[] => calculator.transfers.map((t: any) => has(`${accountName(c, t.from_account_id)} → to ${accountName(c, t.to_account_id)}${amount(t.amount)}`));
 
 async function typeAmount(input: Locator, text: string): Promise<void> {
   await input.fill(text);
@@ -165,7 +162,7 @@ for (const [size, device] of Object.entries(sizes)) {
       // Every transfer of the day, in the order pefigo charges them.
       const day = page.getByRole("region", { name: "Transfers of the day" }).getByRole("listitem");
       await expect(day).toHaveCount(entered.charged.length + entered.needs_amount.length);
-      for (const known of entered.charged) await expect(day.filter({ hasText: names.get(known.id)! }).filter({ hasText: has(decimal(known.amount)) }).first()).toBeVisible();
+      for (const known of entered.charged) await expect(day.filter({ hasText: names.get(known.id)! }).filter({ hasText: has(amount(known.amount)) }).first()).toBeVisible();
       // And what it does to each account.
       const accounts = page.getByRole("region", { name: "Each account" }).getByRole("row");
       await expect(accounts.filter({ hasText: "Renovering" })).toContainText(has("+20 100 kr"));
@@ -179,7 +176,7 @@ for (const [size, device] of Object.entries(sizes)) {
       }
       await expect(toMove).not.toContainText("Worked out with what is expected");
       await expect(moves).toHaveText(movesOf(c, entered));
-      for (const need of entered.needs_amount) await expect(day.filter({ hasText: names.get(need.id)! }).filter({ hasText: "typed in" }).filter({ hasText: has(decimal(need.amount)) }).first()).toBeVisible();
+      for (const need of entered.needs_amount) await expect(day.filter({ hasText: names.get(need.id)! }).filter({ hasText: "typed in" }).filter({ hasText: has(amount(need.amount)) }).first()).toBeVisible();
 
       // The amount is copied as a bank takes it, and the move ticked off.
       await moves.first().getByRole("button", { name: "Copy 20100" }).click();
@@ -294,4 +291,20 @@ test("a transfer that is left out of the Cashflows says so on its page, and any 
   await page.goto("/money/cashflows");
   await expect(picture).toContainText("1 transfer is left out, as its page says: Rent.");
   await expect(fromChecking).not.toContainText("Rent");
+});
+
+test("Payday's moves are whole numbers, whatever the amounts are", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await openMade(page, tables());
+  await page.goto("/money/payday?day=2026-06-25");
+  const moves = page.getByRole("region", { name: "To move" }).getByRole("listitem");
+  await expect(moves).toContainText(has("1 500 kr"));
+  await typeAmount(page.getByLabel("Top-up", { exact: true }), "1800,75");
+  await expect(moves).toContainText(has("1 801 kr"));
+  // No fraction is left in what the page says of the day. The field keeps what was typed.
+  await expect(page.getByRole("main")).not.toContainText(/\d,\d/);
+  await expect(page.getByLabel("Top-up", { exact: true })).toHaveValue(/1\s?800,75/);
+  await moves.getByRole("button", { name: "Copy 1801" }).click();
+  await expect(page.locator(".toast")).toContainText("Copied 1801");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("1801");
 });
