@@ -59,18 +59,18 @@ for (const [size, device] of Object.entries(sizes)) {
       // It continues from the history: the Net Worth of the last recorded day, and a line into the forecast.
       await expect(chart(page).locator(".chart-net .chart-future")).toHaveAttribute("d", /^M[\d. -]+L/);
 
-      // How far ahead is in the address, and ten years without one.
+      // How far ahead is in the address, and five years without one.
       const ranges = chart(page).getByRole("group", { name: "How far ahead" });
-      await expect(ranges.getByRole("button", { name: "10 years ahead" })).toHaveAttribute("aria-pressed", "true");
+      await expect(ranges.getByRole("button", { name: "5 years ahead", exact: true })).toHaveAttribute("aria-pressed", "true");
       // They fit in the window.
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
-      await ranges.getByRole("button", { name: "5 years ahead", exact: true }).click();
-      await expect(page).toHaveURL(/\/\?range=5$/);
-      await expect(ranges.getByRole("button", { name: "5 years ahead", exact: true })).toHaveAttribute("aria-pressed", "true");
+      await ranges.getByRole("button", { name: "10 years ahead" }).click();
+      await expect(page).toHaveURL(/\/\?range=10$/);
+      await expect(ranges.getByRole("button", { name: "10 years ahead" })).toHaveAttribute("aria-pressed", "true");
       await ranges.getByRole("button", { name: "All of the forecast" }).click();
       await expect(page).toHaveURL(/\/\?range=max$/);
       await expect(ranges.getByRole("button", { name: "All of the forecast" })).toHaveAttribute("aria-pressed", "true");
-      await ranges.getByRole("button", { name: "10 years ahead" }).click();
+      await ranges.getByRole("button", { name: "5 years ahead", exact: true }).click();
       await expect(page).toHaveURL(/\/$/);
 
       // The dates of the chart are a list under it: the Special Dates and the planned Events, not the one that isn't planned.
@@ -157,6 +157,8 @@ test("Special Dates that are close together all have their line and their name i
   ] as const;
   await openMade(page, { ...household(), special_date: dates.map(([date, name], i) => row.specialDate(`day-${i}`, date, { name })), app_setting: [row.setting("default_currency", "SEK"), row.setting("forecast_samples", "200")] });
   await overview(page);
+  // The last of them is more than five years ahead.
+  await chart(page).getByRole("button", { name: "10 years ahead" }).click();
   await expect(status(page)).toContainText(has(`Forecast to ${shortDate("2036-01-01")}`));
   // Today, the four Special Dates and the Event, by day. On a phone the three within three months have their names on three lines.
   const marks = chart(page).locator(".chart-marker");

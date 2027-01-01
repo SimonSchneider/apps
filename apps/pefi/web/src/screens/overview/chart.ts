@@ -51,8 +51,8 @@ export const RANGES = [
 
 export type Range = (typeof RANGES)[number];
 
-/** The range without one in the address: ten years, as in pefigo. */
-export const DEFAULT_RANGE: Range = RANGES[1];
+/** The range without one in the address: five years, where pefigo had ten. */
+export const DEFAULT_RANGE: Range = RANGES[0];
 
 /** The range that the address asks for. */
 export function rangeIn(search: string): Range {
