@@ -101,6 +101,7 @@ test("a list can be shared with one person, and unshared", async ({ browser }) =
   await anna.getByLabel(`Access for ${bertName}`).selectOption("Can only view");
   await expect(bert.getByLabel("Add an item")).toBeHidden();
   await expect(bert.getByRole("checkbox", { name: "Crisps" })).toBeDisabled();
+  await expect(bert.getByText("You can view this list, but not change it.")).toBeVisible();
 
   await anna.getByLabel(`Access for ${bertName}`).selectOption("Remove");
   await anna.getByRole("dialog", { name: `Remove ${bertName} from Party?` }).getByRole("button", { name: "Remove" }).click();
@@ -110,6 +111,36 @@ test("a list can be shared with one person, and unshared", async ({ browser }) =
 
   await bert.goto(link);
   await expect(bert.getByText("already used")).toBeVisible();
+});
+
+test("someone invited to only view a list is told so, and changes nothing", async ({ browser }) => {
+  const [annaName, bertName] = [unique("Anna"), unique("Bert")];
+  const anna = await signIn(browser, annaName);
+  await newList(anna, "Party");
+  await add(anna, "Crisps");
+  // The way to the settings isn't the icon of the account, and their screen isn't called like the list.
+  await anna.getByRole("link", { name: "Sharing and settings" }).click();
+  await expect(anna.getByRole("heading", { level: 1, name: "List settings" })).toBeVisible();
+  await expect(anna.getByLabel("Name")).toHaveValue("Party");
+  await anna.getByLabel("Access for the invited").selectOption("viewer");
+  const link = await invite(anna);
+  await expect(anna.getByText("Unused invitation (can only view)")).toBeVisible();
+
+  const bert = await signIn(browser, bertName, link);
+  await bert.getByRole("button", { name: "Join Party" }).click();
+  await expect(bert.getByText("You can view this list, but not change it.")).toBeVisible();
+  await expect(bert.getByRole("checkbox", { name: "Crisps" })).toBeDisabled();
+  await expect(bert.getByLabel("Add an item")).toBeHidden();
+  await expect(anna.getByLabel(`Access for ${bertName}`)).toHaveValue("viewer");
+  await bert.getByRole("link", { name: "Sharing and settings" }).click();
+  await expect(bert.getByLabel("Name")).toBeDisabled();
+  await expect(bert.getByRole("button", { name: "Invite someone" })).toHaveCount(0);
+
+  // With the right to edit, the line goes.
+  await anna.getByLabel(`Access for ${bertName}`).selectOption("editor");
+  await bert.getByRole("link", { name: "Back" }).click();
+  await expect(bert.getByLabel("Add an item")).toBeVisible();
+  await expect(bert.getByText("You can view this list, but not change it.")).toBeHidden();
 });
 
 test("an edit made offline after losing access is dropped with a notice", async ({ browser }) => {
