@@ -2,12 +2,14 @@ import { useState } from "preact/hooks";
 import { errorMessage, loginUrl } from "../api.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { Backups, usePasskeysOffered } from "platform/ui/account.tsx";
+import { Files } from "platform/ui/files.tsx";
 import { Link } from "platform/ui/router.tsx";
 import { Confirm, count, Icon, Screen } from "../ui/widgets.tsx";
 
 export function Account() {
   const { user, status, signOut, toast } = useApp();
-  const waiting = useStore().unsyncedCount;
+  const store = useStore();
+  const waiting = store.unsyncedCount;
   const [confirming, setConfirming] = useState(false);
   const passkeys = usePasskeysOffered();
   if (!user || status === "local") {
@@ -17,6 +19,7 @@ export function Account() {
         <a class="button primary wide" href={loginUrl("/")}>
           Sign in
         </a>
+        <Files store={store} />
       </Screen>
     );
   }
@@ -50,6 +53,7 @@ export function Account() {
           </li>
         )}
       </ul>
+      <Files store={store} />
       <Backups />
       <button type="button" class="wide" onClick={() => (waiting > 0 ? setConfirming(true) : void leave())}>
         Sign out

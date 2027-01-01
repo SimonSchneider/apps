@@ -1,0 +1,386 @@
+{
+ "user": "LJAU4QIWCL6XL2C66IYACCJOJL",
+ "entities": [
+  {
+   "id": "271f9cbc-1062-47c5-814a-07f72df4de60",
+   "type": "household",
+   "scope": "271f9cbc-1062-47c5-814a-07f72df4de60",
+   "fields": {
+    "name": "Home"
+   }
+  },
+  {
+   "id": "a79308e9-83ee-4c37-9432-6321ad02c452",
+   "type": "list",
+   "scope": "a79308e9-83ee-4c37-9432-6321ad02c452",
+   "fields": {
+    "name": "Food"
+   }
+  },
+  {
+   "id": "17b14bcb-9f40-48ae-94b2-b18d33b91c23",
+   "type": "listItem",
+   "scope": "a79308e9-83ee-4c37-9432-6321ad02c452",
+   "fields": {
+    "name": "Oat Milk",
+    "createdAt": 1798795868433,
+    "quantity": "2",
+    "anywhere": true
+   }
+  },
+  {
+   "id": "ed328aa6-e15a-476e-a256-6c57c8d0f8d9",
+   "type": "listItem",
+   "scope": "a79308e9-83ee-4c37-9432-6321ad02c452",
+   "fields": {
+    "name": "Beans",
+    "createdAt": 1798795868437,
+    "forRecipes": true,
+    "anywhere": true
+   }
+  },
+  {
+   "id": "a79308e9-83ee-4c37-9432-6321ad02c452-i-eph2cg9f7s",
+   "type": "itemRecipe",
+   "scope": "a79308e9-83ee-4c37-9432-6321ad02c452",
+   "fields": {
+    "item": "ed328aa6-e15a-476e-a256-6c57c8d0f8d9",
+    "recipe": "881fd697-6589-416a-b7cf-fc755935bc7f",
+    "title": "Stew"
+   }
+  },
+  {
+   "id": "fd0d8a8b-90b7-4878-b7ea-3ee8858fb8c1",
+   "type": "itemPart",
+   "scope": "a79308e9-83ee-4c37-9432-6321ad02c452",
+   "fields": {
+    "item": "ed328aa6-e15a-476e-a256-6c57c8d0f8d9",
+    "source": "881fd697-6589-416a-b7cf-fc755935bc7f",
+    "ingredient": "eacd1fb0-2794-4fa2-a3f8-6b169b104d9b",
+    "recipe": "881fd697-6589-416a-b7cf-fc755935bc7f",
+    "name": "Beans"
+   }
+  },
+  {
+   "id": "e4db0151-5373-42c1-a070-449dc6dfe6c7",
+   "type": "shop",
+   "scope": "a79308e9-83ee-4c37-9432-6321ad02c452",
+   "fields": {
+    "name": "Coop",
+    "chain": "coop",
+    "position": 0
+   }
+  },
+  {
+   "id": "467849c8-b5f7-4de6-a4da-cd6689537a0c",
+   "type": "shop",
+   "scope": "a79308e9-83ee-4c37-9432-6321ad02c452",
+   "fields": {
+    "name": "Lidl",
+    "chain": "lidl",
+    "position": 1
+   }
+  },
+  {
+   "id": "566a4e28-06da-463f-88a9-2e596d55b26b",
+   "type": "category",
+   "scope": "a79308e9-83ee-4c37-9432-6321ad02c452",
+   "fields": {
+    "name": "Candy",
+    "position": 20
+   }
+  },
+  {
+   "id": "a79308e9-83ee-4c37-9432-6321ad02c452-a-lhjl3fj0it",
+   "type": "aisle",
+   "scope": "a79308e9-83ee-4c37-9432-6321ad02c452",
+   "fields": {
+    "shop": "e4db0151-5373-42c1-a070-449dc6dfe6c7",
+    "category": "a79308e9-83ee-4c37-9432-6321ad02c452-c-pantry",
+    "position": -1
+   }
+  },
+  {
+   "id": "a79308e9-83ee-4c37-9432-6321ad02c452-p-qgneavapaq",
+   "type": "product",
+   "scope": "a79308e9-83ee-4c37-9432-6321ad02c452",
+   "fields": {
+    "name": "Oat Milk",
+    "category": "a79308e9-83ee-4c37-9432-6321ad02c452-c-meat",
+    "categoryAt": 1798795868434
+   }
+  },
+  {
+   "id": "a79308e9-83ee-4c37-9432-6321ad02c452-s-4q4a60isvg",
+   "type": "productShop",
+   "scope": "a79308e9-83ee-4c37-9432-6321ad02c452",
+   "fields": {
+    "product": "a79308e9-83ee-4c37-9432-6321ad02c452-p-qgneavapaq",
+    "shop": "467849c8-b5f7-4de6-a4da-cd6689537a0c"
+   }
+  },
+  {
+   "id": "6634bf1f-7a52-4571-8b0a-0c074e2808fb",
+   "type": "book",
+   "scope": "6634bf1f-7a52-4571-8b0a-0c074e2808fb",
+   "fields": {
+    "name": "Weekdays"
+   }
+  },
+  {
+   "id": "881fd697-6589-416a-b7cf-fc755935bc7f",
+   "type": "recipe",
+   "scope": "6634bf1f-7a52-4571-8b0a-0c074e2808fb",
+   "fields": {
+    "title": "Stew",
+    "createdAt": 1798795868435
+   }
+  },
+  {
+   "id": "ddef94ea-ee2c-44dd-a8bf-719a971ac1d7",
+   "type": "recipe",
+   "scope": "6634bf1f-7a52-4571-8b0a-0c074e2808fb",
+   "fields": {
+    "title": "Soup",
+    "createdAt": 1798795868436
+   }
+  },
+  {
+   "id": "eacd1fb0-2794-4fa2-a3f8-6b169b104d9b",
+   "type": "ingredient",
+   "scope": "6634bf1f-7a52-4571-8b0a-0c074e2808fb",
+   "fields": {
+    "recipe": "881fd697-6589-416a-b7cf-fc755935bc7f",
+    "position": 0,
+    "text": "2 dl beans",
+    "quantity": 2,
+    "unit": "dl",
+    "name": "beans"
+   }
+  },
+  {
+   "id": "d55184a1-4ad2-4e43-9157-98efab22d4e9",
+   "type": "ingredient",
+   "scope": "6634bf1f-7a52-4571-8b0a-0c074e2808fb",
+   "fields": {
+    "recipe": "ddef94ea-ee2c-44dd-a8bf-719a971ac1d7",
+    "position": 0,
+    "text": "2 dl beans",
+    "quantity": 2,
+    "unit": "dl",
+    "name": "beans"
+   }
+  },
+  {
+   "id": "a25f3f21-5595-4440-afa3-207e0c342735",
+   "type": "step",
+   "scope": "6634bf1f-7a52-4571-8b0a-0c074e2808fb",
+   "fields": {
+    "recipe": "881fd697-6589-416a-b7cf-fc755935bc7f",
+    "position": 0,
+    "text": "Cook."
+   }
+  },
+  {
+   "id": "5ec0534c-cb64-4fe2-ba22-179bdccc3d5a",
+   "type": "step",
+   "scope": "6634bf1f-7a52-4571-8b0a-0c074e2808fb",
+   "fields": {
+    "recipe": "ddef94ea-ee2c-44dd-a8bf-719a971ac1d7",
+    "position": 0,
+    "text": "Cook."
+   }
+  },
+  {
+   "id": "39354f70-26fe-49b5-98d2-926a473e2c96",
+   "type": "subrecipe",
+   "scope": "6634bf1f-7a52-4571-8b0a-0c074e2808fb",
+   "fields": {
+    "recipe": "881fd697-6589-416a-b7cf-fc755935bc7f",
+    "uses": "ddef94ea-ee2c-44dd-a8bf-719a971ac1d7",
+    "title": "Soup",
+    "position": 0
+   }
+  },
+  {
+   "id": "e5530222-83d2-4c62-83a9-f6d2066afd38",
+   "type": "recipeTag",
+   "scope": "6634bf1f-7a52-4571-8b0a-0c074e2808fb",
+   "fields": {
+    "recipe": "881fd697-6589-416a-b7cf-fc755935bc7f",
+    "name": "easy"
+   }
+  },
+  {
+   "id": "d23a18e8-a4ec-4693-bae8-55961e96c8c5",
+   "type": "recipeTag",
+   "scope": "6634bf1f-7a52-4571-8b0a-0c074e2808fb",
+   "fields": {
+    "recipe": "ddef94ea-ee2c-44dd-a8bf-719a971ac1d7",
+    "name": "easy"
+   }
+  },
+  {
+   "id": "881fd697-6589-416a-b7cf-fc755935bc7f-LJAU4QIWCL6XL2C66IYACCJOJL",
+   "type": "rating",
+   "scope": "6634bf1f-7a52-4571-8b0a-0c074e2808fb",
+   "fields": {
+    "recipe": "881fd697-6589-416a-b7cf-fc755935bc7f",
+    "user": "LJAU4QIWCL6XL2C66IYACCJOJL",
+    "stars": 5
+   }
+  },
+  {
+   "id": "6634bf1f-7a52-4571-8b0a-0c074e2808fb-c-1xrcd3hsesu",
+   "type": "price",
+   "scope": "6634bf1f-7a52-4571-8b0a-0c074e2808fb",
+   "fields": {
+    "name": "beans",
+    "kronor": 10,
+    "quantity": 500,
+    "unit": "g"
+   }
+  },
+  {
+   "id": "3d0b1014-c9d7-43db-84c1-9048645b080d",
+   "type": "plan",
+   "scope": "3d0b1014-c9d7-43db-84c1-9048645b080d",
+   "fields": {
+    "name": "Meals"
+   }
+  },
+  {
+   "id": "6ce54147-4572-4804-af3f-934e5e3e7607",
+   "type": "meal",
+   "scope": "3d0b1014-c9d7-43db-84c1-9048645b080d",
+   "fields": {
+    "date": "2027-01-01",
+    "slot": "dinner",
+    "recipe": "881fd697-6589-416a-b7cf-fc755935bc7f",
+    "title": "Stew",
+    "createdAt": 1798795868437
+   }
+  },
+  {
+   "id": "3d0b1014-c9d7-43db-84c1-9048645b080d-q-2fsel66ezh1",
+   "type": "queued",
+   "scope": "3d0b1014-c9d7-43db-84c1-9048645b080d",
+   "fields": {
+    "recipe": "ddef94ea-ee2c-44dd-a8bf-719a971ac1d7",
+    "title": "Soup",
+    "addedAt": 1798795868437
+   }
+  },
+  {
+   "id": "3d0b1014-c9d7-43db-84c1-9048645b080d-w-6lnr2hhwug",
+   "type": "swipe",
+   "scope": "3d0b1014-c9d7-43db-84c1-9048645b080d",
+   "fields": {
+    "recipe": "881fd697-6589-416a-b7cf-fc755935bc7f",
+    "user": "LJAU4QIWCL6XL2C66IYACCJOJL",
+    "yes": 2,
+    "no": 1,
+    "passes": 1,
+    "at": 1
+   }
+  },
+  {
+   "id": "3d0b1014-c9d7-43db-84c1-9048645b080d-x-ywssvxz71e",
+   "type": "leftOut",
+   "scope": "3d0b1014-c9d7-43db-84c1-9048645b080d",
+   "fields": {
+    "book": "6634bf1f-7a52-4571-8b0a-0c074e2808fb"
+   }
+  },
+  {
+   "id": "3d0b1014-c9d7-43db-84c1-9048645b080d-x-z8gx06hri4",
+   "type": "leftOut",
+   "scope": "3d0b1014-c9d7-43db-84c1-9048645b080d",
+   "fields": {
+    "tag": "easy"
+   }
+  },
+  {
+   "id": "c9e1618c-da26-45fa-b546-c881e93dbaae",
+   "type": "tastes",
+   "scope": "c9e1618c-da26-45fa-b546-c881e93dbaae",
+   "fields": {
+    "name": "Only me"
+   }
+  },
+  {
+   "id": "271f9cbc-1062-47c5-814a-07f72df4de60-i-s7qmvuvbe2",
+   "type": "ingredientRule",
+   "scope": "271f9cbc-1062-47c5-814a-07f72df4de60",
+   "fields": {
+    "ingredient": "onion",
+    "replacement": "leek"
+   }
+  },
+  {
+   "id": "c9e1618c-da26-45fa-b546-c881e93dbaae-i-s7qmvuvbe2",
+   "type": "ingredientRule",
+   "scope": "c9e1618c-da26-45fa-b546-c881e93dbaae",
+   "fields": {
+    "ingredient": "onion",
+    "replacement": "leek"
+   }
+  },
+  {
+   "id": "271f9cbc-1062-47c5-814a-07f72df4de60-h-225dirnaqj4",
+   "type": "atHome",
+   "scope": "271f9cbc-1062-47c5-814a-07f72df4de60",
+   "fields": {
+    "name": "flour",
+    "always": true,
+    "addedAt": 1798795868439
+   }
+  },
+  {
+   "id": "c9e1618c-da26-45fa-b546-c881e93dbaae-h-225dirnaqj4",
+   "type": "atHome",
+   "scope": "c9e1618c-da26-45fa-b546-c881e93dbaae",
+   "fields": {
+    "name": "flour",
+    "always": true,
+    "addedAt": 1798795868440
+   }
+  },
+  {
+   "id": "271f9cbc-1062-47c5-814a-07f72df4de60-a-nwv2qwhd0i",
+   "type": "homeSkip",
+   "scope": "271f9cbc-1062-47c5-814a-07f72df4de60",
+   "fields": {
+    "name": "salt",
+    "always": true,
+    "at": 1798795868439
+   }
+  },
+  {
+   "id": "c9e1618c-da26-45fa-b546-c881e93dbaae-a-nwv2qwhd0i",
+   "type": "homeSkip",
+   "scope": "c9e1618c-da26-45fa-b546-c881e93dbaae",
+   "fields": {
+    "name": "salt",
+    "always": true,
+    "at": 1798795868440
+   }
+  },
+  {
+   "id": "271f9cbc-1062-47c5-814a-07f72df4de60-g-qgneavapaq",
+   "type": "ingredientCategory",
+   "scope": "271f9cbc-1062-47c5-814a-07f72df4de60",
+   "fields": {
+    "name": "Oat Milk",
+    "category": "meat",
+    "at": 1798795868434
+   }
+  }
+ ],
+ "households": {
+  "a79308e9-83ee-4c37-9432-6321ad02c452": "271f9cbc-1062-47c5-814a-07f72df4de60",
+  "6634bf1f-7a52-4571-8b0a-0c074e2808fb": "271f9cbc-1062-47c5-814a-07f72df4de60",
+  "3d0b1014-c9d7-43db-84c1-9048645b080d": "271f9cbc-1062-47c5-814a-07f72df4de60"
+ },
+ "photos": []
+}

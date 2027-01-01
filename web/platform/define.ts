@@ -62,7 +62,7 @@ export interface Declaration<D extends Record<string, Declared>> extends Schema 
 const RESERVED = ["deleted", "id", "scope", "type"];
 
 export function define<const D extends Record<string, Declared>>(declared: D): Declaration<D> {
-  const schema: Schema = { defaults: {}, maxLength: {}, merging: {}, workedOutFrom: {}, partOf: {} };
+  const schema: Schema = { declared, defaults: {}, maxLength: {}, merging: {}, workedOutFrom: {}, partOf: {} };
   for (const [type, { fields, partOf }] of Object.entries<Declared>(declared)) {
     const all = Object.entries(fields);
     for (const [name, { from }] of all) {
@@ -78,5 +78,5 @@ export function define<const D extends Record<string, Declared>>(declared: D): D
     if (Object.keys(from).length > 0) schema.workedOutFrom[type] = from;
     if (partOf !== undefined) schema.partOf[type] = partOf;
   }
-  return { ...schema, declared } as Declaration<D>;
+  return schema as Declaration<D>;
 }

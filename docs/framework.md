@@ -5,8 +5,9 @@ What every app here is built on. An app adds its data, its rules, its screens an
 | Shared | |
 | --- | --- |
 | `server` | The HTTP API (`app.ts`), users, sharing and sync (`store.ts`, `users.ts`, `sharing.ts`), sign-in (`auth.ts`, `oidc.ts`, `passkey.ts`), tools for AI agents (`mcp.ts`, `tools.ts`, `agents.ts`), settings (`config.ts`), requests to other websites (`outside.ts`), and what runs it: `light.ts` for one app in Node, Bun or Deno, and `cloudflare.ts` for a Durable Object |
-| `web/platform` | How types are declared (`define.ts`), the on-device database, merging and syncing (`sync`), addresses and unstyled parts of screens, such as dialogs, messages with a way to undo, and the banner for being offline (`ui`), starting the app (`start.tsx`) with someone's data (`session.ts`), signing in, passkeys, invitations and backup tokens (`ui/signin.tsx`, `ui/account.tsx`), new versions (`updates.ts`, `sw.ts`), work off the page in a Web Worker (`worker.ts`), the build (`build.mjs`), what browser tests need (`e2e`), Skatteverket's tax rates and tables (`swe`) |
+| `web/platform` | How types are declared (`define.ts`), the on-device database, merging and syncing (`sync`), addresses and unstyled parts of screens, such as dialogs, messages with a way to undo, and the banner for being offline (`ui`), saving everything in a file and opening it (`transfer.ts`, `ui/files.tsx`), starting the app (`start.tsx`) with someone's data (`session.ts`), signing in, passkeys, invitations and backup tokens (`ui/signin.tsx`, `ui/account.tsx`), new versions (`updates.ts`, `sw.ts`), work off the page in a Web Worker (`worker.ts`), the build (`build.mjs`), what browser tests need (`e2e`), Skatteverket's tax rates and tables (`swe`) |
 | `tests/server` | Tests of the shared server over HTTP, with a small app, a login provider and passkeys of their own, and a small web app (`page`) for what a browser does with what it serves |
+| `tests/app` | Tests that run for every app, of what each of them has to do |
 | `tools`, `.github`, `Dockerfile` | Building, testing and deploying. An app's Makefile only includes `tools/app.mk`. `tools/new-app` makes a new app from `tools/_template`, which CI tests whenever something shared changes. |
 
 | In an app | |
@@ -15,7 +16,7 @@ What every app here is built on. An app adds its data, its rules, its screens an
 | `server/app.ts` | What it adds to the shared server: its name, texts and policy, and its own endpoints, settings and tools for AI agents, if any |
 | `server/migrations` | Its database |
 | `server/wrangler.jsonc` | Its Worker on Cloudflare |
-| `web/src` | The app. `data.ts` tells the shared code about its types, and `shared.tsx` what to say and how to look. |
+| `web/src` | The app. `data.ts` tells the shared code about its types, `files.ts` how to copy what's in a file, and `shared.tsx` what to say and how to look. |
 | `web/src/screens`, `web/src/ui` | One file per screen, and what they're built from |
 | `e2e` | Browser tests, which run against the server in Node and in Cloudflare's runtime |
 
@@ -30,6 +31,15 @@ What every app here is built on. An app adds its data, its rules, its screens an
 - **Phones first**, held in one hand, and wide windows too. Light and dark, unless the app has only one look.
 - **Ask only when it can't be undone.** Otherwise do it, and offer to undo it.
 - **Dates are local days**, `YYYY-MM-DD`. `toISOString` gives the day in UTC, which is another one at night.
+
+## What every app has
+
+Some things aren't for an app to decide, so that people can count on them everywhere: signing in with a passkey, saving what they have in a file and opening that again, and a token for programs that back up. The shared server and account page have them, and an app that leaves something out fails its type check or `tests/app`.
+
+**Files.** A file is `{app, version, entities}`, which is also what `GET /api/backup` answers, so a backup opens like a file. Opening one never changes what's there: everything becomes new, with new ids, and belongs to whoever opened it. [transfer.ts](../web/platform/transfer.ts) does that, and the app only says how each type gets its id. Butterbean, Workout and Pefi open files in ways of their own, and say `files: "own"`.
+
+- **Every file that an app ever saved has to open.** Files from before 2027 don't say which app they're from. `testdata/saved` in each app has old ones, which `tests/app` opens. If the format changes, add one in the format from before, and never change one.
+- **`FILE_VERSION` only goes up** if older versions of the apps would misread a file. They then refuse it. A new type or field is no reason, as they leave out what they don't know.
 
 ## Entities and scopes
 

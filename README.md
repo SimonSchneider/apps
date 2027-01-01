@@ -59,7 +59,7 @@ To put data back:
 | --- | --- |
 | Butterbean | `backup/backup pack /srv/backups/butterbean/<day>.json` makes a file with the photos, which the app imports |
 | Workout | The app imports the JSON file |
-| Chores | The app can't import a backup yet, but the JSON has it all |
+| Chores | The app opens the JSON file under Account, as new lists that are your own |
 | Parplan | The app imports the JSON file, as new plans that are your own |
 | Pefi | The app opens the JSON file, as new economies that are your own |
 

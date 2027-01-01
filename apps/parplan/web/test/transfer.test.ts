@@ -3,9 +3,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { data } from "../src/data.ts";
 import { childrenOf, createPlan, daysOf, planData } from "../src/plan/model.ts";
-import { exportPlans, importPlans, readPlans } from "../src/plan/transfer.ts";
+import { copying } from "../src/plan/transfer.ts";
 import { Storage } from "platform/sync/storage.ts";
 import { Store } from "platform/sync/store.ts";
+import { addCopies, readSaved, saveAll } from "platform/transfer.ts";
+
+const readPlans = (text: string) => readSaved({ app: "parplan", schema: data.schema }, text, copying);
+const importPlans = (store: Store, saved: NonNullable<ReturnType<typeof readPlans>>) => addCopies(store, saved, copying, (name) => `${name} (kopia)`).map((copy) => copy.id);
 
 const open = async (user: string = crypto.randomUUID()) => Store.open(user, await Storage.open(data, user));
 
@@ -34,7 +38,7 @@ function contents(store: Store, plan: string): string {
 test("a plan from a file is the same on another account", async () => {
   const { store, plan } = await withPlan();
   const other = await open();
-  const [copy, ...more] = importPlans(other, readPlans(JSON.stringify(exportPlans(store)))!);
+  const [copy, ...more] = importPlans(other, readPlans(JSON.stringify(saveAll(store)))!);
   assert.equal(more.length, 0);
   assert.notEqual(copy, plan);
   assert.equal(other.get("plan", copy!)!.name, "Vår plan");
@@ -47,7 +51,7 @@ test("a plan from a file is the same on another account", async () => {
 test("a plan that's still here stays as it is", async () => {
   const { store, plan } = await withPlan();
   const before = contents(store, plan);
-  const saved = readPlans(JSON.stringify(exportPlans(store)))!;
+  const saved = readPlans(JSON.stringify(saveAll(store)))!;
   store.update(store.get("plan", plan)!, { name: "Ny plan" });
   const [copy] = importPlans(store, saved);
   assert.equal(contents(store, plan), before);

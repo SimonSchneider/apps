@@ -10,7 +10,7 @@ import type { Photos } from "./photos/photos.ts";
 import { queuedId, swipeId } from "./plan.ts";
 import { defaults, type RootTypeName, type TypeName, type Types } from "./schema.ts";
 import { leftOutId } from "./suggest.ts";
-import type { Fields } from "platform/sync/protocol.ts";
+import { FILE_VERSION, type Fields } from "platform/sync/protocol.ts";
 import type { Row, Store } from "platform/sync/store.ts";
 
 /** An entity in a file. Fields with their default value are left out. */
@@ -22,6 +22,8 @@ export interface Saved {
 }
 
 interface Contents {
+  app: "butterbean";
+  version: number;
   /** Whose ratings and answers become those of whoever imports the file. */
   user: string;
   entities: Saved[];
@@ -31,7 +33,7 @@ interface Contents {
   photos: { id: string; type: string; size: number }[];
 }
 
-export interface ExportFile extends Omit<Contents, "photos"> {
+export interface ExportFile extends Omit<Contents, "app" | "version" | "photos"> {
   photos: { id: string; data: Blob }[];
 }
 
@@ -79,6 +81,8 @@ export async function exportFile(store: Store, photos: Pick<Photos, "read">, roo
     if (data) found.push({ id, data });
   }
   const contents: Contents = {
+    app: "butterbean",
+    version: FILE_VERSION,
     user: store.userId,
     entities,
     households,
@@ -99,6 +103,8 @@ export async function readExport(file: Blob): Promise<ExportFile> {
   let at = line.length + 1;
   try {
     const contents = JSON.parse(await file.slice(at, (at += length)).text()) as Contents;
+    // Files from before 2027 don't say.
+    if (contents.app !== undefined && (contents.app !== "butterbean" || !(contents.version <= FILE_VERSION))) throw new NotAnExport("this is from another app, or a newer version");
     const entities = contents.entities.flatMap(({ id, type, scope, fields }): Saved[] => {
       if (!ID.test(id) || !ID.test(scope)) throw new NotAnExport("an id is wrong");
       // The server turns down edits with anything it doesn't know.

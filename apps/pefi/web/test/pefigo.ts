@@ -5,11 +5,11 @@
 // An export is {schema_version, exported_at, tables}: every table of pefigo's
 // database with its rows as they are stored. `tables` below says where every
 // column goes.
-import type { Fields } from "platform/sync/protocol.ts";
+import type { Fields, SavedFile } from "platform/sync/protocol.ts";
 import { dateOf, dayOf, fromParts, parts } from "../src/calc/day.ts";
 import { validPattern } from "../src/calc/pattern.ts";
 import { bookOf, kinds, rowOf, type Book, type Kind } from "../src/model/book.ts";
-import { type SavedFile, savedFile } from "../src/model/file.ts";
+import { savedFile } from "../src/model/file.ts";
 import { balanceId, prefixOf } from "../src/model/ids.ts";
 import { maxLength } from "../src/schema.ts";
 

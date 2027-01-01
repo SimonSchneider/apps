@@ -1,7 +1,7 @@
 // The server that all apps share. An app only says what differs: its name, its
 // types, its texts, and whatever it answers itself.
 import type { Declaration, Declared } from "../web/platform/define.ts";
-import type { Json, Op } from "../web/platform/sync/protocol.ts";
+import { FILE_VERSION, type Json, type Op } from "../web/platform/sync/protocol.ts";
 import { AGENT_PATH, Agents } from "./agents.ts";
 import { Auth, type Session, type SignedIn, type Texts } from "./auth.ts";
 import { backupTokens, createBackupToken, exportAll, removeBackupToken, useBackupToken } from "./backups.ts";
@@ -32,8 +32,8 @@ export interface App {
   accountInvites?: boolean;
   /** How long people stay signed in without using the app, unless a setting says otherwise. */
   sessionTtl?: string;
-  /** What programs with a user's backup token get, if it isn't just everything that they can see. */
-  backup?: (store: Store, user: string) => unknown;
+  /** What programs with a user's backup token get, if it isn't just everything that they can see. What it's from is added. */
+  backup?: (store: Store, user: string) => object;
   /** What AI agents can do for a user who lets them. */
   tools?: Tools;
   /** Adds what only this app answers, and what it does in the background. */
@@ -194,9 +194,9 @@ export class Server {
     });
   }
 
-  private registerBackups(backup: (store: Store, user: string) => unknown): void {
+  private registerBackups(backup: NonNullable<App["backup"]>): void {
     const { store } = this;
-    this.routes.add("GET /api/backup", this.withBackupToken((user) => json(backup(store, user))));
+    this.routes.add("GET /api/backup", this.withBackupToken((user) => json({ app: this.app.id, version: FILE_VERSION, ...backup(store, user) })));
     this.signedIn("GET /api/backup/tokens", ({ user }) => json(backupTokens(store, user.id)));
     this.signedIn("POST /api/backup/tokens", ({ user }) => json({ token: createBackupToken(store, user.id) }, 201));
     this.signedIn("DELETE /api/backup/tokens/:id", ({ user }, _, { id }) => {

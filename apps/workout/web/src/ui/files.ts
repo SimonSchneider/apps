@@ -1,12 +1,13 @@
 // Backups as files, in the format that the app has always had.
 import { saveJson } from "platform/ui/save.ts";
+import { openBackup, savedLog } from "../log/file.ts";
 import { plural } from "./widgets.tsx";
 import type { App } from "./context.tsx";
 
 const today = () => new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD
 
 export function exportData({ log }: App): void {
-  saveJson(`workout-${today()}.json`, { app: "workout", version: 1, records: log.export() });
+  saveJson(`workout-${today()}.json`, savedLog(log));
 }
 
 export function importData({ log, toast }: App): void {
@@ -15,9 +16,7 @@ export function importData({ log, toast }: App): void {
   input.accept = "application/json,.json";
   input.addEventListener("change", async () => {
     try {
-      const data = JSON.parse(await input.files![0]!.text());
-      if (data?.app !== "workout" || !Array.isArray(data.records)) throw new Error("not a backup");
-      const { changed, unreadable } = log.import(data.records);
+      const { changed, unreadable } = openBackup(log, await input.files![0]!.text());
       const left = unreadable ? `. ${plural(unreadable, "record")} couldn’t be read` : "";
       toast((changed ? `Imported ${plural(changed, "record")}` : "Nothing new in that file") + left);
     } catch {

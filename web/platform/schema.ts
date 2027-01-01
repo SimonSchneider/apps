@@ -1,5 +1,6 @@
 // What the shared code knows about an app's data. Its schema.ts declares the
 // types with define.ts, and adds them to the interfaces here.
+import type { Declared } from "./define.ts";
 import type { Fields } from "./sync/protocol.ts";
 
 /** The app's synced types and their fields. */
@@ -17,6 +18,7 @@ type PerField<T> = Partial<Record<string, Partial<Record<string, T>>>>;
 
 /** What define.ts makes of the types. */
 export interface Schema {
+  declared: Record<string, Declared>;
   defaults: Record<string, Fields>;
   maxLength: PerField<number>;
   merging: PerField<Merge>;

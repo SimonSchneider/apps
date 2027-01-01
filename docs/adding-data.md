@@ -44,6 +44,10 @@ A new root type also needs a place in the app's screens for sharing and invitati
 - **Every field can be missing.** Then it has its default: `""`, `false` or `null`.
 - **Never rename or remove a field or type, or change its kind.** Devices may hold offline edits from an older version, which would be rejected. Add a new field instead.
 
+## Files
+
+People can save everything in a file and open it in another account, where it gets new ids. So say in `web/src/files.ts` how things of a new type get theirs, or the type check fails: `"random"`, or a function for an id that's made of something. In `web/test/files.ts`, make an example of the new type. `make test` then checks that all its fields come back.
+
 ## Tests
 
 - Sync itself is covered, so a new type doesn't need sync tests. Add a browser test in the app's `e2e` for the feature.

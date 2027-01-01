@@ -1,0 +1,216 @@
+{
+ "entities": [
+  {
+   "id": "ba1f0b52-f016-49e5-85f0-3cffdab6da30",
+   "type": "plan",
+   "scope": "ba1f0b52-f016-49e5-85f0-3cffdab6da30",
+   "fields": {
+    "name": "Vår plan",
+    "stateDate": "2027-03-01",
+    "fixedUntil": "2027-09-01"
+   }
+  },
+  {
+   "id": "9d5014d0-d12b-4899-9e1d-31f64c4f07bd",
+   "type": "plan",
+   "scope": "9d5014d0-d12b-4899-9e1d-31f64c4f07bd",
+   "fields": {
+    "name": "En till",
+    "stateDate": "2026-06-01",
+    "fixedUntil": "2026-07-01"
+   }
+  },
+  {
+   "id": "ba1f0b52-f016-49e5-85f0-3cffdab6da30-parent-0",
+   "type": "parent",
+   "scope": "ba1f0b52-f016-49e5-85f0-3cffdab6da30",
+   "fields": {
+    "parent": 0,
+    "name": "Kim",
+    "salary": 40000,
+    "kommun": "",
+    "forsamling": "",
+    "churchTax": false
+   }
+  },
+  {
+   "id": "ba1f0b52-f016-49e5-85f0-3cffdab6da30-parent-1",
+   "type": "parent",
+   "scope": "ba1f0b52-f016-49e5-85f0-3cffdab6da30",
+   "fields": {
+    "parent": 1,
+    "name": "Robin",
+    "salary": 30000,
+    "kommun": "",
+    "forsamling": "",
+    "churchTax": false
+   }
+  },
+  {
+   "id": "9d5014d0-d12b-4899-9e1d-31f64c4f07bd-parent-0",
+   "type": "parent",
+   "scope": "9d5014d0-d12b-4899-9e1d-31f64c4f07bd",
+   "fields": {
+    "parent": 0,
+    "name": "Sam",
+    "salary": 1,
+    "kommun": "",
+    "forsamling": "",
+    "churchTax": false
+   }
+  },
+  {
+   "id": "9d5014d0-d12b-4899-9e1d-31f64c4f07bd-parent-1",
+   "type": "parent",
+   "scope": "9d5014d0-d12b-4899-9e1d-31f64c4f07bd",
+   "fields": {
+    "parent": 1,
+    "name": "Mika",
+    "salary": 2,
+    "kommun": "",
+    "forsamling": "",
+    "churchTax": false
+   }
+  },
+  {
+   "id": "d83d2849-68c5-459e-8b94-b9679755f1e4",
+   "type": "child",
+   "scope": "ba1f0b52-f016-49e5-85f0-3cffdab6da30",
+   "fields": {
+    "name": "Ada",
+    "birthDate": "2027-01-04",
+    "births": 1,
+    "preschoolDate": "2028-08-15",
+    "usedSjuk0": null,
+    "usedLagsta0": null,
+    "usedSjuk1": null,
+    "usedLagsta1": null,
+    "stateSjuk0": null,
+    "stateLagsta0": null,
+    "stateSjuk1": null,
+    "stateLagsta1": null,
+    "stateDouble": null,
+    "stateSince4": null,
+    "createdAt": 1798795547629
+   }
+  },
+  {
+   "id": "8bdf6a56-2274-4ee1-b920-05674bf8e193",
+   "type": "child",
+   "scope": "ba1f0b52-f016-49e5-85f0-3cffdab6da30",
+   "fields": {
+    "name": "Bo",
+    "birthDate": "2029-01-04",
+    "births": null,
+    "preschoolDate": "2030-08-15",
+    "usedSjuk0": null,
+    "usedLagsta0": null,
+    "usedSjuk1": null,
+    "usedLagsta1": null,
+    "stateSjuk0": null,
+    "stateLagsta0": null,
+    "stateSjuk1": null,
+    "stateLagsta1": null,
+    "stateDouble": null,
+    "stateSince4": null,
+    "createdAt": 2
+   }
+  },
+  {
+   "id": "d51cf44f-e7f4-4253-9862-40cd4a77e699",
+   "type": "child",
+   "scope": "9d5014d0-d12b-4899-9e1d-31f64c4f07bd",
+   "fields": {
+    "name": "Cleo",
+    "birthDate": "2026-05-05",
+    "births": 2,
+    "preschoolDate": "2031-08-15",
+    "usedSjuk0": null,
+    "usedLagsta0": null,
+    "usedSjuk1": null,
+    "usedLagsta1": null,
+    "stateSjuk0": null,
+    "stateLagsta0": null,
+    "stateSjuk1": null,
+    "stateLagsta1": null,
+    "stateDouble": null,
+    "stateSince4": null,
+    "createdAt": 1798795547630
+   }
+  },
+  {
+   "id": "b5bdd328-d12a-4f78-bb55-11e48412951f",
+   "type": "topup",
+   "scope": "ba1f0b52-f016-49e5-85f0-3cffdab6da30",
+   "fields": {
+    "parent": 0,
+    "child": "d83d2849-68c5-459e-8b94-b9679755f1e4",
+    "pct": 10,
+    "months": 6,
+    "stateMonths": null,
+    "createdAt": 1
+   }
+  },
+  {
+   "id": "c13e20e2-fc68-4885-a4d7-341e4f931446",
+   "type": "rule",
+   "scope": "ba1f0b52-f016-49e5-85f0-3cffdab6da30",
+   "fields": {
+    "parent": 1,
+    "child": "d83d2849-68c5-459e-8b94-b9679755f1e4",
+    "start": "2027-02-01",
+    "end": "2027-06-30",
+    "daysPerWeek": 5,
+    "rest": "home",
+    "createdAt": 1
+   }
+  },
+  {
+   "id": "aaced3c7-3346-4193-95ea-a2b1c2d4622f",
+   "type": "yearGoal",
+   "scope": "ba1f0b52-f016-49e5-85f0-3cffdab6da30",
+   "fields": {
+    "child": "d83d2849-68c5-459e-8b94-b9679755f1e4",
+    "year": 2028,
+    "days": 40,
+    "createdAt": 1
+   }
+  },
+  {
+   "id": "ba1f0b52-f016-49e5-85f0-3cffdab6da30-2027-07-01-0",
+   "type": "day",
+   "scope": "ba1f0b52-f016-49e5-85f0-3cffdab6da30",
+   "fields": {
+    "date": "2027-07-01",
+    "parent": 0,
+    "vacation": false,
+    "leave": "d83d2849-68c5-459e-8b94-b9679755f1e4",
+    "rest": ""
+   }
+  },
+  {
+   "id": "ba1f0b52-f016-49e5-85f0-3cffdab6da30-2027-07-02-1",
+   "type": "day",
+   "scope": "ba1f0b52-f016-49e5-85f0-3cffdab6da30",
+   "fields": {
+    "date": "2027-07-02",
+    "parent": 1,
+    "vacation": false,
+    "leave": "off",
+    "rest": ""
+   }
+  },
+  {
+   "id": "ba1f0b52-f016-49e5-85f0-3cffdab6da30-2027-07-05-1",
+   "type": "day",
+   "scope": "ba1f0b52-f016-49e5-85f0-3cffdab6da30",
+   "fields": {
+    "date": "2027-07-05",
+    "parent": 1,
+    "vacation": true,
+    "leave": "",
+    "rest": "work"
+   }
+  }
+ ]
+}
