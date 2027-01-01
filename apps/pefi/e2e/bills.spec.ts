@@ -262,6 +262,9 @@ for (const [size, device] of Object.entries(sizes)) {
       await expect(sum(page)).toContainText(has(amount(9000)));
       await expect(sum(page)).toContainText("1 bill isn’t counted");
       await expect(billsOf(page, "Home").nth(1)).toContainText("Disabled");
+      // What it shows is what it would cost, and says so.
+      await expect(billsOf(page, "Home").nth(1).locator(".bill-costs")).toContainText(/a year\s*if switched on$/);
+      await expect(billsOf(page, "Home").nth(0).locator(".bill-costs")).not.toContainText("if switched on");
       await page.getByRole("link", { name: "Add a bill account" }).click();
       await sheet.getByLabel("Name", { exact: true }).fill("Subscriptions");
       await sheet.getByRole("button", { name: "Add the bill account" }).click();
@@ -305,9 +308,9 @@ test("a bill made for an Event is in it, and so is its amount", async ({ page })
   await expect(part(page, "Amounts").getByRole("listitem")).toHaveText([inOrder("From 1 Mar 2027", `${amount(800)} a month`)]);
   await expect.poll(async () => (await written(page)).at(-1)).toMatchObject({ type: "billAmount", fields: { event, startOffset: 0, period: "monthly" } });
   // The Event is in 2027: nothing is charged yet.
-  await expect(today(page)).toContainText("Nothing now.");
+  await expect(today(page)).toContainText("Not started.");
   await page.getByRole("link", { name: "Back" }).click();
-  await expect(page.getByRole("list", { name: "Its bills" }).getByRole("listitem").last()).toHaveText(inOrder("Storage", "Nothing now", "Move"));
+  await expect(page.getByRole("list", { name: "Its bills" }).getByRole("listitem").last()).toHaveText(inOrder("Storage", "Not started", "Move"));
 });
 
 test("a bill account that doesn't pay once a month warns about its bills by the year, and no number changes", async ({ page }) => {

@@ -354,8 +354,13 @@ for (const [size, device] of Object.entries(sizes)) {
       // Switched off, it says so and still shows what it would pay.
       await page.getByLabel("Enabled", { exact: true }).uncheck();
       await expect(month(page)).toContainText("disabled, so nothing of it is paid");
+      await expect(month(page).getByRole("heading")).toHaveText("Would pay this month");
       await page.getByRole("link", { name: "Back" }).click();
       await expect(salaries(page).first()).toContainText("Disabled");
+      // The list says that its amount is what it would pay, where the other's is of this month.
+      await expect(salaries(page).first()).toContainText("Net if switched on");
+      await expect(salaries(page).first()).not.toContainText("Net this month");
+      await expect(salaries(page).nth(1)).toContainText("Net this month");
     });
   });
 }

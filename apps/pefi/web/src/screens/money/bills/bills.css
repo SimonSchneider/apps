@@ -75,6 +75,11 @@
   font-weight: 400;
 }
 
+/* When it would cost that, of one that isn't charged: under both amounts, also where they are side by side. */
+.bill-costs > .bill-unless {
+  grid-column: 1 / -1;
+}
+
 /* A dash alone, where nothing can be counted. */
 .bill-costs > :only-child {
   grid-column: 1 / -1;

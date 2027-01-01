@@ -11,7 +11,18 @@ import { amount, percent, shortDate } from "../../../ui/format.ts";
 import { moneyPlace, sourceHref } from "../links.ts";
 import { type Direction, directionOf, recurring, routeSaid } from "./said.ts";
 
+/** pefigo's names of the three states. */
 export const stateNames: Record<TransferState, string> = { active: "Active", inactive: "Inactive", disabled: "Disabled" };
+
+/**
+ * What a row is marked with: one that moves nothing today says why, in the
+ * words that the lists of Salaries and Bills have for the same.
+ */
+export function markOf(row: { state: TransferState; start: string; end: string | null }, today: string): string {
+  if (row.state !== "inactive") return stateNames[row.state];
+  if (row.start !== NO_START && row.start > today) return "Not started";
+  return row.end !== null && row.end <= today ? "Ended" : "Nothing now";
+}
 
 /** How pefigo writes a start that was never given. */
 const NO_START = "1970-01-01";
@@ -20,6 +31,8 @@ export interface Line {
   id: string;
   name: string;
   state: TransferState;
+  /** The state in words: "Active", "Disabled", and why it moves nothing for the rest. */
+  mark: string;
   direction: Direction;
   /** "Checking → Savings" */
   route: string;
@@ -135,6 +148,7 @@ function lineOf(row: RowShown, names: Names, member: boolean): Line {
     id: row.id,
     name: row.name || "No name",
     state: row.state,
+    mark: markOf(row, names.today),
     direction: directionOf(row.from, row.to),
     route: routeSaid(row.from, row.to, names.account),
     amount: row.amount,

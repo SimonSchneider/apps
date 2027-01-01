@@ -112,7 +112,7 @@ function LineRow({ line, open, onToggle }: { line: Line; open: ReadonlySet<strin
         <span class="transfer-name">
           <span class={`transfer-state ${line.state}`} aria-hidden="true" />
           <span>{line.name}</span>
-          {line.state !== "active" ? <span class="mark">{stateNames[line.state]}</span> : <span class="sr-only">{stateNames[line.state]}</span>}
+          {line.state !== "active" ? <span class="mark">{line.mark}</span> : <span class="sr-only">{line.mark}</span>}
         </span>
         <small class="transfer-route">{line.route}</small>
         {(facts.length > 0 || line.source || line.event || line.category) && (

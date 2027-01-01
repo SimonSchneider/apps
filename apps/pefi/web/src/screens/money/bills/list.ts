@@ -10,11 +10,12 @@ import { timesSaid } from "../budget/entries.ts";
 
 /**
  * Whether a Bill is charged today: it is switched off, its first End has
- * passed, it has no amount yet or none that applies today, or it is charged.
+ * passed, it has no amount yet, none that has started or none that applies
+ * today, or it is charged. Each state has the name that a Salary's has.
  */
-export type BillState = "disabled" | "ended" | "empty" | "idle" | "active";
+export type BillState = "disabled" | "ended" | "empty" | "later" | "idle" | "active";
 
-export const billStateNames: Record<BillState, string> = { disabled: "Disabled", ended: "Ended", empty: "No amount yet", idle: "Nothing now", active: "Active" };
+export const billStateNames: Record<BillState, string> = { disabled: "Disabled", ended: "Ended", empty: "No amount yet", later: "Not started", idle: "Nothing now", active: "Active" };
 
 export interface BillLine {
   bill: Row<"bill">;
@@ -112,7 +113,10 @@ function stateOf(h: Household, bill: Row<"bill">, shown: BillShown | undefined):
   if (bill.disabled) return "disabled";
   if (shown && shown.end !== null && dayOf(shown.end) <= h.today) return "ended";
   if (!h.book.billAmount.some((amount) => amount.bill === bill.id)) return "empty";
-  return shown && shown.monthly === 0 && shown.yearly === 0 ? "idle" : "active";
+  if (!shown || shown.monthly !== 0 || shown.yearly !== 0) return "active";
+  // Its amounts as the plans it is shown by place them: in an Event they are days after the Event's date.
+  const amounts = h.shownBy(bill.event ?? "").plans.bills.find((b) => b.id === bill.id)?.amounts ?? [];
+  return amounts.length > 0 && amounts.every((amount) => amount.start > h.today) ? "later" : "idle";
 }
 
 const byName = (a: { name: string; id: string }, b: { name: string; id: string }) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : 1);

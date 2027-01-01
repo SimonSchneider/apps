@@ -8,7 +8,7 @@ import { household } from "../src/calc/plans/index.ts";
 import type { Row } from "platform/sync/store.ts";
 import { amountTypeError, endError, eventError, nameError, onceOnStart, recurrenceError, recurrenceWritten, startError } from "../src/screens/money/transfers/checks.ts";
 import { copyOf } from "../src/screens/money/transfers/duplicate.ts";
-import { type Line, listOf, rowOf, stateNames, storedOf } from "../src/screens/money/transfers/list.ts";
+import { type Line, listOf, markOf, rowOf, stateNames, storedOf } from "../src/screens/money/transfers/list.ts";
 import { directionOf, recurrenceLong, recurring, routeSaid } from "../src/screens/money/transfers/said.ts";
 import { transferTemplates } from "../src/calc/plans/index.ts";
 import { bookOf, cases, givenOf, pefiTemplateId } from "./calc-cases-read.ts";
@@ -104,6 +104,9 @@ test("an inactive transfer moves nothing, and says when it starts or when it end
   assert.deepEqual([later.state, later.amount, later.configured, later.when], ["inactive", 0, "500 kr", "Starts 1 Jan 2027"]);
   const old = lineOf("Old");
   assert.deepEqual([old.state, old.amount, old.configured, old.when], ["inactive", 0, "700 kr", "Ended 1 Dec 2025"]);
+  // Its mark says which of the two, in the words that the Salaries and the Bills have.
+  assert.deepEqual([later.mark, old.mark, lineOf("Rent").mark, lineOf("Off").mark], ["Not started", "Ended", "Active", "Disabled"]);
+  assert.equal(markOf({ state: "inactive", start: "1970-01-01", end: null }, "2026-06-15"), "Nothing now");
 });
 
 test("a disabled transfer moves nothing and keeps its amount", () => {
