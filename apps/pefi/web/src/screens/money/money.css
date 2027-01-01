@@ -338,12 +338,15 @@ div.transfer-row > .icon {
 /* The ways to the two parts of the day, where one is below the other. */
 .payday-parts {
   display: flex;
+  /* One above the other where a wide font leaves no room for both. */
+  flex-wrap: wrap;
   gap: var(--s2);
   margin-bottom: var(--s4);
 }
 
 .payday-parts button {
   flex: 1;
+  padding-inline: var(--s2);
 }
 
 .payday > section {

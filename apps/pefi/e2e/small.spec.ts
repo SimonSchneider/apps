@@ -77,8 +77,23 @@ async function inWindow(page: Page, what: Locator): Promise<void> {
 /** How many lines a text takes. */
 const lines = (what: Locator) => what.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
 
-/** Whether a line of text is shown whole, and not cut with three dots. */
-const whole = (what: Locator) => what.evaluate((el) => el.scrollWidth <= el.clientWidth);
+/** Whether a text is shown whole, and not cut with three dots: at its end, or after its last line. */
+const whole = (what: Locator) => what.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1);
+
+/**
+ * How many lines a text needs at the least in a box this wide: what it is
+ * wide on one line, in parts of that width. It depends on the font, which is
+ * wider on some phones than on others.
+ */
+const linesAt = (what: Locator, wide: number) =>
+  what.evaluate((el, wide) => {
+    const one = el.cloneNode(true) as HTMLElement;
+    one.style.cssText = "position: absolute; width: max-content; white-space: nowrap;";
+    el.parentElement!.append(one);
+    const needed = Math.ceil(one.getBoundingClientRect().width / wide);
+    one.remove();
+    return needed;
+  }, wide);
 
 /** A place under Balances or Money, by its address: the economy is on the device. */
 async function open(page: Page, path: string, title: string | RegExp): Promise<void> {
@@ -177,10 +192,12 @@ for (const width of [320, 360, 412]) {
         await field.blur();
         const error = row.getByRole("alert");
         await expect(error).toHaveText("That isn’t an amount. Type a number such as 1 234,50, or a sum such as 500+23*1,23.");
-        // As wide as the row, where it was as wide as the field and took six lines.
+        // As wide as the row, where it was as wide as the field and took six lines:
+        // so it takes the lines that the row's width asks for, and one more at most, for the words that don't fill a line.
         const [said, whole] = [(await error.boundingBox())!, (await row.boundingBox())!];
         expect(said.width).toBeGreaterThan(whole.width - 2);
-        expect(await lines(error)).toBeLessThanOrEqual(width < 412 ? 3 : 2);
+        expect(await lines(error)).toBeLessThanOrEqual((await linesAt(error, whole.width)) + 1);
+        expect(await lines(error)).toBeLessThanOrEqual(4);
         // The number in the example stays in one piece.
         expect(await error.textContent()).toContain("1\u00a0234,50");
       }
