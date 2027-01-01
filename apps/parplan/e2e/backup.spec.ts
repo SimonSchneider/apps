@@ -67,6 +67,6 @@ test("without an account, plans can be saved in a file and read again", async ({
 
 test("the account has what every app has, and deleting it ends on the start screen", async ({ browser }) => {
   const page = await signIn(browser, unique("Kim"));
-  await leavesAccount(page, { signOut: "Logga ut", signOutOthers: "Logga ut andra enheter", passkey: "nyckel", passkeys: "Nycklar", cancel: "Avbryt", createToken: "Skapa en kod", deleteAccount: "Ta bort kontot", deleteMine: "Ta bort mitt konto", saving: "”Spara en fil” under Konto", deleted: "Ditt konto är borttaget", today: new Date().toLocaleDateString("sv-SE"), tokens: "Koder för säkerhetskopior" });
+  await leavesAccount(page, { signOut: "Logga ut", signOutOthers: "Logga ut andra enheter", passkey: "nyckel", passkeys: "Nycklar", cancel: "Avbryt", createToken: "Skapa en kod", deleteAccount: "Ta bort kontot", deleteMine: "Ta bort mitt konto", saving: "”Spara en fil” under Konto", deleted: "Ditt konto är borttaget", today: new Date().toLocaleDateString("sv-SE", { day: "numeric", month: "short", year: "numeric" }), tokens: "Koder för säkerhetskopior" });
   await expect(page.getByRole("button", { name: "Skapa en plan" })).toBeVisible();
 });
