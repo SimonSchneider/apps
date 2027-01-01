@@ -100,8 +100,8 @@ for (const [size, device] of Object.entries(sizes)) {
       // An entry that isn't charged once a month says how its amount comes about, and the others say nothing more.
       await expect(total).toContainText("What isn’t charged once a month counts by its share of a month");
       const why = page.locator(".budget-what > small");
-      await expect(why).toHaveText([has(`${amount(20100)} on the days of *-*-*/7: 48 times in twelve months`), has(`${amount(23300)} every year on 30 June: once in twelve months`)]);
-      await expect(page.getByRole("region", { name: "Transport" }).getByRole("listitem").first()).toContainText(has(`Buffert 16Transfer${amount(20100)} on the days`));
+      await expect(why).toHaveText([has(`${amount(20100)} every month on the 7th, 14th, 21st and 28th: 48 times in twelve months`), has(`${amount(23300)} every year on 30 June: once in twelve months`)]);
+      await expect(page.getByRole("region", { name: "Transport" }).getByRole("listitem").first()).toContainText(has(`Buffert 16Transfer${amount(20100)} every month on the 7th, 14th, 21st and 28th`));
       await expect(page.getByRole("region", { name: "Transport" }).getByRole("listitem").first().locator(".amount")).toHaveText(exactly(amount(80400)));
 
       // An entry says what it is, and leads to what is behind it.
