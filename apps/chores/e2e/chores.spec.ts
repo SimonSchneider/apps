@@ -310,6 +310,11 @@ test("a sheet is called by its title, and gives the keyboard back to what opened
     await expect(sheet).toBeHidden();
     await expect(opener).toBeFocused();
   }
+  // Escape and Enter right after each other open it again.
+  await page.keyboard.press("Enter");
+  await expect(sheet.getByLabel("Name")).toBeFocused();
+  await Promise.all([page.keyboard.press("Escape"), page.keyboard.press("Enter")]);
+  await expect(sheet.getByLabel("Name")).toBeFocused();
 
   // After choosing something in it, too.
   await page.goto(list);

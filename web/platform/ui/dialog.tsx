@@ -17,6 +17,14 @@ export function Dialog(props: { label?: string; onClose: () => void; children: C
   const heading = useId();
   const here = useRef(true);
   useDragToClose(ref, props.onClose);
+  // Escape says so at once, and only once. The browser's own word that it closed comes a moment later, and whoever
+  // opened it again in between would still have it as open, and then lose it.
+  const told = useRef(false);
+  const close = () => {
+    if (told.current) return;
+    told.current = true;
+    props.onClose();
+  };
   useEffect(() => {
     const dialog = ref.current!;
     if (!props.label) name(dialog, heading);
@@ -36,7 +44,7 @@ export function Dialog(props: { label?: string; onClose: () => void; children: C
     };
   }, []);
   return (
-    <dialog ref={ref} class="sheet" aria-label={props.label} onClose={() => here.current && props.onClose()} onClick={(e) => e.target === ref.current && props.onClose()}>
+    <dialog ref={ref} class="sheet" aria-label={props.label} onCancel={(e) => e.target === ref.current && close()} onClose={() => here.current && close()} onClick={(e) => e.target === ref.current && props.onClose()}>
       {props.children}
     </dialog>
   );
