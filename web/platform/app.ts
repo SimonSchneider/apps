@@ -60,6 +60,8 @@ export interface Look {
     below: string;
     plain: string;
     row: string;
+    /** The link to signing in, for someone without an account. */
+    signIn: string;
     error: string;
   };
   /** What's shown to people who aren't signed in. Without a text, it says what an account is for. */

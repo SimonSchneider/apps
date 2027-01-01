@@ -143,12 +143,16 @@ test("every screen leads to the account, without one too", async ({ page }) => {
   await logSet(page, 80, 5);
   await reachesAccount(page, ["/workout", "/pick", "/routines"], { tabs: ["/", "/overview", "/session", "/exercises"] });
   await page.goto("/account");
-  await expect(page.getByRole("main").getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+  // As wide as the buttons under it, on a phone and in a wide window.
+  const width = async (name: string) => (await page.getByRole("main").getByRole(name === "Sign in" ? "link" : "button", { name, exact: true }).boundingBox())!.width;
+  expect(await width("Sign in")).toBe(await width("Export backup"));
   await page.goto("/workout");
   await page.getByRole("button", { name: "Finish" }).click();
   await reachesAccount(page, [new URL(page.url()).pathname]);
   await page.setViewportSize(WIDE.viewport);
   await reachesAccount(page, [], { tabs: ["/", "/session", "/exercises", "/routines"] });
+  await page.goto("/account");
+  expect(await width("Sign in")).toBe(await width("Export backup"));
 });
 
 test.describe("with passkeys only", () => {

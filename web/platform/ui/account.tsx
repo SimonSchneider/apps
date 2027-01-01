@@ -95,7 +95,7 @@ function Overview({ user, status, signOut, back = "/", rows, children, waiting, 
     return (
       <look.Screen {...screen}>
         <p class="lead">{t.onlyHere}</p>
-        <a class={`${classes.link} ${classes.primary} wide`.trim()} href={loginUrl("/")}>
+        <a class={`${classes.link} ${classes.signIn}`.trim()} href={loginUrl("/")}>
           {t.signIn}
         </a>
         {children}
