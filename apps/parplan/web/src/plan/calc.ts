@@ -473,7 +473,13 @@ export function totals(plan: PlanData, { pools, months: all }: Result): Totals {
 
 // Checking the rules
 
-export const swedishDate = (date: string): string => parseDate(date)?.toLocaleDateString("sv-SE", { day: "numeric", month: "short", year: "numeric" }) ?? date;
+// Making one for every date would take the server tens of megabytes.
+let swedish: Intl.DateTimeFormat | undefined;
+export function swedishDate(date: string): string {
+  const d = parseDate(date);
+  swedish ??= new Intl.DateTimeFormat("sv-SE", { day: "numeric", month: "short", year: "numeric" });
+  return d ? swedish.format(d) : date;
+}
 export const genitive = (name: string): string => (/[sxz]$/i.test(name) ? name : `${name}s`);
 const nDays = (n: number): string => (n === 1 ? "1 dag" : `${n} dagar`);
 
