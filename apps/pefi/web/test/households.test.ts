@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { dateOf, dayOf } from "../src/calc/day.ts";
 import { accounts, forecastError, givenOf, household, netWorth, salaries, startForecast } from "../src/calc/plans/index.ts";
 import { type Device, Households, type TaxSource, answer, plainOf, untilMidnight } from "../src/model/households.ts";
-import { bookOfExport, convert } from "../src/model/pefigo.ts";
+import { bookOfExport, convert } from "./pefigo.ts";
 import { type TaxAnswers, type TaxQuestion, rateKey, tableKey } from "../src/tax/answers.ts";
 import { type Tables, file, household as tables, row } from "./made.ts";
 

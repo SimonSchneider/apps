@@ -229,13 +229,6 @@
   stroke-opacity: 0.7;
 }
 
-/* Other runs of the same forecast, behind its line. */
-.chart-line.chart-others path {
-  stroke-width: 1;
-  stroke-opacity: 0.4;
-  stroke-dasharray: none;
-}
-
 .chart-band {
   fill: currentColor;
   fill-opacity: 0.14;

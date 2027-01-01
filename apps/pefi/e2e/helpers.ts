@@ -1,6 +1,7 @@
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { logIn } from "platform/e2e/helpers.ts";
 import { file, household, type Tables } from "../web/test/made.ts";
+import { savedOf } from "../web/test/pefigo.ts";
 
 export { deviceWithPasskeys, goOffline, openedAgain, synced, unique } from "platform/e2e/helpers.ts";
 
@@ -32,17 +33,27 @@ export async function startEmpty(page: Page): Promise<void> {
   await expect(places(page)).toBeVisible();
 }
 
-/** Chooses a made-up export of pefigo on the import's screen, which then shows what it would do. */
-export async function chooseExport(page: Page, tables: Tables = household(), at?: string): Promise<void> {
-  await page.getByLabel("Export of pefigo").setInputFiles({ name: "pefigo-export.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file(tables, at))) });
-  await expect(page.getByRole("heading", { name: "What importing it does" })).toBeVisible();
+/**
+ * Opens a made-up household where the screen offers to open a saved file, as
+ * the start does: it becomes a new economy, which is then the one that is
+ * open. The household is written as the tables of the reference, or is
+ * itself a file of those, and opens as the file that Pefi saves of it.
+ */
+export async function openFile(page: Page, made: Tables | { tables: Record<string, unknown[]> } = household()): Promise<void> {
+  const exported = "tables" in made && !Array.isArray(made.tables) ? made : file(made as Tables);
+  await page.getByLabel("Open a saved file").setInputFiles({ name: "pefi.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(savedOf(exported))) });
+  await expect(page.getByText("My economy is here, as a new economy.")).toBeVisible();
+  await expect(places(page)).toBeVisible();
+}
+
+/** Starts from a made-up household on a device that has no economy yet. */
+export async function startFrom(page: Page, tables: Tables = household()): Promise<void> {
+  await page.goto("/");
+  await openFile(page, tables);
 }
 
 /** A cell of the row with this name, in a table of figures. */
 export const cells = (page: Page, row: string) => page.getByRole("row", { name: new RegExp(`^${row}\\b`) }).getByRole("cell");
-
-/** The two sums that an import is checked by: what the file has, and what the economy has. */
-export const sums = (page: Page) => page.getByRole("table", { name: "Every account’s latest balance, added up" }).getByRole("cell");
 
 /** What an edit wrote: the type and the fields, and nothing of what it left alone. */
 export interface Written {

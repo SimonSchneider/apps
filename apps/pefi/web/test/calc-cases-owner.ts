@@ -6,7 +6,7 @@ import { dayOf } from "../src/calc/day.ts";
 import type { Given, PlainGiven } from "../src/calc/plans/index.ts";
 import type { TaxRow } from "../src/calc/tax.ts";
 import type { Book } from "../src/model/book.ts";
-import { bookOfExport, convert } from "../src/model/pefigo.ts";
+import { bookOfExport, convert } from "./pefigo.ts";
 import { rateKey, tableKey } from "../src/tax/answers.ts";
 import { ECONOMY } from "./calc-cases-read.ts";
 import { type Tables, file, row } from "./made.ts";

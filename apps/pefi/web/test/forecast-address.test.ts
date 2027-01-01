@@ -12,7 +12,7 @@ const [car, yearOff] = [event("New car"), event("A year off")];
 
 test("without anything in the address the page is pefigo's: a year, 2,000 samples, 80 %, the 28th of every month, by Account Type", () => {
   assert.deepEqual(viewIn(""), DEFAULTS);
-  assert.deepEqual(DEFAULTS, { group: "type", duration: "1y", samples: 2000, band: 0.8, interval: "*-*-28", history: "same", compare: false, with: [], without: [], at: {} });
+  assert.deepEqual(DEFAULTS, { group: "type", duration: "1y", samples: 2000, band: 0.8, interval: "*-*-28", history: "same", with: [], without: [], at: {} });
   assert.equal(addressOf(DEFAULTS), "/future/forecast");
   assert.deepEqual(paramsOf(DEFAULTS, undefined), { duration: 365, interval: "*-*-28", groupBy: "type", samples: 2000, quantiles: bounds(0.8) });
   const [low, high] = bounds(0.8) as [number, number];
@@ -20,10 +20,10 @@ test("without anything in the address the page is pefigo's: a year, 2,000 sample
 });
 
 test("a view is its address, and the address gives the view back", () => {
-  const view = { ...DEFAULTS, group: "total" as const, duration: "1y6m", samples: 500, band: 0.5, interval: "*-01-01", history: "all" as const, compare: true, with: [yearOff.id], without: [car.id], at: { [event("Move").id]: "2029-03-01" } };
+  const view = { ...DEFAULTS, group: "total" as const, duration: "1y6m", samples: 500, band: 0.5, interval: "*-01-01", history: "all" as const, with: [yearOff.id], without: [car.id], at: { [event("Move").id]: "2029-03-01" } };
   const address = addressOf(view);
   assert.match(address, /^\/future\/forecast\?group=total&duration=1y6m&samples=500&band=0\.5&interval=/);
-  assert.ok(address.includes(`with=${yearOff.id}`) && address.includes(`without=${car.id}`) && address.includes("history=all") && address.includes("compare=1"));
+  assert.ok(address.includes(`with=${yearOff.id}`) && address.includes(`without=${car.id}`) && address.includes("history=all"));
   assert.deepEqual(viewIn(address.slice(address.indexOf("?"))), view);
   // Only what isn't the default is in it.
   assert.equal(addressOf({ ...DEFAULTS, samples: 100 }), "/future/forecast?samples=100");

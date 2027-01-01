@@ -2,7 +2,7 @@
 
 What's special about this app. The top of the repository says how to work on every app, and docs/framework.md what they're built on.
 
-Pefi replaces pefigo, an older app. It was first made to give pefigo's numbers exactly, and its owner compared the two on his own data before anything was changed. Since then **pefi counts differently only where its owner decided so, one switch for each** (`web/src/calc/ways.ts`): the app counts with `PEFI`, and the tests against the reference with `PEFIGO`, which must keep matching every recorded number. Any other difference from pefigo is a bug here, or a decision for the owner, and never something to fix quietly. To change one more of pefigo's ways, add a switch as `ways.ts` says, and prove the new way with numbers worked out by hand.
+Pefi replaced pefigo, an older app. It was first made to give pefigo's numbers exactly, and its owner compared the two on his own data before anything was changed. Since then **pefi counts differently only where its owner decided so, one switch for each** (`web/src/calc/ways.ts`): the app counts with `PEFI`, and the tests against the reference with `PEFIGO`, which must keep matching every recorded number. Any other difference from pefigo is a bug here, or a decision for the owner, and never something to fix quietly. To change one more of pefigo's ways, add a switch as `ways.ts` says, and prove the new way with numbers worked out by hand.
 
 ## How it's put together
 
@@ -16,11 +16,11 @@ Pefi replaces pefigo, an older app. It was first made to give pefigo's numbers e
 - A forecast is worked out on the device, in a Web Worker (`web/src/worker.ts`). `web/src/forecast` starts it, shares one run between the screens that ask for the same forecast, and keeps finished ones on the device. A screen asks with `useForecast()`.
 - `ui/base.css` has what every screen is built from: use its steps and classes before adding new ones. A place's own rules are in a file next to its screens, and `style.css` only lists them, in the order they apply.
 - One thing is said one way everywhere: a recurrence with `recurrenceSaid`, an amount with `amount` and the economy's currency (`useCurrency()`), a date with `shortDate`. Things are added with "Add a …", in a sheet called "New …", and deleted with "Delete".
-- The types in `internal/schema` follow pefigo's tables one to one. Its comment at the top says how dates, offsets, amounts and patterns are written.
+- The comment at the top of `internal/schema` says how dates, offsets, amounts and patterns are written.
 
 ## The words
 
-They are pefigo's, and the app says them as pefigo did.
+One word for one thing, on every screen.
 
 | Word | What it is | Type |
 | --- | --- | --- |
@@ -41,30 +41,30 @@ They are pefigo's, and the app says them as pefigo did.
 
 `web/src/model/ids.ts` has the rules, which can't change once real data is in: an id is forever, and two devices have to make the same one.
 
-- What came from pefigo has `<economy>-<pefigo's id>`, where the first part is the economy's id in 22 characters. pefigo breaks ties between entries of the same day by their ids, and the old id at the end keeps that order.
 - A `balance` has `b<day>-<account>`, so that there is one per account and day.
 - A `rate` has `<economy>_<currency>`.
 - Everything else has a random id.
-- A `transfer` from pefigo has an `order`: its place among those that pefigo stored in the same moment, which is how pefigo lists transfers that are equal in everything else. Don't copy it when a transfer is duplicated.
-- An economy isn't made with the store's `createRoot`, but with `createEconomy` (`model/economy.ts`): the edit that makes it has the lowest stamp there is, so that it reaches the server before imported entries, whose stamps are in the past.
+- What came from pefigo has `<economy>-<pefigo's id>`, where the first part is the economy's id in 22 characters. Nothing is made that way anymore, and nothing reads an id for it. Where entries are the same in everything else, the order of their ids decides, so these keep deciding as they did in pefigo.
+- A `transfer` that came from pefigo has an `order`: its place among those that pefigo stored in the same moment, which is how transfers that are equal in everything else are listed. Don't copy it when a transfer is duplicated.
+- An economy isn't made with the store's `createRoot`, but with `createEconomy` (`model/economy.ts`): the edit that makes it has the lowest stamp there is, so that it reaches the server before anything that is in it.
 
-## The import
+## The file
 
-`model/pefigo.ts` turns an export of pefigo into entities and back, and says where every column goes. `model/import.ts` writes them, and `screens/Import.tsx` asks first and shows the check afterwards.
+Under More, "Save as a file" saves everything in an economy, and "Open a saved file" makes a new economy of one, on the start screen and under Economies. `model/file.ts` has both, and `screens/settings/File.tsx` the buttons.
 
-- **Files that people exported must stay importable.** Both pefigo's own export and the file of `tools/export-pefigo.py`, at schema 0034 or later.
-- Every imported value has the time of the export as its stamp (`model/stamps.ts`), and the last write of a field wins. So a newer export replaces what an older one said, and leaves alone what was changed here after it was made. What an earlier export brought and a newer one no longer has is deleted, unless it was changed here since.
-- The same file gives the same edits on every device, to the stamp. Importing twice, or on two devices, changes nothing.
-- `importedAt` is the time of the export that something last came from. Without it, it was made here.
-- What pefigo has no column for and an import takes to be so (`assumed`: a transfer with Matkort in its name is left out of Cashflows) is an edit of its own with the earliest stamp there is after the economy's (`assumedStamp`). So it is written only where nobody has written the field here, and a later export never brings it back.
-- `toPefigo` writes an economy back as an export. `web/test/roundtrip.test.ts` sends every reference export through both. A new column of pefigo needs a home in `tables`, or a reason there.
-- `model/export.ts` is the file that More saves: `toPefigo` at that moment, with what pefigo has no place for under `pefi` (the economy that wrote it, the exchange rates, which transfers are left out of Cashflows, and where a 0 stands for a number that was never typed). What was made here is `pefi-<its id in 22 characters>` in it. These files must stay importable too. Imported into the economy that wrote it, one says nothing about pefigo: what was made here keeps its id, nothing is marked as imported, and nothing is deleted for not being in it.
-- The file is a copy of everything. `web/test/export-every.test.ts` holds it to that: an economy made as the screens make one (`web/test/export-made.ts`) comes back field by field. When a screen writes something else for a new thing, or a type gets a field, change `export-made.ts` with it.
+- **Files that people saved must stay openable.** The file is the economy's entities as they are stored: `{ entities: [{ id, type, scope, fields }] }`, like the server's backup, which opens the same way. So a new field is in the file by itself, and a field never changes what it means.
+- Opening never changes an economy that is here. Everything in the file gets a new id, so the same file can be opened twice, and next to the economy it was saved from.
+- The new ids are given in the order of the old ones, so that what the order of ids decides stays decided the same way. A balance and a rate get the id that follows from their new account and economy.
+- What doesn't fit is left out, not refused: a type or a field that isn't known, a value of the wrong kind, what refers to something that isn't in the file.
+- The file is a copy of everything. `web/test/file.test.ts` holds it to that: an economy made as the screens make one (`web/test/file-made.ts`) comes back field by field. When a screen writes something else for a new thing, or a type gets a field, change `file-made.ts` with it.
+- The app once imported pefigo's exports, and saved files in pefigo's format. It does neither anymore. `importedAt` is the time of the export that something came from, and nothing reads it.
 
 ## The reference
 
-`testdata/reference` holds what pefigo answers for made-up data: 476 cases of an export and the numbers that pefigo works out from it. Its README says how it was recorded. The tests named `calc-*` hold the calculations against it, counting pefigo's way. Don't edit it by hand. The tests named `ways-*` prove what pefi counts differently.
+`testdata/reference` holds what pefigo answered for made-up data: 476 cases of an export of pefigo and the numbers that pefigo worked out from it. Its README says how it was recorded. The tests named `calc-*` hold the calculations against it, counting pefigo's way. Don't edit it by hand. The tests named `ways-*` prove what pefi counts differently.
+
+Only the tests read pefigo's exports: `web/test/pefigo.ts` turns one into entities, and says where every column goes. The browser tests start from the same made-up households, as the file that Pefi saves of them (`openFile` in `e2e/helpers.ts`).
 
 ## Privacy
 
-Finances are personal. No export, balance or name of a real account goes into a test, a screenshot or a commit. Tests build their exports in code (`web/test/made.ts`).
+Finances are personal. No saved file, balance or name of a real account goes into a test, a screenshot or a commit. Tests build their households in code (`web/test/made.ts`).

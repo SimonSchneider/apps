@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { amount, signedAmount } from "../web/src/ui/format.ts";
 import { row, type Tables } from "../web/test/made.ts";
-import { importMade } from "./balances.made.ts";
-import { places, signIn, sizes, synced, unique, written } from "./helpers.ts";
+import { openMade } from "./balances.made.ts";
+import { openFile, places, signIn, sizes, synced, unique, written } from "./helpers.ts";
 import { reference } from "./reference.ts";
 
 /** Figures are grouped with spaces that don't break, which nobody types in a test. */
@@ -118,7 +118,7 @@ for (const [size, device] of Object.entries(sizes)) {
   test.describe(`in a ${size} window`, () => {
     test.use(device);
 
-    test("a reference case of pefigo is imported, and its salaries pay what pefigo said", async ({ page }) => {
+    test("the salaries of a reference case pay what pefigo said", async ({ page }) => {
       // Four Salaries. The gross one is taxed in Stockholm as a member of the church: table 31, and Skatteverket had none for 2026.
       const c = reference<Case>("generated/75");
       await page.clock.install({ time: new Date(`${c.today}T12:00:00`) });
@@ -127,10 +127,7 @@ for (const [size, device] of Object.entries(sizes)) {
         tables: table31(),
       });
       await page.goto("/");
-      await page.getByRole("link", { name: "Import from pefigo" }).click();
-      await page.getByLabel("Export of pefigo", { exact: true }).setInputFiles({ name: "pefigo-export.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(c.export)) });
-      await page.getByRole("button", { name: "Import", exact: true }).click();
-      await expect(page.getByText("Everything in the file is here")).toBeVisible();
+      await openFile(page, c.export);
 
       await page.goto("/money/salaries");
       await expect(page.getByRole("heading", { level: 1, name: "Salaries" })).toBeVisible();
@@ -206,7 +203,7 @@ for (const [size, device] of Object.entries(sizes)) {
     test("a net and a gross salary are made, with each kind of part, deleted and brought back", async ({ page }) => {
       await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
       await skatteverket(page, { rates: nordvik, tables: flat });
-      await importMade(page, home());
+      await openMade(page, home());
       await page.goto("/money/salaries");
       await expect(page.getByText("There are no salaries yet.")).toBeVisible();
 
@@ -366,7 +363,7 @@ for (const [size, device] of Object.entries(sizes)) {
 test("a salary made for an Event is in it, and so are its parts", async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
   await skatteverket(page, { rates: nordvik, tables: flat });
-  await importMade(page, withSalaries());
+  await openMade(page, withSalaries());
   await page.goto("/money/salaries");
   await salaries(page).nth(1).getByRole("link").click();
   const event = (await page.getByLabel("Event", { exact: true }).locator("option", { hasText: "Move" }).getAttribute("value"))!;
@@ -396,7 +393,7 @@ test("while the tax table isn't on the device, a gross salary says that it is fe
   await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
   let release = () => {};
   const skv = await skatteverket(page, { rates: nordvik, tables: flat, down: true });
-  await importMade(page, withSalaries());
+  await openMade(page, withSalaries());
 
   // Skatteverket can't be reached: no numbers, the reason, and a way to try again.
   await page.goto("/money/salaries");
@@ -425,7 +422,7 @@ test("while the tax table isn't on the device, a gross salary says that it is fe
 test("a net salary that is made gross is stored as one only when it has both a kommun and a församling", async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
   await skatteverket(page, { rates: nordvik, tables: flat });
-  await importMade(page, withSalaries());
+  await openMade(page, withSalaries());
   await page.goto("/money/salaries");
   await salaries(page).nth(1).getByRole("link").click();
   await expect(page.getByRole("heading", { level: 1, name: "Sidejob" })).toBeVisible();
@@ -457,7 +454,7 @@ test("a place that Skatteverket has no tax table for says so", async ({ page }) 
   await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
   // It answers, and has no rate for the place in any year.
   await skatteverket(page);
-  await importMade(page, withSalaries());
+  await openMade(page, withSalaries());
   await page.goto("/money/salaries");
   await expect(salaries(page).first()).toContainText("Skatteverket has no tax table for it");
   await salaries(page).first().getByRole("link").click();
@@ -469,7 +466,7 @@ test("a place that Skatteverket has no tax table for says so", async ({ page }) 
 test("someone who may only look sees every salary and changes none", async ({ browser }) => {
   const anna = await signIn(browser, unique("Anna"));
   await skatteverket(anna, { rates: nordvik, tables: flat });
-  await importMade(anna, withSalaries());
+  await openMade(anna, withSalaries());
   await synced(anna);
   await anna.goto("/more/sharing");
   await anna.getByLabel("Name of the economy", { exact: true }).fill("Home");

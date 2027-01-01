@@ -1,10 +1,10 @@
-// The whole app as its owner meets it: start, import an export of pefigo that
-// has every kind of entry, and then go everywhere the app links to. Every
+// The whole app as its owner meets it: start, open a saved file that has
+// every kind of entry, and then go everywhere the app links to. Every
 // screen is reached by a link of another one, never by its address, and has
 // to be whole: nothing that failed, nothing that a calculation left unsaid,
 // and a way back to where it was opened from.
 import { expect, test, type Page } from "@playwright/test";
-import { sizes } from "./helpers.ts";
+import { openFile, sizes } from "./helpers.ts";
 import { type Case, reference } from "./reference.ts";
 
 /**
@@ -131,7 +131,7 @@ for (const [size, device] of Object.entries(sizes)) {
   test.describe(`in a ${size} window`, () => {
     test.use(device);
 
-    test("after an import, every screen is reached by a link, is whole, and leads back to where it was opened from", async ({ page }) => {
+    test("from a saved file, every screen is reached by a link, is whole, and leads back to where it was opened from", async ({ page }) => {
       test.slow();
       const c = household();
       await page.clock.install({ time: new Date(`${c.today}T12:00:00`) });
@@ -139,10 +139,7 @@ for (const [size, device] of Object.entries(sizes)) {
       // The one address that is typed: where the app starts.
       await page.goto("/");
       const problems = watch(page);
-      await page.getByRole("link", { name: "Import from pefigo" }).click();
-      await page.getByLabel("Export of pefigo").setInputFiles({ name: "pefigo-export.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(c.export)) });
-      await page.getByRole("button", { name: "Import", exact: true }).click();
-      await expect(page.getByText("Everything in the file is here")).toBeVisible();
+      await openFile(page, c.export);
       await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Overview" }).click();
       await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
 
@@ -179,7 +176,6 @@ for (const [size, device] of Object.entries(sizes)) {
         "/more",
         "/more/sharing",
         "/more/economies",
-        "/more/import",
         "/more/account-types",
         "/more/categories",
         "/more/special-dates",

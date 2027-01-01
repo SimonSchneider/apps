@@ -2,12 +2,12 @@
 // pefigo answered for a reference case, phone-sized and wide.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { amount, signedAmount } from "../web/src/ui/format.ts";
-import { file, row } from "../web/test/made.ts";
+import { row } from "../web/test/made.ts";
 import { tables } from "../web/test/money-made.ts";
-import { importMade } from "./balances.made.ts";
+import { openMade } from "./balances.made.ts";
 import { lastWritten, places, sizes, written } from "./helpers.ts";
 import { TIMES_78, budgetOf } from "./budgeted.ts";
-import { type Case, accountName, exactly, has, importCase, reference } from "./reference.ts";
+import { type Case, accountName, exactly, has, openCase, reference } from "./reference.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -39,7 +39,7 @@ for (const [size, device] of Object.entries(sizes)) {
     test("Money has a month's sums and leads to Payday, the transfers, the budget and the cashflows", async ({ page }) => {
       const c = reference(CASE);
       const schedule = c.expect["schedule"];
-      await importCase(page, c);
+      await openCase(page, c);
       await money(page);
       const month = page.getByRole("region", { name: "A month" });
       await expect(month.locator(".figure")).toHaveText(exactly(amount(schedule.monthly_income + schedule.monthly_expenses)));
@@ -83,7 +83,7 @@ for (const [size, device] of Object.entries(sizes)) {
       expect(c.expect["budget"].grand_total).toBeCloseTo(296906.2167, 3);
       expect(grandTotal).toBeCloseTo(296906.2167 - 20100 + 80400 - 23300 + 23300 / 12, 3);
       expect(categories.map((category) => category.name)).toEqual(["Boende", "Transport", "Nöje", "Mat"]);
-      await importCase(page, c);
+      await openCase(page, c);
       await page.goto("/money/budget");
       const total = page.getByRole("region", { name: "Monthly budget" });
       await expect(total.locator(".figure")).toHaveText(exactly(amount(grandTotal)));
@@ -139,7 +139,7 @@ for (const [size, device] of Object.entries(sizes)) {
       const [entered, later] = [c.expect["transfer_calculator_entered"], c.expect["transfer_calculator_days"][0]];
       expect(entered.transfers).toHaveLength(1);
       await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-      await importCase(page, c);
+      await openCase(page, c);
       await money(page);
       await page.getByRole("link", { name: /^Payday/ }).click();
       await expect(page.getByLabel("Day", { exact: true })).toHaveValue(c.today);
@@ -206,7 +206,7 @@ for (const [size, device] of Object.entries(sizes)) {
 
     test("the Cashflows are drawn and listed, by account and by account type", async ({ page }) => {
       const c = reference(CASE);
-      await importCase(page, c);
+      await openCase(page, c);
       await page.goto("/money/cashflows");
       const by = page.getByRole("group", { name: "Group by" });
       await expect(by.getByRole("button", { name: "By account", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -253,12 +253,12 @@ for (const [size, device] of Object.entries(sizes)) {
   });
 }
 
-test("a transfer with Matkort in its name is left out of the Cashflows until its own switch says otherwise", async ({ page }) => {
+test("a transfer that is left out of the Cashflows says so on its page, and any transfer can be", async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
-  // A meal card that an employer fills: pefigo left it out for its name.
+  // A meal card that an employer fills, which the household as it is read here leaves out of the Cashflows.
   const made = tables();
   made["transfer_template"]!.push(row.transfer("transfer-card-0123456789abcdef01", { name: "Matkort", to_account_id: "acc-savings-002", amount_fixed: "fixed(2000)", recurrence: "*-*-25", start_date: 20089 }));
-  await importMade(page, made);
+  await openMade(page, made);
   await page.goto("/money/cashflows");
   const list = page.getByRole("region", { name: "Every flow" });
   const picture = page.locator(".cashflow-picture");
@@ -288,10 +288,4 @@ test("a transfer with Matkort in its name is left out of the Cashflows until its
   await page.goto("/money/cashflows");
   await expect(picture).toContainText("1 transfer is left out, as its page says: Rent.");
   await expect(fromChecking).not.toContainText("Rent");
-
-  // Importing the file again changes neither: the file says nothing about the switch.
-  await page.goto("/more/import");
-  await page.getByLabel("Export of pefigo").setInputFiles({ name: "pefigo-export.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file(made))) });
-  await expect(page.getByRole("heading", { name: "What importing it does" })).toBeVisible();
-  await expect(page.getByText("Nothing: everything in this file is here already.")).toBeVisible();
 });

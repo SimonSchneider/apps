@@ -78,21 +78,6 @@ test("a series is drawn in the paint it is given, in place of the one of its pla
   assert.deepEqual(second!.paint, paint(1, undefined));
 });
 
-test("other runs of a line are drawn behind it, from where the forecast starts, and the chart has room for them", () => {
-  const others = [forecast.map((p) => ({ ...p, value: p.value + 200 })), forecast.map((p) => ({ ...p, value: p.value - 50 }))];
-  const series: TimeSeries[] = [{ id: "a", name: "A", history, forecast, others }];
-  const layout = layoutTime({ series, mode: "lines", ...size });
-  assert.equal(layout.lines.length, 1);
-  assert.equal(layout.lines[0]!.others.length, 2);
-  for (const path of layout.lines[0]!.others) assert.match(path, /^M[\d. -]+(L[\d. -]+){3}$/);
-  // Each starts at the last recorded balance, as the line itself does.
-  const start = `M${layout.x(d("2026-12-31")).toFixed(1)}`;
-  assert.ok(layout.lines[0]!.others.every((path) => path.startsWith(start.slice(0, 4))));
-  // 400 is the highest any run reaches.
-  assert.ok(layout.y.invert(layout.plot.top) >= 400);
-  assert.deepEqual(layoutTime({ series: [{ id: "a", name: "A", history, forecast }], mode: "lines", ...size }).lines[0]!.others, []);
-});
-
 test("a chart of lines starts at zero, unless it is asked to stay close to its amounts", () => {
   const series: TimeSeries[] = [{ id: "a", name: "A", history: history.map((p) => ({ ...p, value: p.value + 10_000 })), forecast: forecast.map((p) => ({ ...p, value: p.value + 10_000 })) }];
   const usual = layoutTime({ series, mode: "lines", ...size });

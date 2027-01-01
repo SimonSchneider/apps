@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { amount, signedAmount } from "../web/src/ui/format.ts";
-import { importMade } from "./balances.made.ts";
+import { openMade } from "./balances.made.ts";
 import { goOffline, places, signIn, sizes, synced, unique, written } from "./helpers.ts";
 
 /** Figures are grouped with spaces that don't break, which nobody types in a test. */
@@ -19,7 +19,7 @@ for (const [size, device] of Object.entries(sizes)) {
     test.use(device);
 
     test("a day’s balances are recorded with the keyboard alone, changed, cleared and brought back", async ({ page }) => {
-      await importMade(page);
+      await openMade(page);
       await places(page).getByRole("link", { name: "Balances" }).click();
       await expect(total(page)).toContainText("Recorded 0 of 3");
       // Each account says what it held last.
@@ -75,7 +75,7 @@ for (const [size, device] of Object.entries(sizes)) {
     });
 
     test("an uncertain balance counts as its mean and says how wide it is", async ({ page }) => {
-      await importMade(page);
+      await openMade(page);
       await page.goto("/balances");
       const before = (await written(page)).length;
       await field(page, "Savings").focus();
@@ -93,7 +93,7 @@ for (const [size, device] of Object.entries(sizes)) {
     });
 
     test("the table has the same balances, and every cell is changed in place", async ({ page }) => {
-      await importMade(page);
+      await openMade(page);
       await page.goto("/balances");
       await field(page, "Checking").focus();
       await page.keyboard.type("14000");
@@ -143,7 +143,7 @@ for (const [size, device] of Object.entries(sizes)) {
     });
 
     test("a new date gets a row in the table", async ({ page }) => {
-      await importMade(page);
+      await openMade(page);
       await page.goto("/balances/table");
       const table = page.getByRole("table");
       await expect(table.getByRole("row")).toHaveCount(2 + 2);
@@ -171,7 +171,7 @@ test("on a phone, the keys that a number pad lacks are in the total’s bar, and
     };
   });
   const keyboard = (height: number) => page.evaluate((h) => (window as unknown as { keyboard: (height: number) => void }).keyboard(h), height);
-  await importMade(page);
+  await openMade(page);
   await page.goto("/balances");
   const signs = page.getByRole("group", { name: "Signs" });
   const before = (await written(page)).length;
@@ -220,7 +220,7 @@ test("on a phone, the keys that a number pad lacks are in the total’s bar, and
 });
 
 test("the check-in records the others as last time only when asked, and takes it back", async ({ page }) => {
-  await importMade(page);
+  await openMade(page);
   await page.goto("/balances");
   // Not before something was recorded.
   await expect(page.getByRole("button", { name: /^Same as last time/ })).toBeHidden();
@@ -236,7 +236,7 @@ test("the check-in records the others as last time only when asked, and takes it
 });
 
 test("another day is checked in, and an account can be put out of the way", async ({ page }) => {
-  await importMade(page);
+  await openMade(page);
   await page.goto("/balances?day=2026-02-01");
   // The balances of that day are there to change, and the change is since the day before.
   await expect(field(page, "Checking")).toHaveValue(exactly("12 500,5"));
@@ -260,7 +260,7 @@ test("another day is checked in, and an account can be put out of the way", asyn
 
 test("someone who may only look sees every balance and changes none", async ({ browser }) => {
   const anna = await signIn(browser, unique("Anna"));
-  await importMade(anna);
+  await openMade(anna);
   await synced(anna);
   await anna.goto("/more/sharing");
   await anna.getByLabel("Name of the economy").fill("Home");
@@ -305,7 +305,7 @@ test("someone who may only look sees every balance and changes none", async ({ b
 
 test("balances are recorded offline, and are still there when the app is opened again", async ({ browser }) => {
   const page = await signIn(browser, unique("Anna"));
-  await importMade(page);
+  await openMade(page);
   await synced(page);
   await goOffline(page);
   await places(page).getByRole("link", { name: "Balances" }).click();

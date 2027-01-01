@@ -1,8 +1,8 @@
-import { Link } from "platform/ui/router.tsx";
 import { loginUrl } from "../api.ts";
 import { createEconomy } from "../model/economy.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { Screen } from "../ui/widgets.tsx";
+import { OpenFile } from "./settings/File.tsx";
 
 /** What a new economy is called until someone names it, under More. */
 export const FIRST_NAME = "My economy";
@@ -27,9 +27,7 @@ export function Start() {
         <button type="button" class="primary" onClick={() => open(createEconomy(store, FIRST_NAME))}>
           Start empty
         </button>
-        <Link href="/more/import" class="button">
-          Import from pefigo
-        </Link>
+        <OpenFile />
         {status === "local" && (
           <a class="hint" href={loginUrl("/")}>
             Sign in, if you have an account

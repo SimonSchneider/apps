@@ -1,6 +1,6 @@
 // What the Forecast page shows is in its address, so that a view can be
-// loaded again and passed on: pefigo's parameters, which Events are placed
-// otherwise for this view, and whether the two ways of sampling are compared.
+// loaded again and passed on: the forecast's parameters, and which Events
+// are placed otherwise for this view.
 // Nothing here draws, so it can be tested.
 import { dateOf, dayOf } from "../../../calc/day.ts";
 import { parseDuration } from "../../../calc/duration.ts";
@@ -23,8 +23,6 @@ export interface View {
   /** The date pattern of the days with a point. */
   interval: string;
   history: History;
-  /** Whether the two ways of sampling are worked out next to each other. */
-  compare: boolean;
   /** Events counted as planned on their own date, by ID. */
   with: string[];
   /** Events left out, by ID. */
@@ -34,7 +32,7 @@ export interface View {
 }
 
 /** pefigo's defaults of the page: a year, 2,000 samples, the middle 80 %, the 28th of every month, by Account Type. */
-export const DEFAULTS: View = { group: "type", duration: "1y", samples: 2000, band: 0.8, interval: "*-*-28", history: "same", compare: false, with: [], without: [], at: {} };
+export const DEFAULTS: View = { group: "type", duration: "1y", samples: 2000, band: 0.8, interval: "*-*-28", history: "same", with: [], without: [], at: {} };
 
 export const MIN_SAMPLES = 1;
 /** As many as the Forecast Settings take. */
@@ -74,7 +72,6 @@ export function viewIn(search: string): View {
     band: band >= 0 && band <= 1 ? band : DEFAULTS.band,
     interval: interval !== "" && patternError("interval", interval) === undefined ? interval : DEFAULTS.interval,
     history: q.get("history") === "all" ? "all" : "same",
-    compare: q.get("compare") === "1",
     with: [...new Set(q.getAll("with"))].filter((id) => !(id in at)),
     without: [...new Set(q.getAll("without"))].filter((id) => !(id in at) && !q.getAll("with").includes(id)),
     at,
@@ -90,7 +87,6 @@ export function addressOf(view: View): string {
   if (view.band !== DEFAULTS.band) q.set("band", String(view.band));
   if (view.interval !== DEFAULTS.interval) q.set("interval", view.interval);
   if (view.history !== DEFAULTS.history) q.set("history", view.history);
-  if (view.compare) q.set("compare", "1");
   for (const id of view.with) q.append("with", id);
   for (const id of view.without) q.append("without", id);
   for (const [id, date] of Object.entries(view.at)) q.append("at", `${id}.${date}`);

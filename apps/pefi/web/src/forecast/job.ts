@@ -7,7 +7,7 @@ import type { TaxQuestion } from "../tax/answers.ts";
 
 /** What a screen asks for. */
 export interface Asked {
-  /** pefigo's parameters. Without a seed it is 0, so the same data gives the same forecast on every device. */
+  /** The forecast's parameters. Without a seed it is 0, so the same data gives the same forecast on every device. */
   readonly params: ForecastParams;
   /**
    * Also the sum of every account, with the bounds of this share of outcomes:

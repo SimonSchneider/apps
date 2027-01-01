@@ -31,40 +31,17 @@
   margin-top: var(--s3);
 }
 
-.forecast-compare > p {
-  font-size: var(--small);
-}
-
-.forecast-compare > .hint {
-  margin-top: var(--s3);
-}
-
-.forecast-compare-table {
-  margin-top: var(--s3);
-  overflow-x: auto;
-}
-
-.forecast-compare-table th small {
-  font-size: var(--tiny);
-  font-weight: 400;
-}
-
 /* A wide window: the charts in the wide column, and what they are asked for next to them. */
 @media (min-width: 60rem) {
   .forecast-page {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 21rem;
-    grid-template-rows: auto 1fr;
     align-items: start;
     column-gap: var(--s3);
   }
 
   .forecast-side {
-    grid-area: 1 / 2 / span 2;
-  }
-
-  .forecast-compare {
-    grid-column: 1;
+    grid-area: 1 / 2;
   }
 
   .forecast-chart .chart-plot {

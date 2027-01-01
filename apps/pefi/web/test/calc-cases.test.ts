@@ -10,7 +10,7 @@ import { type Compared, compare, failed, wordless } from "./calc-cases-compare.t
 import { calculatorDay, forecast, parts, recorded } from "./calc-cases-expect.ts";
 import { storedOf } from "../src/calc/plans/stored.ts";
 import { rowOf } from "../src/model/book.ts";
-import { bookOfExport, convert, toPefigo } from "../src/model/pefigo.ts";
+import { bookOfExport, convert } from "./pefigo.ts";
 import { type Case, ECONOMY, bookOf, caseFiles, casesOf, givenOf, pefiId, recordedCounts } from "./calc-cases-read.ts";
 import { file, row } from "./made.ts";
 
@@ -122,8 +122,4 @@ test("Transfer Templates alike in everything pefigo sorts them by are listed as 
   const both = { ...book, transfer: [...book.transfer, ...made].sort((a, b) => (a.id < b.id ? -1 : 1)) };
   const tied = [pefiId("transfer-rent-b"), pefiId("transfer-rent-a"), pefiId("transfer-rent-0"), "0-made-here-1", "made-here-2"];
   assert.deepEqual(listed(both).slice(0, 5), tied);
-  // An export of pefi has them in that order too, so that pefigo lists them the same.
-  const back = toPefigo(both).tables["transfer_template"]!.map((r) => (String(r["id"]).includes("made") ? String(r["id"]) : pefiId(String(r["id"]))));
-  assert.deepEqual(back.filter((id) => tied.includes(id)), tied);
-  assert.deepEqual(listed(bookOfExport(convert(toPefigo(book), ECONOMY))), listed(book));
 });

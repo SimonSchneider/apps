@@ -1,5 +1,5 @@
 // The moment a Bill is in a currency that has no exchange rate, which is how
-// things are after an import: nothing can be counted until there is one. It
+// things are when one is first used: nothing can be counted until there is one. It
 // is fetched right here, without being asked the first time, and the way to
 // type one by hand is one step away.
 import { useEffect, useState } from "preact/hooks";
