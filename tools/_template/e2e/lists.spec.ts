@@ -48,6 +48,7 @@ test("two people share a list, also when one is offline", async ({ browser }) =>
   // Someone who is removed no longer sees the list.
   await anna.goto(`${list}/sharing`);
   await anna.getByLabel(`Access for ${name}`).selectOption("remove");
+  await anna.getByRole("dialog", { name: `Remove ${name} from Groceries?` }).getByRole("button", { name: "Remove" }).click();
   await expect(bert.getByText("The list was deleted, or isn’t shared with you.")).toBeVisible();
 });
 

@@ -134,6 +134,7 @@ export const parplan: App = {
       roles: { viewer: "Kan bara se", editor: "Kan ändra", owner: "Ägare" },
       access: (name) => `Behörighet för ${name}`,
       remove: "Ta bort",
+      removing: { title: (name, plan) => `Ta bort ${name} från ${plan}?`, text: "Det krävs en ny inbjudan för att komma tillbaka.", action: "Ta bort" },
       invitation: (role) => `Oanvänd inbjudan (${role.toLowerCase()})`,
       validUntil: (date) => `Gäller till ${date}`,
       withdraw: "Ta tillbaka",

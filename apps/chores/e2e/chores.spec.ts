@@ -276,9 +276,28 @@ test("two people share a list, also when one is offline", async ({ browser }) =>
   await anna.getByRole("button", { name: "Undo" }).click();
   await expect(anna.getByRole("button", { name: /^Remove / })).toHaveCount(1);
 
-  // Someone who is removed no longer sees the list.
+  // Making someone an owner can be taken back, so it happens at once.
   await anna.goto(`${list}/settings`);
-  await anna.getByLabel(`Access for ${name}`).selectOption("remove");
+  await bert.goto(`${list}/settings`);
+  const access = anna.getByLabel(`Access for ${name}`);
+  await access.selectOption("owner");
+  await expect(bert.getByRole("button", { name: "Invite someone" })).toBeVisible();
+  await access.selectOption("editor");
+  await expect(bert.getByRole("button", { name: "Invite someone" })).toBeHidden();
+
+  // Removing someone can't, so it asks first. Cancel leaves them in, and the menu as it was.
+  await access.selectOption("remove");
+  const question = anna.getByRole("dialog", { name: `Remove ${name} from Home?` });
+  await expect(question).toContainText("They need a new invitation to come back.");
+  await question.getByRole("button", { name: "Cancel" }).click();
+  await expect(access).toHaveValue("editor");
+  await bert.reload();
+  await expect(bert.getByLabel("Name of the list")).toHaveValue("Home");
+
+  // Someone who is removed no longer sees the list.
+  await access.selectOption("remove");
+  await question.getByRole("button", { name: "Remove" }).click();
+  await expect(access).toBeHidden();
   await expect(bert.getByText("The list was deleted, or isn’t shared with you.")).toBeVisible();
 });
 

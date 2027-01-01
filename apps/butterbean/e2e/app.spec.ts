@@ -103,6 +103,7 @@ test("a list can be shared with one person, and unshared", async ({ browser }) =
   await expect(bert.getByRole("checkbox", { name: "Crisps" })).toBeDisabled();
 
   await anna.getByLabel(`Access for ${bertName}`).selectOption("Remove");
+  await anna.getByRole("dialog", { name: `Remove ${bertName} from Party?` }).getByRole("button", { name: "Remove" }).click();
   await expect(bert.getByText("isn’t shared with you")).toBeVisible();
   await bert.goto("/");
   await expect(bert.getByText("No lists yet")).toBeVisible();
@@ -124,6 +125,7 @@ test("an edit made offline after losing access is dropped with a notice", async 
   await goOffline(bert);
   await add(bert, "Fireworks");
   await anna.getByLabel(`Access for ${bertName}`).selectOption("Remove");
+  await anna.getByRole("dialog", { name: `Remove ${bertName} from Party?` }).getByRole("button", { name: "Remove" }).click();
   await expect(anna.getByLabel(`Access for ${bertName}`)).toBeHidden();
   await bert.context().setOffline(false);
   await expect(bert.getByText("1 change couldn’t be saved")).toBeVisible();

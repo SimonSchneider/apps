@@ -50,6 +50,12 @@ test("two people plan together, also when one is offline", async ({ browser }) =
   // Someone who is removed no longer sees the plan.
   await kim.goto(`${plan}/sharing`);
   await kim.getByLabel(`Behörighet för ${name}`).selectOption("remove");
+  // It asks first, as Robin would need a new invitation.
+  const question = kim.getByRole("dialog", { name: `Ta bort ${name} från Ledighet med Ada?` });
+  await question.getByRole("button", { name: "Avbryt" }).click();
+  await expect(kim.getByLabel(`Behörighet för ${name}`)).toHaveValue("editor");
+  await kim.getByLabel(`Behörighet för ${name}`).selectOption("remove");
+  await question.getByRole("button", { name: "Ta bort" }).click();
   await expect(robin.getByRole("button", { name: /^Kim med Ada/ })).toBeHidden();
 });
 

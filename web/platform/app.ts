@@ -204,8 +204,9 @@ export interface Texts {
     roles: Record<Role, string>;
     /** What the menu with a member's role is for. */
     access: (name: string) => string;
-    /** In that menu. */
+    /** In that menu, and the question that it leads to. */
     remove: string;
+    removing: ToConfirm & { title: (name: string, from: string) => string };
     /** An invitation that nobody used yet, with its role, and how long it works. */
     invitation: (role: string) => string;
     validUntil: (date: string) => string;

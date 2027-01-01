@@ -68,6 +68,7 @@ test("two people share an economy, only those who may edit change it, and a save
   // Someone who is removed no longer has the economy, and still has their own.
   await anna.goto("/more/sharing");
   await anna.getByLabel(`Access for ${name}`).selectOption("remove");
+  await anna.getByRole("dialog", { name: `Remove ${name} from Home?` }).getByRole("button", { name: "Remove" }).click();
   await bert.goto("/more/economies");
   await expect(bert.getByRole("button", { name: /^Home/ })).toHaveCount(0);
   await expect(bert.getByRole("button", { name: /^My economy/ })).toBeVisible();

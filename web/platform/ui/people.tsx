@@ -18,13 +18,18 @@ interface Props {
   user: string | undefined;
 }
 
-/** The members with their roles, unused invitations, and inviting someone. Without an account, the way to one. */
+/**
+ * The members with their roles, unused invitations, and inviting someone.
+ * Without an account, the way to one. Removing someone asks first, as they'd
+ * need a new invitation. A role can be set back, so that doesn't.
+ */
 export function People({ sharing, name, user }: Props) {
   const { look, texts } = app;
   const { classes } = look;
   const t = texts.people!;
   const { info, scope } = sharing;
   const [inviteAs, setInviteAs] = useState<Role>("editor");
+  const [removing, setRemoving] = useState<{ id: string; name: string }>();
   if (sharing.status === "local") {
     return (
       <>
@@ -51,7 +56,10 @@ export function People({ sharing, name, user }: Props) {
                 value={m.role}
                 onChange={(e) => {
                   const value = e.currentTarget.value as Role | "remove";
-                  void (value === "remove" ? sharing.remove(m.id) : sharing.setRole(m.id, value));
+                  if (value !== "remove") return void sharing.setRole(m.id, value);
+                  // Removing asks first, and until then the menu says what's true.
+                  e.currentTarget.value = m.role;
+                  setRemoving(m);
                 }}
               >
                 {(Object.keys(t.roles) as Role[]).map((r) => (
@@ -90,6 +98,17 @@ export function People({ sharing, name, user }: Props) {
         </div>
       )}
       {sharing.link && <look.Copy {...t.link} what="link" value={sharing.link} />}
+      {removing && (
+        <look.Confirm
+          {...t.removing}
+          title={t.removing.title(removing.name, name)}
+          onClose={() => setRemoving(undefined)}
+          onConfirm={() => {
+            setRemoving(undefined);
+            void sharing.remove(removing.id);
+          }}
+        />
+      )}
     </>
   );
 }

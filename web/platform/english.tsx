@@ -134,6 +134,7 @@ export const english = ({ name, onlyHere, saving, kind = (type) => type }: Words
     roles: { viewer: "Can only view", editor: "Can edit", owner: "Owner" },
     access: (name) => `Access for ${name}`,
     remove: "Remove",
+    removing: { title: (name, from) => `Remove ${name} from ${from}?`, text: "They need a new invitation to come back.", action: "Remove" },
     invitation: (role) => `Unused invitation (${role.toLowerCase()})`,
     validUntil: (date) => `Valid until ${date}`,
     withdraw: "Withdraw",
