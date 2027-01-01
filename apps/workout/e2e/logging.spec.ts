@@ -6,6 +6,8 @@ test("a workout is logged without an account", async ({ page }) => {
   await expect(page.getByText("Rest", { exact: true })).toBeVisible();
   await logSet(page, 60, 5);
   await expect(page.getByRole("button", { name: "Edit set 1: 60 × 5" })).toBeVisible();
+  // For a while the rest timer says what was logged, and then it's back.
+  await expect(page.getByRole("status")).toHaveText("Logged 60 × 5");
   // The next one is like it, and can be changed with the buttons.
   await page.getByRole("button", { name: "Increase kg" }).click();
   await page.getByRole("button", { name: "Decrease reps" }).click();
@@ -41,13 +43,14 @@ for (const size of [
   test.describe(`on a phone of ${size.width} by ${size.height}`, () => {
     test.use({ viewport: size });
 
-    test("the Log button stays where it is and in sight", async ({ page }) => {
+    test("the Log button stays where it is and in sight, and a slip of the thumb logs nothing", async ({ page }) => {
       await start(page, "Squat");
       const log = page.getByRole("button", { name: /^Log / });
       const sets = page.getByRole("group", { name: "Sets done" }).getByRole("button");
       const before = await log.boundingBox();
-      await log.click();
+      await log.dblclick();
       await expect(sets).toHaveCount(1);
+      await expect(page.getByRole("button", { name: "Log set 2" })).toBeVisible();
       for (let n = 2; n <= 7; n++) {
         await page.getByRole("button", { name: "Increase kg" }).click();
         await log.click();
@@ -68,6 +71,21 @@ for (const size of [
     });
   });
 }
+
+test("a logged set can be taken back", async ({ page }) => {
+  await start(page, "Squat");
+  await logSet(page, 60, 5);
+  await logSet(page, 70, 3);
+  const sets = page.getByRole("group", { name: "Sets done" }).getByRole("button");
+  await expect(page.getByRole("status")).toHaveText("Logged 70 × 3");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(sets).toHaveCount(1);
+  // What was dialled in is there to log again.
+  await expect(page.getByLabel("kg", { exact: true })).toHaveValue("70");
+  await expect(page.getByLabel("reps", { exact: true })).toHaveValue("3");
+  await page.getByRole("button", { name: "Log set 2" }).click();
+  await expect(sets).toHaveCount(2);
+});
 
 test("a discarded workout can come back", async ({ page }) => {
   await start(page, "Squat");

@@ -55,6 +55,34 @@ test("what's dialled in stays while looking at another exercise", async () => {
   assert.equal(t.draftFor(session, "ex-row").weight, 40);
 });
 
+test("a second tap on Log is a slip, and a logged set can be taken back", async () => {
+  const t = await training();
+  t.start(null);
+  t.choose("Squat");
+  const session = t.active()!;
+  const first = t.draftFor(session, "ex-squat");
+  t.dial(first, { weight: 80, reps: 3 });
+  assert.equal(t.logSet(session, "ex-squat", first, 1000), true);
+  assert.equal(t.logSet(session, "ex-squat", t.draftFor(session, "ex-squat"), 1300), false, "too soon after the first");
+  assert.equal(t.sets().length, 1);
+  assert.deepEqual([t.said?.what, t.said?.set], ["Logged", "80 × 3"]);
+  // Someone who changed the weight in between means it.
+  const second = t.draftFor(session, "ex-squat");
+  t.dial(second, { weight: 82.5 });
+  assert.equal(t.logSet(session, "ex-squat", second, 1400), true);
+  assert.equal(t.logSet(session, "ex-squat", t.draftFor(session, "ex-squat"), 2000), true, "half a second later");
+  assert.deepEqual(t.sets().map((s) => s.weight).sort(), [80, 82.5, 82.5]);
+
+  t.dial(t.draftFor(session, "ex-squat"), { weight: 90, reps: 1, warmup: true, manual: true });
+  t.logSet(session, "ex-squat", t.draftFor(session, "ex-squat"), 3000);
+  t.unsay();
+  assert.equal(t.sets().length, 3);
+  assert.equal(t.said, undefined);
+  const { weight, reps, warmup } = t.draftFor(session, "ex-squat");
+  assert.deepEqual({ weight, reps, warmup }, { weight: 90, reps: 1, warmup: true }, "as it was dialled in");
+  assert.equal(t.logSet(session, "ex-squat", t.draftFor(session, "ex-squat"), 3100), true, "right after Undo");
+});
+
 test("a workout without sets leaves nothing, and a discarded one can come back", async () => {
   const t = await training();
   t.start(null);

@@ -27,4 +27,5 @@ server adds to the shared one. They replaced an older app:
 - The page never loads a new version by itself during a workout: `main.tsx`.
 - The Log button is pressed without looking, so it never moves: above it on the
   workout screen everything has a fixed height, and what can be long is cut or
-  scrolls sideways. `e2e/logging.spec.ts` has the sizes it must fit.
+  scrolls sideways. What's said there goes in the rest timer, not in a message
+  at the bottom. `e2e/logging.spec.ts` has the sizes it must fit.

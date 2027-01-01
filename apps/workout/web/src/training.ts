@@ -5,6 +5,10 @@ import * as L from "./log/logic.ts";
 import type { Exercise, Routine, Session, WorkoutSet } from "./log/types.ts";
 
 const STALE_AFTER = 4 * 60 * 60 * 1000; // an unfinished workout this old is closed
+const SLIP = 500; // a second tap on Log this soon after the first is a slip of the thumb
+
+/** How long the workout screen says what was just done, and offers to undo it. */
+export const SAID_FOR = 10_000;
 
 /** The set about to be logged. */
 export interface Draft {
@@ -15,6 +19,14 @@ export interface Draft {
   /** Whether someone said themselves if it's a warm-up. */
   manual: boolean;
   suggested: L.NextSet;
+}
+
+/** What was just done to a set, such as "Logged" "60 × 5", and how to take it back. */
+export interface Said {
+  what: string;
+  set: string;
+  undo: () => void;
+  at: number;
 }
 
 /**
@@ -33,11 +45,15 @@ export class Training {
   newRoutine: { id: string; name: string } | undefined;
   /** The routine whose name is to be typed over when it opens. */
   naming: string | undefined;
+  /** What the workout screen says for a while, in place of a message at the bottom where the thumb is. */
+  said: Said | undefined;
   private draft: Draft | undefined;
   /** Drafts of exercises switched away from, by their keys. */
   private readonly parked = new Map<string, Draft>();
   /** Exercises chosen in the picker, in that order. */
   private picked: { sessionId: string | undefined; id: string }[] = [];
+  /** When a set was last logged with nothing dialled since. */
+  private loggedAt = 0;
   private readonly listeners = new Set<() => void>();
 
   constructor(log: Log) {
@@ -115,6 +131,7 @@ export class Training {
   private leave(): void {
     this.exerciseId = undefined;
     this.draft = undefined;
+    this.said = undefined;
   }
 
   /** Only the latest workout can be picked up again, and only for a few hours. */
@@ -202,7 +219,41 @@ export class Training {
     return this.draft;
   }
 
-  logSet(session: Session, exerciseId: string, { weight, reps, warmup }: Draft): void {
-    this.log.put("set", { sessionId: session.id, exerciseId, weight, reps, warmup, at: Date.now() });
+  /** Changes the set about to be logged. */
+  dial(draft: Draft, fields: Partial<Draft>): void {
+    Object.assign(draft, fields);
+    this.loggedAt = 0;
+  }
+
+  /**
+   * Logs the set, and says so for a while with a way back. A second tap right
+   * after the first, with nothing dialled in between, is a slip and does nothing:
+   * then it returns false.
+   */
+  logSet(session: Session, exerciseId: string, draft: Draft, now = Date.now()): boolean {
+    if (now - this.loggedAt < SLIP) return false;
+    this.loggedAt = now;
+    const { weight, reps, warmup } = draft;
+    const id = this.log.put("set", { sessionId: session.id, exerciseId, weight, reps, warmup, at: now });
+    this.say("Logged", { weight, reps }, () => {
+      this.parked.set(draft.key, draft); // as it was dialled in
+      this.log.remove([id]);
+    });
+    return true;
+  }
+
+  /** Has the workout screen say what was done to a set, with a way to undo it. */
+  say(what: string, set: { weight: number; reps: number }, undo: () => void): void {
+    this.said = { what, set: L.fmtSet(set), undo, at: Date.now() };
+    this.changed();
+  }
+
+  /** Takes back what is being said. */
+  unsay(): void {
+    const said = this.said;
+    this.said = undefined;
+    this.loggedAt = 0;
+    said?.undo();
+    this.changed();
   }
 }

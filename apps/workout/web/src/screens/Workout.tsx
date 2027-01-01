@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "preact
 import { goBack, navigate, scroller } from "platform/ui/router.tsx";
 import { fmtClock, fmtDuration, fmtSet, inferWarmup, prSetIds, sessionSets, summarize } from "../log/logic.ts";
 import type { Session, WorkoutSet } from "../log/types.ts";
-import type { Draft } from "../training.ts";
+import { SAID_FOR, type Draft } from "../training.ts";
 import { workoutPath } from "../ui/address.ts";
 import { adjustRest, primeAudio, REST_STEP, restTarget } from "../ui/alerts.ts";
 import { useApp, useTraining } from "../ui/context.tsx";
@@ -86,6 +86,7 @@ export function Workout({ session }: { session: Session }) {
         key={draft.key}
         draft={draft}
         number={done.filter((s) => !s.warmup).length + 1}
+        onChange={(fields) => training.dial(draft, fields)}
         onLog={() => training.logSet(session, current, draft)}
       />
       {(previousId || nextId) && (
@@ -153,10 +154,10 @@ function LastTime({ sets, like, at }: { sets: WorkoutSet[]; like: WorkoutSet | n
 }
 
 /** The set about to be logged. The draft keeps what's dialled in when this goes away. */
-function NextSet({ draft, number, onLog }: { draft: Draft; number: number; onLog: () => void }) {
+function NextSet({ draft, number, onChange, onLog }: { draft: Draft; number: number; onChange: (fields: Partial<Draft>) => void; onLog: () => boolean }) {
   const [, changed] = useReducer((n: number, _: void) => n + 1, 0);
   const change = (fields: Partial<Draft>) => {
-    Object.assign(draft, fields);
+    onChange(fields);
     changed();
   };
   return (
@@ -175,8 +176,7 @@ function NextSet({ draft, number, onLog }: { draft: Draft; number: number; onLog
         class="btn primary huge log"
         onClick={() => {
           primeAudio();
-          navigator.vibrate?.(30);
-          onLog();
+          if (onLog()) navigator.vibrate?.(30);
         }}
       >
         <span>{draft.warmup ? "Log warm-up" : `Log set ${number}`}</span>
@@ -206,7 +206,9 @@ function Elapsed({ since }: { since: number }) {
 
 /**
  * How long ago the last set was, and how long to rest after it. It's there
- * before the first set too, so that nothing moves when that is logged.
+ * before the first set too, so that nothing moves when that is logged. For a
+ * while after a set is logged or deleted it says so and offers to undo it, up
+ * here where no thumb comes by accident.
  */
 function Rest({ last }: { last: WorkoutSet | undefined }) {
   const { training } = useApp();
@@ -214,6 +216,7 @@ function Rest({ last }: { last: WorkoutSet | undefined }) {
   const now = useNow();
   const since = Math.max(0, now - (last?.at ?? -Infinity));
   const idle = since > REST_IDLE_AFTER;
+  const said = training.said && now < training.said.at + SAID_FOR ? training.said : undefined;
   const adjust = (by: number) => {
     adjustRest(training, by);
     setTarget(restTarget());
@@ -222,8 +225,21 @@ function Rest({ last }: { last: WorkoutSet | undefined }) {
   return (
     <section class={idle ? "rest idle" : part >= 1 ? "rest ready" : "rest"}>
       <div class="rest-fill" style={{ width: `${Math.min(100, part * 100)}%` }} />
-      <span class="rest-label">Rest</span>
-      <span class="rest-time num">{fmtClock(idle ? 0 : since)}</span>
+      {said ? (
+        <>
+          <span class="rest-said" role="status">
+            <span class="rest-label">{said.what}</span> <span class="cut">{said.set}</span>
+          </span>
+          <button type="button" class="rest-undo" onClick={() => training.unsay()}>
+            Undo
+          </button>
+        </>
+      ) : (
+        <>
+          <span class="rest-label">Rest</span>
+          <span class="rest-time num">{fmtClock(idle ? 0 : since)}</span>
+        </>
+      )}
       <div class="rest-goal">
         <button type="button" aria-label="Shorter rest" onClick={() => adjust(-REST_STEP)}>
           −

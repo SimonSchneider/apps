@@ -428,6 +428,44 @@ h2 {
   color: var(--muted);
 }
 
+/* What was just done to a set, in place of the time: "Logged" above "60 × 5". */
+.rest-said {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.rest-undo {
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+  margin-right: auto;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* On the narrowest phones "102.5 × 12" only just fits beside Undo. */
+@media (max-width: 350px) {
+  .rest {
+    gap: 6px;
+    padding-left: 12px;
+  }
+  .rest-said {
+    font-size: 16px;
+  }
+  .rest-undo {
+    padding: 0 2px;
+  }
+}
+
 .rest.ready {
   border-color: var(--accent);
 }
