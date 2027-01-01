@@ -146,6 +146,12 @@ test("a routine is made, and leads through a workout", async ({ page }) => {
   await page.getByRole("button", { name: "Done" }).click();
   await page.getByRole("button", { name: "Move Deadlift up" }).click();
   await expect(page.getByRole("listitem").first()).toContainText("Deadlift");
+  // Taking one out can be undone, and it's back in its place.
+  await page.getByRole("button", { name: "Remove Deadlift" }).click();
+  await expect(page.getByText("Deadlift removed")).toBeVisible();
+  await expect(page.getByRole("listitem")).toHaveText(["Squat↑↓×"]);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("listitem")).toHaveText(["Deadlift↑↓×", "Squat↑↓×"]);
   await expect(page.getByLabel("Routine name")).toHaveValue("Legs");
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("button", { name: "Back" }).click();

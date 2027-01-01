@@ -856,6 +856,11 @@ span.chip {
   opacity: 0.25;
 }
 
+/* Removing is apart from moving. */
+.tool:last-child {
+  margin-left: 8px;
+}
+
 /* Several are picked in a row, so Done stays in reach. */
 .picker:has(.bar-action) .bar {
   position: sticky;
