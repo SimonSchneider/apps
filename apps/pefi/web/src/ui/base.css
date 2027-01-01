@@ -294,6 +294,13 @@ table.figures .none {
   white-space: nowrap;
 }
 
+/* On the smallest phones the title is a step smaller: next to Back and the account, Yearly parameters was cut. */
+@media (max-width: 22.49rem) {
+  .top h1 {
+    font-size: var(--large);
+  }
+}
+
 .banner {
   display: flex;
   justify-content: space-between;

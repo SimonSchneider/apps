@@ -106,7 +106,9 @@
   color: var(--chart-muted);
 }
 
+/* What can be long gives way, so that the date and the amount are always whole: a name is the person's own, and may be any length. */
 .chart-readout-when span,
+.chart-readout-value > span,
 .chart-readout-band {
   min-width: 0;
   overflow: hidden;
@@ -115,6 +117,11 @@
 
 .chart-readout strong {
   flex: none;
+}
+
+/* The name gives way before the range does: half a range reads as another number. So much more, that the range's share of it is no part of a pixel, which would cut it too. */
+.chart-readout-value > .chart-readout-name {
+  flex-shrink: 99999;
 }
 
 .chart-readout-value strong {
@@ -308,8 +315,8 @@
 
 .chart .chart-legend {
   display: grid;
-  /* Two columns on a phone, and more where there's room. */
-  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  /* One column on a phone, where two cut names short that a line has room for, and more where there's room. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
   gap: 0 1rem;
   margin-top: 0.5rem;
   font-size: 0.875rem;
@@ -553,6 +560,17 @@
 
 .chart-ring-share {
   color: var(--chart-muted);
+}
+
+/* On the smallest phones the names have the room of the shares, which the ring's middle says for the part that is picked. */
+@media (max-width: 22.99rem) {
+  .chart-ring-row {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .chart-ring-share {
+    display: none;
+  }
 }
 
 .chart .chart-ring-items {

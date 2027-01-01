@@ -124,7 +124,7 @@ export function TimeChart(props: TimeChartProps) {
         {days.length > 0 && value && (
           <p class="chart-readout-value">
             {mode === "stacked" && <span class="chart-key-net" aria-hidden="true" />}
-            <span>{value.name}</span>
+            <span class="chart-readout-name">{value.name}</span>
             <strong>{value.text}</strong>
             {band && <span class="chart-readout-band">{amountRange(band.lo, band.hi, currency)}</span>}
           </p>

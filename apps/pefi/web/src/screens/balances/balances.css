@@ -63,6 +63,8 @@
 
 .checkin-who {
   display: grid;
+  /* As wide as its column and no wider, so that a long word breaks instead of running under the field. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   min-height: 3rem;
   text-decoration: none;
@@ -75,9 +77,24 @@
   overflow-wrap: break-word;
 }
 
+/* The field and what is under it are the row's own, so that an error has the whole row and not the field's width, where it took six lines. */
 .checkin-entry {
-  display: grid;
+  display: contents;
+}
+
+.checkin-who {
+  grid-row: 1 / span 2;
+}
+
+.checkin-row > .checkin-entry > * {
+  grid-column: 2;
   min-width: 0;
+}
+
+.checkin-row > .checkin-entry > .field-cell-error {
+  grid-column: 1 / -1;
+  padding-bottom: var(--s1);
+  text-align: start;
 }
 
 /* The line is always there, so that a change doesn't move the rows beneath. */
@@ -453,15 +470,30 @@ button.cell:hover {
   scroll-margin: 5rem 1rem 1rem 11rem;
 }
 
+/*
+ * As wide as its field, and under it. Wider, it made its column grow, and the
+ * table then scrolled its start behind the dates when the next cell was
+ * entered: so it takes more lines instead, and is in sight whenever its field is.
+ */
 .table-wrap td .field-cell-error {
   display: block;
-  max-width: 12rem;
+  width: 7.5rem;
+  margin-left: auto;
+  padding-bottom: var(--s1);
+  text-align: start;
   white-space: normal;
+  scroll-margin: 5rem 1rem 1rem 11rem;
 }
 
 @media (min-width: 48rem) {
   .table-wrap {
     max-height: calc(100dvh - 13.5rem);
+  }
+
+  /* A wide window has room for a wider column. */
+  .table-wrap td .field-cell-error {
+    width: auto;
+    max-width: 12rem;
   }
 }
 
@@ -588,5 +620,34 @@ button.cell:hover {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
     gap: var(--s4);
+  }
+}
+
+/*
+ * The smallest phones. Beside a field or a sparkline, a name had a column so
+ * narrow that Checking broke after its seventh letter. So the check-in has its
+ * field under the name, and the list of accounts goes without the sparkline.
+ */
+@media (max-width: 22.99rem) {
+  .checkin-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--s1);
+  }
+
+  .checkin-who {
+    grid-row: auto;
+    min-height: 0;
+  }
+
+  .checkin-row > .checkin-entry > * {
+    grid-column: 1;
+  }
+
+  .account-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .account-row .chart-spark {
+    display: none;
   }
 }

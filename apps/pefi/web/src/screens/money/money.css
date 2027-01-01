@@ -190,6 +190,13 @@ div.transfer-row > .icon {
   margin-top: 0.125rem;
 }
 
+/* The name of an Event can be longer than the line. */
+.transfer-facts > .mark {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .transfer-category {
   display: inline-flex;
   align-items: center;

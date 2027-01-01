@@ -37,8 +37,10 @@
   text-align: start;
 }
 
+/* Next to each other where both fit, and one under the other on the smallest phones. */
 .overview-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--s2);
   margin-top: var(--s4);
 }
