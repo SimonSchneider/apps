@@ -22,7 +22,7 @@ Everything else is inferred:
 - **Rest timer**: starts on its own when a set is logged, and beeps/vibrates at the target (adjust with − / + on the timer).
 - Logged one too many? For ten seconds the rest timer says what was logged, with **Undo**. A second tap on *Log set* right after the first does nothing.
 - **PR** badge when a working set is heavier than anything in earlier workouts.
-- Started one by mistake? **Discard workout** under *Resume workout* throws it away. It asks first if sets are logged, and can be undone for ten seconds.
+- Started one by mistake? **Discard workout** under *Resume workout* throws it away. For ten seconds **Undo** brings it back as it was, sets included.
 - A workout left open is closed automatically after 4 hours without a set.
 
 Tap any logged set to correct or delete it. Closing the app or loading the page

@@ -4,12 +4,12 @@ import { AccountLink } from "platform/ui/account.tsx";
 import { Dialog } from "platform/ui/dialog.tsx";
 import { BackLink } from "platform/ui/router.tsx";
 import { edit } from "../log/edits.ts";
-import { fmtSet, parseNumber, stepValue } from "../log/logic.ts";
+import { fmtSet, fmtWeight, parseNumber, stepValue } from "../log/logic.ts";
 import type { WorkoutSet } from "../log/types.ts";
 import { useApp, useTraining } from "./context.tsx";
 import { useWide } from "./wide.ts";
 
-export const WEIGHT_STEP = 2.5;
+const WEIGHT_STEP = 2.5;
 
 /** "1 set", "2 sets". */
 export const plural = (n: number, one: string, many = `${one}s`): string => `${Math.round(n).toLocaleString()} ${n === 1 ? one : many}`;
@@ -47,10 +47,11 @@ export function Header(props: { title: ComponentChildren; name?: string; back?: 
   );
 }
 
-/** Big − / value / + control. The value can also be typed. */
-export function Stepper(props: { label: string; value: number; step: number; decimals?: number; min?: number; max?: number; onChange: (value: number) => void }) {
+/** Big − / value / + control. The value can also be typed. zero is what it says for 0 while nobody is typing there. */
+export function Stepper(props: { label: string; value: number; step: number; decimals?: number; min?: number; max?: number; zero?: string; onChange: (value: number) => void }) {
   const { label, value, step, decimals = 0, min = 0, max = 999 } = props;
   const [typed, setTyped] = useState<string>();
+  const number = String(Math.round(value * 100) / 100);
   const by = (dir: number) => () => {
     setTyped(undefined);
     props.onChange(Math.min(max, Math.max(min, stepValue(value, step, dir))));
@@ -66,8 +67,13 @@ export function Stepper(props: { label: string; value: number; step: number; dec
           inputMode={decimals ? "decimal" : "numeric"}
           aria-label={label}
           autocomplete="off"
-          value={typed ?? String(Math.round(value * 100) / 100)}
-          onFocus={(e) => e.currentTarget.select()}
+          value={typed ?? (value === 0 && props.zero ? props.zero : number)}
+          onFocus={(e) => {
+            // The number is what's typed over, also where the field said it in a word.
+            e.currentTarget.value = number;
+            e.currentTarget.select();
+            setTyped(number);
+          }}
           onInput={(e) => {
             setTyped(e.currentTarget.value);
             const v = parseNumber(e.currentTarget.value, { min, max, decimals });
@@ -83,6 +89,11 @@ export function Stepper(props: { label: string; value: number; step: number; dec
       </button>
     </div>
   );
+}
+
+/** The weight of a set. None is bodyweight, and says so as everywhere else. */
+export function WeightStepper(props: { value: number; onChange: (value: number) => void }) {
+  return <Stepper label="kg" value={props.value} step={WEIGHT_STEP} decimals={2} zero={fmtWeight(0)} onChange={props.onChange} />;
 }
 
 export function WarmupToggle(props: { on: boolean; onChange: (on: boolean) => void }) {
@@ -125,7 +136,7 @@ function EditSet({ set, number, onDeleted }: { set: WorkoutSet; number: number; 
       <h2>
         {nameOf(set.exerciseId)}, set {number}
       </h2>
-      <Stepper label="kg" value={weight} step={WEIGHT_STEP} decimals={2} onChange={(v) => change({ weight: v })} />
+      <WeightStepper value={weight} onChange={(v) => change({ weight: v })} />
       <Stepper label="reps" value={reps} step={1} min={1} onChange={(v) => change({ reps: v })} />
       <WarmupToggle on={warmup} onChange={(v) => change({ warmup: v })} />
       <button
@@ -163,17 +174,7 @@ export function Sheet(props: { children: ComponentChildren }) {
   return <Dialog onClose={() => show()}>{props.children}</Dialog>;
 }
 
-/** Asks before something that can't be undone. Show it with show() from useApp. */
-export function Confirm(props: { question: string; text?: string; action: string; onConfirm: () => void }) {
-  const { show } = useApp();
-  const confirm = () => {
-    show();
-    props.onConfirm();
-  };
-  return <ConfirmDialog title={props.question} text={props.text} action={props.action} onClose={() => show()} onConfirm={confirm} />;
-}
-
-/** The same, for a screen that shows it itself. */
+/** Asks before something that can't be undone. */
 export function ConfirmDialog(props: { title: string; text?: string | undefined; action: string; onConfirm: () => void; onClose: () => void }) {
   return (
     <Dialog onClose={props.onClose}>

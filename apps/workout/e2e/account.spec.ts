@@ -93,6 +93,8 @@ test("an ended session is said on every screen, but not above the Log button", a
     await page.goto(path);
     await expect(notice).toBeVisible();
   }
+  // On the account's own screen it's the one way to sign in, as everywhere else.
+  await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveCount(1);
   // It says what the line on the home screen would.
   await page.goto("/");
   await expect(notice).toBeVisible();

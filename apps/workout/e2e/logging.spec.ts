@@ -95,6 +95,30 @@ test("a logged set and a deleted one can be taken back", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Edit set 1: 60 × 5" })).toBeVisible();
 });
 
+test("what the rest timer says waits while a pointer or the keyboard is on it", async ({ page }) => {
+  await page.clock.install();
+  await start(page, "Squat");
+  await logSet(page, 60, 5);
+  const said = page.getByRole("status").filter({ hasText: "Logged 60 × 5" });
+  const undo = page.getByRole("button", { name: "Undo" });
+  await expect(said).toBeVisible();
+  await page.clock.fastForward(9_000);
+  await undo.hover();
+  await page.clock.fastForward(20_000);
+  await expect(said).toBeVisible();
+  // Let go of, it has its ten seconds again.
+  await page.getByRole("button", { name: /^Log / }).hover();
+  await page.clock.fastForward(9_000);
+  await expect(said).toBeVisible();
+  await undo.focus();
+  await page.clock.fastForward(20_000);
+  await expect(said).toBeVisible();
+  await undo.blur();
+  await page.clock.fastForward(11_000);
+  await expect(said).toBeHidden();
+  await expect(page.getByText("Rest", { exact: true })).toBeVisible();
+});
+
 test("a workout goes on where it was after the app was closed", async ({ page }) => {
   await start(page, "Squat");
   await logSet(page, 60, 5);
@@ -123,16 +147,99 @@ test("a workout goes on where it was after the app was closed", async ({ page })
   expect(await page.evaluate(() => localStorage.getItem("workout.open"))).toBeNull();
 });
 
-test("a discarded workout can come back", async ({ page }) => {
+test("a workout is discarded without a question, and comes back as it was", async ({ page }) => {
   await start(page, "Squat");
   await logSet(page, 60, 5);
+  await page.getByRole("button", { name: "Next exercise" }).click();
+  await pick(page, "Farmer walk");
+  await page.getByLabel("kg", { exact: true }).fill("32.5");
   await page.getByRole("link", { name: "Back" }).click();
   await page.getByRole("button", { name: "Discard workout" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Discard workout" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByText("Workout discarded")).toBeVisible();
   await expect(page.getByRole("button", { name: "Start workout" })).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await page.getByRole("button", { name: "Resume workout" }).click();
+  // At the exercise it was at, with what was dialled in, and the set that was logged.
+  await expect(page.getByRole("button", { name: "Exercise: Farmer walk" })).toBeVisible();
+  await expect(page.getByLabel("kg", { exact: true })).toHaveValue("32.5");
+  await page.getByRole("button", { name: "‹ Previous Squat" }).click();
   await expect(page.getByRole("button", { name: "Edit set 1: 60 × 5" })).toBeVisible();
+});
+
+test("Enter in the search for an exercise takes what was typed", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start workout" }).click();
+  const search = page.getByRole("searchbox");
+  // A name that isn't there is a new exercise.
+  await search.fill("Zercher squat");
+  await search.press("Enter");
+  await expect(page.getByRole("button", { name: "Exercise: Zercher squat" })).toBeVisible();
+  // The exercise of that very name, though others have it in theirs.
+  await page.getByRole("button", { name: "Next exercise" }).click();
+  await search.fill("squat");
+  await expect(page.getByRole("button", { name: /^Front Squat/ })).toBeVisible();
+  await search.press("Enter");
+  await expect(page.getByRole("button", { name: "Exercise: Squat" })).toBeVisible();
+  // The only one that's left.
+  await page.getByRole("button", { name: /^(Next|Other) exercise$/ }).click();
+  await search.fill("thru");
+  await search.press("Enter");
+  await expect(page.getByRole("button", { name: "Exercise: Hip Thrust" })).toBeVisible();
+  // With several left, the keyboard goes and the list is there to choose from.
+  await page.getByRole("button", { name: /^(Next|Other) exercise$/ }).click();
+  await search.fill("press");
+  await search.press("Enter");
+  await expect(search).not.toBeFocused();
+  await expect(search).toHaveValue("press");
+  await expect(page.getByRole("button", { name: /^Leg Press/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add “press”" })).toBeVisible();
+});
+
+test("the first list of exercises says what it is", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start workout" }).click();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Common exercises"]);
+  await pick(page, "Squat");
+  await logSet(page, 60, 5);
+  await page.getByRole("button", { name: "Next exercise" }).click();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Your exercises", "More"]);
+});
+
+test("no weight is bodyweight where it's dialled in too", async ({ page }) => {
+  await start(page, "Pull-Up");
+  const kg = page.getByLabel("kg", { exact: true });
+  await expect(kg).toHaveValue("20");
+  await kg.fill("0");
+  await kg.press("Enter");
+  await expect(kg).toHaveValue("BW");
+  // It's a number again to type over, and to count up from.
+  await kg.focus();
+  await expect(kg).toHaveValue("0");
+  await page.getByRole("button", { name: "Increase kg" }).click();
+  await expect(kg).toHaveValue("2.5");
+  await page.getByRole("button", { name: "Decrease kg" }).click();
+  await expect(kg).toHaveValue("BW");
+  await page.getByLabel("reps", { exact: true }).fill("6");
+  await page.getByRole("button", { name: "Log set 1" }).click();
+  await page.getByRole("button", { name: "Edit set 1: BW × 6" }).click();
+  await expect(page.getByRole("dialog").getByLabel("kg", { exact: true })).toHaveValue("BW");
+});
+
+test("last time's warm-up is marked as one, and as easy to read as the other sets", async ({ page }) => {
+  await start(page, "Squat");
+  await page.getByRole("button", { name: "Warm-up", exact: true }).click();
+  await logSet(page, 40, 5);
+  await logSet(page, 60, 5);
+  await page.getByRole("button", { name: "Finish" }).click();
+  await page.getByRole("link", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Start workout" }).click();
+  await expect(page.getByText("Last time")).toBeVisible();
+  const [warm, working] = [page.getByText("40 × 5", { exact: true }), page.getByText("60 × 5", { exact: true })];
+  expect(await warm.evaluate((set) => getComputedStyle(set, "::before").content)).toBe('"W"');
+  expect(await working.evaluate((set) => getComputedStyle(set, "::before").content)).toBe("none");
+  // And not dimmed.
+  await expect(warm).toHaveCSS("opacity", "1");
 });
 
 test("a routine is made, and leads through a workout", async ({ page }) => {
@@ -183,7 +290,6 @@ test("a message stays as long as it takes to read, and Undo is big enough for a 
   await logSet(page, 60, 5);
   await page.getByRole("link", { name: "Back" }).click();
   await page.getByRole("button", { name: "Discard workout" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Discard workout" }).click();
   const undo = page.getByRole("button", { name: "Undo" });
   expect((await undo.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await undo.click();

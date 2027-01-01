@@ -129,11 +129,16 @@ test("a workout without sets leaves nothing, and a discarded one can come back",
   const session = t.active()!;
   t.logSet(session, "ex-squat", t.draftFor(session, "ex-squat"));
   const sets = t.sets();
+  // It's at another exercise than that of its last set, with something dialled in.
+  t.choose("Row");
+  t.dial(t.draftFor(session, "ex-row"), { weight: 42.5 });
   const { undo } = t.discard(session);
   assert.deepEqual([t.sessions(), t.sets()], [[], []]);
   undo();
   assert.deepEqual(t.active(), session);
   assert.deepEqual(t.sets(), sets);
+  assert.equal(t.current(session), "ex-row", "it goes on where it was");
+  assert.equal(t.draftFor(session, "ex-row").weight, 42.5);
 });
 
 test("workouts that were forgotten are closed when the app starts", async () => {
@@ -147,4 +152,28 @@ test("workouts that were forgotten are closed when the app starts", async () => 
   assert.equal(t.active()?.id, recent);
   assert.equal(t.log.get("session", old)!.endedAt, now - 29 * HOUR);
   assert.equal(t.log.get("session", empty), undefined);
+});
+
+test("what was just done is said for ten seconds, and waits while someone is on it", async () => {
+  const t = await training();
+  t.start(null);
+  t.choose("Squat");
+  const session = t.active()!;
+  t.logSet(session, "ex-squat", t.draftFor(session, "ex-squat"));
+  const at = t.said!.at;
+  assert.equal(t.saying(at + 9_000)?.what, "Logged");
+  assert.equal(t.saying(at + 10_000), undefined);
+
+  // Held, it stays past its time, and let go of it has its whole time again.
+  t.hold(true, at + 9_000);
+  assert.equal(t.saying(at + 30_000)?.what, "Logged");
+  t.hold(false, at + 30_000);
+  assert.equal(t.saying(at + 39_000)?.what, "Logged");
+  assert.equal(t.saying(at + 40_000), undefined);
+  // Not for ever, with a pointer left lying on it.
+  t.hold(true, at + 39_000);
+  assert.equal(t.saying(at + 60_000), undefined);
+  // What's gone isn't brought back by touching where it was.
+  t.hold(false, at + 61_000);
+  assert.equal(t.saying(at + 61_000), undefined);
 });

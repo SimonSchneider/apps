@@ -4,6 +4,7 @@ import { fmtDay, fmtDuration, prSetIds, summarize } from "../log/logic.ts";
 import type { Session } from "../log/types.ts";
 import { useWorkoutActions } from "../ui/actions.ts";
 import { useApp, useTraining } from "../ui/context.tsx";
+import { timeValue } from "../ui/format.ts";
 import { Header, plural, SetChip } from "../ui/widgets.tsx";
 import { useRoutines } from "./Routines.tsx";
 
@@ -26,8 +27,9 @@ export function PastWorkout({ session }: { session: Session }) {
     <main class="view session">
       <Header title={fmtDay(session.startedAt)} back="/" />
       <p class="stats num">
-        {open && "In progress · "}
-        {fmtDuration((session.endedAt ?? Date.now()) - session.startedAt)} · {plural(count, "set")}
+        {[open && "In progress", training.routineName(session), `started ${timeValue(session.startedAt)}`, fmtDuration((session.endedAt ?? Date.now()) - session.startedAt), plural(count, "set")]
+          .filter(Boolean)
+          .join(" · ")}
       </p>
       {open && (
         <button type="button" class="btn primary" onClick={actions.resume}>

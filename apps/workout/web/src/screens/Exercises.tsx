@@ -10,7 +10,7 @@ import { useApp, useTraining } from "../ui/context.tsx";
 import { date, int, kg, shortDate } from "../ui/format.ts";
 import { Choice, ExerciseNames, Field, FilterList, useRange } from "../ui/lists.tsx";
 import { useWide } from "../ui/wide.ts";
-import { Confirm, plural, Sheet } from "../ui/widgets.tsx";
+import { plural, Sheet } from "../ui/widgets.tsx";
 
 interface Exercise {
   id: string;
@@ -99,7 +99,7 @@ function Detail({ exercise }: { exercise: Exercise }) {
           <button
             type="button"
             class="button small danger"
-            onClick={() => (count ? show(<Confirm question={`Delete ${name} and its ${plural(count, "set")}?`} action="Delete exercise" onConfirm={remove} />) : remove())}
+            onClick={remove}
           >
             Delete
           </button>
@@ -218,7 +218,7 @@ function History({ history }: { history: S.Workout[] }) {
                 <span class="set-list">
                   {S.groupByWeight(S.workingSets(w.sets)).map((g, i) => (
                     <span key={i}>
-                      {fmtWeight(g.weight)} × {g.reps.join(", ")}
+                      {fmtWeight(g.weight)}&nbsp;×&nbsp;{g.reps.join(", ")}
                     </span>
                   ))}
                 </span>
