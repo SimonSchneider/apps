@@ -6,7 +6,7 @@ import { fmtDay, fmtDuration, fmtSet, fmtWeight, parseNumber, previousSets, prSe
 import * as S from "../log/stats.ts";
 import type { Session, WorkoutSet } from "../log/types.ts";
 import { useWorkoutActions } from "../ui/actions.ts";
-import { exercisePath, workoutPath } from "../ui/address.ts";
+import { exercisePath, idIn, workoutPath } from "../ui/address.ts";
 import { useApp, useTraining } from "../ui/context.tsx";
 import { date, dateValue, fullDate, int, readStart, timeValue } from "../ui/format.ts";
 import { ExerciseNames, Field, FilterList, type Group } from "../ui/lists.tsx";
@@ -120,7 +120,13 @@ function Detail({ session, prs, onRemove }: { session: Session; prs: Set<string>
             class="button small danger"
             onClick={() => {
               onRemove(session);
-              toast("Workout deleted", deleteWorkout(log, session).undo);
+              // The one that's going on is also forgotten where the device keeps what isn't logged yet.
+              const { undo } = open ? training.discard(session) : deleteWorkout(log, session);
+              toast("Workout deleted", () => {
+                undo();
+                // Back to it, to see that it's there again, unless they have gone elsewhere since.
+                if (idIn("/session/:id", location.pathname) || location.pathname === "/session") navigate(workoutPath(session.id), { replace: true });
+              });
             }}
           >
             Delete
