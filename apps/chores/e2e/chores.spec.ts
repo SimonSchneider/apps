@@ -504,6 +504,13 @@ test("someone who may only view a list is told so, and has no form to fill in", 
   await expect(bert.getByLabel("Name of the list")).toBeDisabled();
   await expect(bert.getByRole("list", { name: "People" }).getByRole("listitem").last()).toHaveText(`${name} (you)Can only view`);
 
+  // Among all lists, the one whose circles don't react is named.
+  await newList(bert, "Own");
+  await bert.goto("/");
+  await expect(tick(bert, "Dehumidifier")).toBeDisabled();
+  const among = bert.getByText("You can view Cellar, but not change it.");
+  await expect(among).toBeVisible();
+
   // An invitation that nobody used can be withdrawn.
   await anna.getByRole("button", { name: "Invite someone" }).click();
   await anna.getByRole("button", { name: "Withdraw" }).click();

@@ -46,6 +46,8 @@ export function Chores(props: { list?: string }) {
   const list = props.list ? store.get("list", props.list) : lists.length === 1 ? lists[0] : undefined;
   if (props.list && !list) return <Missing list />;
   const canAdd = (list ? [list] : lists).some((l) => store.can("editor", l.id));
+  // Among all lists, those whose circles don't react.
+  const viewed = lists.filter((l) => !store.can("editor", l.id));
   const base = list ? `/lists/${list.id}` : "";
   return (
     <Screen
@@ -99,6 +101,11 @@ export function Chores(props: { list?: string }) {
             </button>
           </nav>
           {list && !canAdd && <p class="hint">{app.texts.people!.viewOnly("list")}</p>}
+          {!list && viewed.length > 0 && (
+            <p class="hint">
+              You can view {new Intl.ListFormat("en-GB").format(viewed.map((l) => l.name))}, but not change {viewed.length === 1 ? "it" : "them"}.
+            </p>
+          )}
           <ToDo key={list?.id} list={list} lists={lists} />
           {canAdd && (
             <Link href={`${base}/new`} class="button primary float">
