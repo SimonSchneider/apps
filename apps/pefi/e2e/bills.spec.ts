@@ -262,6 +262,9 @@ for (const [size, device] of Object.entries(sizes)) {
       await expect(sum(page)).toContainText(has(amount(9000)));
       await expect(sum(page)).toContainText("1 bill isn’t counted");
       await expect(billsOf(page, "Home").nth(1)).toContainText("Disabled");
+      // What it shows is what it would cost, and says so.
+      await expect(billsOf(page, "Home").nth(1).locator(".bill-costs")).toContainText(/a year\s*if switched on$/);
+      await expect(billsOf(page, "Home").nth(0).locator(".bill-costs")).not.toContainText("if switched on");
       await page.getByRole("link", { name: "Add a bill account" }).click();
       await sheet.getByLabel("Name", { exact: true }).fill("Subscriptions");
       await sheet.getByRole("button", { name: "Add the bill account" }).click();
@@ -285,6 +288,30 @@ for (const [size, device] of Object.entries(sizes)) {
   });
 }
 
+test("a new bill that has several bill accounts to choose from asks for one, and says nothing is wrong before one is chosen", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
+  await rateServer(page, { EURSEK: 11.5 });
+  const made = withBills();
+  await openMade(page, { ...made, bill_account: [...made.bill_account!, row.billAccount("bills-cabin-0123456789abcdef0123", { name: "Cabin", from_account_id: null })], event: [row.event("event-move-00001", 20878, { name: "Move" })] });
+  await page.goto("/future");
+  await page.getByRole("link", { name: /^Move/ }).click();
+  // As an Event's page leads to it: the Event is filled in, and the bill account isn't.
+  await page.getByRole("region", { name: "What it adds" }).getByRole("link", { name: "A bill", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "New bill" });
+  const account = sheet.getByLabel("Bill account", { exact: true });
+  await expect(account.locator("option:checked")).toHaveText("Choose…");
+  await expect(sheet.getByRole("alert")).toHaveCount(0);
+  await expect(account).not.toHaveAttribute("aria-invalid", "true");
+  await sheet.getByLabel("Name", { exact: true }).fill("Storage");
+  // It still can't be added without one.
+  await expect(sheet.getByRole("button", { name: "Add the bill" })).toBeDisabled();
+  await expect(sheet.getByRole("alert")).toHaveCount(0);
+  await account.selectOption({ label: "Cabin" });
+  await sheet.getByRole("button", { name: "Add the bill" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Storage" })).toBeVisible();
+  await expect.poll(async () => (await written(page)).at(-1)).toMatchObject({ type: "bill", fields: { name: "Storage" } });
+});
+
 test("a bill made for an Event is in it, and so is its amount", async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
   await rateServer(page, { EURSEK: 11.5 });
@@ -305,9 +332,9 @@ test("a bill made for an Event is in it, and so is its amount", async ({ page })
   await expect(part(page, "Amounts").getByRole("listitem")).toHaveText([inOrder("From 1 Mar 2027", `${amount(800)} a month`)]);
   await expect.poll(async () => (await written(page)).at(-1)).toMatchObject({ type: "billAmount", fields: { event, startOffset: 0, period: "monthly" } });
   // The Event is in 2027: nothing is charged yet.
-  await expect(today(page)).toContainText("Nothing now.");
+  await expect(today(page)).toContainText("Not started.");
   await page.getByRole("link", { name: "Back" }).click();
-  await expect(page.getByRole("list", { name: "Its bills" }).getByRole("listitem").last()).toHaveText(inOrder("Storage", "Nothing now", "Move"));
+  await expect(page.getByRole("list", { name: "Its bills" }).getByRole("listitem").last()).toHaveText(inOrder("Storage", "Not started", "Move"));
 });
 
 test("a bill account that doesn't pay once a month warns about its bills by the year, and no number changes", async ({ page }) => {

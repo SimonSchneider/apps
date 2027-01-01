@@ -14,7 +14,7 @@ import { moneyPlace } from "../links.ts";
 import { amountTypeError, eventError, onceOnStart, recurrenceError, recurrenceWritten, startError } from "./checks.ts";
 import { duplicate } from "./duplicate.ts";
 import { Ends } from "./Ends.tsx";
-import { rowOf, stateNames } from "./list.ts";
+import { markOf, rowOf } from "./list.ts";
 import { amountTypes } from "./NewTransfer.tsx";
 import { directionOf, recurrenceLong } from "./said.ts";
 
@@ -68,7 +68,7 @@ function todayOf(h: Household, transfer: Row<"transfer">): Today {
           : row.end !== null
             ? `Until ${shortDate(row.end)}.`
             : undefined;
-    return { shown: row, amount: row.amount, state: stateNames[row.state], why, waitsFor: null, error: undefined };
+    return { shown: row, amount: row.amount, state: markOf(row, today), why, waitsFor: null, error: undefined };
   }
   const out = all.value.leftOut.find((t) => t.id === transfer.id);
   const event = h.book.event.find((e) => e.id === out?.event);

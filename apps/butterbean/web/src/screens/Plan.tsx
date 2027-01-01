@@ -31,7 +31,7 @@ import { maxLength } from "../schema.ts";
 import { savedWeek, saveWeek } from "../session.ts";
 import { suggest } from "../suggest.ts";
 import { app } from "platform/app.ts";
-import type { Row } from "platform/sync/store.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { BeanTile, Photo, Thumbnail } from "../ui/photo.tsx";
 import { Link, navigate, useSearch } from "platform/ui/router.tsx";
@@ -619,49 +619,51 @@ function EditMeal(props: { meal: Row<"meal">; onClose: () => void }) {
 
 function AddMeal(props: { plan: string; day: string; onClose: () => void }) {
   const store = useStore();
+  const wide = useWide();
   const [slot, setSlot] = useState<Slot>("dinner");
   const [text, setText] = useState("");
   const query = text.trim().toLowerCase();
   const queued = queue(store, props.plan).filter((q) => titleOf(store, q).toLowerCase().includes(query));
+  const except = new Set(queued.map((q) => q.recipe));
+  const done = (add: () => void) => () => {
+    add();
+    props.onClose();
+  };
+  const fromQueue = (q: Row<"queued">) => done(() => scheduleQueued(store, q, props.day, slot));
+  const recipe = (r: Row<"recipe">) => done(() => addMeal(store, props.plan, props.day, { recipe: r }, { slot }));
+  const words = done(() => addMeal(store, props.plan, props.day, { title: text }, { slot }));
+  // Enter takes what's first in the list: a recipe of that name rather than only the words.
+  const found = query ? recipesFor(store, query, except)[0] : undefined;
+  const first = queued[0] ? fromQueue(queued[0]) : found ? recipe(found) : words;
   return (
     <Sheet title={nameDay(props.day)} onClose={props.onClose}>
-      <SlotField value={slot} onChange={setSlot} />
-      <input
-        type="search"
-        class="search"
-        value={text}
-        maxLength={maxLength.meal.title}
-        placeholder="Find a recipe, or write anything"
-        aria-label="What to eat"
-        onInput={(e) => setText(e.currentTarget.value)}
-      />
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (query) first();
+        }}
+      >
+        <SlotField value={slot} onChange={setSlot} />
+        <input
+          type="search"
+          class="search"
+          value={text}
+          maxLength={maxLength.meal.title}
+          placeholder="Find a recipe, or write anything"
+          aria-label="What to eat"
+          // With a keyboard at hand, typing searches at once. On a phone it would cover the recipes.
+          autofocus={wide}
+          onInput={(e) => setText(e.currentTarget.value)}
+        />
+      </form>
       <div class="picker">
-        {query && (
-          <button
-            type="button"
-            class="wide"
-            onClick={() => {
-              addMeal(store, props.plan, props.day, { title: text }, { slot });
-              props.onClose();
-            }}
-          >
-            Add “{text.trim()}”
-          </button>
-        )}
         {queued.length > 0 && (
           <>
             <h3>From the queue</h3>
             <ul class="rows" aria-label="From the queue">
               {queued.map((q) => (
                 <li key={q.id}>
-                  <button
-                    type="button"
-                    class="row-link"
-                    onClick={() => {
-                      scheduleQueued(store, q, props.day, slot);
-                      props.onClose();
-                    }}
-                  >
+                  <button type="button" class="row-link" onClick={fromQueue(q)}>
                     <Thumbnail recipe={q.recipe ? store.get("recipe", q.recipe) : undefined} />
                     <span>{titleOf(store, q)}</span>
                     <Icon name="plus" />
@@ -671,14 +673,15 @@ function AddMeal(props: { plan: string; day: string; onClose: () => void }) {
             </ul>
           </>
         )}
-        <RecipeChoices
-          query={query}
-          except={new Set(queued.map((q) => q.recipe))}
-          onChoose={(recipe) => {
-            addMeal(store, props.plan, props.day, { recipe }, { slot });
-            props.onClose();
-          }}
-        />
+        <RecipeChoices query={query} except={except} onChoose={(r) => recipe(r)()} />
+        {query && (
+          <>
+            {first !== words && <h3>Without a recipe</h3>}
+            <button type="button" class="wide" onClick={words}>
+              Add “{text.trim()}”
+            </button>
+          </>
+        )}
       </div>
     </Sheet>
   );
@@ -686,12 +689,17 @@ function AddMeal(props: { plan: string; day: string; onClose: () => void }) {
 
 const MOST = 50;
 
+/** The recipes whose name has the words, by name. */
+function recipesFor(store: Store, query: string, except: Set<string | null>): Row<"recipe">[] {
+  return store
+    .all("recipe")
+    .filter((r) => !except.has(r.id) && r.title.toLowerCase().includes(query))
+    .sort((a, b) => a.title.localeCompare(b.title) || (a.id < b.id ? -1 : 1));
+}
+
 export function RecipeChoices(props: { query: string; except: Set<string | null>; onChoose: (recipe: Row<"recipe">) => void }) {
   const store = useStore();
-  const found = store
-    .all("recipe")
-    .filter((r) => !props.except.has(r.id) && r.title.toLowerCase().includes(props.query))
-    .sort((a, b) => a.title.localeCompare(b.title) || (a.id < b.id ? -1 : 1));
+  const found = recipesFor(store, props.query, props.except);
   const cooked = lastCooked(store);
   if (found.length === 0) return null;
   return (
@@ -781,7 +789,8 @@ function Queue(props: { plan: string; dragging: Dragging | undefined }) {
           const average = recipe && stars.get(recipe.id)?.average;
           const tile = (
             <>
-              {wide ? <Thumbnail recipe={recipe} /> : recipe?.photo ? <Photo id={recipe.photo} class="tile" /> : <BeanTile title={title} />}
+              {/* Without the name on it: on a phone the tile is small, its buttons are on it, and the name is right below. */}
+              {wide ? <Thumbnail recipe={recipe} /> : recipe?.photo ? <Photo id={recipe.photo} class="tile" /> : <BeanTile />}
               <div class="tile-text">
                 <strong>{title}</strong>
                 {uses && <FromHome text={uses} />}

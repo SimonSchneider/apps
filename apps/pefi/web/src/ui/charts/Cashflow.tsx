@@ -54,6 +54,12 @@ export function Cashflow(props: CashflowProps) {
   const pickNode = (id: string) => setPicked(node?.id === id ? null : { node: id });
   const pickFlow = (index: number) => setPicked(flow?.index === index ? null : { flow: index });
   const name = (id: string) => nodes.get(id)?.name ?? "";
+  // A name is two short lines, some 30 px. It is tapped up to 7 px above and below them too, which makes 44, but never into the name of a neighbour in its column.
+  const reach = (n: PlacedNode): number => {
+    const middle = (of: PlacedNode) => of.top + of.height / 2;
+    const apart = arranged.nodes.filter((other) => other !== n && other.layer === n.layer).map((other) => Math.abs(middle(other) - middle(n)));
+    return Math.max(0, Math.min(7, ...apart.map((distance) => (distance - 30) / 2)));
+  };
   // The widest first, so that a thin flow is on top of a wide one and can be tapped.
   const drawn = useMemo(() => [...arranged.flows].sort((a, b) => b.width - a.width), [arranged]);
   const own = node ? arranged.flows.filter((f) => f.from === node.id || f.to === node.id).sort((a, b) => Number(a.from === node.id) - Number(b.from === node.id) || b.amount - a.amount) : [];
@@ -106,7 +112,7 @@ export function Cashflow(props: CashflowProps) {
                 key={n.id}
                 type="button"
                 class={`chart-button chart-flow-node${litNode(n) ? "" : " chart-dim"}`}
-                style={{ left: `${x(n.layer) + BAR + 4}px`, top: `${n.top + n.height / 2}px`, maxWidth: `${room(n.layer)}px` }}
+                style={{ left: `${x(n.layer) + BAR + 4}px`, top: `${n.top + n.height / 2}px`, maxWidth: `${room(n.layer)}px`, "--reach": `${reach(n)}px` }}
                 aria-pressed={n === node}
                 ref={(el) => void (el ? buttons.current.set(n.id, el) : buttons.current.delete(n.id))}
                 onKeyDown={(e) => {

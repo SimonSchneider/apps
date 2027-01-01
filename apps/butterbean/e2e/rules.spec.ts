@@ -24,8 +24,16 @@ test("ingredients are always skipped or replaced, also offline", async ({ browse
   await goOffline(page);
 
   const line = page.getByRole("region", { name: "Ingredients" }).getByRole("listitem");
+  // A tap on a line chooses nothing by itself: a rule goes for everyone's recipes.
   await page.getByRole("button", { name: "1 dl koriander" }).click();
   await expect(page.getByLabel("Goes for")).toHaveValue(/./); // the household
+  const choices = page.getByRole("group", { name: "What to do with it" }).getByRole("button");
+  await expect(choices).toHaveCount(4);
+  for (const choice of await choices.all()) await expect(choice).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await page.getByLabel("Ingredient", { exact: true }).press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", { name: "Always skip" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(line.nth(2)).toHaveText("1 dl korianderAlways skipped");
 

@@ -1,4 +1,4 @@
-import { Link, navigate, usePath } from "platform/ui/router.tsx";
+import { goAside, Link, usePath } from "platform/ui/router.tsx";
 
 const views = [
   { href: "/balances", name: "Check-in" },
@@ -13,7 +13,7 @@ export function Tabs() {
     <nav class="tabs" aria-label="Balances">
       {views.map((view) => (
         // Going from one to the other isn't a step to go back through.
-        <Link key={view.href} href={view.href} aria-current={path === view.href ? "page" : undefined} onFollow={(href) => navigate(href, { replace: true })}>
+        <Link key={view.href} href={view.href} aria-current={path === view.href ? "page" : undefined} onFollow={goAside}>
           {view.name}
         </Link>
       ))}

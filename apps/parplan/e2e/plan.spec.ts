@@ -271,6 +271,25 @@ test("back leads to where a plan or a page of it was opened from, as far down as
   await expect(page.getByRole("link", { name: /Ledighet med Ada/ })).toBeVisible();
 });
 
+test("a deleted plan is left by the way back, and no step leads into it again", async ({ page }) => {
+  // The start leads on to the plans, and the form that makes a plan is replaced by the plan.
+  await page.goto("/");
+  await page.getByRole("button", { name: "Skapa en plan" }).click();
+  const plan = await fillPlan(page);
+  await page.getByRole("link", { name: "Ledighet med Ada: namn och personer" }).click();
+  await expect(page).toHaveURL(`${plan}/sharing`);
+  await page.getByRole("button", { name: "Ta bort planen" }).click();
+  await page.getByRole("dialog", { name: "Ta bort Ledighet med Ada?" }).getByRole("button", { name: "Ta bort" }).click();
+  // Out of the plan, to where the plans are: none is left.
+  await expect(page).toHaveURL("/plans");
+  await expect(page.getByRole("button", { name: "Skapa en plan" })).toBeVisible();
+  // The phone's own way back led to the page of the plan that is gone.
+  await page.goBack();
+  await expect(page).toHaveURL("/plans");
+  await expect(page.getByRole("button", { name: "Skapa en plan" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Finns inte här" })).toBeHidden();
+});
+
 test("the calendar is as it was left after a look at something else, and this year opens at this month", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2027-08-16T10:00:00"));
   const plan = await newPlan(page);

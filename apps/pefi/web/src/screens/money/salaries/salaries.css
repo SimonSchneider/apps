@@ -71,14 +71,22 @@
 
 /* What it pays this month: the net first, and for a gross one what it comes from. */
 .salary-pays {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   grid-area: pays;
-  /* The first has room for its name, which is Föräldrapenning in a month of leave. */
-  grid-template-columns: auto repeat(2, minmax(0, 1fr));
   gap: var(--s2) var(--s3);
   margin: 0;
   padding-top: var(--s3);
   border-top: 1px solid var(--line);
+}
+
+/*
+ * Gross, tax and pension share a line evenly, and each is as wide as its name
+ * and its amount at least: where a phone is too narrow for three such, the
+ * last is on a line of its own. In three columns an amount ran into the next.
+ */
+.salary-pays > div {
+  flex: 1 1 0;
 }
 
 .salary-pays dt {
@@ -93,6 +101,8 @@
 
 .salary-pays .salary-net {
   display: flex;
+  flex: none;
+  width: 100%;
   grid-column: 1 / -1;
   align-items: baseline;
   justify-content: space-between;
@@ -124,6 +134,7 @@
   }
 
   .salary-pays {
+    display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     padding-top: 0;
     border-top: 0;
@@ -133,6 +144,7 @@
   /* The net is the last column, and the one that is read down the list. */
   .salary-pays .salary-net {
     display: block;
+    width: auto;
     grid-column: 4;
     grid-row: 1;
   }

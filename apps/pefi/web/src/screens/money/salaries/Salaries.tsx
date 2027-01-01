@@ -93,7 +93,7 @@ function SalaryRow({ line }: { line: SalaryLine }) {
         ) : (
           <dl class="salary-pays">
             <div class="salary-net">
-              <dt>{shown.inBaseline ? "Net this month" : "Net it would pay"}</dt>
+              <dt>{state === "disabled" ? "Net if switched on" : shown.inBaseline ? "Net this month" : "Net it would pay"}</dt>
               <dd class="amount">{state === "active" || state === "disabled" ? figure(pays.net, currency) : "–"}</dd>
             </div>
             {shown.gross && (

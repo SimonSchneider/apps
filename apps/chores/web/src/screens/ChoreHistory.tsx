@@ -24,8 +24,10 @@ export function ChoreHistory({ id }: { id: string }) {
     years.set(year, [...(years.get(year) ?? []), d]);
   }
   return (
-    <Screen title={`History of ${row.name}`} back={`/chores/${id}`}>
-      <p class="lead">{dones.length === 0 ? "Not done yet." : `Done ${count(dones.length, "time")}.`}</p>
+    <Screen title="History" back={`/chores/${id}`}>
+      <p class="lead">
+        {row.name}: {dones.length === 0 ? "not done yet" : `done ${count(dones.length, "time")}`}.
+      </p>
       {[...years].map(([year, some]) => (
         <section key={year}>
           <h2>{year}</h2>

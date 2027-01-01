@@ -145,6 +145,11 @@ export function AmountCell(props: AmountCellProps) {
   useLayoutEffect(() => {
     if (focused && document.activeElement === input.current) input.current?.select();
   }, [focused]);
+  // An error is brought into sight when it comes: it is under its field, which may be the last thing in sight.
+  const error = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (typed.error !== undefined) error.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [typed.error]);
   return (
     <>
       <input
@@ -187,7 +192,7 @@ export function AmountCell(props: AmountCellProps) {
       />
       {!props.keys && <Keys shown={focused} keys={SUM_KEYS} input={input} onType={setText} letters={letters} onLetters={() => setOwnLetters(!ownLetters)} onNext={next} />}
       {typed.error !== undefined && (
-        <small class="field-error field-cell-error" id={`${typed.id}-error`} role="alert">
+        <small ref={error} class="field-error field-cell-error" id={`${typed.id}-error`} role="alert">
           {typed.error}
         </small>
       )}

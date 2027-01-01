@@ -171,6 +171,40 @@ test("a pattern that may be left out is never while it is empty", () => {
   assert.deepEqual(switchTo("never", { kind: "monthly", day: 25 }, today), { kind: "never" });
 });
 
+test("a pattern that the picker has no choice for is said in words too, and as it is written only when they don't fit", () => {
+  // The days that 7 divides, which is what the pattern gives.
+  assert.equal(recurrenceSaid("*-*-*/7"), "Every month on the 7th, 14th, 21st and 28th");
+  assert.deepEqual(nextDates("*-*-*/7", dayOf("2027-01-01"), 5), ["2027-01-07", "2027-01-14", "2027-01-21", "2027-01-28", "2027-02-07"]);
+  assert.equal(recurrenceSaid("*-*-*/15"), "Every month on the 15th and 30th");
+  assert.equal(recurrenceSaid("*-*-*/16"), "Every month on the 16th");
+  assert.equal(recurrenceSaid("*-*-*/2"), "Every month on every 2nd day (the 2nd, 4th, 6th and so on)");
+  assert.equal(recurrenceSaid("*-*/3-*/10"), "Every 3rd month on the 10th, 20th and 30th");
+  assert.equal(recurrenceSaid("*-06-*/10"), "Every year on the 10th, 20th and 30th of June");
+  // Every day of some months, and of a year.
+  assert.equal(recurrenceSaid("*-06-*"), "Every day in June");
+  assert.equal(recurrenceSaid("*-*/3-*"), "Every day in March, June, September and December");
+  assert.equal(recurrenceSaid("*-*/2-*"), "Every day of every 2nd month");
+  assert.equal(recurrenceSaid("2027-*-*"), "Every day of 2027");
+  assert.equal(recurrenceSaid("2027-06-*"), "Every day in June 2027");
+  assert.deepEqual(nextDates("2027-06-*", dayOf("2027-01-01"), 2), ["2027-06-01", "2027-06-02"]);
+  // One year, and the years that a number divides.
+  assert.equal(recurrenceSaid("2027-*-25"), "Every month of 2027 on the 25th");
+  assert.equal(recurrenceSaid("2027-*/3-last"), "Every 3rd month of 2027 on the last day");
+  assert.equal(recurrenceSaid("2027-06-*/10"), "On the 10th, 20th and 30th of June 2027");
+  assert.equal(recurrenceSaid("*/2-01-01"), "Every 2nd year on 1 January");
+  assert.equal(recurrenceSaid("*/4-*-*"), "Every day, in every 4th year");
+  assert.deepEqual(nextDates("*/2-01-01", dayOf("2027-01-01"), 2), ["2028-01-01", "2030-01-01"]);
+  // Every 1st is every one, and every 7th month is July alone.
+  assert.equal(recurrenceSaid("*-*/1-*/7"), "Every month on the 7th, 14th, 21st and 28th");
+  assert.equal(recurrenceSaid("*-*/7-*"), "Every day in July");
+  assert.equal(inSentence(recurrenceSaid("*-*-*/7")), "every month on the 7th, 14th, 21st and 28th");
+  // What gives no day, or isn't written as the words expect, stays as it is written.
+  assert.equal(recurrenceSaid("*-*-*/40"), "On the days of *-*-*/40");
+  assert.equal(recurrenceSaid("*-13-*"), "On the days of *-13-*");
+  assert.equal(recurrenceSaid("27-*-25"), "On the days of 27-*-25");
+  assert.equal(recurrenceSaid("2027-02-30"), "On the days of 2027-02-30");
+});
+
 test("a recurrence is said in the same words by every list", () => {
   const plain = (text: string): string => text.replaceAll("\u00a0", " ");
   assert.equal(recurrenceSaid("*-*-25"), "Every month on the 25th");
@@ -186,11 +220,11 @@ test("a recurrence is said in the same words by every list", () => {
   assert.equal(recurrenceSaid("*-*/3-last"), "Every 3rd month on the last day");
   assert.equal(recurrenceSaid("*-02-last"), "Every year on the last day of February");
   assert.equal(recurrenceSaid("*-*/12-last"), "Every year on the last day of December");
-  assert.equal(recurrenceSaid("2027-02-last"), "On the days of 2027-02-last");
+  assert.equal(recurrenceSaid("2027-02-last"), "On the last day of February 2027");
   assert.equal(inSentence(recurrenceSaid("*-*-last")), "every month on the last day");
   assert.equal(plain(recurrenceSaid("2028-03-01")), "Once, on 1 Mar 2028");
   assert.equal(recurrenceSaid(""), "Never");
-  assert.equal(recurrenceSaid("*/2-*-15"), "On the days of */2-*-15");
+  assert.equal(recurrenceSaid("*/2-*-15"), "Every month on the 15th, in every 2nd year");
   assert.equal(recurrenceSaid("soon"), "soon, which isn’t a date pattern");
   // In an Event, once is days after the Event's date.
   assert.equal(plain(recurrenceSaid("", 10, { date: "2027-03-01" })), "Once, on 11 Mar 2027");

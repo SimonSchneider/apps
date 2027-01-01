@@ -134,6 +134,9 @@ test("someone invited to only view a list is told so, and changes nothing", asyn
   await expect(anna.getByLabel(`Access for ${bertName}`)).toHaveValue("viewer");
   await bert.getByRole("link", { name: "Sharing and settings" }).click();
   await expect(bert.getByLabel("Name")).toBeDisabled();
+  // It reads as text, not as a greyed field: no frame, and as clear as the rest.
+  await expect(bert.getByLabel("Name")).toHaveCSS("opacity", "1");
+  await expect(bert.getByLabel("Name")).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
   await expect(bert.getByRole("button", { name: "Invite someone" })).toHaveCount(0);
 
   // With the right to edit, the line goes.
@@ -635,6 +638,9 @@ test("an ended session doesn't lose edits", async ({ browser }) => {
   await phone.context().clearCookies();
   await add(phone, "Milk");
   await expect(phone.getByText("You’re signed out")).toBeVisible();
+  // The way to sign in is as easy to hit as a button.
+  const signInAgain = (await phone.getByRole("link", { name: "Sign in" }).boundingBox())!;
+  expect(Math.min(signInAgain.width, signInAgain.height)).toBeGreaterThanOrEqual(44);
   await phone.reload();
   await expect(phone.getByText("Milk")).toBeVisible();
 
@@ -697,6 +703,10 @@ test("nothing is logged as an error in normal use", async ({ browser }) => {
   await expect(page.getByRole("dialog", { name: "Delete Food?" })).toBeVisible();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.getByText("No lists yet")).toBeVisible();
+  // The way back doesn't lead to what is gone.
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Lists" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Not here" })).toBeHidden();
   await synced(page);
   expect(problems).toEqual([]);
 });

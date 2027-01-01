@@ -50,26 +50,12 @@ export function navigate(path: string, opts: { replace?: boolean } = {}): void {
 
 /**
  * Returns to the screen the user came from, or to a given one if the app was
- * opened here. Can then replace that screen with another. The browser takes a
- * moment to go back, so this says when it's there, for what the screen that's
- * left can't be shown after, such as deleting what it's about.
+ * opened here. Can then replace that screen with another.
  */
-export function goBack(otherwise: string, then?: string): Promise<void> {
-  if (!place().depth) {
-    navigate(then ?? otherwise, { replace: true });
-    return Promise.resolve();
-  }
-  return new Promise((there) => {
-    addEventListener(
-      "popstate",
-      () => {
-        if (then) navigate(then, { replace: true });
-        there();
-      },
-      { once: true },
-    );
-    history.back();
-  });
+export function goBack(otherwise: string, then?: string): void {
+  if (!place().depth) return navigate(then ?? otherwise, { replace: true });
+  if (then) addEventListener("popstate", () => navigate(then, { replace: true }), { once: true });
+  history.back();
 }
 
 /**

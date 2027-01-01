@@ -90,7 +90,7 @@ function EndFields({ book, end }: { book: Book; end: Row<"transferEnd"> }) {
   const event = eventOf(book.event, end);
   return (
     <>
-      <EventDateField label="Ends" {...f.day("date")} check={(dated) => endError(shownDay(dated, event))} hint="The first day the transfer no longer applies." />
+      <EventDateField label="End Date" {...f.day("date")} check={(dated) => endError(shownDay(dated, event))} hint="The first day the transfer no longer applies." />
       <EventPicker
         label="Event"
         value={end.event}
@@ -116,7 +116,7 @@ function NewEnd({ book, transfer, onClose, onCreate }: { book: Book; transfer: R
     <NewSheet title="New End" action="Add the End" ready={wrong === undefined} onClose={onClose} onCreate={() => onCreate(store.create("transferEnd", transfer.scope, { transfer: transfer.id, date: v.date, offset: v.offset, event: v.event, createdAt: Date.now() }))}>
       <EventPicker label="Event" value={v.event} onSave={(id) => draft.set({ event: id, date: "", offset: id === null ? null : 0 })} hint="An Event can end a transfer that isn’t in it." />
       {/* No check from outside: the sheet opens without a day, which is nothing to complain about yet. */}
-      <EventDateField label="Ends" date={v.date} offset={v.offset} event={event} onSave={(dated) => draft.set(dated)} hint="The first day the transfer no longer applies." />
+      <EventDateField label="End Date" date={v.date} offset={v.offset} event={event} onSave={(dated) => draft.set(dated)} hint="The first day the transfer no longer applies." />
     </NewSheet>
   );
 }

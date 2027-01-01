@@ -1,10 +1,10 @@
-import { useRef } from "preact/hooks";
 import { goBack } from "platform/ui/router.tsx";
 import { deleteWorkout } from "../log/edits.ts";
 import { fmtDay, fmtDuration, prSetIds, summarize } from "../log/logic.ts";
 import type { Session } from "../log/types.ts";
 import { useWorkoutActions } from "../ui/actions.ts";
 import { useApp, useTraining } from "../ui/context.tsx";
+import { timeValue } from "../ui/format.ts";
 import { Header, plural, SetChip } from "../ui/widgets.tsx";
 import { useRoutines } from "./Routines.tsx";
 
@@ -18,23 +18,18 @@ export function PastWorkout({ session }: { session: Session }) {
   const groups = summarize(training.sets(), session.id);
   const count = groups.reduce((n, g) => n + g.sets.length, 0);
   const open = !session.endedAt;
-  const leaving = useRef(false);
-  // The workout goes once this screen is left. It has nothing to show for one
-  // that isn't there, and the app would say that the page doesn't exist.
   const remove = () => {
-    if (leaving.current) return;
-    leaving.current = true;
-    void goBack("/").then(() => {
-      const { undo } = open ? training.discard(session) : deleteWorkout(log, session);
-      toast("Workout deleted", undo);
-    });
+    const { undo } = open ? training.discard(session) : deleteWorkout(log, session);
+    goBack("/");
+    toast("Workout deleted", undo);
   };
   return (
     <main class="view session">
       <Header title={fmtDay(session.startedAt)} back="/" />
       <p class="stats num">
-        {open && "In progress · "}
-        {fmtDuration((session.endedAt ?? Date.now()) - session.startedAt)} · {plural(count, "set")}
+        {[open && "In progress", training.routineName(session), `started ${timeValue(session.startedAt)}`, fmtDuration((session.endedAt ?? Date.now()) - session.startedAt), plural(count, "set")]
+          .filter(Boolean)
+          .join(" · ")}
       </p>
       {open && (
         <button type="button" class="btn primary" onClick={actions.resume}>

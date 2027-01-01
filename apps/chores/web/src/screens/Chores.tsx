@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { app } from "platform/app.ts";
 import type { Row } from "platform/sync/store.ts";
 import { keep, kept, Link, navigate } from "platform/ui/router.tsx";
@@ -33,9 +33,21 @@ export function Chores(props: { list?: string }) {
   const { status } = useApp();
   const [adding, setAdding] = useState(false);
   const lists = store.all("list").sort((a, b) => a.name.localeCompare(b.name));
+  // The row of lists starts anew for every list, and when they arrive. The open one is in view, between the edge and "New list".
+  const chips = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const row = chips.current;
+    const open = row?.querySelector("[aria-current]");
+    if (!row || !open) return;
+    const [all, chip, last] = [row, open, row.lastElementChild!].map((e) => e.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
+    const room = last.left - all.left;
+    row.scrollLeft += chip.left - all.left - Math.max(16, (room - chip.width) / 2);
+  }, [lists.length]);
   const list = props.list ? store.get("list", props.list) : lists.length === 1 ? lists[0] : undefined;
   if (props.list && !list) return <Missing list />;
   const canAdd = (list ? [list] : lists).some((l) => store.can("editor", l.id));
+  // Among all lists, those whose circles don't react.
+  const viewed = lists.filter((l) => !store.can("editor", l.id));
   const base = list ? `/lists/${list.id}` : "";
   return (
     <Screen
@@ -49,7 +61,7 @@ export function Chores(props: { list?: string }) {
           )}
           {list && (
             <Link href={`${base}/settings`} class="icon-button" aria-label="Settings and sharing of the list">
-              <Icon name="people" />
+              <Icon name="settings" />
             </Link>
           )}
         </>
@@ -73,7 +85,7 @@ export function Chores(props: { list?: string }) {
         </div>
       ) : (
         <>
-          <nav class="lists" aria-label="Lists">
+          <nav class="lists" aria-label="Lists" ref={chips}>
             {lists.length > 1 && (
               <Link href="/" class="chip" aria-current={list ? undefined : "page"}>
                 All
@@ -81,7 +93,7 @@ export function Chores(props: { list?: string }) {
             )}
             {lists.map((l) => (
               <Link key={l.id} href={`/lists/${l.id}`} class="chip" aria-current={l.id === list?.id ? "page" : undefined}>
-                {l.name}
+                <span>{l.name}</span>
               </Link>
             ))}
             <button type="button" class="chip" onClick={() => setAdding(true)}>
@@ -89,6 +101,11 @@ export function Chores(props: { list?: string }) {
             </button>
           </nav>
           {list && !canAdd && <p class="hint">{app.texts.people!.viewOnly("list")}</p>}
+          {!list && viewed.length > 0 && (
+            <p class="hint">
+              You can view {new Intl.ListFormat("en-GB").format(viewed.map((l) => l.name))}, but not change {viewed.length === 1 ? "it" : "them"}.
+            </p>
+          )}
           <ToDo key={list?.id} list={list} lists={lists} />
           {canAdd && (
             <Link href={`${base}/new`} class="button primary float">
@@ -179,6 +196,7 @@ function ToDo({ list, lists }: { list: Row<"list"> | undefined; lists: Row<"list
         onUndo={() => {
           stay(id);
           leaving!.undo();
+          actions.undone(id);
         }}
         onDone={() => actions.done(chore)}
         onMove={(day) => actions.move(chore, day)}
@@ -221,6 +239,7 @@ function ToDo({ list, lists }: { list: Row<"list"> | undefined; lists: Row<"list
                   onClick={() => {
                     release();
                     store.remove(dones[0]!);
+                    actions.undone(row.id);
                   }}
                 >
                   <Icon name="check" />

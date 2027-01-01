@@ -13,6 +13,8 @@ export function Screen(props: {
   action?: ComponentChildren;
   /** A form with a button that saves it. It has no way to the account, which would be tapped by mistake. */
   saves?: boolean;
+  /** The title is someone's own words, and this is the screen to read all of them on. */
+  whole?: boolean;
   children: ComponentChildren;
 }) {
   useEffect(() => {
@@ -26,7 +28,7 @@ export function Screen(props: {
             <Icon name="back" />
           </BackLink>
         )}
-        <h1>{props.title}</h1>
+        <h1 class={props.whole ? "whole" : undefined}>{props.title}</h1>
         {props.action}
         {!props.saves && <AccountLink class="icon-button" />}
       </header>
@@ -132,7 +134,7 @@ const icons = {
   early: "M12 20V5M5.500 11L12 4.500l6.500 6.500",
   link: "M10 14a4 4 0 006 .5l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-6-.5l-3 3a4 4 0 005.700 5.700l1-1",
   history: "M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7",
-  people: "M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM2.500 20c.3-4 2.800-6 6.500-6s6.200 2 6.500 6M16 4.300a3.500 3.500 0 010 6.400M18 14.500c2 .8 3.300 2.600 3.500 5.500",
+  settings: "M4 8h8M18 8h2M4 16h2M12 16h8M15 5.500v5M9 13.500v5",
 };
 
 export type IconName = keyof typeof icons;

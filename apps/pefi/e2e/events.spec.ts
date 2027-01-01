@@ -240,10 +240,10 @@ test("an Event is made, checked as pefigo checks it, and filled from its page", 
 
   // A new account from the Event's page is in the Event.
   const fresh = page.getByRole("region", { name: "What it adds" });
-  await expect(fresh.getByRole("link", { name: "Transfer", exact: true })).toHaveAttribute("href", /^\/money\/transfers\/new\?event=/);
-  await expect(fresh.getByRole("link", { name: "Salary", exact: true })).toHaveAttribute("href", /^\/money\/salaries\/new\?event=/);
-  await expect(fresh.getByRole("link", { name: "Bill", exact: true })).toHaveAttribute("href", /^\/money\/bills\/item\/new\?event=/);
-  await fresh.getByRole("link", { name: "Account", exact: true }).click();
+  await expect(fresh.getByRole("link", { name: "A transfer", exact: true })).toHaveAttribute("href", /^\/money\/transfers\/new\?event=/);
+  await expect(fresh.getByRole("link", { name: "A salary", exact: true })).toHaveAttribute("href", /^\/money\/salaries\/new\?event=/);
+  await expect(fresh.getByRole("link", { name: "A bill", exact: true })).toHaveAttribute("href", /^\/money\/bills\/item\/new\?event=/);
+  await fresh.getByRole("link", { name: "An account", exact: true }).click();
   const account = page.getByRole("dialog", { name: "New account" });
   await account.getByLabel("Name").fill("Travel fund");
   await expect(account.getByLabel("Event")).toHaveValue(/.+/);
@@ -293,7 +293,7 @@ test("someone who may only look sees an Event and what is in it, and changes not
   expect(await controls.evaluateAll((all) => all.filter((control) => !(control as HTMLInputElement).disabled).length)).toBe(0);
   await expect(bert.getByRole("button", { name: /^Move / })).toHaveCount(0);
   await expect(bert.getByRole("button", { name: "Delete the Event" })).toHaveCount(0);
-  await expect(bert.getByText("New in this Event")).toHaveCount(0);
+  await expect(bert.getByText("Add to this Event")).toHaveCount(0);
 
   // What Anna moves, Bert sees move.
   await anna.goto("/future");

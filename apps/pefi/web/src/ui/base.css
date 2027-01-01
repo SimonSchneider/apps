@@ -14,19 +14,20 @@
 
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f4f6fa, #14181f);
-  --card: light-dark(#ffffff, #1d232c);
-  --line: light-dark(#dbe1ea, #343c48);
+  /* The accent is the teal of the icon, and its mint where the look is dark. The surfaces lean the same way. */
+  --bg: light-dark(#f2f6f5, #121a19);
+  --card: light-dark(#ffffff, #1b2524);
+  --line: light-dark(#d8e2e0, #33403e);
   --text: light-dark(#1a2230, #e8ecf3);
   --muted: light-dark(#596579, #a3aebf);
-  --accent: light-dark(#1f4e94, #9dc0f7);
-  --on-accent: light-dark(#ffffff, #10203a);
+  --accent: light-dark(#0e4f4a, #9af0d8);
+  --on-accent: light-dark(#ffffff, #06302c);
   --notice: light-dark(#fff0c9, #4a3b12);
   --on-notice: light-dark(#4b3706, #fbe9b7);
   --danger: light-dark(#b02a1c, #ffa294);
   --good: light-dark(#1b7043, #7fd0a0);
   --warn: light-dark(#8a5a00, #f0c05a);
-  --track: light-dark(#e6eaf1, #2c343f);
+  --track: light-dark(#e3ebe9, #2a3634);
 
   /* What a number is, as the color of its text. */
   --asset: light-dark(#1f66c1, #6aa9f5);
@@ -190,7 +191,8 @@ table.figures {
 
 /* The one number that a screen or a card is about. */
 .figure {
-  font-size: var(--figure);
+  /* A step smaller on the smallest phones, where nine digits were wider than their card. */
+  font-size: clamp(var(--title), 9vw, var(--figure));
   font-weight: 650;
   line-height: 1.15;
   letter-spacing: -0.01em;
@@ -284,14 +286,30 @@ table.figures .none {
   padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s4) var(--s2);
 }
 
+/*
+ * A title that one line has no room for takes a second one, and only a third
+ * is cut: a font is wider on some phones than on others, and a title of the
+ * app's own is never the one to lose its end.
+ */
 .top h1 {
+  display: -webkit-box;
   flex: 1;
   min-width: 0;
   overflow: hidden;
   font-size: var(--title);
   line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* On the smallest phones the title is a step smaller: next to Back and the account, Yearly parameters was cut. */
+@media (max-width: 22.49rem) {
+  .top h1 {
+    font-size: var(--large);
+  }
 }
 
 .banner {
@@ -366,6 +384,13 @@ table.figures .none {
 
 .places a:focus-visible {
   outline-offset: -3px;
+}
+
+/* On the smallest phones a place is as wide as its word asks for: in five equal parts, Overview reached Balances in a wide font. */
+@media (max-width: 22.49rem) {
+  .places a {
+    flex: 1 1 auto;
+  }
 }
 
 .with-places main {
@@ -542,6 +567,11 @@ select:disabled {
 .hint {
   font-size: var(--small);
   color: var(--muted);
+}
+
+/* A link in a sentence is tapped a little above and below its words too. The line stays as tall as it is. */
+:is(.hint, .note) a:not([class]) {
+  padding-block: 0.75rem;
 }
 
 /* A file to choose looks like the button that it is. The input itself is only there for the keyboard and for screen readers. */

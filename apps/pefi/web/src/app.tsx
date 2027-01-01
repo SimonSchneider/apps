@@ -89,6 +89,8 @@ function CurrentScreen(props: { onJoined: () => void }) {
   if (path === "/money/bills" || path === "/money/bills/new" || path === "/money/bills/item/new") return <InEconomy screen={Bills} />;
   if (match("/money/bills/item/:id", path)) return <InEconomy screen={BillPage} />;
   if (match("/money/bills/:id", path)) return <InEconomy screen={BillAccountPage} />;
+  // The Events are on Future itself: the place above an Event's page, for whoever shortens its address.
+  if (path === "/future/events") return <Elsewhere to="/future" />;
   if (path === "/future" || path === "/future/events/new") return <InEconomy screen={Future} />;
   if (path === "/future/special-dates") return <InEconomy screen={FutureDates} />;
   if (path === "/future/forecast") return <InEconomy screen={ForecastPage} />;
@@ -113,6 +115,12 @@ function CurrentScreen(props: { onJoined: () => void }) {
 function InEconomy({ screen: Screen }: { screen: FunctionComponent<{ economy: Row<"economy"> }> }) {
   const { economy } = useApp();
   return economy ? <Screen key={economy.id} economy={economy} /> : <Start />;
+}
+
+/** An address without a screen of its own, which leads to the screen that has what it names. */
+function Elsewhere({ to }: { to: string }) {
+  useEffect(() => navigate(to, { replace: true }), [to]);
+  return null;
 }
 
 /** Where an invitation leads: the economy that was just joined, which may not be here yet. */

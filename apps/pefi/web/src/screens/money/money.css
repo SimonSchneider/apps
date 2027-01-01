@@ -190,6 +190,13 @@ div.transfer-row > .icon {
   margin-top: 0.125rem;
 }
 
+/* The name of an Event can be longer than the line. */
+.transfer-facts > .mark {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .transfer-category {
   display: inline-flex;
   align-items: center;
@@ -263,15 +270,29 @@ div.transfer-row > .icon {
 
 .budget-category > h2 {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--s2);
+  gap: 0 var(--s2);
+}
+
+/*
+ * A long name takes more lines, between its words, and its share and its sum
+ * stay whole: beside it, or under it where its longest word leaves no room.
+ */
+.budget-category > h2 > span:not([class]) {
+  flex: 1 1 0;
+  flex-basis: min-content;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .budget-category > h2 small {
+  flex: none;
   font-weight: 400;
 }
 
 .budget-category > h2 .amount {
+  flex: none;
   margin-left: auto;
 }
 
@@ -331,12 +352,15 @@ div.transfer-row > .icon {
 /* The ways to the two parts of the day, where one is below the other. */
 .payday-parts {
   display: flex;
+  /* One above the other where a wide font leaves no room for both. */
+  flex-wrap: wrap;
   gap: var(--s2);
   margin-bottom: var(--s4);
 }
 
 .payday-parts button {
   flex: 1;
+  padding-inline: var(--s2);
 }
 
 .payday > section {
@@ -356,13 +380,20 @@ div.transfer-row > .icon {
   margin: 0 0 var(--s3);
 }
 
-/* The balances' total is fixed to the bottom, so the room for it is under everything. */
-.payday {
-  padding-bottom: 5rem;
-}
-
+/*
+ * The balances' total belongs to the balances: it is at the bottom of the
+ * window while they are on screen, and not while the transfers above them are
+ * made, where it would read as an amount to move.
+ */
 .payday .checkin {
   padding-bottom: 0;
+}
+
+.payday .total-bar {
+  position: sticky;
+  inset: auto auto calc(var(--bar) + env(safe-area-inset-bottom));
+  /* As wide as the window, and at the end of the page right above the places, as where it sticks. */
+  margin: var(--s3) calc(-1 * var(--s4)) calc(-1 * var(--s6));
 }
 
 .payday-moves > h2 {
@@ -535,6 +566,13 @@ div.transfer-row > .icon {
   }
 }
 
+/* The places are a rail at the side, and Payday's total reaches the bottom. */
+@media (min-width: 48rem) {
+  .payday .total-bar {
+    bottom: 0;
+  }
+}
+
 /* In a wide window, what a screen is about stands next to its list. */
 @media (min-width: 64rem) {
   .money,
@@ -548,7 +586,6 @@ div.transfer-row > .icon {
 
   .payday {
     gap: var(--s5);
-    padding-bottom: 0;
   }
 
   .payday > section + section {
@@ -574,6 +611,7 @@ div.transfer-row > .icon {
   .payday .total-bar {
     position: static;
     order: -1;
+    margin: 0;
   }
 
   .payday .total-bar dl {

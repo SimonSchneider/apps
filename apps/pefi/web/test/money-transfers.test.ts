@@ -8,11 +8,12 @@ import { household } from "../src/calc/plans/index.ts";
 import type { Row } from "platform/sync/store.ts";
 import { amountTypeError, endError, eventError, nameError, onceOnStart, recurrenceError, recurrenceWritten, startError } from "../src/screens/money/transfers/checks.ts";
 import { copyOf } from "../src/screens/money/transfers/duplicate.ts";
-import { type Line, listOf, rowOf, stateNames } from "../src/screens/money/transfers/list.ts";
+import { type Line, listOf, markOf, rowOf, stateNames, storedOf } from "../src/screens/money/transfers/list.ts";
 import { directionOf, recurrenceLong, recurring, routeSaid } from "../src/screens/money/transfers/said.ts";
 import { transferTemplates } from "../src/calc/plans/index.ts";
 import { bookOf, cases, givenOf, pefiTemplateId } from "./calc-cases-read.ts";
-import { id, ids, made } from "./money-made.ts";
+import { bookOfTables, id, ids, made, on, tables } from "./money-made.ts";
+import { row } from "./made.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -103,6 +104,9 @@ test("an inactive transfer moves nothing, and says when it starts or when it end
   assert.deepEqual([later.state, later.amount, later.configured, later.when], ["inactive", 0, "500 kr", "Starts 1 Jan 2027"]);
   const old = lineOf("Old");
   assert.deepEqual([old.state, old.amount, old.configured, old.when], ["inactive", 0, "700 kr", "Ended 1 Dec 2025"]);
+  // Its mark says which of the two, in the words that the Salaries and the Bills have.
+  assert.deepEqual([later.mark, old.mark, lineOf("Rent").mark, lineOf("Off").mark], ["Not started", "Ended", "Active", "Disabled"]);
+  assert.equal(markOf({ state: "inactive", start: "1970-01-01", end: null }, "2026-06-15"), "Nothing now");
 });
 
 test("a disabled transfer moves nothing and keeps its amount", () => {
@@ -258,4 +262,25 @@ test("a copy has everything of the transfer and of its Ends but the order pefigo
   // Its End is the copy's too, in the same Event. The Ends of other transfers aren't.
   assert.deepEqual(copy.ends, [{ date: "", offset: 0, event: id(ids.move), createdAt: 1234567 }]);
   assert.equal(copyOf(h.book.transfer.find((t) => t.id === id(ids.pay))!, h.book.transferEnd, 1).ends.length, 0);
+});
+
+test("while the list can't be worked out, what is stored stands in for it: by name, without a number, each with its page", () => {
+  // A Bill in a currency without a rate: the Transfer Schedule fails, and the list with it.
+  const made = tables();
+  made.bill_amount = [...made.bill_amount!, row.billAmount("billamount-usd-0123456789abcdef0", ids.power, { amount: "fixed(20)", start_date: dayOf("2026-01-01"), currency: "USD" })];
+  const h = on(bookOfTables(made), dayOf("2026-06-15"));
+  assert.throws(() => listOf(h), /no exchange rate from USD to SEK/);
+  const stored = storedOf(h.book);
+  assert.deepEqual(stored.map((s) => [s.heading, s.lines.length]), [["Transfers", 12], ["Salaries", 1], ["Bill accounts", 1]]);
+  const [transfers, salaries, bills] = stored;
+  assert.deepEqual(transfers!.lines.map((l) => l.name), ["Cabin payment", "Gift", "Later", "Off", "Old", "Pay", "Rent", "Sabbatical", "Saving", "Streaming", "Streaming", "Top-up"]);
+  assert.deepEqual(transfers!.lines.find((l) => l.name === "Rent"), { id: id(ids.rent), name: "Rent", route: "Checking → Expenses", when: "Every month on the 27th", event: undefined, disabled: false, href: `/money/transfers/${id(ids.rent)}` });
+  assert.deepEqual(transfers!.lines.find((l) => l.name === "Sabbatical")!.event, "A year off");
+  assert.equal(transfers!.lines.find((l) => l.name === "Off")!.disabled, true);
+  assert.equal(transfers!.lines.find((l) => l.name === "Gift")!.when, "Once, on 1\u00a0Sep\u00a02026");
+  assert.deepEqual(salaries!.lines, [{ id: id(ids.acme), name: "Acme", route: "Income → Checking", when: "Every month on the 25th", event: undefined, disabled: false, href: `/money/salaries/${id(ids.acme)}` }]);
+  // The Bill account is the way to the Bill that is wrong.
+  assert.deepEqual(bills!.lines, [{ id: id(ids.home), name: "Home", route: "Checking → Expenses", when: "Every month on the 28th", event: undefined, disabled: false, href: `/money/bills/${id(ids.home)}` }]);
+  // An economy with nothing that moves money has nothing to stand in.
+  assert.deepEqual(storedOf({ ...h.book, transfer: [], salary: [], billAccount: [] }), []);
 });

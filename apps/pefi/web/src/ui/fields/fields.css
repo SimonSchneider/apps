@@ -170,6 +170,8 @@ a.field-more {
 
 .field-cell-error {
   text-align: end;
+  /* Brought into sight, it is clear of a bar at the bottom as its field is. */
+  scroll-margin-block: 6rem 10rem;
 }
 
 /* The keys of compact fields in a bar that a screen has for them, and not in a bar of their own. */

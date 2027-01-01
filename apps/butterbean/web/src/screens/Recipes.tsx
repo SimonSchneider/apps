@@ -27,7 +27,7 @@ export function Recipes() {
       middle={store.all("recipe").length > 0 && <Search filter={filter} onFilter={setFilter} />}
       action={
         <button type="button" class="primary" onClick={() => setAdding("choose")}>
-          <Icon name="plus" /> Add
+          <Icon name="plus" /> <span class="label">Add</span>
         </button>
       }
     >

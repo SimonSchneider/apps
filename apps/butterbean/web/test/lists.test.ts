@@ -546,3 +546,30 @@ test("an offer goes when its item is crossed off and wanted again", async () => 
   assert.equal(lists.addItem(store, list, { name: "Smör" }).id, id);
   assert.equal(store.get("listItem", id)!.offerDeal, "");
 });
+
+test("groceries go on the list that recipes use, else the one with stores, else the latest", async () => {
+  const { store, list: hardware } = await newList();
+  const sorted = () => store.all("list").sort((a, b) => a.name.localeCompare(b.name));
+  store.update(store.get("list", hardware)!, { name: "Hardware" });
+  assert.equal(lists.groceryList(store, sorted())?.id, hardware);
+  assert.equal(lists.groceryList(store, []), undefined);
+
+  // Something was added here last.
+  const party = store.createRoot("list", { name: "Party" });
+  const weekly = store.createRoot("list", { name: "Weekly shop" });
+  lists.addItem(store, hardware, { name: "Nails" });
+  store.create("listItem", party, { name: "Balloons", createdAt: Date.now() + 5000 });
+  assert.equal(lists.groceryList(store, sorted())?.id, party);
+
+  // A list with stores is where food is bought.
+  lists.addShop(store, weekly, "Coop");
+  assert.equal(lists.groceryList(store, sorted())?.id, weekly);
+
+  // And what recipes were shopped for before says most.
+  const book = store.createRoot("book", { name: "Weekdays" });
+  const recipe = createRecipe(store, book, { fields: { title: "Soup" }, ingredients: [{ text: "1 onion", heading: false }], steps: [], tags: [] });
+  addToList(store, party, store.all("ingredient", book), 1, recipe);
+  assert.equal(lists.groceryList(store, sorted())?.id, party);
+  // Only among the lists that are given.
+  assert.equal(lists.groceryList(store, sorted().filter((l) => l.id !== party))?.id, weekly);
+});

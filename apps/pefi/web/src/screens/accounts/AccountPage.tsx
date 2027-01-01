@@ -16,7 +16,7 @@ import { STARTUP_DEFAULTS, eventError, payoutError } from "./checks.ts";
 import { currentOf } from "./current.ts";
 import { Growth } from "./Growth.tsx";
 import { History } from "./History.tsx";
-import { kinds } from "./NewAccount.tsx";
+import { kindHints, kinds } from "./NewAccount.tsx";
 import { RoundsSharesOptions, StartupHolding, StartupSettings } from "./StartupShares.tsx";
 import { usesOf } from "./uses.ts";
 
@@ -128,6 +128,7 @@ function Page({ economy, household, account, back }: { economy: Row<"economy">; 
               value={account.startup ? "shares" : "money"}
               disabled={!f.can}
               options={kinds}
+              hint={kindHints[account.startup ? "shares" : "money"]}
               // As pefigo: an account that stops being Startup Shares loses their settings, and one that becomes it starts from the usual ones.
               onSave={(holds) => (holds === "shares" ? f.save({ startup: true, ...STARTUP_DEFAULTS }) : goes === "" ? holdMoney() : setAsking(true))}
             />

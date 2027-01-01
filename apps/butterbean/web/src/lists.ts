@@ -618,6 +618,20 @@ function placeItem(store: Store, list: string, item: NewItem, forRecipes: boolea
   return { name, id: store.create("listItem", list, { name, createdAt: fields.createdAt, ...(quantity && { quantity }), ...(note && { note }), ...(forRecipes && { forRecipes }), ...(!forShops && { anywhere: true }), ...(item.offer && offerFields(item.offer)) }), result: "added" };
 }
 
+/**
+ * The list that groceries most likely go on, for a device that hasn't chosen
+ * one yet: where recipes' ingredients are already, else one with stores, else
+ * the one that something was added to last. Undefined without lists.
+ */
+export function groceryList<L extends { id: string }>(store: Store, among: L[]): L | undefined {
+  const fromRecipes = new Set(store.all("itemPart").map((p) => p.scope));
+  const rank = (l: L) => [fromRecipes.has(l.id) ? 1 : 0, store.all("shop", l.id).length > 0 ? 1 : 0, Math.max(0, ...store.all("listItem", l.id).map((i) => i.createdAt ?? 0))];
+  const ranked = among.map((l) => ({ l, rank: rank(l) }));
+  // The sort keeps the given order among equals.
+  ranked.sort((a, b) => b.rank[0]! - a.rank[0]! || b.rank[1]! - a.rank[1]! || b.rank[2]! - a.rank[2]!);
+  return ranked[0]?.l;
+}
+
 /** What of an ingredient is on a list, or was until it was crossed off. */
 export interface Added {
   part: Row<"itemPart">;

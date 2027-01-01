@@ -42,7 +42,7 @@ export function History({ book, account, can, color }: { book: Book; account: Ro
         summary={(r) => (
           <>
             <small>{shortDate(r.date)}</small>
-            {Number.isNaN(r.mean) ? r.balance.amount : `${r.uncertain ? "≈ " : ""}${amount(r.mean, currency)}`}
+            {Number.isNaN(r.mean) ? r.balance.amount : `${r.uncertain ? "≈\u00a0" : ""}${amount(r.mean, currency)}`}
           </>
         )}
         note={(r) => (r.uncertain ? <span class="mark">{spread(r, currency)}</span> : r.day > today ? <span class="mark">Later</span> : undefined)}

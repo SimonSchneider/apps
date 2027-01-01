@@ -9,7 +9,9 @@ const SLIP = 500; // a second tap on Log this soon after the first is a slip of 
 const KEPT = "workout.open";
 
 /** How long the workout screen says what was just done, and offers to undo it. */
-export const SAID_FOR = 10_000;
+const SAID_FOR = 10_000;
+/** It stops saying it after this long even with a pointer left on it. */
+const SAID_AT_MOST = 60_000;
 
 /** The set about to be logged. */
 export interface Draft {
@@ -27,7 +29,12 @@ export interface Said {
   what: string;
   set: string;
   undo: () => void;
+  /** Since when its time counts. */
   at: number;
+  /** Since when it's been there. */
+  since: number;
+  /** Whether a finger, a pointer or the keyboard is on it: then its time waits. */
+  held: boolean;
 }
 
 /** What was dialled in for a set. */
@@ -198,11 +205,23 @@ export class Training {
     this.log.put("session", { id: session.id, endedAt: null });
   }
 
+  /** Throws a workout away. Undone, it goes on where it was: at the same exercise, with what was dialled in. */
   discard(session: Session): Edit {
+    const { exerciseId, draft } = this;
     this.leave();
     const edit = deleteWorkout(this.log, session);
     this.keep();
-    return edit;
+    return {
+      ...edit,
+      undo: () => {
+        edit.undo();
+        if (this.active()?.id === session.id && !this.exerciseId) {
+          this.exerciseId = exerciseId;
+          if (draft) this.parked.set(draft.key, draft);
+        }
+        this.changed();
+      },
+    };
   }
 
   /** Closes workouts that were never finished, and extra ones if several are open. */
@@ -300,8 +319,25 @@ export class Training {
 
   /** Has the workout screen say what was done to a set, with a way to undo it. */
   say(what: string, set: { weight: number; reps: number }, undo: () => void): void {
-    this.said = { what, set: L.fmtSet(set), undo, at: Date.now() };
+    const now = Date.now();
+    this.said = { what, set: L.fmtSet(set), undo, at: now, since: now, held: false };
     this.changed();
+  }
+
+  /** What's being said at this moment, if anything still is. */
+  saying(now = Date.now()): Said | undefined {
+    const said = this.said;
+    if (!said) return undefined;
+    return (said.held ? now < said.since + SAID_AT_MOST : now < said.at + SAID_FOR) ? said : undefined;
+  }
+
+  /** Holds what's being said while someone is on it, as every message with Undo waits. Let go of, it has its whole time again. */
+  hold(held: boolean, now = Date.now()): void {
+    const said = this.saying(now);
+    if (!said || said.held === held) return;
+    said.held = held;
+    if (!held) said.at = now;
+    for (const f of this.listeners) f();
   }
 
   /** Takes back what is being said. */

@@ -180,22 +180,24 @@ export function CheckInDay({ economy, date, suggested = NONE, children }: { econ
           </div>
         )}
       </div>
-      {/* While a field that isn't one of these is typed in, as Payday has, the keys of that one are above the keyboard. */}
-      <aside class="total-bar" hidden={inset > 0 && !keys.typing} aria-label="The day’s total" data-typing={keys.typing ? "" : undefined} style={inset > 0 ? { bottom: `${Math.round(inset)}px` } : undefined}>
-        {keys.row}
-        <dl>
-          <div>
-            <dt>
-              Recorded {day.total.count} of {day.total.of}
-            </dt>
-            <dd class="amount">{amount(day.total.recorded, currency)}</dd>
-          </div>
-          <div>
-            <dt>Change in net worth</dt>
-            <dd class={`amount${day.total.change > 0 ? " up" : day.total.change < 0 ? " down" : ""}`}>{day.total.count === 0 && day.total.change === 0 ? "–" : signedAmount(day.total.change, currency)}</dd>
-          </div>
-        </dl>
-      </aside>
+      {/* Without an account there is nothing to sum. While a field that isn't one of these is typed in, as Payday has, the keys of that one are above the keyboard. */}
+      {(rows.length > 0 || day.quiet.length > 0) && (
+        <aside class="total-bar" hidden={inset > 0 && !keys.typing} aria-label="The day’s total" data-typing={keys.typing ? "" : undefined} style={inset > 0 ? { bottom: `${Math.round(inset)}px` } : undefined}>
+          {keys.row}
+          <dl>
+            <div>
+              <dt>
+                Recorded {day.total.count} of {day.total.of}
+              </dt>
+              <dd class="amount">{amount(day.total.recorded, currency)}</dd>
+            </div>
+            <div>
+              <dt>Change in net worth</dt>
+              <dd class={`amount${day.total.change > 0 ? " up" : day.total.change < 0 ? " down" : ""}`}>{day.total.count === 0 && day.total.change === 0 ? "–" : signedAmount(day.total.change, currency)}</dd>
+            </div>
+          </dl>
+        </aside>
+      )}
       {choosing && <Choose economy={economy} hidden={hidden} onHide={setHidden} onClose={() => setChoosing(false)} />}
     </div>
   );
