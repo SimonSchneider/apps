@@ -276,7 +276,7 @@ function screens(): void {
     expect(stored).toContainEqual({ type: "rate", fields: { currency: "EUR", rate: 11.4725, date: "2026-12-30", deleted: false } });
 
     // What failed is said plainly, next to a field that works.
-    await expect(page.getByRole("alert")).toHaveText("The rates couldn’t be fetched. The rate server answered with an error (404). The ones below go on counting, and you can type them by hand.");
+    await expect(page.getByRole("alert")).toHaveText("The rate of GBP couldn’t be fetched. The rate server answered with an error (404). The ones below go on counting, and you can type them by hand.");
     await expect(gbp).toHaveValue("");
     await expect(page.getByText("Without a rate, bills in GBP can’t be counted.")).toBeVisible();
     await type(gbp, "13,5");

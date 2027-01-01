@@ -106,6 +106,8 @@ export interface Refreshed {
   fetched: string[];
   /** Why the others weren't, if any weren't. */
   failed: string | undefined;
+  /** The currencies whose rate wasn't. */
+  unfetched: string[];
 }
 
 /**
@@ -118,16 +120,26 @@ export async function refreshRates(store: Store, economy: Row<"economy">, own: s
   const wanted = foreign(own).filter((code) => !only || only(code, storedRate(store, economy.id, code)));
   const results = await Promise.allSettled(wanted.map((code) => fetchRate(code, own, fetcher, online)));
   const fetched: string[] = [];
+  const unfetched: string[] = [];
   let failed: string | undefined;
   store.batch(() => {
     results.forEach((result, i) => {
       if (result.status === "fulfilled") {
         putRate(store, economy.id, wanted[i]!, result.value.rate, result.value.date);
         fetched.push(wanted[i]!);
-      } else failed ??= result.reason instanceof RateError ? result.reason.message : "The rates couldn’t be fetched.";
+      } else {
+        unfetched.push(wanted[i]!);
+        failed ??= result.reason instanceof RateError ? result.reason.message : "The rates couldn’t be fetched.";
+      }
     });
   });
-  return { fetched, failed };
+  return { fetched, failed, unfetched };
+}
+
+/** Which rates weren't fetched: "The rates" when none was, and else the currencies by name, "The rate of GBP". */
+export function unfetchedSaid(which: readonly string[], all: number): string {
+  if (which.length === 0 || which.length >= all) return "The rates";
+  return which.length === 1 ? `The rate of ${which[0]}` : `The rates of ${which.slice(0, -1).join(", ")} and ${which.at(-1)}`;
 }
 
 /** Whether a rate should be fetched without being asked: there is none, or it was fetched and is of an earlier day. Never one that was typed by hand. */

@@ -9,11 +9,14 @@ import { STARTUP_DEFAULTS, eventError, nameError } from "./checks.ts";
 
 type Holds = "money" | "shares";
 
-/** What an account holds: pefigo's two modes of its form. */
+/** What an account holds: pefigo's two modes of its form. The names are short enough for the list of a small phone, which cuts what doesn't fit. */
 export const kinds = [
-  { value: "money", name: "Money, with balances you record" },
-  { value: "shares", name: "Startup shares, valued by their rounds" },
+  { value: "money", name: "Money" },
+  { value: "shares", name: "Startup shares" },
 ] as const;
+
+/** What the chosen one means, under the list. */
+export const kindHints: Record<Holds, string> = { money: "With balances that you record.", shares: "Valued by their investment rounds, without balances." };
 
 export function NewAccount({ economy, onClose }: { economy: Row<"economy">; onClose: () => void }) {
   const store = useStore();
@@ -33,7 +36,7 @@ export function NewAccount({ economy, onClose }: { economy: Row<"economy">; onCl
     <NewSheet title="New account" action="Add the account" ready={nameError(draft.values.name) === undefined && eventError(draft.values.event, known) === undefined} onCreate={create} onClose={onClose}>
       <TextField label="Name" {...draft.field("name")} maxLength={maxLength.account.name} required />
       <AccountTypePicker label="Account type" {...draft.field("accountType")} none={UNCATEGORIZED} />
-      <ChoiceField label="What it holds" {...draft.field("holds")} options={kinds} />
+      <ChoiceField label="What it holds" {...draft.field("holds")} options={kinds} hint={kindHints[draft.values.holds]} />
       {asked !== null && <EventPicker label="Event" {...draft.field("event")} check={(id) => eventError(id, known)} hint="In an Event, the account is there only if the Event happens." />}
     </NewSheet>
   );

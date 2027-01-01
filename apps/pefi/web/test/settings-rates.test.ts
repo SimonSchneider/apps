@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createEconomy } from "../src/model/economy.ts";
 import { rateId } from "../src/model/ids.ts";
-import { countIn, fetchRate, foreign, putRate, rateUrl, RateError, readAnswer, refreshRates, stale, storedRate } from "../src/screens/settings/rates.ts";
+import { countIn, fetchRate, foreign, putRate, rateUrl, RateError, readAnswer, refreshRates, stale, storedRate, unfetchedSaid } from "../src/screens/settings/rates.ts";
 import { amountSaid, percentSaid } from "../src/ui/fields/plain.ts";
 import { device, FakeServer } from "./fake.ts";
 
@@ -59,7 +59,7 @@ test("fetched rates are stored under the currency, with their day", async () => 
   const { store, row } = await economy();
   const asked: string[] = [];
   const done = await refreshRates(store, row, "SEK", undefined, server({ EUR: 11.5, USD: 10.25, GBP: 13 }, asked), online);
-  assert.deepEqual(done, { fetched: ["EUR", "USD", "GBP"], failed: undefined });
+  assert.deepEqual(done, { fetched: ["EUR", "USD", "GBP"], failed: undefined, unfetched: [] });
   assert.deepEqual(asked.sort(), ["EUR", "GBP", "USD"].map((code) => rateUrl(code, "SEK")));
   const eur = store.get("rate", rateId(row.id, "EUR"))!;
   assert.deepEqual([eur.currency, eur.rate, eur.date, eur.scope], ["EUR", 11.5, "2026-12-30", row.id]);
@@ -75,8 +75,16 @@ test("a rate that can't be fetched keeps the one that is stored", async () => {
   const done = await refreshRates(store, row, "SEK", undefined, server({ EUR: 11.5 }), online);
   assert.deepEqual(done.fetched, ["EUR"]);
   assert.match(done.failed!, /404/);
+  // Which ones weren't, for the screen to name.
+  assert.deepEqual(done.unfetched, ["USD", "GBP"]);
   assert.equal(storedRate(store, row.id, "USD")!.rate, 9.9);
   assert.equal(storedRate(store, row.id, "GBP"), undefined);
+});
+
+test("the screen names the currencies whose rate wasn't fetched, unless none was", () => {
+  assert.equal(unfetchedSaid(["GBP"], 3), "The rate of GBP");
+  assert.equal(unfetchedSaid(["USD", "GBP"], 3), "The rates of USD and GBP");
+  assert.equal(unfetchedSaid(["EUR", "USD", "GBP"], 3), "The rates");
 });
 
 test("only a missing rate or a fetched one of an earlier day is fetched without asking", async () => {

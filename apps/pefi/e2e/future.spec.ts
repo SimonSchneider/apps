@@ -59,6 +59,14 @@ for (const [size, device] of Object.entries(sizes)) {
   });
 }
 
+test("the address above an Event’s page leads to Future, where the Events are", async ({ page }) => {
+  await startEmpty(page);
+  await page.goto("/future/events");
+  await expect(page).toHaveURL(/\/future$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Future" })).toBeVisible();
+  await expect(page.getByText("This page doesn’t exist.")).toHaveCount(0);
+});
+
 test("the Future of an economy without Events says what one is, and the first is made from there", async ({ page }) => {
   await startEmpty(page);
   await places(page).getByRole("link", { name: "Future" }).click();

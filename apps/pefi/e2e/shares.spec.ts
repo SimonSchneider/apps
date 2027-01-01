@@ -130,7 +130,10 @@ test("a Startup Share account is made and filled in from a phone: a round, share
   await page.getByRole("link", { name: "Add an account" }).click();
   sheet = page.getByRole("dialog", { name: "New account" });
   await sheet.getByLabel("Name").fill("Shares in Lumen");
-  await sheet.getByLabel("What it holds").selectOption({ label: "Startup shares, valued by their rounds" });
+  // The list has short names, which a small phone shows whole, and says under itself what the chosen one means.
+  await expect(sheet).toContainText("With balances that you record.");
+  await sheet.getByLabel("What it holds").selectOption({ label: "Startup shares" });
+  await expect(sheet).toContainText("Valued by their investment rounds, without balances.");
   await sheet.getByRole("button", { name: "Add the account" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Shares in Lumen" })).toBeVisible();
   await expect(page.getByText("No round yet. Until one values the company, the shares count as nothing.")).toBeVisible();
@@ -256,7 +259,7 @@ test("changing a Startup Share account to one that holds money asks first, remov
   const edits = (await written(page)).length;
 
   // It asks, and says how many of each go.
-  await holds.selectOption({ label: "Money, with balances you record" });
+  await holds.selectOption({ label: "Money" });
   const asked = page.getByRole("dialog", { name: "Change Shares to one that holds money?" });
   await expect(asked).toContainText("Its 1 investment round, 1 share change and 1 option will be removed");
   // Cancel changes nothing, and the list says what is stored again.
@@ -267,7 +270,7 @@ test("changing a Startup Share account to one that holds money asks first, remov
   expect((await written(page)).length).toBe(edits);
 
   // Going on makes it an ordinary account: it has balances and growth, and nothing of the shares.
-  await holds.selectOption({ label: "Money, with balances you record" });
+  await holds.selectOption({ label: "Money" });
   await asked.getByRole("button", { name: "Change and remove them" }).click();
   await expect(asked).toBeHidden();
   await expect(holds).toHaveValue("money");
@@ -292,14 +295,14 @@ test("changing a Startup Share account to one that holds money asks first, remov
   await page.goto("/balances/accounts/new");
   const sheet = page.getByRole("dialog", { name: "New account" });
   await sheet.getByLabel("Name").fill("Empty shares");
-  await sheet.getByLabel("What it holds").selectOption({ label: "Startup shares, valued by their rounds" });
+  await sheet.getByLabel("What it holds").selectOption({ label: "Startup shares" });
   await sheet.getByRole("button", { name: "Add the account" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Empty shares" })).toBeVisible();
-  await holds.selectOption({ label: "Money, with balances you record" });
+  await holds.selectOption({ label: "Money" });
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(holds).toHaveValue("money");
   await lastWritten(page, "account", { startup: false, taxRate: null, valuationDiscount: null });
-  await holds.selectOption({ label: "Startup shares, valued by their rounds" });
+  await holds.selectOption({ label: "Startup shares" });
   await lastWritten(page, "account", { startup: true, taxRate: 0.15, valuationDiscount: 0.5 });
 });
 

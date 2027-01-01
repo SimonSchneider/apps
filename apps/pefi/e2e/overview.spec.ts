@@ -135,6 +135,10 @@ test("an economy without accounts says where to start", async ({ page }) => {
   await startEmpty(page);
   await expect(page.getByText("Nothing to see yet.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Add an account" })).toHaveAttribute("href", "/balances/accounts/new");
+  // The check-in says the same, and has no total of nothing.
+  await places(page).getByRole("link", { name: "Balances" }).click();
+  await expect(page.getByText("There are no accounts yet. Add the first one, and record what it holds.")).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "The day’s total" })).toHaveCount(0);
 });
 
 test("accounts without a balance: the numbers are there, and the chart's place says what to record", async ({ page }) => {
