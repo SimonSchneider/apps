@@ -14,7 +14,7 @@ __pycache__/
 /apps/*/web/dist/
 /tests/server/app/build/
 /apps/*/dist/
-/ios/build/
+/ios/.build/
 /ios/*/Local.xcconfig
 xcuserdata/
 /ios/*/*.xcodeproj/project.xcworkspace/

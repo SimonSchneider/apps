@@ -10,5 +10,5 @@ for project in */*.xcodeproj; do
 	name=$(basename "$project" .xcodeproj)
 	xcodebuild -project "$project" -scheme "$name" -configuration Debug \
 		-destination 'generic/platform=iOS Simulator' \
-		-derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+		-derivedDataPath .build CODE_SIGNING_ALLOWED=NO build
 done
