@@ -14,3 +14,5 @@ __pycache__/
 /apps/*/web/dist/*
 !/apps/*/web/dist/.gitkeep
 /tests/server/app/build/
+/tests/server/app-ts/build/
+/apps/*/dist/

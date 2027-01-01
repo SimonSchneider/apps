@@ -3,40 +3,66 @@ import type { Merge, Schema } from "../schema.ts";
 import type { Entity, Json, Op } from "./protocol.ts";
 import { mergeTexts } from "./words.ts";
 
+/** A value that someone wrote and that didn't make it into an entity, although nobody who wrote another one had seen it. */
+export interface Lost {
+  field: string;
+  value: Exclude<Json, null>;
+}
+
 /**
  * Applies an edit to an entity, field by field. An edit that says what the
  * values were before is combined with what others did meanwhile, if the schema
  * says how. Otherwise the last write wins.
  *
- * internal/platform/store/merge.go is the other implementation, which also keeps what
- * was lost. internal/platform/testdata/merge.json and internal/platform/testdata/conflicts.json hold cases that
- * both must agree on.
+ * The server merges with this, and devices do to show their own edits on top of
+ * what the server confirmed. It returns whether anything changed, and what was
+ * lost, which the server keeps.
+ *
+ * As long as there's a server in Go, internal/platform/store/merge.go is the
+ * other implementation. internal/platform/testdata/merge.json and
+ * internal/platform/testdata/conflicts.json hold cases that both must agree on.
  */
-export function merge(schema: Schema, into: Pick<Entity, "type" | "fields" | "stamps">, op: Pick<Op, "fields" | "was" | "add" | "take" | "stamp">): void {
-  const { fields, stamps } = into;
+export function merge(schema: Schema, into: Pick<Entity, "type" | "fields" | "stamps">, op: Pick<Op, "fields" | "was" | "add" | "take" | "stamp">): { changed: boolean; lost: Lost[] } {
+  const { type, fields, stamps } = into;
   const before = { ...fields };
-  const from = schema.workedOutFrom[into.type] ?? {};
+  const deletedAt = stamps["deleted"] ?? "";
+  const from = schema.workedOutFrom[type] ?? {};
+  const merging = schema.merging[type] ?? {};
+  let changed = false;
+  let lost: Lost[] = [];
+  const lose = (field: string, value: Json | undefined) => {
+    const v = plain(value);
+    if (v !== null) lost.push({ field, value: v });
+  };
   const set = (name: string, value: Json, stamp: string) => {
+    if (stamps[name] === stamp && same(fields[name], value)) return;
     fields[name] = value;
     stamps[name] = stamp;
+    changed = true;
   };
   for (const [name, value] of Object.entries(op.fields)) {
     if (from[name] !== undefined && from[name] in op.fields) continue;
-    const how = schema.merging[into.type]?.[name];
+    const how = merging[name];
     const now = fields[name];
     const stamp = stamps[name] ?? "";
     const was = op.was?.[name];
     const later = op.stamp > stamp;
+    // Equal totals can be two different purchases. Retries are found by their
+    // stamp before merging, while two absolute edits can still agree.
     const delta = how === "amounts" && stamp !== op.stamp && (op.add?.[name] || op.take?.[name]);
     if (!how || was === undefined || !stamp || (!delta && same(now, value))) {
       if (later) set(name, value, op.stamp);
     } else if (same(now, was)) {
       set(name, value, later ? op.stamp : mergedStamp(stamp));
     } else {
-      const combined = combine(schema, into.type, name, how, was, now, value, op, later);
-      if (combined === undefined) {
-        if (later) set(name, value, op.stamp);
-      } else if (!same(now, combined)) set(name, combined, mergedStamp(later ? op.stamp : stamp));
+      const combined = combine(schema, type, name, how, was, now, value, op, later);
+      if (combined !== undefined) {
+        if (!same(now, combined)) set(name, combined, mergedStamp(later ? op.stamp : stamp));
+        continue;
+      }
+      if (later) set(name, value, op.stamp);
+      // Someone who overwrites themselves means to.
+      if (deviceOf(stamp) !== deviceOf(op.stamp)) lose(name, later ? now : value);
     }
   }
   for (const [name, value] of Object.entries(op.fields)) {
@@ -45,6 +71,17 @@ export function merge(schema: Schema, into: Pick<Entity, "type" | "fields" | "st
     if (same(fields[source], op.fields[source])) set(name, value, stamps[source]!);
     else if (!same(fields[source], before[source])) set(name, null, stamps[source]!);
   }
+
+  if (!schema.partOf[type] || deviceOf(deletedAt) === deviceOf(op.stamp)) return { changed, lost };
+  const mergeable = Object.entries(op.was ?? {}).filter(([name]) => merging[name]);
+  if ("deleted" in op.fields) {
+    // What others changed before this, unknown to whoever deletes it.
+    if (before["deleted"] !== true && fields["deleted"] === true) for (const [name, was] of mergeable) if (!same(fields[name], was)) lose(name, fields[name]);
+  } else if (before["deleted"] === true) {
+    lost = []; // what's in the entity can't be seen either
+    for (const [name] of mergeable) lose(name, op.fields[name]);
+  }
+  return { changed, lost };
 }
 
 /** Makes one value of two changes, or returns undefined if it can't. */
@@ -65,6 +102,8 @@ function combine(schema: Schema, type: string, name: string, how: Merge, was: Js
 /** A field that was never written has its default, and null means the same. */
 const same = (a: Json | undefined, b: Json | undefined) => plain(a) === plain(b);
 const plain = (v: Json | undefined) => (v === undefined || v === "" || v === false ? null : v);
+
+const deviceOf = (stamp: string) => stamp.slice(17);
 
 /** For a value that's nobody's own. */
 const mergedStamp = (stamp: string) => `${stamp.slice(0, 17)}merged00`;

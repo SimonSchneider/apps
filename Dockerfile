@@ -13,6 +13,7 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 COPY apps/$APP/package.json apps/$APP/
 COPY web/platform web/platform
+COPY server/package.json server/
 RUN npm ci --ignore-scripts -w apps/$APP
 COPY apps/$APP/web apps/$APP/web
 RUN node web/platform/build.mjs apps/$APP

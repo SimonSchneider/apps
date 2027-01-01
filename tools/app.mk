@@ -44,6 +44,7 @@ check: $(MODULES)
 	$(BIN)/tsc -p web
 	$(BIN)/tsc -p e2e
 	$(BIN)/tsc -p ../../tests/server
+	$(BIN)/tsc -p ../../server
 	$(BIN)/tsc -p ../../web/platform
 	$(BIN)/tsc -p ../../web/platform/tsconfig.sw.json
 
@@ -52,7 +53,9 @@ test: $(MODULES)
 	$(WASM) go test -exec="env -i 'PATH=$$PATH' '$$(go env GOROOT)/lib/wasm/go_js_wasm_exec'" ../../internal/platform/outbound
 	node --test 'web/test/*.test.ts' '../../web/platform/test/*.test.ts'
 	go build -race -o $(TESTED)/build/test $(TESTED)
+	node $(TESTED)-ts/build.mjs
 	node --test '../../tests/server/*.test.ts'
+	E2E_RUNTIME=node node --test '../../tests/server/*.test.ts'
 
 # Browser tests against the real binary. The first time, get a browser with
 # `npx playwright install chromium`.
@@ -66,6 +69,8 @@ e2e-worker: worker
 	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $(TESTED)/build/
 	$(WASM) go build -trimpath -ldflags="-s -w" -o $(TESTED)/build/test.wasm $(TESTED)
 	E2E_WORKER=1 node --test '../../tests/server/*.test.ts'
+	node $(TESTED)-ts/build.mjs
+	E2E_WORKER=1 E2E_RUNTIME=node node --test '../../tests/server/*.test.ts'
 	E2E_WORKER=1 $(BIN)/playwright test -c e2e
 
 # The app on http://localhost:8080. Run `make dev-login` next to it.
