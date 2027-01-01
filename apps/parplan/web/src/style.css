@@ -820,6 +820,12 @@ summary {
     white-space: normal;
   }
 
+  /* A sum in the millions fits its half of a small phone, whatever the font. */
+  .money .tiles strong {
+    font-size: min(1.625rem, 6.5vw);
+    overflow-wrap: anywhere;
+  }
+
   .top h1 {
     font-size: 1.25rem;
   }
