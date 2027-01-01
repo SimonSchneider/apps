@@ -9,7 +9,9 @@ import { type Day, dateOf } from "../day.ts";
 import { GoRand } from "../engine/gorand.ts";
 import { runForecast } from "../engine/run.ts";
 import type { TransferInput } from "../engine/types.ts";
+import { round } from "../gonum.ts";
 import { type Value, fixed } from "../uncertain.ts";
+import type { Ways } from "../ways.ts";
 import { type Loaded, accountInputs, loadForecast, transferInput } from "./forecast.ts";
 import type { Household } from "./household.ts";
 import { type Scheduled, charged, chargedOn, scheduleOn } from "./schedule.ts";
@@ -59,6 +61,16 @@ export function simplify(moves: readonly Move[]): Move[] {
     else same.amount += t.amount;
   }
   return [...net.values()].filter((t) => t.amount !== 0).sort((a, b) => compareText(a.from, b.from) || compareText(a.to, b.to));
+}
+
+/**
+ * What to move for a day's transfers. Each move is rounded once, after
+ * everything between its two accounts is added up, so it is never more than a
+ * half from the exact sum. One that rounds to nothing isn't a move.
+ */
+function movesFor(all: readonly Move[], ways: Ways): Move[] {
+  const exact = simplify(all);
+  return ways.movesHaveFractions ? exact : exact.map((m) => ({ ...m, amount: round(m.amount) })).filter((m) => m.amount !== 0);
 }
 
 /** The Baseline's forecast as loaded once for a Household. It throws when it can't be. */
@@ -119,7 +131,7 @@ export function transferCalculator(h: Household, day: Day = h.today, entered: Re
     });
   }
   const listed = (t: Scheduled) => ({ id: t.template.id, amount: t.amount });
-  return { day: dateOf(day), charged: known.map(listed), needsAmount: needs.map(listed), ready, incomplete, moves: simplify(moves) };
+  return { day: dateOf(day), charged: known.map(listed), needsAmount: needs.map(listed), ready, incomplete, moves: movesFor(moves, f.ways) };
 }
 
 /** One Transfer Template that is charged on a day, as Payday shows it. */
@@ -164,7 +176,7 @@ export interface Payday {
   incomplete: boolean;
   /** Every account that money comes into or leaves, in the order of the transfers. */
   accounts: AccountDay[];
-  /** What to move between the accounts: the day's transfers between two of them, with opposite ones set off against each other. */
+  /** What to move between the accounts, in whole numbers: the day's transfers between two of them, with opposite ones set off against each other. */
   moves: Move[];
 }
 
@@ -230,7 +242,7 @@ export function payday(h: Household, day: Day = h.today, entered: Readonly<Recor
     if (t.from !== "") account(t.from).out += t.amount;
     if (t.to !== "") account(t.to).in += t.amount;
   }
-  return { day: dateOf(day), transfers, incomplete, accounts: [...accounts.values()], moves: simplify(all) };
+  return { day: dateOf(day), transfers, incomplete, accounts: [...accounts.values()], moves: movesFor(all, f.ways) };
 }
 
 /** How far a day with transfers is looked for: two years, which has every yearly one. */

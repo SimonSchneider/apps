@@ -8,7 +8,6 @@ import { test } from "node:test";
 import { dayOf } from "../src/calc/day.ts";
 import { chargedDay, household, payday, transferCalculator } from "../src/calc/plans/index.ts";
 import { moveKey, readKept, writeKept } from "../src/screens/money/payday/kept.ts";
-import { pasted } from "../src/screens/money/payday/pasted.ts";
 import { bookOf, cases, givenOf, pefiTemplateId } from "./calc-cases-read.ts";
 import { id, ids, made } from "./money-made.ts";
 
@@ -129,7 +128,8 @@ test("a share is of what the account holds when its turn comes, and a move is on
       ["Saving", "percent", 2, (40000 - 9000 - 129) * 0.1],
     ],
   );
-  assert.deepEqual(day.moves, [{ from: id(ids.checking), to: id(ids.savings), amount: (40000 - 9129) * 0.1 }]);
+  // 3 087,10 as a whole number.
+  assert.deepEqual(day.moves, [{ from: id(ids.checking), to: id(ids.savings), amount: 3087 }]);
 });
 
 test("a day without transfers has none, and the nearest days with some are found", () => {
@@ -145,10 +145,6 @@ test("a day without transfers has none, and the nearest days with some are found
   assert.equal(payday(h, dayOf("2026-06-27")).transfers.some((x) => ["Off", "Later", "Old", "Cabin payment"].includes(x.name)), false);
 });
 
-test("an amount is pasted into a bank as digits with a decimal comma", () => {
-  assert.deepEqual([pasted(12345), pasted(12345.5), pasted(0.05), pasted(1999.999), pasted(3087.1000000000004)], ["12345", "12345,50", "0,05", "2000", "3087,10"]);
-});
-
 test("what was typed and ticked is kept by economy and day, on the device", () => {
   const stored = new Map<string, string>();
   (globalThis as any).localStorage = { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value) };
@@ -162,6 +158,9 @@ test("what was typed and ticked is kept by economy and day, on the device", () =
     assert.deepEqual(readKept("other", "2026-06-25"), { entered: {}, done: [] });
     // A move whose amount changed isn't the one that was ticked.
     assert.notEqual(moveKey({ ...move, amount: 1800 }), moveKey(move));
+    // A tick from when moves had fractions is still the tick of that move.
+    writeKept("economy", "2026-06-25", { entered: {}, done: ["a>b=3087.1000000000004", "a>c=0.5", "b>c=1500"] });
+    assert.deepEqual(readKept("economy", "2026-06-25").done, ["a>b=3087", "a>c=1", "b>c=1500"]);
     // Only the latest days stay.
     for (let d = 1; d <= 9; d++) writeKept("economy", `2026-07-0${d}`, { entered: { pay: d }, done: [] });
     assert.deepEqual(Object.keys(JSON.parse(stored.get("pefi.payday.economy")!)), ["2026-07-02", "2026-07-03", "2026-07-04", "2026-07-05", "2026-07-06", "2026-07-07", "2026-07-08", "2026-07-09"]);
