@@ -511,6 +511,25 @@ select:disabled {
   scrollbar-width: none;
 }
 
+/* A long name is cut, so that the next list shows on any phone. */
+.lists a span {
+  /* On a small phone as much as fits between the edge and "New list". */
+  max-width: min(11rem, 100vw - 12.5rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Always within reach, however many lists there are: they go by under it. */
+.lists button {
+  position: sticky;
+  right: 0;
+  /* Nothing shows beside it, and what goes under it fades. */
+  box-shadow:
+    1.25rem 0 0 0.25rem var(--bg),
+    -0.5rem 0 0.5rem var(--bg);
+}
+
 .chip {
   display: inline-flex;
   align-items: center;

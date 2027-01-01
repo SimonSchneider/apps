@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { app } from "platform/app.ts";
 import type { Row } from "platform/sync/store.ts";
 import { keep, kept, Link, navigate } from "platform/ui/router.tsx";
@@ -33,6 +33,16 @@ export function Chores(props: { list?: string }) {
   const { status } = useApp();
   const [adding, setAdding] = useState(false);
   const lists = store.all("list").sort((a, b) => a.name.localeCompare(b.name));
+  // The row of lists starts anew for every list, and when they arrive. The open one is in view, between the edge and "New list".
+  const chips = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const row = chips.current;
+    const open = row?.querySelector("[aria-current]");
+    if (!row || !open) return;
+    const [all, chip, last] = [row, open, row.lastElementChild!].map((e) => e.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
+    const room = last.left - all.left;
+    row.scrollLeft += chip.left - all.left - Math.max(16, (room - chip.width) / 2);
+  }, [lists.length]);
   const list = props.list ? store.get("list", props.list) : lists.length === 1 ? lists[0] : undefined;
   if (props.list && !list) return <Missing list />;
   const canAdd = (list ? [list] : lists).some((l) => store.can("editor", l.id));
@@ -73,7 +83,7 @@ export function Chores(props: { list?: string }) {
         </div>
       ) : (
         <>
-          <nav class="lists" aria-label="Lists">
+          <nav class="lists" aria-label="Lists" ref={chips}>
             {lists.length > 1 && (
               <Link href="/" class="chip" aria-current={list ? undefined : "page"}>
                 All
@@ -81,7 +91,7 @@ export function Chores(props: { list?: string }) {
             )}
             {lists.map((l) => (
               <Link key={l.id} href={`/lists/${l.id}`} class="chip" aria-current={l.id === list?.id ? "page" : undefined}>
-                {l.name}
+                <span>{l.name}</span>
               </Link>
             ))}
             <button type="button" class="chip" onClick={() => setAdding(true)}>
