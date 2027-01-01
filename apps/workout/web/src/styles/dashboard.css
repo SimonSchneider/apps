@@ -134,11 +134,11 @@
   text-underline-offset: 3px;
 }
 
+/* On a phone it starts a row of its own, where the chosen one mustn't stick out of the column. */
 .choice {
   display: flex;
-  flex: none;
+  flex-wrap: wrap;
   gap: 2px;
-  margin: 0 -10px;
 }
 
 .choice button {
@@ -241,8 +241,10 @@
   background: var(--bg);
 }
 
+/* As wide as each other where the words allow it. Where they don't, a long word takes what it needs and the
+   short ones share the rest, so that "Log" isn't the smallest to hit. */
 .tabs a {
-  flex: auto; /* as long as its text, or five don't fit */
+  flex: 1 1 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -250,7 +252,7 @@
   margin-top: -1px;
   border-top: 2px solid transparent;
   color: var(--muted);
-  font-size: clamp(13px, 4vw, 15px);
+  font-size: clamp(12px, 3.75vw, 15px);
   font-weight: 600;
   text-decoration: none;
 }
@@ -647,7 +649,7 @@ body:has(.tabs) .toast {
 
 .detail-head {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
 }
@@ -661,8 +663,10 @@ body:has(.tabs) .toast {
   grid-column: 1 / -1;
 }
 
+/* One below the other where they don't fit side by side. */
 .actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
 }
@@ -737,12 +741,13 @@ body:has(.tabs) .toast {
   font-variant-numeric: tabular-nums;
 }
 
+/* Many sets of one weight go on after a comma on the next line, where the window is narrow. */
 .set-list {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 0 14px;
   padding: 10px 12px 10px 0;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 /* ---- tooltip, dialogs, message ---- */
@@ -837,6 +842,12 @@ body:has(.tabs) .toast {
     font-size: 14px;
   }
 
+  /* Beside a heading, its words line up with the edge. */
+  .choice {
+    flex: none;
+    margin: 0 -10px;
+  }
+
   .choice button {
     min-height: 0;
     padding: 4px 10px;
@@ -891,10 +902,21 @@ body:has(.tabs) .toast {
     color: var(--danger);
   }
 
+  /* "Resume workout" takes two lines where the sidebar is narrow, and a routine's long name is cut after two. */
   .side .button.main {
     flex: none;
+    padding: 5px 12px;
+    line-height: 1.25;
+    white-space: normal;
+  }
+
+  .side .button.main span {
+    display: -webkit-box;
     overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 
   .other-starts {

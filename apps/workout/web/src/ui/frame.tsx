@@ -84,7 +84,7 @@ function Sidebar({ part }: { part: Part | undefined }) {
         Workout
       </div>
       <button type="button" class="button main" onClick={() => (active ? actions.resume() : actions.start())}>
-        {active ? "Resume workout" : training.startLabel()}
+        <span>{active ? "Resume workout" : training.startLabel()}</span>
       </button>
       {active ? (
         <button type="button" class="text-button discard" onClick={() => actions.discard(active)}>

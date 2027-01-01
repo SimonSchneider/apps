@@ -218,7 +218,7 @@ function History({ history }: { history: S.Workout[] }) {
                 <span class="set-list">
                   {S.groupByWeight(S.workingSets(w.sets)).map((g, i) => (
                     <span key={i}>
-                      {fmtWeight(g.weight)} × {g.reps.join(", ")}
+                      {fmtWeight(g.weight)}&nbsp;×&nbsp;{g.reps.join(", ")}
                     </span>
                   ))}
                 </span>
