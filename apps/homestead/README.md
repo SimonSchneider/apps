@@ -1,0 +1,53 @@
+# Homestead
+
+Everything about a property with several buildings in one place, for those who look after it: what's there, how it works and what's good to know. It works offline, and you can share a property with others.
+
+- **Places** are the buildings, their rooms, and the areas outdoors. A place can be in another one.
+- **Things** are what's worth knowing about, such as the heat pump or the mower: make, model, serial number, when it was bought and how long its warranty lasts.
+- **Good to know** are lines of your own on a thing or a place, such as the size of a filter or the code of a paint.
+- It's in **English and Swedish**. It follows the phone's language, and Account has the choice.
+
+Manuals and other files, guides, upkeep, search and a map are on their way.
+
+## Run it on Cloudflare
+
+GitHub deploys it with the other apps, see [Deploying](../../README.md#deploying). Then open its address, choose "Sign in", and create the first account with the setup code. Others get in with an invitation to a property.
+
+If you lose every passkey, set a variable `HOMESTEAD_RECOVER` to the name of the account. A link that lets you add a new one shows up in the Worker's logs. Remove the variable afterwards.
+
+## Run it on a server
+
+To run several of the apps together, see [Several apps at home](../../workerd/README.md).
+
+You need https, because browsers only allow offline apps and passkeys there (or on localhost).
+
+```sh
+make image
+docker run -d --name homestead -p 127.0.0.1:8080:8080 -v homestead:/data \
+  -e HOMESTEAD_URL=https://homestead.example.com \
+  -e HOMESTEAD_SETUP_CODE=... \
+  homestead
+```
+
+Then point a reverse proxy at port 8080.
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `HOMESTEAD_URL` | Address people open in the browser | required |
+| `HOMESTEAD_PASSKEYS` | `off` to let people sign in only through the login provider | `on` where the address starts with `https` and isn't an IP address |
+| `HOMESTEAD_SETUP_CODE` | A secret of 16 characters or more, for creating the first account | |
+| `HOMESTEAD_OIDC_ISSUER` | Address of an OpenID Connect provider, to use instead of passkeys or next to them. Its callback URL is `/auth/callback`. | |
+| `HOMESTEAD_OIDC_CLIENT_ID`, `HOMESTEAD_OIDC_CLIENT_SECRET` | | |
+| `HOMESTEAD_DB` | Database file | `homestead.db`, in Docker `/data/homestead.db` |
+| `HOMESTEAD_ADDR` | Address to listen on | `:8080` |
+| `HOMESTEAD_SESSION_TTL` | How long a device stays signed in | `2160h` (90 days) |
+
+The secrets can be read from files instead, with `_FILE` after the name.
+
+- **Lost every passkey?** `docker exec homestead /homestead recover Anna` prints a link that lets Anna add a new one.
+- **Back up your own properties** from anywhere with a token from the account page. [The script](../../README.md#back-up) does it for all apps. The account page can also save them in a file, without a token or an account, and opens both kinds.
+- **Back up** the whole server with `docker exec homestead /homestead backup /data/backup.db`. Don't copy the live file.
+
+## Develop
+
+`make dev` runs it on http://localhost:8080, with `make dev-login` next to it. [The README at the top](../../README.md#work-on-it) has the rest.

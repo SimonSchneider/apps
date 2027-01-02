@@ -103,6 +103,7 @@ export const swedish = ({ name, onlyHere, saving, kind }: SwedishWords): Texts =
     sync: "Synk",
     status: { synced: "Allt är synkat", syncing: "Synkar…", offline: "Offline", signedOut: "Utloggad" },
     waiting: (n) => `${changes(n)} väntar`,
+    language: "Språk",
     passkeys: "Logga in på andra enheter, eller ta bort en förlorad",
     signOut: "Logga ut",
     leave: {

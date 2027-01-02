@@ -1,0 +1,176 @@
+// What the screens of a place and of a thing have in common.
+import { useState } from "preact/hooks";
+import type { Row } from "platform/sync/store.ts";
+import { Link } from "platform/ui/router.tsx";
+import { byName, inOrder, kindOf, mayHold, wayTo, type Place, type Thing } from "../places.ts";
+import { maxLength } from "../schema.ts";
+import { words } from "../words.ts";
+import { useApp, useStore } from "./context.tsx";
+import { Icon } from "./widgets.tsx";
+
+export const placeUrl = (place: Pick<Place, "id" | "scope">): string => `/p/${place.scope}/places/${place.id}`;
+export const thingUrl = (thing: Pick<Thing, "id" | "scope">): string => `/p/${thing.scope}/things/${thing.id}`;
+
+/** "Main house › Hall", for where something is. */
+export const pathName = (places: readonly Place[], place: Place): string => [...wayTo(places, place), place].map((p) => p.name).join(" › ");
+
+/** Places to open, each with what's in it. */
+export function PlaceRows({ places }: { places: Place[] }) {
+  const store = useStore();
+  if (places.length === 0) return null;
+  const all = store.all("place", places[0]!.scope);
+  const things = store.all("thing", places[0]!.scope);
+  return (
+    <ul class="rows">
+      {byName(places, words.locale).map((place) => {
+        const inside = all.filter((p) => p.inside === place.id).length;
+        const here = things.filter((t) => t.place === place.id).length;
+        const kind = kindOf(place);
+        return (
+          <li key={place.id}>
+            <Link href={placeUrl(place)} class="row-link">
+              <span class="tile">
+                <Icon name={kind || "place"} />
+              </span>
+              <span>
+                {place.name}
+                <small>{[inside > 0 && words.properties.places(inside), words.properties.things(here)].filter((part) => !!part).join(" · ")}</small>
+              </span>
+              <Icon name="next" />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Things to open, each with what it is. where says which place each is in, for a list across places. */
+export function ThingRows({ things, where }: { things: Thing[]; where?: boolean }) {
+  const store = useStore();
+  if (things.length === 0) return null;
+  const places = where ? store.all("place", things[0]!.scope) : [];
+  return (
+    <ul class="rows">
+      {byName(things, words.locale).map((thing) => {
+        const place = places.find((p) => p.id === thing.place);
+        const detail = [place && pathName(places, place), [thing.make, thing.model].filter((part) => part).join(" ")].filter((part) => !!part).join(" · ");
+        return (
+          <li key={thing.id}>
+            <Link href={thingUrl(thing)} class="row-link">
+              <span class="tile">
+                <Icon name="thing" />
+              </span>
+              <span>
+                {thing.name}
+                {detail && <small>{detail}</small>}
+              </span>
+              <Icon name="next" />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The lines that people keep about a thing or a place, and a way to add one. */
+export function Facts({ about, scope }: { about: string; scope: string }) {
+  const store = useStore();
+  const { toast } = useApp();
+  const [label, setLabel] = useState("");
+  const [value, setValue] = useState("");
+  const t = words.facts;
+  const facts = inOrder(store.all("fact", scope).filter((f) => f.about === about));
+  const canEdit = store.can("editor", scope);
+  if (facts.length === 0 && !canEdit) return null;
+  const remove = (fact: Row<"fact">) => {
+    store.remove(fact);
+    toast({ text: words.gone(fact.label), action: { label: words.undo, run: () => store.restore(fact) } });
+  };
+  return (
+    <section>
+      <h2>{t.title}</h2>
+      {facts.length === 0 && <p class="lead">{t.text}</p>}
+      <dl class="facts">
+        {facts.map((fact) => (
+          <div key={fact.id}>
+            <dt>{fact.label}</dt>
+            <dd>{fact.value}</dd>
+            {canEdit && (
+              <button type="button" class="icon-button quiet" aria-label={t.deleteLabel(fact.label)} onClick={() => remove(fact)}>
+                <Icon name="trash" />
+              </button>
+            )}
+          </div>
+        ))}
+      </dl>
+      {canEdit && (
+        <form
+          class="add fact"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!label.trim() || !value.trim()) return;
+            store.create("fact", scope, { about, label: label.trim(), value: value.trim(), createdAt: Date.now() });
+            setLabel("");
+            setValue("");
+          }}
+        >
+          <input aria-label={t.label} placeholder={t.labelHint} value={label} maxLength={maxLength.fact.label} autocomplete="off" enterKeyHint="next" onInput={(e) => setLabel(e.currentTarget.value)} />
+          <input aria-label={t.value} placeholder={t.valueHint} value={value} maxLength={maxLength.fact.value} autocomplete="off" enterKeyHint="done" onInput={(e) => setValue(e.currentTarget.value)} />
+          <button type="submit" disabled={!label.trim() || !value.trim()}>
+            {words.add}
+          </button>
+        </form>
+      )}
+    </section>
+  );
+}
+
+/** Free text about a thing or a place. It saves when people leave it. */
+export function Note({ row }: { row: Place | Thing }) {
+  const store = useStore();
+  const [draft, setDraft] = useState<{ text: string; from: Place | Thing }>();
+  const canEdit = store.can("editor", row.scope);
+  if (!row.note && !canEdit) return null;
+  const save = () => {
+    // From the row as it was when they began, so that what someone else wrote meanwhile is merged and not lost.
+    if (draft && draft.text !== draft.from.note) store.update(draft.from as Row<"place">, { note: draft.text });
+    setDraft(undefined);
+  };
+  return (
+    <section>
+      <h2 id="note">{words.note.title}</h2>
+      <textarea
+        aria-labelledby="note"
+        rows={4}
+        placeholder={words.note.hint}
+        value={draft?.text ?? row.note}
+        maxLength={maxLength.place.note}
+        readOnly={!canEdit}
+        onInput={(e) => setDraft({ text: e.currentTarget.value, from: draft?.from ?? row })}
+        onBlur={save}
+      />
+    </section>
+  );
+}
+
+/** Where something is: any place of the property, by its whole name, or none. */
+export function PlaceChoice(props: { label: string; scope: string; value: string | null; moving?: Place; onChange: (place: string | null) => void }) {
+  const all = useStore().all("place", props.scope);
+  const choices = (props.moving ? mayHold(all, props.moving) : all).map((place) => ({ id: place.id, name: pathName(all, place) }));
+  return (
+    <label class="field">
+      <span>{props.label}</span>
+      <select value={props.value ?? ""} onChange={(e) => props.onChange(e.currentTarget.value || null)}>
+        <option value="">{words.place.nowhere}</option>
+        {byName(choices, words.locale).map((place) => (
+          <option key={place.id} value={place.id}>
+            {place.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+

@@ -27,6 +27,12 @@ async function join(name: string): Promise<{ browser: Browser; passkey: Passkey 
 test("the first account takes the setup code, which works once", async () => {
   assert.deepEqual(await anna.call("GET", "/auth/options", 200), { provider: false, passkeys: true, setup: true, agents: true });
   await challenge(anna, { setup: "wrong", name: "Anna" }, 422);
+  // The server says why in the language that someone reads, or chose in the app, if the app has it.
+  const refused = async (headers: Record<string, string>) => (await (await anna.request("POST", "/auth/passkeys/challenge", { body: { setup: "wrong", name: "Anna" }, headers })).json()).error;
+  assert.equal(await refused({ "Accept-Language": "sv-SE,en;q=0.5" }), "fel startkod");
+  assert.equal(await refused({ "Accept-Language": "en-US,sv;q=0.5" }), "wrong setup code");
+  assert.equal(await refused({ "Accept-Language": "fi" }), "wrong setup code");
+  assert.equal(await refused({ "Accept-Language": "en-US", Cookie: "test_language=sv" }), "fel startkod");
   await challenge(anna, { setup: setupCode, name: "  " }, 400);
   await challenge(anna, { name: "Anna" }, 401);
   const mallory = server.browser();
