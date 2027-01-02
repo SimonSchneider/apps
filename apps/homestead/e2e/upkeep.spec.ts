@@ -207,6 +207,38 @@ test("two people who tick the same task offline did it once, and one who can onl
   await expect(anna.locator(".entry")).toHaveCount(1);
 });
 
+test("the year shows what was done and what's to come, and a month of it opens", async ({ page }) => {
+  const property = await newProperty(page, "The cottage");
+  await page.goto(`${property}/upkeep`);
+  await newTask(page, "Test the smoke alarms", 1, "months");
+  const today = await dayFrom(page, 0);
+  const next = String(Number(today.slice(0, 4)) + 1);
+  const months = page.locator(".months button");
+  const current = page.locator('.months [aria-current="date"]');
+  await expect(months).toHaveCount(12);
+  await expect(current).toHaveAccessibleName(/: 1 to do$/);
+  await page.getByRole("button", { name: "Done: Test the smoke alarms" }).click();
+  await expect(current).toHaveAccessibleName(/: 1 done$/);
+
+  // Next year has it every month.
+  await page.getByRole("button", { name: "The year after" }).click();
+  await expect(page.getByRole("heading", { name: next })).toBeVisible();
+  await expect(page.getByRole("button", { name: "The year after" })).toBeDisabled();
+  await page.getByRole("button", { name: "March: 1 to do" }).click();
+  await expect(page.getByRole("heading", { name: "March" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Coming" })).toBeHidden();
+  await row(page, "Test the smoke alarms").getByRole("link").click();
+  await expect(page.getByText("Every month", { exact: false }).first()).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "March: 1 to do" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Show everything" }).click();
+  await expect(page.getByRole("heading", { name: "Coming" })).toBeVisible();
+
+  await page.getByRole("button", { name: "The year before" }).click();
+  await current.click();
+  await expect(page.locator(".entry")).toContainText("Test the smoke alarms");
+});
+
 test("upkeep is in Swedish too", async ({ browser }) => {
   const page = await (await browser.newContext({ locale: "sv-SE" })).newPage();
   await page.goto("/properties");
