@@ -12,7 +12,7 @@ Everything about a property with several buildings in one place, for those who l
 - **The map** draws the buildings as a model from their measurements: how long, wide and high they are, the kind of roof, doors, windows and chimneys, and where they stand. Water, grass, paths and trees go around them. Tap a building to open it, and turn the map to see it from another side. In a wide window it stays next to what's open.
 - **Floor plans** show a building's rooms, doors and stairs, a floor at a time, with a dot for each thing that has a spot there, so that anyone can find the main valve or the fuse box. Things outdoors have their spot on the map.
 - **Contacts** are who to call, such as the plumber, with a button that calls them.
-- **Guests** scan a QR code that an owner prints, and see what was chosen for them, such as where the fire extinguisher is and who to call. They need no account. The code can be turned off at any time.
+- **Guests** scan a QR code that an owner prints, and see what was chosen for them: guides, where the fire extinguisher is, and who to call. They need no account, and can report a problem, which everyone in the property then sees. The code can be turned off at any time.
 - **AI assistants** such as Claude can [fill in your property](#let-an-assistant-fill-it-in), if you let them.
 - It's in **English and Swedish**. It follows the phone's language, and Account has the choice.
 

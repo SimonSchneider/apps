@@ -1024,6 +1024,15 @@ button.row-link {
   }
 }
 
+.guest > button.wide {
+  margin-top: 0;
+}
+
+/* As people wrote it, with its lines. */
+.written {
+  white-space: pre-line;
+}
+
 /* Upkeep and the log */
 
 .late {

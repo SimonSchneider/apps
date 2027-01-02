@@ -12,6 +12,9 @@ import type { Row, Store } from "platform/sync/store.ts";
 import { addLine, linkTo } from "platform/writing.ts";
 import { maxLength } from "./schema.ts";
 
+/** What reading a guide takes, which the server has too. */
+export type Reads = Pick<Store, "all" | "get">;
+
 export type Guide = Row<"guide">;
 export type Step = Row<"step">;
 export type Tick = Row<"tick">;
@@ -79,7 +82,7 @@ export function stepsOf(steps: readonly Step[], guide: string): Step[] {
 }
 
 /** The steps of a guide that has no text, if it has any. */
-function oldSteps(store: Store, guide: Guide): Step[] | undefined {
+function oldSteps(store: Reads, guide: Guide): Step[] | undefined {
   if (guide.text.trim()) return undefined;
   const steps = stepsOf(store.all("step", guide.scope), guide.id);
   return steps.length > 0 ? steps : undefined;
@@ -101,7 +104,7 @@ export function textFrom(steps: readonly Step[], link: (id: string) => string | 
 }
 
 /** A link to a place or a thing as it's written in a text, if it's there. */
-function linkIn(store: Store, scope: string): (id: string) => string | undefined {
+function linkIn(store: Reads, scope: string): (id: string) => string | undefined {
   return (id) => {
     for (const kind of ["place", "thing"] as const) {
       const found = store.get(kind, id);
@@ -119,7 +122,7 @@ export interface Reading {
   boxes: { key: string; done: boolean }[];
 }
 
-export function readGuide(store: Store, guide: Guide): Reading {
+export function readGuide(store: Reads, guide: Guide): Reading {
   const old = oldSteps(store, guide);
   const text = old ? textFrom(old, linkIn(store, guide.scope)) : guide.text;
   const blocks = blocksOf(text);

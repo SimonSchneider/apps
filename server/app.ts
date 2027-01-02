@@ -133,6 +133,12 @@ export class Server {
     this.routes.add(route, this.auth.signedIn(handler));
   }
 
+  /** Answers with a file that people added. It's for an app's own routes, which have to know that whoever asks may see it. */
+  async file(id: string): Promise<Response> {
+    if (!this.uploads) throw new NotFound();
+    return serveUpload(await this.uploads.open(id));
+  }
+
   private register(): void {
     const { store } = this;
     this.routes.add("GET /healthz", () => {
