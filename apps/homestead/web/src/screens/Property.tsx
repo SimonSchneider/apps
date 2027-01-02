@@ -1,10 +1,12 @@
 import { useEffect, useState } from "preact/hooks";
 import { Link } from "platform/ui/router.tsx";
-import { placesIn, unplaced } from "../places.ts";
+import { kindOf, placesIn, unplaced } from "../places.ts";
+import { isEmpty, plotOf } from "../shapes.ts";
 import { useStore } from "../ui/context.tsx";
 import { ContactSheet, GuideSheet, PlaceSheet } from "../ui/forms.tsx";
+import { PropertyMap, usePlot } from "../ui/map.tsx";
 import { AllGuides, ContactRows, PlaceRows, ThingRows } from "../ui/parts.tsx";
-import { Icon, Screen } from "../ui/widgets.tsx";
+import { Icon, Screen, useWide } from "../ui/widgets.tsx";
 import { words } from "../words.ts";
 import { Missing } from "./Missing.tsx";
 import { remember } from "./Properties.tsx";
@@ -13,6 +15,8 @@ import { remember } from "./Properties.tsx";
 export function Property({ id }: { id: string }) {
   const store = useStore();
   const [adding, setAdding] = useState<"place" | "guide" | "contact">();
+  const wide = useWide();
+  const plot = usePlot(id, (property) => plotOf(store, property));
   const property = store.get("property", id);
   useEffect(() => {
     if (property) remember(id);
@@ -24,6 +28,17 @@ export function Property({ id }: { id: string }) {
   const canEdit = store.can("editor", id);
   const guides = store.all("guide", id);
   const contacts = store.all("contact", id);
+  const buildings = places.some((p) => kindOf(p) === "building");
+  const map = !isEmpty(plot) && (
+    <>
+      <PropertyMap property={id} plot={plot} />
+      {canEdit && (
+        <Link href={`/p/${id}/map`} class="leads">
+          {words.map.adjust}
+        </Link>
+      )}
+    </>
+  );
   const close = () => setAdding(undefined);
   return (
     <Screen
@@ -34,7 +49,9 @@ export function Property({ id }: { id: string }) {
           <Icon name="share" />
         </Link>
       }
+      beside={map}
     >
+      {!wide && map}
       {!canEdit && <p class="lead">{words.viewOnly}</p>}
       <h2>{t.places}</h2>
       {places.length === 0 && <p class="lead">{t.noPlaces}</p>}
@@ -43,6 +60,16 @@ export function Property({ id }: { id: string }) {
         <button type="button" class="primary wide" onClick={() => setAdding("place")}>
           <Icon name="plus" /> {t.newPlace}
         </button>
+      )}
+      {canEdit && !map && buildings && (
+        <ul class="cards below">
+          <li>
+            <Link href={`/p/${id}/map`} class="card">
+              <strong>{words.map.start}</strong>
+              <span>{words.map.none}</span>
+            </Link>
+          </li>
+        </ul>
       )}
       {loose.length > 0 && (
         <>

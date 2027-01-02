@@ -14,3 +14,5 @@ What's special about this app. The top of the repository says how to work on eve
 - Deleting a place deletes what's in it, and undo brings all of it back. Nothing asks first.
 - `/` opens the property that was open last on the device. `/properties` lists them.
 - **Assistants fill it in** with `server/tools.ts`. When people can write something new in the app, give assistants a tool for it too, and say so in `instructions`, in the README and in `agents` in `web/src/shared.tsx`, which is what people allow.
+- **The map is drawn from data.** A building's shape is fields of its `place`, its doors and windows are `opening`s, and what's around it is `ground`. `web/src/shapes.ts` reads them, with something usual for what's missing, and `web/src/drawing.ts` works out the drawing without a browser. Everything is in metres. On the plot, x goes east and y goes south. In a building, both count from its back left corner, as if it wasn't turned.
+- **New kinds of roof, wall, ground or opening** go in the lists in `shapes.ts`. Older versions leave out what they don't know, or draw something usual.

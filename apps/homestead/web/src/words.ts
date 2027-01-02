@@ -2,6 +2,7 @@
 // language, and the type check fails if one of them misses something.
 import type { FilesInApp } from "platform/app.ts";
 import type { Kind } from "./places.ts";
+import type { GroundKind, OpeningKind, Paint, Roof, RoofPaint, Wall } from "./shapes.ts";
 
 export type LanguageId = "en" | "sv";
 
@@ -168,6 +169,84 @@ export interface Words {
     call: (name: string) => string;
     delete: string;
   };
+  map: {
+    /** What the drawing is, for those who can't see it: "Map of Solbacka". */
+    of: (property: string) => string;
+    title: string;
+    adjust: string;
+    /** On a property without one: what it is, and how it starts. */
+    none: string;
+    start: string;
+    turn: string;
+    /** "One square is 5 m." */
+    square: (metres: number) => string;
+    drag: string;
+    plan: string;
+    /** What a building that can be dragged, or a corner of something, is called. */
+    move: (name: string) => string;
+    corner: (n: number) => string;
+    newCorner: (n: number) => string;
+    removeCorner: string;
+    notDrawn: string;
+    ground: string;
+    noGround: string;
+    add: string;
+    grounds: Record<GroundKind, string>;
+    /** While something is being drawn: where to tap. */
+    tap: Record<"area" | "line" | "point", string>;
+    done: string;
+    takeBack: string;
+    /** How wide a path is, and how tall a tree is. */
+    wide: string;
+    tall: string;
+    what: string;
+    nameHint: string;
+    opens: string;
+    opensNothing: string;
+    delete: string;
+  };
+  shape: {
+    title: string;
+    /** "9 × 6 m · gable roof". */
+    size: (length: string, width: string) => string;
+    notYet: string;
+    text: string;
+    put: string;
+    takeOff: string;
+    off: (name: string) => string;
+    preview: string;
+    length: string;
+    width: string;
+    walls: string;
+    roof: string;
+    roofs: Record<Roof, string>;
+    /** In a sentence: "gable roof". */
+    roofed: Record<Roof, string>;
+    roofHeight: string;
+    turned: string;
+    paint: string;
+    paints: Record<Paint, string>;
+    roofPaint: string;
+    roofPaints: Record<RoofPaint, string>;
+    stands: string;
+    openings: string;
+    kinds: Record<OpeningKind, string>;
+    kind: string;
+    wall: string;
+    wallsBy: Record<Wall, string>;
+    /** Which side is the front. */
+    sides: string;
+    fromLeft: string;
+    fromBack: string;
+    openingWidth: string;
+    openingHeight: string;
+    up: string;
+    above: string;
+    newOpening: string;
+    editOpening: string;
+    create: string;
+    delete: string;
+  };
   missing: { title: string; page: string; looking: string; gone: string };
   viewOnly: string;
 }
@@ -185,3 +264,6 @@ export function day(text: string): string {
   if (!y || !m || !d) return "";
   return new Date(y, m - 1, d).toLocaleDateString(words.locale, { day: "numeric", month: "short", year: "numeric" });
 }
+
+/** "2.4", or "2,4" in Swedish. */
+export const amount = (n: number): string => n.toLocaleString(words.locale, { maximumFractionDigits: 2, useGrouping: false });

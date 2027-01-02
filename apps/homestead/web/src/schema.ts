@@ -26,6 +26,68 @@ export const schema = define({
       kind: text(20),
       note: text(5000, { merge: "words" }),
       createdAt: number(),
+      /**
+       * Its shape on the map, for a building: a box with a roof. It's drawn
+       * once it has x, y, length and width. Everything is in metres. On the
+       * plot, x goes east and y goes south, from a point that can be anywhere.
+       */
+      x: number(),
+      /** x and y are where the middle of the building stands. */
+      y: number(),
+      /** From its left to its right, along the ridge of the roof. */
+      length: number(),
+      /** From its back to its front. */
+      width: number(),
+      /** How high the walls are, up to the roof. */
+      walls: number(),
+      /** "gable", "hip", "lean-to" or "flat", or "" for the usual one. */
+      roof: text(20),
+      /** From the top of the walls to the top of the roof. */
+      roofHeight: number(),
+      /** Degrees clockwise, seen from above. At 0 its front faces south. */
+      turned: number(),
+      /** The colors of its walls and its roof, by the names in shapes.ts. */
+      paint: text(20),
+      roofPaint: text(20),
+    },
+  },
+  /**
+   * A door, a window or a chimney of a building. Where it is counts from the
+   * building's back left corner, in metres, as if the building wasn't turned.
+   */
+  opening: {
+    fields: {
+      /** The building. */
+      place: ref(),
+      /** "door", "window", "gate" or "chimney". */
+      kind: text(20),
+      /** "front", "back", "left" or "right", or "" for what isn't in an outer wall. */
+      wall: text(20),
+      /** Its middle, from the left. It says nothing for what's in the left or the right wall. */
+      x: number(),
+      /** Its middle, from the back. It says nothing for what's in the front or the back wall. */
+      y: number(),
+      width: number(),
+      /** How tall it is. For a chimney, how far it's above the roof's top. */
+      height: number(),
+      /** From the ground to its lower edge. */
+      up: number(),
+      createdAt: number(),
+    },
+  },
+  /** What's on the ground between the buildings: grass, water, a path, a tree. */
+  ground: {
+    fields: {
+      /** One of those in shapes.ts, which say if it's an area, a line or something that stands at each point. */
+      kind: text(20),
+      /** Where it is on the plot: "x,y x,y x,y", in metres as for buildings. */
+      points: text(4000),
+      /** How wide a line is, or how tall a tree is. */
+      size: number(),
+      name: text(100),
+      /** The place that it is, to open from the map, or null. */
+      place: ref(),
+      createdAt: number(),
     },
   },
   /** Something worth knowing about: the heat pump, the stove, the mower. */

@@ -65,12 +65,13 @@ export function about(store: Store, scope: string, ids: ReadonlySet<string>): { 
   return { facts: store.all("fact", scope).filter(of), files: store.all("file", scope).filter(of) };
 }
 
-/** Everything that goes when a place is deleted: itself and every place in it, their things, and what's about any of those. */
-export function withAllInPlace(store: Store, place: Place): { places: Place[]; things: Thing[] } & ReturnType<typeof about> {
+/** Everything that goes when a place is deleted: itself and every place in it, their things, their doors and windows, and what's about any of those. */
+export function withAllInPlace(store: Store, place: Place): { places: Place[]; things: Thing[]; openings: Row<"opening">[] } & ReturnType<typeof about> {
   const places = withAllInside(store.all("place", place.scope), place);
   const ids = new Set(places.map((p) => p.id));
   const things = store.all("thing", place.scope).filter((thing) => ids.has(thing.place ?? ""));
-  return { places, things, ...about(store, place.scope, new Set([...ids, ...things.map((thing) => thing.id)])) };
+  const openings = store.all("opening", place.scope).filter((opening) => ids.has(opening.place ?? ""));
+  return { places, things, openings, ...about(store, place.scope, new Set([...ids, ...things.map((thing) => thing.id)])) };
 }
 
 /** Where a place may move: anywhere but into itself or something that's in it. */

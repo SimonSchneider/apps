@@ -944,3 +944,325 @@ button.row-link {
 .sheet [tabindex="-1"]:focus {
   outline: none;
 }
+
+/* The map, and plans from above */
+
+.map {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--land);
+  --land: light-dark(#e7eee0, #232b20);
+  --meadow: light-dark(#d5e3c6, #2c3827);
+}
+
+.map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.land {
+  fill: var(--land);
+}
+
+.meadow {
+  fill: var(--meadow);
+}
+
+.ground {
+  stroke: none;
+}
+
+.ground.grass {
+  fill: light-dark(#c8dbb4, #34452c);
+}
+
+.ground.field {
+  fill: light-dark(#d9c9a3, #4d4430);
+}
+
+.ground.forest {
+  fill: light-dark(#a9c39a, #243a25);
+}
+
+.ground.gravel {
+  fill: light-dark(#e4ddcf, #47443c);
+}
+
+.ground.paving {
+  fill: light-dark(#d3d4d1, #454845);
+}
+
+.ground.deck {
+  fill: light-dark(#b89f7e, #6a5a45);
+}
+
+.ground.water {
+  fill: light-dark(#b5d3e6, #23404f);
+}
+
+polyline.ground {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ground.path {
+  stroke: light-dark(#efe9dc, #57534a);
+}
+
+.ground.fence {
+  stroke: light-dark(#9b8d79, #85796a);
+}
+
+.ground.hedge {
+  stroke: #5d8b57;
+}
+
+.ground.spruce {
+  fill: #356a4d;
+}
+
+.ground.tree {
+  fill: #54804c;
+}
+
+.ground.bush {
+  fill: #68955d;
+}
+
+.plant {
+  pointer-events: none;
+}
+
+.area {
+  fill: transparent;
+}
+
+.map a {
+  cursor: pointer;
+  outline: none;
+}
+
+.map a:is(:focus-visible, [aria-current]) > polygon {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.name rect {
+  fill: var(--card);
+  stroke: var(--line);
+}
+
+.name text {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--text);
+}
+
+.name.selected rect {
+  fill: var(--accent);
+}
+
+.name.selected text {
+  fill: var(--on-accent);
+}
+
+.icon-button.turn {
+  position: absolute;
+  right: 0.25rem;
+  bottom: 0.25rem;
+  color: var(--muted);
+}
+
+.icon-button.turn .icon {
+  padding: 0.25rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--card);
+}
+
+.grid line {
+  stroke: var(--text);
+  stroke-opacity: 0.09;
+}
+
+.tappable {
+  cursor: crosshair;
+}
+
+/* A finger that drags one of these doesn't scroll the page. */
+.handle {
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+
+.handle.still {
+  cursor: pointer;
+  touch-action: auto;
+}
+
+.house {
+  fill: var(--card);
+  stroke: var(--muted);
+  stroke-width: 1.2;
+}
+
+.house.selected,
+.handle:focus-visible .house {
+  fill: light-dark(#f6e6e2, #4a2a23);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.handle:is(:focus-visible, [aria-pressed="true"]) > .ground:not(polyline) {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+/* A path can be too thin for a finger. */
+polyline.reach {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 24;
+}
+
+.touch {
+  fill: transparent;
+}
+
+.corner circle:not(.touch),
+.between circle:not(.touch) {
+  fill: var(--card);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.corner:is(:focus-visible, [aria-pressed="true"]) circle:not(.touch) {
+  fill: var(--accent);
+}
+
+.adding polyline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.adding circle {
+  fill: var(--accent);
+}
+
+.under {
+  margin-top: 0.5rem;
+}
+
+.first {
+  margin-top: 1.25rem;
+}
+
+.three,
+.even-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  column-gap: 0.5rem;
+}
+
+.even-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.unit {
+  position: relative;
+  display: block;
+}
+
+.unit input {
+  padding-right: 1.75rem;
+}
+
+.unit > span {
+  position: absolute;
+  inset: 0 0.75rem 0 auto;
+  display: grid;
+  align-items: center;
+  font-size: 0.9375rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.unit [aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.segments {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0.875rem 0;
+  padding: 0.25rem;
+  border-radius: 0.875rem;
+  background: var(--track);
+}
+
+.segments button {
+  flex: 1;
+  min-width: 0;
+  padding: 0 0.25rem;
+  border-color: transparent;
+  border-radius: 0.625rem;
+  font-size: 0.9375rem;
+  color: var(--muted);
+  background: none;
+}
+
+.segments [aria-pressed="true"] {
+  color: var(--text);
+  background: var(--card);
+}
+
+button.row-link {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-weight: inherit;
+  text-align: start;
+  background: none;
+}
+
+button.row-link > span:first-child {
+  flex: 1;
+}
+
+/* In a wide window, the map stays next to what's open. */
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(22rem, 2fr);
+  gap: 1.5rem;
+}
+
+.beside {
+  position: sticky;
+  top: 1rem;
+  align-self: start;
+}
+
+.two > .rest > :is(h2, section:first-child > h2):first-child {
+  margin-top: 0;
+}
+
+.two > .rest > .first:first-child {
+  margin-top: -0.5rem;
+}
+
+.rest > button.wide {
+  margin-top: 0.25rem;
+}
+
+#app:has(> .two) > :is(.top, main, .banner) {
+  max-width: 76rem;
+}

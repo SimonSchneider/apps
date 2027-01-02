@@ -8,6 +8,8 @@ export const copying: Copying = {
   idsWithin: { guide: ["text"] },
   ids: {
     place: "random",
+    opening: "random",
+    ground: "random",
     thing: "random",
     fact: "random",
     guide: "random",
