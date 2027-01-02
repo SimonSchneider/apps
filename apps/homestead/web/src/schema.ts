@@ -253,6 +253,8 @@ export const schema = define({
       about: ref(),
       /** The task that it was, or null. */
       task: ref(),
+      /** The guide that was followed to its end, or null. */
+      guide: ref(),
       day: text(10),
       /** For a task: the day it was due then, before anyone moved it. */
       due: text(10),

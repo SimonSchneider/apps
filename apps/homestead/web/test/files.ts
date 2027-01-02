@@ -29,6 +29,7 @@ export const files: FilesTest = {
     const valve = store.create("file", property, { about: winter, upload: "22222222-3333-4444-8555-666666666666", format: "image/jpeg", createdAt: 10 });
     const text = `## Water\n- [ ] Close the main valve in the [hall](place:${hall})\n  ![the valve](file:${valve})\n- [ ] Set the [heat pump](thing:${pump}) to 8°\n\nCall [Karin](contact:${karin}) if it leaks. The [manual](file:${manual}) has more.`;
     store.update(store.get("guide", winter)!, { text });
+    store.create("record", property, { text: "Closing for winter", about: house, guide: winter, day: "2026-10-20", by: "Anna", createdAt: 12 });
     setTick(store, store.get("guide", winter)!, "close the main valve in the hall the valve", true, 7);
     // One from before guides had a text.
     const spring = store.create("guide", property, { name: "Opening for spring", createdAt: 11 });

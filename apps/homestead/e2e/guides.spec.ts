@@ -142,6 +142,36 @@ test("a guide is written with headings, lists, links to what's on the property a
   await expect(page.getByRole("button", { name: "The valve" })).toBeHidden();
 });
 
+test("finishing a guide writes a line in the log, once for each round", async ({ page }) => {
+  const property = await newProperty(page, "The cottage");
+  await newPlace(page, "Main house");
+  await newGuide(page, "Lighting the stove", "Arriving");
+  const guide = page.url();
+  for (const text of ["Open the damper", "Light it"]) await addStep(page, text);
+  await tick(page, 1).click();
+  await expect(page.locator(".entry")).toHaveCount(0);
+  await tick(page, 2).click();
+  await expect(page.getByRole("status")).toContainText("Lighting the stove: done, and in the log");
+  await expect(page.locator(".entry")).toHaveCount(1);
+
+  // Taken back, it can still be written. A tick that's taken away and put back writes no more.
+  await page.locator(".toast").getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator(".entry")).toHaveCount(0);
+  await page.getByRole("button", { name: "Write it in the log" }).click();
+  await expect(page.getByRole("button", { name: "Write it in the log" })).toBeHidden();
+  await tick(page, 2).click();
+  await tick(page, 2).click();
+  await expect(page.getByText("Everything is done")).toBeVisible();
+  await expect(page.locator(".entry")).toHaveCount(1);
+
+  // The line says where it was, and leads back to the guide.
+  await page.goto(`${property}/log`);
+  await page.locator(".entry").click();
+  await expect(page.getByRole("link", { name: "Main house" })).toBeVisible();
+  await page.getByRole("definition").getByRole("link", { name: "Lighting the stove" }).click();
+  await expect(page).toHaveURL(guide);
+});
+
 test("a guide from before guides were texts is its steps, and becomes a text when it's changed", async ({ page }) => {
   await page.goto("/account");
   await page.getByLabel("Open a file").setInputFiles(new URL("../testdata/saved/guides-with-steps.json", import.meta.url).pathname);
