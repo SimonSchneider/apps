@@ -82,8 +82,9 @@ export function above(home: string, ...others: string[]): string {
 }
 
 /**
- * Returns to the screen the user came from, as closing a sheet with an address does, or to a given one if the app was
- * opened here. Can then replace that screen with another.
+ * Returns to the screen the user came from, as closing a sheet with an address
+ * does, or to a given one if the app was opened here. Can then replace that
+ * screen with another.
  */
 export function goBack(otherwise: string, then?: string): void {
   if (!place().depth) return navigate(then ?? otherwise, { replace: true });

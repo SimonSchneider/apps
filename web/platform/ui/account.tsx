@@ -14,10 +14,9 @@ import type { Uploads } from "../uploads/uploads.ts";
 import { Agents, Connect } from "./agents.tsx";
 import { Files } from "./files.tsx";
 import { useChanges } from "./hooks.ts";
-import { keep, kept, Link, match, navigate, usePath } from "./router.tsx";
+import { keep, kept, Link, match, navigate, openedFrom, usePath } from "./router.tsx";
 import { Invite } from "./signin.tsx";
 import { showToast } from "./toast.tsx";
-import { openedFrom } from "platform/ui/router.tsx";
 
 const say = (text: string) => showToast({ text });
 
