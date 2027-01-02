@@ -1,5 +1,5 @@
 // What's where in a property: places inside places, and the things in them.
-import type { Row } from "platform/sync/store.ts";
+import type { Row, Store } from "platform/sync/store.ts";
 
 export type Place = Row<"place">;
 export type Thing = Row<"thing">;
@@ -60,6 +60,20 @@ export const pathName = (places: readonly Place[], place: Place): string => [...
 export function unplaced(places: readonly Place[], things: readonly Thing[]): Thing[] {
   const ids = new Set(places.map((p) => p.id));
   return things.filter((t) => !t.place || !ids.has(t.place));
+}
+
+/** The facts and photos of places and things, which are deleted and brought back with them. */
+export function about(store: Store, scope: string, ids: ReadonlySet<string>): { facts: Fact[]; files: Row<"file">[] } {
+  const of = (row: { about: string | null }) => ids.has(row.about ?? "");
+  return { facts: store.all("fact", scope).filter(of), files: store.all("file", scope).filter(of) };
+}
+
+/** Everything that goes when a place is deleted: itself and every place in it, their things, and what's about any of those. */
+export function withAllInPlace(store: Store, place: Place): { places: Place[]; things: Thing[] } & ReturnType<typeof about> {
+  const places = withAllInside(store.all("place", place.scope), place);
+  const ids = new Set(places.map((p) => p.id));
+  const things = store.all("thing", place.scope).filter((thing) => ids.has(thing.place ?? ""));
+  return { places, things, ...about(store, place.scope, new Set([...ids, ...things.map((thing) => thing.id)])) };
 }
 
 /** Where a place may move: anywhere but into itself or something that's in it. */

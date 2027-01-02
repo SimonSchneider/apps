@@ -12,3 +12,4 @@ What's special about this app. The top of the repository says how to work on eve
 - **Guests see only what's marked for them**, with `guests` on it. `web/src/guests.ts` picks it, field by field, and the server sends nothing else. What guests may see has to be decided there, never by leaving something out on their page. `/guest/<secret>` is shown before anything of the app starts, and keeps nothing on their phone.
 - Deleting a place deletes what's in it, and undo brings all of it back. Nothing asks first.
 - `/` opens the property that was open last on the device. `/properties` lists them.
+- **Assistants fill it in** with `server/tools.ts`. When people can write something new in the app, give assistants a tool for it too, and say so in `instructions`, in the README and in `agents` in `web/src/shared.tsx`, which is what people allow.

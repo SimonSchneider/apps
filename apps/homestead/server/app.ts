@@ -5,6 +5,7 @@ import { swedish } from "../../../server/swedish.ts";
 import { documentType } from "../../../server/uploads.ts";
 import { schema } from "../web/src/schema.ts";
 import { guests } from "./guests.ts";
+import { tools } from "./tools.ts";
 
 export const app: App = {
   id: "homestead",
@@ -15,6 +16,7 @@ export const app: App = {
   // Photos, which devices make smaller first, and later manuals.
   uploads: { in: [["file", "upload"]], max: 25 << 20, typeOf: documentType },
   routes: guests,
+  tools,
   texts: english("Homestead"),
   languages: { en: english("Homestead"), sv: swedish("Homestead") },
 };
