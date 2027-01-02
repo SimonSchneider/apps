@@ -183,7 +183,8 @@ test("holding a button offers other days", async ({ page }) => {
   await page.getByRole("dialog").getByRole("button", { name: /^Yesterday/ }).click();
   await expect(page.getByText("Bins: done yesterday")).toBeVisible();
   await page.getByRole("button", { name: "Do Bins today" }).click({ delay: 700 });
-  await page.getByRole("dialog").getByRole("button", { name: /^In a week/ }).click();
+  // Always there, while another day goes by its name when it is a Saturday or a Monday.
+  await page.getByRole("dialog").getByRole("button", { name: /^In 2 days/ }).click();
   await expect(group(page, "This week").getByText("Bins")).toBeVisible();
 });
 
