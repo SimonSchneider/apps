@@ -1,14 +1,14 @@
 // The sheets in which places, things, guides and contacts are made and changed.
 import { useState } from "preact/hooks";
 import { goBack, navigate } from "platform/ui/router.tsx";
-import { moveStep, stepsOf, type Contact, type Guide, type Step } from "../guides.ts";
+import { withItsOwn, type Contact, type Guide } from "../guides.ts";
 import { KINDS, kindOf, parentOf, withAllInside, type Kind, type Place, type Thing } from "../places.ts";
 import { maxLength } from "../schema.ts";
 import { words } from "../words.ts";
 import { useApp, useStore } from "./context.tsx";
 import { AboutChoice, guideUrl, PlaceChoice, placeUrl, useAbout } from "./parts.tsx";
 import { photosOf } from "./photos.tsx";
-import { Icon, Sheet } from "./widgets.tsx";
+import { Sheet } from "./widgets.tsx";
 
 function Text(props: { label: string; value: string; max: number; kind?: "date" | "tel" | "email"; hint?: string; onInput: (value: string) => void }) {
   const input = { value: props.value, autocomplete: "off", onInput: (e: { currentTarget: HTMLInputElement }) => props.onInput(e.currentTarget.value) };
@@ -175,12 +175,13 @@ export function GuideSheet(props: { scope: string; about: string | null; guide?:
       const changed = changedIn(written, guide);
       if (Object.keys(changed).length > 0) store.update(guide, changed);
       props.onClose();
-    } else navigate(guideUrl({ scope, id: store.create("guide", scope, { ...written, createdAt: Date.now() }) })); // to write its steps
+    } else navigate(guideUrl({ scope, id: store.create("guide", scope, { ...written, createdAt: Date.now() }) })); // to write it
   };
   const remove = (guide: Guide) => {
-    const steps = stepsOf(store.all("step", scope), guide.id);
-    store.batch(() => [...steps, guide].forEach((row) => store.remove(row)));
-    toast({ text: words.gone(guide.name), action: { label: words.undo, run: () => store.batch(() => [guide, ...steps].forEach((row) => store.restore(row))) } });
+    // With its ticks and the photos in its text, which come back with it.
+    const all = withItsOwn(store, guide);
+    store.batch(() => all.forEach((row) => store.remove(row)));
+    toast({ text: words.gone(guide.name), action: { label: words.undo, run: () => store.batch(() => all.toReversed().forEach((row) => store.restore(row))) } });
     goBack(was?.href ?? `/p/${scope}`);
   };
   return (
@@ -202,64 +203,6 @@ export function GuideSheet(props: { scope: string; about: string | null; guide?:
             {t.delete}
           </button>
         )}
-      </form>
-    </Sheet>
-  );
-}
-
-/** One step of a guide: what it says, what it leads to, and where it comes. */
-export function StepSheet(props: { guide: Guide; step: Step; onClose: () => void }) {
-  const store = useStore();
-  const { toast } = useApp();
-  const { guide } = props;
-  const t = words.guides;
-  // The step as it is now, as moving it changes it while this is open.
-  const step = store.get("step", props.step.id);
-  const [text, setText] = useState(props.step.text);
-  const [about, setAbout] = useState(props.step.about);
-  if (!step) return null;
-  const steps = stepsOf(store.all("step", guide.scope), guide.id);
-  const at = steps.findIndex((s) => s.id === step.id);
-
-  const save = () => {
-    if (!text.trim()) return;
-    // The text from the step as it was when they began, so that what someone else wrote meanwhile is merged.
-    if (text.trim() !== props.step.text) store.update(props.step, { text: text.trim() });
-    if (about !== step.about) store.update(step, { about });
-    props.onClose();
-  };
-  const remove = () => {
-    store.remove(step);
-    toast({ text: t.stepGone, action: { label: words.undo, run: () => store.restore(step) } });
-    props.onClose();
-  };
-  return (
-    <Sheet title={t.editingStep} onClose={props.onClose}>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          save();
-        }}
-      >
-        <label class="field">
-          <span>{t.stepText}</span>
-          <textarea rows={3} value={text} maxLength={maxLength.step.text} onInput={(e) => setText(e.currentTarget.value)} />
-        </label>
-        <AboutChoice label={t.leadsTo} none={t.nowhere} scope={guide.scope} value={about} onChange={setAbout} />
-        <div class="buttons even">
-          <button type="button" disabled={at <= 0} onClick={() => moveStep(store, guide, step, -1)}>
-            <Icon name="up" /> {t.moveUp}
-          </button>
-          <button type="button" disabled={at >= steps.length - 1} onClick={() => moveStep(store, guide, step, 1)}>
-            <Icon name="down" /> {t.moveDown}
-          </button>
-        </div>
-        <button type="submit" class="primary wide below" disabled={!text.trim()}>
-          {words.save}
-        </button>
-        <button type="button" class="danger wide below" onClick={remove}>
-          {t.deleteStep}
-        </button>
       </form>
     </Sheet>
   );

@@ -3,6 +3,7 @@ import { useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { Photo, useUploadUrl } from "platform/ui/photo.tsx";
 import { NotAPhoto, shrinkPhoto } from "platform/uploads/photo.ts";
+import type { Uploads } from "platform/uploads/uploads.ts";
 import { inOrder } from "../places.ts";
 import { maxLength } from "../schema.ts";
 import { words } from "../words.ts";
@@ -11,6 +12,12 @@ import { Icon, Sheet } from "./widgets.tsx";
 
 /** Large enough to read a rating plate, and small enough to keep hundreds on a phone. */
 const MAX_SIDE = 2560;
+
+/** Makes a photo small enough, keeps it on the device to be sent, and returns what a `file` says about it. Throws NotAPhoto, or when there's no room. */
+export async function keepPhoto(uploads: Uploads, photo: Blob): Promise<{ upload: string; format: string }> {
+  const small = await shrinkPhoto(photo, MAX_SIDE, 0.85);
+  return { upload: await uploads.add(small), format: small.type };
+}
 
 type File = Row<"file">;
 
@@ -31,10 +38,8 @@ export function Photos({ about, scope }: { about: string; scope: string }) {
     setBusy(true);
     try {
       for (const [i, photo] of chosen.entries()) {
-        const small = await shrinkPhoto(photo, MAX_SIDE, 0.85);
-        const upload = await uploads.add(small);
         // In the order in which they were chosen.
-        store.create("file", scope, { about, upload, format: small.type, createdAt: Date.now() + i });
+        store.create("file", scope, { about, ...(await keepPhoto(uploads, photo)), createdAt: Date.now() + i });
       }
     } catch (err) {
       toast({ text: err instanceof NotAPhoto ? t.notPhoto : t.noRoom });
@@ -77,14 +82,18 @@ export function Photos({ about, scope }: { about: string; scope: string }) {
   );
 }
 
-/** One photo, large, with what it shows. */
-function PhotoSheet({ photo, onClose }: { photo: File; onClose: () => void }) {
+/**
+ * One photo, large, with what it shows. With `shows` it only shows it, under
+ * that name: what a photo in a guide shows is in the guide's text, and taking
+ * it out of the text is what deletes it.
+ */
+export function PhotoSheet({ photo, shows, onClose }: { photo: File; shows?: string; onClose: () => void }) {
   const store = useStore();
   const { uploads, toast } = useApp();
   const [name, setName] = useState(photo.name);
   const url = useUploadUrl(uploads, photo.upload);
   const t = words.photos;
-  const canEdit = store.can("editor", photo.scope);
+  const canEdit = shows === undefined && store.can("editor", photo.scope);
   const save = () => {
     if (name.trim() !== photo.name) store.update(photo, { name: name.trim() });
   };
@@ -95,14 +104,14 @@ function PhotoSheet({ photo, onClose }: { photo: File; onClose: () => void }) {
   };
   return (
     <Sheet
-      title={photo.name || t.untitled}
+      title={shows || photo.name || t.untitled}
       onClose={() => {
         save();
         onClose();
       }}
     >
       {/* The keyboard starts here and not in the field below, which would cover the photo with a phone's keys. */}
-      {url ? <img class="shown" src={url} alt={photo.name} tabIndex={-1} autofocus /> : <p class="lead" tabIndex={-1} autofocus>{t.notHere}</p>}
+      {url ? <img class="shown" src={url} alt={shows ?? photo.name} tabIndex={-1} autofocus /> : <p class="lead" tabIndex={-1} autofocus>{t.notHere}</p>}
       {canEdit && (
         <label class="field">
           <span>{t.caption}</span>

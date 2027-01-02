@@ -1,34 +1,70 @@
+import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
+import type { Item } from "platform/markdown.ts";
+import { Markdown } from "platform/ui/markdown.tsx";
+import { Photo } from "platform/ui/photo.tsx";
 import { Link } from "platform/ui/router.tsx";
-import { addStep, isDone, startOver, stepsOf, tick, type Step } from "../guides.ts";
-import { maxLength } from "../schema.ts";
+import { addBox, readAddress, readGuide, setTick, startOver, withText, type Guide as GuideRow } from "../guides.ts";
 import { useApp, useStore } from "../ui/context.tsx";
-import { GuideSheet, StepSheet } from "../ui/forms.tsx";
-import { useAbout } from "../ui/parts.tsx";
+import { GuideSheet } from "../ui/forms.tsx";
+import { linkedUrl, useAbout } from "../ui/parts.tsx";
+import { PhotoSheet } from "../ui/photos.tsx";
 import { Icon, Screen } from "../ui/widgets.tsx";
+import { GuideEditor } from "../ui/writing.tsx";
 import { words } from "../words.ts";
 import { Missing } from "./Missing.tsx";
 
-/** How something is done: its steps, which are ticked off while doing it. */
+/** How something is done: what people wrote, with its boxes, which are ticked off while doing it. */
 export function Guide({ property, id }: { property: string; id: string }) {
   const store = useStore();
-  const { toast } = useApp();
-  const [editing, setEditing] = useState<Step | "guide">();
+  const { toast, uploads } = useApp();
+  const [details, setDetails] = useState(false);
+  /** The guide as it was when someone began to write. */
+  const [writing, setWriting] = useState<GuideRow>();
   const [next, setNext] = useState("");
+  const [shown, setShown] = useState<{ file: string; shows: string }>();
   const guide = store.get("guide", id);
   const about = useAbout(property, guide?.about ?? null);
   if (!guide || guide.scope !== property) return <Missing thing back={`/p/${property}`} />;
   const t = words.guides;
-  const steps = stepsOf(store.all("step", property), id);
-  const done = steps.filter(isDone).length;
+  const { text, blocks, boxes } = readGuide(store, guide);
+  const done = boxes.filter((box) => box.done).length;
   const canEdit = store.can("editor", property);
+  const photo = store.get("file", shown?.file ?? "");
+
+  // What the text links to is opened in the app, if it's still there.
+  const link = (href: string, children: ComponentChildren) => {
+    const to = readAddress(href);
+    const url = to && to.kind !== "file" ? linkedUrl(store, property, to.kind, to.id) : undefined;
+    return url ? <Link href={url}>{children}</Link> : undefined;
+  };
+  const image = (src: string, alt: string) => {
+    const to = readAddress(src);
+    const file = to?.kind === "file" ? store.get("file", to.id) : undefined;
+    if (file?.scope !== property || !file.format.startsWith("image/")) return undefined;
+    return (
+      <button type="button" class="figure" aria-label={alt || words.photos.untitled} onClick={() => setShown({ file: file.id, shows: alt })}>
+        <Photo uploads={uploads} id={file.upload} class="photo" />
+        {alt && <small>{alt}</small>}
+      </button>
+    );
+  };
+  // Ticking is an edit like any other, so those who can only view see the round, and can't tick.
+  const box = (_: Item, n: number) => {
+    const { key, done } = boxes[n - 1]!;
+    return (
+      <button type="button" class="tick" aria-label={t.tick(n)} aria-pressed={done} disabled={!canEdit} onClick={() => setTick(store, guide, key, !done)}>
+        {done && <Icon name="check" />}
+      </button>
+    );
+  };
   return (
     <Screen
       title={guide.name}
       back={about?.href ?? `/p/${property}`}
       action={
         canEdit && (
-          <button type="button" class="icon-button" aria-label={t.editing} onClick={() => setEditing("guide")}>
+          <button type="button" class="icon-button" aria-label={t.editing} onClick={() => setDetails(true)}>
             <Icon name="edit" />
           </button>
         )
@@ -41,76 +77,59 @@ export function Guide({ property, id }: { property: string; id: string }) {
           {guide.occasion.trim()}
         </p>
       )}
-      {steps.length === 0 && <p class="lead">{canEdit ? t.noSteps : t.steps(0)}</p>}
-      {steps.length > 0 && (
-        <div class="progress">
-          <progress value={done} max={steps.length} aria-label={t.done(done, steps.length)} />
-          <span>{done === steps.length ? t.allDone : t.done(done, steps.length)}</span>
-          {/* Also when nothing is ticked, so that nothing moves with the first tick. */}
-          <button
-            type="button"
-            class="quiet"
-            disabled={done === 0}
-            onClick={() => {
-              const undo = startOver(store, guide);
-              toast({ text: t.startedOver, action: { label: words.undo, run: undo } });
-            }}
-          >
-            {t.startOver}
-          </button>
-        </div>
+      {writing ? (
+        <GuideEditor from={writing} onClose={() => setWriting(undefined)} />
+      ) : (
+        <>
+          {!text.trim() && <p class="lead">{canEdit ? t.noSteps : t.empty}</p>}
+          {boxes.length > 0 && (
+            <div class="progress">
+              <progress value={done} max={boxes.length} aria-label={t.done(done, boxes.length)} />
+              <span>{done === boxes.length ? t.allDone : t.done(done, boxes.length)}</span>
+              {/* Also when nothing is ticked, so that nothing moves with the first tick. */}
+              <button
+                type="button"
+                class="quiet"
+                disabled={done === 0 || !canEdit}
+                onClick={() => {
+                  const undo = startOver(store, guide);
+                  toast({ text: t.startedOver, action: { label: words.undo, run: undo } });
+                }}
+              >
+                {t.startOver}
+              </button>
+            </div>
+          )}
+          {blocks.length > 0 && (
+            <div class="text">
+              <Markdown blocks={blocks} link={link} image={image} box={box} />
+            </div>
+          )}
+          {canEdit && (
+            <form
+              class="add"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!next.trim()) return;
+                if (addBox(store, guide, next)) setNext("");
+                else toast({ text: t.writing.noRoom });
+              }}
+            >
+              <input aria-label={t.nextStep} placeholder={boxes.length === 0 ? t.stepHint : t.nextStep} value={next} maxLength={500} autocomplete="off" enterKeyHint="done" onInput={(e) => setNext(e.currentTarget.value)} />
+              <button type="submit" disabled={!next.trim()}>
+                {words.add}
+              </button>
+            </form>
+          )}
+          {canEdit && (
+            <button type="button" class="wide" onClick={() => setWriting(withText(store, guide))}>
+              <Icon name="edit" /> {t.write}
+            </button>
+          )}
+        </>
       )}
-      <ol class="steps">
-        {steps.map((step, i) => (
-          <StepRow key={step.id} step={step} number={i + 1} canEdit={canEdit} onEdit={() => setEditing(step)} />
-        ))}
-      </ol>
-      {canEdit && (
-        <form
-          class="add"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!next.trim()) return;
-            addStep(store, guide, next.trim());
-            setNext("");
-          }}
-        >
-          <input aria-label={t.nextStep} placeholder={steps.length === 0 ? t.stepHint : t.nextStep} value={next} maxLength={maxLength.step.text} autocomplete="off" enterKeyHint="done" onInput={(e) => setNext(e.currentTarget.value)} />
-          <button type="submit" disabled={!next.trim()}>
-            {words.add}
-          </button>
-        </form>
-      )}
-      {editing === "guide" && <GuideSheet scope={property} about={guide.about} guide={guide} onClose={() => setEditing(undefined)} />}
-      {editing && editing !== "guide" && <StepSheet guide={guide} step={editing} onClose={() => setEditing(undefined)} />}
+      {details && <GuideSheet scope={property} about={guide.about} guide={guide} onClose={() => setDetails(false)} />}
+      {photo && shown && <PhotoSheet photo={photo} shows={shown.shows} onClose={() => setShown(undefined)} />}
     </Screen>
-  );
-}
-
-/** One step. Ticking it off is an edit like any other, so those who can only view see the round, and can't tick. */
-function StepRow({ step, number, canEdit, onEdit }: { step: Step; number: number; canEdit: boolean; onEdit: () => void }) {
-  const store = useStore();
-  const about = useAbout(step.scope, step.about);
-  const done = isDone(step);
-  const t = words.guides;
-  return (
-    <li class={done ? "done" : undefined}>
-      <button type="button" class="tick" aria-label={t.tick(number)} aria-pressed={done} disabled={!canEdit} onClick={() => tick(store, step, !done)}>
-        {done && <Icon name="check" />}
-      </button>
-      <div>
-        <p>{step.text}</p>
-        {about && (
-          <Link href={about.href} class="leads">
-            {about.name} <Icon name="next" />
-          </Link>
-        )}
-      </div>
-      {canEdit && (
-        <button type="button" class="icon-button quiet" aria-label={t.editStep(number)} onClick={onEdit}>
-          <Icon name="edit" />
-        </button>
-      )}
-    </li>
   );
 }

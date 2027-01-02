@@ -117,9 +117,12 @@ export interface Words {
     about: string;
     wholeProperty: string;
     delete: string;
-    /** "6 steps". */
+    /** "6 steps", for the boxes that a guide has to tick. */
     steps: (n: number) => string;
+    /** In a guide that says nothing yet, for those who can write it. */
     noSteps: string;
+    /** And for those who can't. */
+    empty: string;
     nextStep: string;
     stepHint: string;
     /** "3 of 8 done". */
@@ -127,18 +130,30 @@ export interface Words {
     allDone: string;
     startOver: string;
     startedOver: string;
-    /** What the round button of a step is called: "Step 3 is done". */
+    /** What the round button of a box is called: "Step 3 is done". */
     tick: (n: number) => string;
-    editStep: (n: number) => string;
-    editingStep: string;
-    stepText: string;
-    /** The thing or the place to open from a step. */
-    leadsTo: string;
-    nowhere: string;
-    moveUp: string;
-    moveDown: string;
-    deleteStep: string;
-    stepGone: string;
+    /** Opens the text to change it. */
+    write: string;
+    writing: {
+      /** What the field is called. */
+      text: string;
+      hint: string;
+      /** Under the field: how it's written. */
+      help: string;
+      /** What the buttons above the field are called, together and each. */
+      tools: string;
+      heading: string;
+      bold: string;
+      list: string;
+      boxes: string;
+      link: string;
+      photo: string;
+      /** Over everything that a text can link to. */
+      linkTo: string;
+      search: string;
+      nothing: string;
+      noRoom: string;
+    };
   };
   contacts: {
     title: string;
