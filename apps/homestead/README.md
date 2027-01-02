@@ -40,7 +40,7 @@ What's ticked isn't in the text. It stays with a step when lines move or others 
 
 ## Let an assistant fill it in
 
-Homestead is an [MCP](https://modelcontextprotocol.io) server, so you can tell an AI assistant what's on your property and have it write that down: places, things, what's good to know about them, and contacts. It can also answer questions about what's there, and change and delete it. It can't read or change guides, see or add photos, or share or delete a property. It takes an account.
+Homestead is an [MCP](https://modelcontextprotocol.io) server, so you can tell an AI assistant what's on your property and have it write that down: places, things, what's good to know about them, contacts, and guides. It can also answer questions about what's there, tick off the steps of a guide, and change and delete what's there. It can't see or add photos, or share or delete a property. It takes an account.
 
 Under Account, then AI assistants, is the address to add in the assistant, as a custom connector. In Claude that's under Settings, then Connectors. Homestead then asks you to allow it. What the assistant reads goes to whoever runs it. The same place shows what's connected, and lets you remove it. What it changes can't be undone, so save a file first if it's going to change a lot.
 
