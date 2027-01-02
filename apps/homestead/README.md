@@ -6,13 +6,37 @@ Everything about a property with several buildings in one place, for those who l
 - **Things** are what's worth knowing about, such as the heat pump or the mower: make, model, serial number, when it was bought and how long its warranty lasts.
 - **Good to know** are lines of your own on a thing or a place, such as the size of a filter or the code of a paint.
 - **Photos** of a thing or a place, such as the rating plate or where the valve is. Every device keeps all of them, so they're there without a connection, also on a screen that it never opened.
-- **Guides** say how something is done, step by step: closing for winter, lighting the stove. Tick the steps off while doing it, and everyone in the property sees how far it's come. A step can lead to the thing that it's about.
+- **Guides** say how something is done: closing for winter, lighting the stove. A guide can be a short list of steps, or a text of your own with headings, lists, photos and links to the things, places, contacts and other guides that it's about. Tick the steps off while doing it, and everyone in the property sees how far it's come. It's written in [Markdown](#writing-a-guide), with buttons for what's awkward to type.
 - **The map** draws the buildings as a model from their measurements: how long, wide and high they are, the kind of roof, doors, windows and chimneys, and where they stand. Water, grass, paths and trees go around them. Tap a building to open it, and turn the map to see it from another side. In a wide window it stays next to what's open.
 - **Contacts** are who to call, such as the plumber, with a button that calls them.
 - **AI assistants** such as Claude can [fill in your property](#let-an-assistant-fill-it-in), if you let them.
 - It's in **English and Swedish**. It follows the phone's language, and Account has the choice.
 
 Manuals, upkeep, search and floor plans are on their way.
+
+## Writing a guide
+
+"Next step" adds a step to tick off at the end. "Edit the text" opens all of it:
+
+```markdown
+Do this before the first frost.
+
+## Water
+- [ ] Close the main valve under the sink
+- [ ] Open every tap
+  - [ ] Kitchen
+  - [ ] Bathroom
+- [ ] Empty the [heat pump](thing:…)
+  ![Where the drain cock is](file:…)
+
+## Indoors
+1. Empty the fridge
+2. Take out **all** the rubbish
+```
+
+A line that starts with `#` is a heading, with `-` or `1.` an item of a list, and with `- [ ]` a step to tick off. Two spaces in front put a line under the one above. `**Bold**`, `*slanted*`, and addresses on the web work too. The buttons for a link and a photo write those lines, with the id of what they lead to.
+
+What's ticked isn't in the text. It stays with a step when lines move or others are written around it, and a step that's reworded is to be done again. "Start over" unticks everything for the next time.
 
 ## Let an assistant fill it in
 

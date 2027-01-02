@@ -2,7 +2,8 @@
 import { useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { Link } from "platform/ui/router.tsx";
-import { occasionKey, occasionsOf, stepsOf, type Contact, type Guide } from "../guides.ts";
+import type { Store } from "platform/sync/store.ts";
+import { mentions, occasionKey, occasionsOf, readGuide, type Contact, type Guide, type Linked } from "../guides.ts";
 import { byName, inOrder, kindOf, mayHold, wayTo, type Place, type Thing } from "../places.ts";
 import { maxLength } from "../schema.ts";
 import { words } from "../words.ts";
@@ -13,6 +14,12 @@ export const placeUrl = (place: Pick<Place, "id" | "scope">): string => `/p/${pl
 export const thingUrl = (thing: Pick<Thing, "id" | "scope">): string => `/p/${thing.scope}/things/${thing.id}`;
 export const guideUrl = (guide: Pick<Guide, "id" | "scope">): string => `/p/${guide.scope}/guides/${guide.id}`;
 export const contactUrl = (contact: Pick<Contact, "id" | "scope">): string => `/p/${contact.scope}/contacts/${contact.id}`;
+
+/** Where something that a guide's text links to is opened, if it's on the property. */
+export function linkedUrl(store: Store, scope: string, kind: Linked, id: string): string | undefined {
+  const row = store.get(kind, id);
+  return row?.scope === scope ? { place: placeUrl, thing: thingUrl, guide: guideUrl, contact: contactUrl }[kind](row) : undefined;
+}
 
 /** "Main house › Hall", for where something is. */
 export const pathName = (places: readonly Place[], place: Place): string => [...wayTo(places, place), place].map((p) => p.name).join(" › ");
@@ -225,7 +232,8 @@ export function AboutChoice(props: { label: string; none: string; scope: string;
 function GuideRow({ guide, where }: { guide: Guide; where: boolean }) {
   const store = useStore();
   const about = useAbout(guide.scope, guide.about);
-  const steps = stepsOf(store.all("step", guide.scope), guide.id).length;
+  // Not every guide is something to tick off.
+  const boxes = readGuide(store, guide).boxes.length;
   return (
     <li>
       <Link href={guideUrl(guide)} class="row-link">
@@ -234,7 +242,7 @@ function GuideRow({ guide, where }: { guide: Guide; where: boolean }) {
         </span>
         <span>
           {guide.name}
-          <small>{[words.guides.steps(steps), where && about?.name, guide.occasion.trim()].filter((part) => !!part).join(" · ")}</small>
+          <small>{[boxes > 0 && words.guides.steps(boxes), where && about?.name, guide.occasion.trim()].filter((part) => !!part).join(" · ")}</small>
         </span>
         <Icon name="next" />
       </Link>
@@ -310,10 +318,10 @@ export function ContactRows({ contacts }: { contacts: Contact[] }) {
   );
 }
 
-/** The guides and the contacts that are about a place or a thing. */
+/** The guides and the contacts that are about a place or a thing, and the guides whose text links to it. */
 export function Related({ about, scope, onNew }: { about: string; scope: string; onNew: (what: "guide" | "contact") => void }) {
   const store = useStore();
-  const guides = store.all("guide", scope).filter((guide) => guide.about === about);
+  const guides = store.all("guide", scope).filter((guide) => guide.about === about || mentions(guide, about));
   const contacts = store.all("contact", scope).filter((contact) => contact.about === about);
   return (
     <>

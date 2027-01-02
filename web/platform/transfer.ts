@@ -24,6 +24,11 @@ export interface Copying {
   /** Text fields that may hold an id, which ref() fields are known to, and what else they may say: { day: { leave: ["off"] } }. */
   idsIn?: { [T in TypeName]?: Record<string, readonly string[]> };
   /**
+   * Text that people write, which may have ids in it among the words, as in a
+   * link to something: { guide: ["text"] }. In a copy they're the new ids.
+   */
+  idsWithin?: { [T in TypeName]?: readonly string[] };
+  /**
    * The fields that have the id of a photo or another file: { file: "upload" }.
    * Those are saved along. They keep their ids in a copy, as a file never changes.
    */
@@ -37,6 +42,8 @@ export interface Copying {
 }
 
 const VALID_ID = /^[A-Za-z0-9_-]{8,64}$/;
+/** What may be an id among other words. */
+const ID_WITHIN = /[A-Za-z0-9_-]{8,64}/g;
 
 /** Everything on this device, or only some scopes. */
 export function saveAll(store: Store, scopes?: readonly string[]): SavedFile {
@@ -145,7 +152,7 @@ function fitting(schema: Schema, type: string, fields: Fields): Fields {
 }
 
 /** Adds what's in a file as new things, which are the user's own. Names what's still here a copy. Returns the new roots. */
-export function addCopies(store: Store, saved: readonly Saved[], { ids: made, idsIn = {}, root: rootFields }: Copying, copyOf: (name: string) => string): { type: RootTypeName; id: string }[] {
+export function addCopies(store: Store, saved: readonly Saved[], { ids: made, idsIn = {}, idsWithin = {}, root: rootFields }: Copying, copyOf: (name: string) => string): { type: RootTypeName; id: string }[] {
   const { declared } = store.schema;
   const isRoot = (e: Saved) => !!declared[e.type]!.root && e.id === e.scope;
   const idOf = (type: string) => (made as Record<string, "random" | ((scope: string, fields: Fields) => string | undefined)>)[type];
@@ -167,8 +174,10 @@ export function addCopies(store: Store, saved: readonly Saved[], { ids: made, id
 
     const copied = ({ type, fields }: Saved): Fields => {
       const others = (idsIn as Record<string, Record<string, readonly string[]>>)[type] ?? {};
+      const written = (idsWithin as Record<string, readonly string[]>)[type] ?? [];
       return Object.fromEntries(
         Object.entries(fields).flatMap(([name, value]) => {
+          if (typeof value === "string" && written.includes(name)) return [[name, value.replace(ID_WITHIN, (id) => ids.get(id) ?? id)]];
           const words = others[name];
           if (typeof value !== "string" || (declared[type]!.fields[name]?.kind !== "ref" && !words) || words?.includes(value)) return [[name, value]];
           const id = ids.get(value);
