@@ -3,7 +3,8 @@ import { useEffect, useId, useState } from "preact/hooks";
 import { swedishDate } from "../plan/calc.ts";
 import { useApp, useStore } from "./context.tsx";
 import { AccountLink } from "platform/ui/account.tsx";
-import { Banner, type BannerTexts } from "platform/ui/banner.tsx";
+import { swedishBanner } from "platform/swedish.tsx";
+import { Banner } from "platform/ui/banner.tsx";
 import { Dialog } from "platform/ui/dialog.tsx";
 import { BackLink, Link } from "platform/ui/router.tsx";
 
@@ -69,14 +70,7 @@ function SyncBanner() {
   return <Banner class="banner" store={useStore()} status={useApp().status} texts={banner} />;
 }
 
-const banner: BannerTexts = {
-  unsaved: "Ändringar är inte sparade. Ha appen öppen tills de är det.",
-  retry: "Försök igen",
-  outdated: "Det finns en ny version av Parplan.",
-  update: "Uppdatera",
-  signedOut: { text: "Du är utloggad. Ändringar stannar på enheten tills du loggar in.", signIn: "Logga in" },
-  offline: (waiting) => (waiting === 0 ? "Offline. Du kan fortsätta ändå." : `Offline. ${count(waiting, "ändring", "ändringar")} synkas när du är uppkopplad igen.`),
-};
+const banner = swedishBanner("Parplan");
 
 /** A dialog that slides up from the bottom. Render it only while open. */
 export function Sheet(props: { title: string; onClose: () => void; children: ComponentChildren }) {
