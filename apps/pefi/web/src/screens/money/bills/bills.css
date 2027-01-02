@@ -24,6 +24,38 @@
   color: var(--muted);
 }
 
+/* A Bill has an icon before its name. */
+.bill-one {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+
+.bill-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: var(--track);
+  color: var(--muted);
+  font-size: var(--small);
+  font-weight: 600;
+}
+
+.bill-icon[data-letter]::before {
+  content: attr(data-letter);
+}
+
+/* Websites draw their icons for a white page, and many are dark on nothing. */
+.bill-icon > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #fff;
+  /* An SVG may have colors for dark mode, which wouldn't show on white. */
+  color-scheme: light;
+}
+
 .bill-account-head {
   padding-top: 0;
   border-top: 0;
@@ -163,19 +195,24 @@ h2 + .bill-none {
   }
 }
 
-/* On the smallest phones every Bill is so: beside the amounts, Electricity broke before its last letter. */
-@media (max-width: 22.99rem) {
-  .bill-row {
-    grid-template-columns: minmax(0, 1fr) auto;
+/* On smaller phones every Bill is so: beside the amounts, Electricity broke before its last letter. */
+@media (max-width: 23.99rem) {
+  .bill-one {
+    grid-template-columns: auto minmax(0, 1fr) auto;
     row-gap: var(--s1);
   }
 
-  .bill-row > .bill-costs {
-    grid-row: 2;
+  .bill-one > .bill-icon {
+    grid-row: 1 / span 2;
   }
 
-  .bill-row > .icon {
-    grid-row: 1 / span 2;
+  .bill-one > .bill-costs {
+    grid-row: 2;
     grid-column: 2;
+  }
+
+  .bill-one > .icon {
+    grid-row: 1 / span 2;
+    grid-column: 3;
   }
 }

@@ -2,8 +2,9 @@
 // for search engines as schema.org data in JSON-LD, often with small mistakes.
 // For the others, see microdata.ts.
 import type { WebRecipe } from "../../web/src/api.ts";
-import { decode } from "../../web/src/recipes/html.ts";
-import { markup, type Hidden, type Tag } from "./markup.ts";
+import { markup, type Hidden, type Tag } from "../../../../server/markup.ts";
+import { isWebAddress } from "../../../../server/outside.ts";
+import { decode } from "../../../../web/platform/html.ts";
 import { microdata, type Item } from "./microdata.ts";
 
 /** Returns nothing if there's no recipe on the page. */
@@ -170,8 +171,6 @@ function photo(v: unknown, address: URL): string {
   }
   return "";
 }
-
-export const isWebAddress = (url: URL): boolean => /^https?:$/.test(url.protocol) && !!url.hostname && !url.username && !url.password;
 
 /** Reads an ISO 8601 duration such as PT1H30M. */
 export function minutes(v: unknown): number {
