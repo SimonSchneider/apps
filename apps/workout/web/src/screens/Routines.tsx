@@ -3,7 +3,7 @@
 // made, so there is nothing to lose by leaving. A new routine is saved with its
 // first exercise.
 import { useEffect, useRef, useState } from "preact/hooks";
-import { goBack, navigate } from "platform/ui/router.tsx";
+import { goBack, Link, navigate } from "platform/ui/router.tsx";
 import { ensureExercise } from "../log/edits.ts";
 import { cleanName, defaultRoutineName, exerciseId, exerciseOrder, sortRoutines, suggestExercises } from "../log/logic.ts";
 import type { Routine, Session } from "../log/types.ts";
@@ -83,22 +83,29 @@ export function Routines() {
   const { create } = useRoutines();
   const due = training.due();
   return (
-    <main class="view routines">
-      <Header title="Routines" back="/" />
-      <p class="hint">A routine is a list of exercises in the order you do them. The one you did longest ago is offered next.</p>
-      {sortRoutines(training.routines()).map((r) => (
-        <button key={r.id} type="button" class="card" onClick={() => navigate(routinePath(r.id))}>
-          <div class="card-head">
-            <strong>{r.name}</strong>
-            {r.id === due?.id && <span>Up next</span>}
+    <main>
+      <section class="list all-routines" aria-label="Routines">
+        <div class="list-head">
+          <div class="section-head">
+            <h1>Routines</h1>
+            <button type="button" class="button small" onClick={create}>
+              New routine
+            </button>
           </div>
-          <div class="routine-exercises">{r.exercises.map(training.nameOf).join(" · ") || "No exercises yet"}</div>
-        </button>
-      ))}
-      <button type="button" class="btn" onClick={create}>
-        New routine
-      </button>
-      <p class="hint">You can also open a workout you did and save it as a routine.</p>
+        </div>
+        {sortRoutines(training.routines()).map((r) => (
+          <Link key={r.id} href={routinePath(r.id)} class="row">
+            <span class="row-text">
+              <span class="row-title">{r.name}</span>
+              <span class="row-facts">{r.exercises.map(training.nameOf).join(" · ") || "No exercises yet"}</span>
+            </span>
+            {r.id === due?.id && <span class="row-value">Up next</span>}
+          </Link>
+        ))}
+        <p class="none quiet">
+          A routine is a list of exercises in the order you do them. The one you did longest ago is offered next. You can also open a workout you did and save it as a routine.
+        </p>
+      </section>
     </main>
   );
 }

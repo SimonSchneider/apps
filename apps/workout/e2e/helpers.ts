@@ -53,7 +53,9 @@ export function backup(weeks: number): object[] {
   return records;
 }
 
+/** Opens a file under Account, and stays there. */
 export async function importFile(page: Page, contents: unknown): Promise<void> {
+  if (new URL(page.url()).pathname !== "/account") await page.goto("/account");
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Import backup" }).click();
   await (await chooser).setFiles({ name: "workout.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(contents)) });

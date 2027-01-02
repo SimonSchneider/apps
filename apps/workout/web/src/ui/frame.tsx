@@ -37,30 +37,59 @@ export function Frame(props: { part?: Part | undefined; own?: boolean | undefine
       </>
     );
   }
-  const screen = (
-    <>
+  return (
+    <div class="dash">
       <Notice />
       {children}
+      {!isStart(part) && <Resume />}
       <Tabs part={part} />
-    </>
+    </div>
   );
-  return part === "" ? screen : <div class="dash">{screen}</div>;
 }
 
-/** Phone navigation, at the bottom of the home screen and the dashboard. */
+/** The overview is where the app starts, and has an address of its own too. */
+const isStart = (part: Part | undefined): boolean => part === "" || part === "overview";
+
+/** The way back to the workout that's going on, above the tabs. The overview has it at the top, and wide windows in the sidebar. */
+function Resume() {
+  const active = useTraining().active();
+  const { resume } = useWorkoutActions();
+  if (!active) return null;
+  return (
+    <div class="resume">
+      <button type="button" class="button main" onClick={resume}>
+        Resume workout
+      </button>
+    </div>
+  );
+}
+
+/** What the tabs show above their words, drawn in a square of 24. */
+const ICONS = {
+  overview: "M4 20V11M10 20V4M16 20v-7M22 20H2",
+  workouts: "M4 6h16v14H4zM4 11h16M8 3v4M16 3v4",
+  exercises: "M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10",
+  routines: "M9 6h12M9 12h12M9 18h12M3.5 6h1M3.5 12h1M3.5 18h1",
+  account: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5a7.5 7.5 0 0 1 15 0",
+};
+
+/** Phone navigation, at the bottom: the same parts as in the sidebar, in the same order. */
 export function Tabs({ part }: { part: Part | undefined }) {
-  const tab = (href: string, name: Part, text: string) => (
-    <Link href={href} aria-current={name === part ? "page" : undefined}>
-      {text}
+  const tab = (href: string, icon: keyof typeof ICONS, text: string, on: boolean) => (
+    <Link href={href} aria-current={on ? "page" : undefined}>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d={ICONS[icon]} />
+      </svg>
+      <span>{text}</span>
     </Link>
   );
   return (
     <nav class="tabs" aria-label="Main">
-      {tab("/", "", "Log")}
-      {tab("/overview", "overview", "Overview")}
-      {tab("/session", "session", "Workouts")}
-      {tab("/exercises", "exercises", "Exercises")}
-      {tab("/account", "account", "Account")}
+      {tab("/", "overview", "Overview", isStart(part))}
+      {tab("/session", "workouts", "Workouts", part === "session")}
+      {tab("/exercises", "exercises", "Exercises", part === "exercises")}
+      {tab("/routines", "routines", "Routines", part === "routines")}
+      {tab("/account", "account", "Account", part === "account")}
     </nav>
   );
 }
@@ -100,7 +129,7 @@ function Sidebar({ part }: { part: Part | undefined }) {
         )
       )}
       <nav aria-label="Main">
-        {link("/", "Overview", part === "" || part === "overview")}
+        {link("/", "Overview", isStart(part))}
         {link("/session", "Workouts", part === "session")}
         {link("/exercises", "Exercises", part === "exercises")}
         {link("/routines", "Routines", part === "routines")}
@@ -143,6 +172,6 @@ function Notice(props: { working?: boolean | undefined }) {
 }
 
 // Whoever was signed out is told on every screen, as what they log stays on this device until they sign in again.
-// That the server can't be reached is less urgent: the home screen and the sidebar say so, see SyncLine.
+// That the server can't be reached is less urgent: the overview and the sidebar say so, see SyncLine.
 const notice: BannerTexts = { ...englishBanner("Workout"), offline: undefined };
 const urgent: BannerTexts = { ...notice, signedOut: undefined };

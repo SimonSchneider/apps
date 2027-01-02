@@ -13,7 +13,7 @@ test("workouts from before signing in go along, and to other devices", async ({ 
   await signIn(phone.context(), name);
   await synced(phone);
   const laptop = await signIn(browser, name);
-  await expect(laptop.getByRole("button", { name: /^Today.*Squat.*80 × 5/ })).toBeVisible();
+  await expect(laptop.getByRole("row", { name: /^Squat.*80 × 5/ })).toBeVisible();
 
   // What's logged without a connection arrives later.
   await laptop.context().setOffline(true);
@@ -24,7 +24,7 @@ test("workouts from before signing in go along, and to other devices", async ({ 
   await expect(laptop.getByText(/changes waiting to sync/)).toBeVisible();
   await laptop.context().setOffline(false);
   const [, open] = phone.context().pages();
-  await expect(open!.getByRole("button", { name: /^Today.*Squat.*85 × 5/ })).toBeVisible();
+  await expect(open!.getByRole("row", { name: /^Squat.*85 × 5/ })).toBeVisible();
   await expect(laptop.getByText("Synced", { exact: true })).toBeVisible();
 });
 
@@ -41,11 +41,11 @@ test("signing out takes everything off the device, but asks if some isn't on the
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "You’re signed out" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Sign in to sync" })).toBeVisible();
-  await expect(page.getByText("Your workouts will show up here.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Nothing logged yet" })).toBeVisible();
   expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).toEqual(["workout2-local"]);
 
   const again = await signIn(page.context(), name);
-  await expect(again.getByRole("button", { name: /^Today.*Squat.*80 × 5/ })).toBeVisible();
+  await expect(again.getByRole("row", { name: /^Squat.*80 × 5/ })).toBeVisible();
   await again.context().setOffline(true);
   await start(again);
   await again.goto("/account");
@@ -158,7 +158,7 @@ test("a question is called by its title, starts on Cancel, and gives the keyboar
 test("every screen leads to the account, without one too", async ({ page }) => {
   await start(page, "Squat");
   await logSet(page, 80, 5);
-  await reachesAccount(page, ["/workout", "/pick", "/routines"], { tabs: ["/", "/overview", "/session", "/exercises"] });
+  await reachesAccount(page, ["/workout", "/pick", "/routines/new"], { tabs: ["/", "/overview", "/session", "/exercises", "/routines"] });
   await page.goto("/account");
   // As wide as the buttons under it, on a phone and in a wide window.
   const width = async (name: string) => (await page.getByRole("main").getByRole(name === "Sign in" ? "link" : "button", { name, exact: true }).boundingBox())!.width;

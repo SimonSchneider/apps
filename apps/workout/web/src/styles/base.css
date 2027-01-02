@@ -98,10 +98,6 @@ h2 {
     calc(env(safe-area-inset-bottom) + 28px) calc(env(safe-area-inset-left) + 16px);
 }
 
-.home h1 {
-  margin: 20px 0 8px;
-}
-
 /* The title is in the middle while there's room beside it, and takes what it needs of that room when it's long. */
 .bar {
   display: grid;
@@ -358,12 +354,6 @@ h2 {
   text-align: center;
 }
 
-.foot {
-  margin-top: auto;
-  padding-top: 20px;
-}
-
-.foot-links,
 .sync {
   display: flex;
   justify-content: center;
@@ -808,11 +798,6 @@ span.chip {
   padding: 10px 6px;
 }
 
-/* From the latest workouts to all of them. */
-.link.more {
-  align-self: center;
-}
-
 .workout-title {
   display: flex;
   flex-direction: column;
@@ -827,11 +812,6 @@ span.chip {
 
 .bar-title {
   min-width: 0;
-}
-
-.routine-exercises {
-  color: var(--muted);
-  font-size: 15px;
 }
 
 .plan {

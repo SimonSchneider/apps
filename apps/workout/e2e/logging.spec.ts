@@ -32,7 +32,9 @@ test("a workout is logged without an account", async ({ page }) => {
   await page.getByRole("button", { name: "Finish" }).click();
   await expect(page.getByText("3 sets")).toBeVisible();
   await page.getByRole("link", { name: "Back" }).click();
-  await expect(page.getByRole("button", { name: /^Today.*Squat.*Farmer walk/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "1 workout this week" })).toBeVisible();
+  await page.getByRole("link", { name: "Workouts" }).click();
+  await expect(page.getByRole("link", { name: /Squat, Farmer walk/ })).toBeVisible();
 });
 
 for (const size of [
@@ -244,7 +246,7 @@ test("last time's warm-up is marked as one, and as easy to read as the other set
 
 test("a routine is made, and leads through a workout", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Plan with routines" }).click();
+  await page.getByRole("link", { name: "Routines" }).click();
   await page.getByRole("button", { name: "New routine" }).click();
   await page.getByLabel("Routine name").fill("Legs");
   await page.getByRole("button", { name: "Add exercises" }).click();
@@ -261,7 +263,7 @@ test("a routine is made, and leads through a workout", async ({ page }) => {
   await expect(page.getByRole("listitem")).toHaveText(["Deadlift↑↓×", "Squat↑↓×"]);
   await expect(page.getByLabel("Routine name")).toHaveValue("Legs");
   await page.getByRole("link", { name: "Back" }).click();
-  await page.getByRole("link", { name: "Back" }).click();
+  await page.getByRole("link", { name: "Overview" }).click();
 
   await page.getByRole("button", { name: "Start Legs" }).click();
   await expect(page.getByRole("button", { name: "Exercise: Deadlift" })).toBeVisible();
@@ -276,7 +278,6 @@ test("a routine is made, and leads through a workout", async ({ page }) => {
 
 test("a message stays as long as it takes to read, and Undo is big enough for a finger", async ({ page }) => {
   await page.clock.install();
-  await page.goto("/");
   await importFile(page, { app: "something else" });
   const message = page.getByText("That file is not a workout backup");
   await expect(message).toBeVisible();
@@ -323,9 +324,9 @@ test("backups come in and go out as files", async ({ page }) => {
 });
 
 test("the home screen is there at once, and without a connection", async ({ page, context }) => {
-  await page.goto("/");
   await importFile(page, { app: "workout", version: 1, records: backup(2) });
   await expect(page.getByText("Imported 9 records")).toBeVisible();
+  await page.goto("/");
   await page.evaluate(async () => void (await navigator.serviceWorker.ready)); // waitForFunction wouldn't wait for it
   await page.reload(); // from now on the service worker has the page
   await expect.poll(() => page.evaluate(() => localStorage.getItem("workout.home"))).toContain("55 × 5");
@@ -339,11 +340,11 @@ test("the home screen is there at once, and without a connection", async ({ page
     observer.observe(document, { childList: true, subtree: true });
   });
   await page.reload();
-  const card = page.getByRole("button", { name: /Squat.*55 × 5/ });
-  await expect(card).toBeVisible();
+  const record = page.getByRole("link", { name: /Squat.*55 × 5/ });
+  await expect(record).toBeVisible();
   const first = await page.evaluate(() => (window as unknown as { first: { inert: boolean; text: string } }).first);
   expect(first.inert).toBe(true);
   expect(first.text).toContain("55 × 5");
-  await card.click(); // it isn't inert anymore
+  await record.click(); // it isn't inert anymore
   await expect(page.getByText("3 sets")).toBeVisible();
 });
