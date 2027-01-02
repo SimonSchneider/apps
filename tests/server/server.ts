@@ -27,6 +27,8 @@ const COMMANDS: Record<string, string[]> = {
 };
 
 export const setupCode = "correct horse battery";
+/** An app for iPhone that may use the passkeys, where they're on. */
+export const appleApp = "ABCDE12345.com.example.test";
 
 /** An id that nobody else in the shared database has. */
 export const newId = (name: string): string => `${name}-${randomUUID().slice(0, 8)}`;
@@ -74,7 +76,7 @@ export class Server {
     const server = new Server(`http://localhost:${await freePort()}`, oidc, {
       SESSION_TTL: `${365 * 24}h`, // longer than anything else that expires
       PASSKEYS: passkeys ? "on" : "off",
-      ...(passkeys && { SETUP_CODE: setupCode }),
+      ...(passkeys && { SETUP_CODE: setupCode, APPLE_APPS: appleApp }),
       ...(oidc && { OIDC_ISSUER: oidc.url, OIDC_CLIENT_ID: clientId, OIDC_CLIENT_SECRET: clientSecret }),
     });
     after(async () => {

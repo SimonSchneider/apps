@@ -15,6 +15,9 @@ export interface Config extends AuthConfig {
 /** Nothing else keeps strangers from trying codes. */
 const MIN_SETUP_CODE = 16;
 
+/** An app for iPhone as Apple calls it: the 10 characters of its team, and its own id. */
+const APPLE_APP = /^[A-Z0-9]{10}(\.[A-Za-z0-9-]+)+$/;
+
 /** The start of an app's settings, which is also its name in wrangler.jsonc. */
 export const prefixOf = (id: string): string => id.toUpperCase().replaceAll("-", "_");
 
@@ -55,6 +58,10 @@ export function readConfig({ id, sessionTtl = "2160h" }: { id: string; sessionTt
       if (passkeys || !hasProvider) wrong.push(`${name("URL")}: ${(err as Error).message}`);
     }
   }
+  const apps = get("APPLE_APPS").split(/[\s,]+/).filter(Boolean);
+  for (const app of apps) if (!APPLE_APP.test(app)) wrong.push(`${name("APPLE_APPS")} must have apps such as ABCDE12345.com.example.${id}, got "${app}"`);
+  // Without passkeys there's nothing for them to use. That's no mistake: the setting can come with the app, for wherever it runs.
+  if (apps.length > 0 && config.site) config.appleApps = apps;
   if (passkeys === "off" || hasProvider) {
     config.provider = { issuer: required("OIDC_ISSUER"), id: required("OIDC_CLIENT_ID"), secret: secret("OIDC_CLIENT_SECRET") };
   }

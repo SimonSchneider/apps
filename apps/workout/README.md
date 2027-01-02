@@ -35,7 +35,8 @@ a JSON file.
 ### Apple Health and Apple Watch
 
 A web app can't reach Apple Health. [The app for iPhone](../../ios/README.md), a
-prototype, shows Workout inside it and can: under Account, *Save workouts to
+prototype, shows Workout inside it and can. You sign in there with the same
+passkey. Under Account, *Save workouts to
 Apple Health* saves every workout you finish from then on as strength training,
 with when it began and ended. What you lifted stays in Workout, as Health has
 no place for it.
@@ -129,6 +130,7 @@ It is configured with environment variables:
 | `WORKOUT_OIDC_CLIENT_SECRET` | Client secret; leave empty for a public client (PKCE only). `WORKOUT_OIDC_CLIENT_SECRET_FILE` can name a file with it instead |
 | `WORKOUT_PASSKEYS` | `off` to turn [passkeys](#passkeys) off. Default `on` where the address starts with `https` and isn't an IP address |
 | `WORKOUT_SETUP_CODE` | A secret of 16 characters or more, for creating the first account with a passkey |
+| `WORKOUT_APPLE_APPS` | The [apps for iPhone](../../ios/README.md) that may use the passkeys, each as the id of its team at Apple, a dot, and its own: `ABCDE12345.com.example.workout` |
 | `WORKOUT_ADDR` | Listen address, default `:8080` |
 | `WORKOUT_DB` | Database file, default `workout.db` |
 
