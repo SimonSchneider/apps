@@ -1,6 +1,7 @@
 // The plan of a floor, from above: to look at, or to adjust.
 import { useState } from "preact/hooks";
 import { Link } from "platform/ui/router.tsx";
+import { outlineOf, wallFor } from "../house.ts";
 import type { Thing } from "../places.ts";
 import { axisOf, floorBox, isInside, middleOf, moveWall, type Floor, type Plan, type Room } from "../plans.ts";
 import { grown, round, turn, type OpeningShape, type Point } from "../shapes.ts";
@@ -27,10 +28,10 @@ export interface Changes {
 }
 
 /** Where an opening is on the plan: its middle, and which way it goes. */
-function placeOf(o: OpeningShape, size: Plan["size"]): { at: Point; turned: number } {
-  if (!o.wall) return { at: [o.x, o.y], turned: o.turned };
-  const { length, width } = size ?? { length: o.x, width: o.y };
-  return { front: { at: [o.x, width] as Point, turned: 180 }, back: { at: [o.x, 0] as Point, turned: 0 }, left: { at: [0, o.y] as Point, turned: 270 }, right: { at: [length, o.y] as Point, turned: 90 } }[o.wall];
+function placeOf(o: OpeningShape, house: Plan["house"]): { at: Point; turned: number } {
+  const spot = house && wallFor(house, o);
+  // A door opens inwards.
+  return spot ? { at: spot.at, turned: (Math.atan2(spot.n[1], spot.n[0]) * 180) / Math.PI + 90 } : { at: [o.x, o.y], turned: o.turned };
 }
 
 function OpeningMark({ opening: o, at: [x, y], turned, view }: { opening: OpeningShape; at: Point; turned: number; view: PlanView }) {
@@ -101,7 +102,7 @@ export function FloorPlan(props: { plan: Plan; floor: Floor; here?: string | und
       {(view) => (
         <>
           {change && <Grid box={box} view={view} every={1} />}
-          {plan.size && <polygon class="outer" points={text(([[0, 0], [plan.size.length, 0], [plan.size.length, plan.size.width], [0, plan.size.width]] as Point[]).map(view.at))} />}
+          {plan.house && outlineOf(plan.house).map((points, i) => <polygon key={`outer${i}`} class="outer" points={text(points.map(view.at))} />)}
           {rooms.map((room) => {
             const label = name(room, view, floor.spots.map((s) => view.at(moved(s.thing.id, s.at))));
             const drawn = (
@@ -137,7 +138,7 @@ export function FloorPlan(props: { plan: Plan; floor: Floor; here?: string | und
             );
           })}
           {floor.openings.map((o) => {
-            const { at, turned } = placeOf(o, plan.size);
+            const { at, turned } = placeOf(o, plan.house);
             const mark = <OpeningMark opening={o} at={moved(o.id, at)} turned={turned} view={view} />;
             if (!change || o.wall) return <g key={o.id} class="plant">{mark}</g>;
             const [cx, cy] = view.at(moved(o.id, at));

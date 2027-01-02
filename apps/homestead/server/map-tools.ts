@@ -7,8 +7,10 @@ import type { Store } from "platform/sync/store.ts";
 import { inOrder, type Place, type Thing } from "../web/src/places.ts";
 import { maxLength } from "../web/src/schema.ts";
 import { buildingOf, isInside, mistakesOn, NO_SPOT, placesInBuilding, planOf, roomOf, shared, spotOf, type Plan } from "../web/src/plans.ts";
+import { outlineOf, wallFor, type House } from "../web/src/house.ts";
+import { newShape, plotOf, type Drawn } from "../web/src/plot.ts";
 import {
-  corners, fewest, floorOf, GROUND_KINDS, GROUNDS, groundOf, INDOORS, LIMITS, newShape, openingOf, OPENINGS, PAINTS, plotOf, readPoints, ROOF_PAINTS, ROOFS, round, shapeOf, WALLS, writePoints,
+  fewest, floorOf, GROUND_KINDS, GROUNDS, groundOf, INDOORS, LIMITS, onPlot, openingOf, OPENINGS, PAINTS, readPoints, ROOF_PAINTS, ROOFS, round, shapeOf, WALLS, writePoints,
   type GroundKind, type Opening, type OpeningShape, type Point, type Shape,
 } from "../web/src/shapes.ts";
 import { different, existing, filled, findProperty, idOf, line, object, property, several, sorted, toChange, upTo } from "./common.ts";
@@ -26,6 +28,7 @@ interface BuildingChange {
   turned?: number;
   paint?: string;
   roof_paint?: string;
+  footprint?: string;
   openings?: OpeningGiven[];
 }
 
@@ -111,19 +114,23 @@ function checkOutside(openings: OpeningGiven[]): void {
 }
 
 /** Openings that stick out of their wall, or are on top of each other. */
-function wrongOpenings(building: Place, shape: Shape, rows: Opening[]): string[] {
+function wrongOpenings(building: Place, shape: Shape, house: House, rows: Opening[]): string[] {
   const walls = rows.filter((o) => o.wall).flatMap((row) => {
     const o = openingOf(row, shape);
     if (!o) return [];
     const along = o.wall === "front" || o.wall === "back";
+    const spot = wallFor(house, o);
+    if (!spot) return [];
+    const axis = along ? 0 : 1;
+    const end = (way: number) => spot.at[axis] + spot.along[axis] * way;
     // Where it was put, not where it's drawn, as that's kept inside the building.
-    return [{ ...o, at: (along ? row.x : row.y) ?? (along ? o.x : o.y), long: along ? shape.length : shape.width }];
+    return [{ ...o, at: (along ? row.x : row.y) ?? (along ? o.x : o.y), from: end(spot.from), to: end(spot.to) }];
   });
   return walls.flatMap((o, i) => {
     const what = `The ${o.kind} at ${round(o.at)} m in the ${o.wall} wall of ${quoted(building)}`;
-    const over = walls.slice(0, i).find((p) => p.wall === o.wall && Math.abs(p.at - o.at) < (p.width + o.width) / 2 - 0.01 && p.up < o.up + o.height - 0.01 && o.up < p.up + p.height - 0.01);
+    const over = walls.slice(0, i).find((p) => p.wall === o.wall && Math.abs(p.from - o.from) < 0.01 && Math.abs(p.to - o.to) < 0.01 && Math.abs(p.at - o.at) < (p.width + o.width) / 2 - 0.01 && p.up < o.up + o.height - 0.01 && o.up < p.up + p.height - 0.01);
     return [
-      ...(o.at - o.width / 2 < -0.01 || o.at + o.width / 2 > o.long + 0.01 ? [`${what} sticks out of the wall, which is ${round(o.long)} m long.`] : []),
+      ...(o.at - o.width / 2 < o.from - 0.01 || o.at + o.width / 2 > o.to + 0.01 ? [`${what} sticks out of the wall, which goes from ${round(o.from)} to ${round(o.to)} m.`] : []),
       // There's more wall under a gable than at the eaves.
       ...(o.up + o.height > shape.walls + (shape.roof === "flat" ? 0 : shape.roofHeight) + 0.01 ? [`${what} reaches above the roof.`] : []),
       ...(over ? [`${what} overlaps the ${over.kind} at ${round(over.at)} m.`] : []),
@@ -131,11 +138,11 @@ function wrongOpenings(building: Place, shape: Shape, rows: Opening[]): string[]
   });
 }
 
-const openingInShort = ({ kind, wall, x, y, width, height, up, floor, turned, length }: OpeningShape) =>
+const openingInShort = (data: Store) => ({ id, kind, wall, x, y, width, height, up, floor, turned, length }: OpeningShape) =>
   kind === "stairs"
     ? { kind, x, y, width, length, turned }
     : wall
-      ? { kind, wall, ...(wall === "front" || wall === "back" ? { x } : { y }), width, height, up, floor }
+      ? { kind, wall, ...filled(wall === "front" || wall === "back" ? { x, y: data.get("opening", id)?.y } : { x: data.get("opening", id)?.x, y }), width, height, up, floor }
       : { kind, x, y, width, ...(kind === "chimney" ? { height } : { turned }) };
 
 // The map
@@ -148,9 +155,9 @@ function readMap(data: Store, scope: string) {
   const places = data.all("place", scope);
   const spots = data.all("thing", scope).flatMap((thing) => spotOf(places, thing) ?? []).filter((s) => !s.building);
   return {
-    buildings: sorted(plot.buildings.map((b) => ({ ...b, id: b.place.id, name: b.place.name }))).map(({ id, name, shape, openings }) => {
+    buildings: sorted(plot.buildings.map((b) => ({ ...b, id: b.place.id, name: b.place.name }))).map(({ id, name, place, shape, house, openings }) => {
       const { roofHeight, roofPaint, ...rest } = shape;
-      return { place: id, name, ...rest, roof_height: roofHeight, roof_paint: roofPaint, openings: openings.filter(isOutside).map(openingInShort) };
+      return { place: id, name, ...rest, roof_height: roofHeight, roof_paint: roofPaint, footprint: place.footprint === "box" ? "box" : "plan", ...(house.followsPlan && { outline: outlineOf(house)[0]?.map(([x, y]) => [round(x), round(y)]) }), openings: openings.filter(isOutside).map(openingInShort(data)) };
     }),
     ...(left.length > 0 && { not_on_the_map: left.map(({ id, name }) => ({ place: id, name })) }),
     ground: plot.ground.map(({ id, kind, points, size, name, place }) => ({ id, kind, points, ...(GROUNDS[kind].as !== "area" && { size }), ...filled({ name, place }) })),
@@ -159,22 +166,28 @@ function readMap(data: Store, scope: string) {
   };
 }
 
+/** How much ground two buildings share. Wings reach into each other, so what counts is the outline. */
+function onEachOther(...both: [Pick<Drawn, "shape" | "house">, Pick<Drawn, "shape" | "house">]): number {
+  const [these, those] = both.map(({ shape, house }) => outlineOf(house).map((points) => points.map((p) => onPlot(shape, p)))) as [Point[][], Point[][]];
+  return these.reduce((sum, a) => sum + those.reduce((more, b) => more + shared(a, b), 0), 0);
+}
+
 function wrongOnMap(data: Store, scope: string): string[] {
   const { buildings } = plotOf(data, scope);
-  return buildings.flatMap(({ place, shape }, i) => [
+  return buildings.flatMap(({ place, shape, house }, i) => [
     ...buildings.slice(0, i).flatMap((other) => {
-      const area = shared(corners(shape), corners(other.shape));
+      const area = onEachOther({ shape, house }, other);
       return area > 0.5 ? [`${quoted(place)} and ${quoted(other.place)} stand on top of each other, by ${round(area)} m².`] : [];
     }),
-    ...wrongOpenings(place, shape, openingsOf(data, place)),
+    ...wrongOpenings(place, shape, house, openingsOf(data, place)),
   ]);
 }
 
 function drawBuildings(data: Store, scope: string, changes: BuildingChange[]) {
   toChange(data, scope);
-  for (const { place: id, on_map, openings, roof_height: roofHeight, roof_paint: roofPaint, ...rest } of changes) {
+  for (const { place: id, on_map, openings, roof_height: roofHeight, roof_paint: roofPaint, footprint, ...rest } of changes) {
     const place = findBuilding(data, scope, id);
-    const shape = { ...rest, roofHeight, roofPaint };
+    const shape = { ...rest, roofHeight, roofPaint, ...(footprint && { footprint: footprint === "box" ? "box" : "" }) };
     if (on_map === false) {
       // Its doors and windows stay, for when it's put back.
       data.update(place, { x: null, y: null });
@@ -281,8 +294,8 @@ function readPlans(data: Store, scope: string, id: string) {
     floors: plan.floors.map((floor) => ({
       floor: floor.floor,
       rooms: floor.rooms.map((r) => ({ ...inShort(r.place), corners: r.points })),
-      openings: floor.openings.filter((o) => !o.wall).map(openingInShort),
-      outer_openings: floor.openings.filter((o) => o.wall).map(openingInShort),
+      openings: floor.openings.filter((o) => !o.wall).map(openingInShort(data)),
+      outer_openings: floor.openings.filter((o) => o.wall).map(openingInShort(data)),
       things: floor.spots.map(({ thing, at: [x, y] }) => ({ thing: thing.id, name: thing.name, x, y })),
     })),
     ...(left.length > 0 && { rooms_not_drawn: left.map(inShort) }),
@@ -360,8 +373,8 @@ const outside: Input = {
     {
       kind: oneOf(OPENINGS),
       wall: oneOf(WALLS, "The outer wall that it's in. Leave it out for a chimney"),
-      x: metres([0, LIMITS.length[1]], "For front, back and chimneys: its middle, from the building's left as seen from the front"),
-      y: metres([0, LIMITS.width[1]], "For left, right and chimneys: its middle, from the building's back"),
+      x: metres([0, LIMITS.length[1]], "For front, back and chimneys: its middle, from the building's left as seen from the front. For left and right: only if several walls face that way, where the wall is"),
+      y: metres([0, LIMITS.width[1]], "For left, right and chimneys: its middle, from the building's back. For front and back: only if several walls face that way, where the wall is"),
       width: metres(LIMITS.opening),
       height: metres(LIMITS.opening, "For a chimney, how far it's above the roof's top"),
       up: metres([0, 50], "From the ground to its lower edge. 0.9 for a window on the ground floor unless you say. A window upstairs needs it, such as 3.5"),
@@ -402,7 +415,7 @@ export const mapTools: Tools["list"] = [
     title: "Draw buildings on the map",
     destructive: true,
     description:
-      "Sets the shape of buildings that are places already, and where they stand. Only give what changes. Each is a box with a roof. On the map, x goes east and y goes south, in metres from a point that you choose, such as the middle of the main house. Draw a building with wings as several places. Saves all or none, and returns the map with what doesn't fit.",
+      "Sets the shape of buildings that are places already, and where they stand. Only give what changes. A building is a box with a roof, until the rooms on its ground floor are drawn with draw_floor: then its walls follow them, and wings and extensions get roofs of their own. So draw a house with wings as one place, and give the length and width of all of it. On the map, x goes east and y goes south, in metres from a point that you choose, such as the middle of the main house. Saves all or none, and returns the map with what doesn't fit.",
     input: object(
       {
         property,
@@ -411,14 +424,15 @@ export const mapTools: Tools["list"] = [
           on_map: { type: "boolean", description: "false takes it off the map. Its measurements stay" },
           x: metres(LIMITS.position, "Where its middle stands, towards the east. Without x and y a new one stands next to the others"),
           y: metres(LIMITS.position, "Where its middle stands, towards the south. What's north of 0 is negative"),
-          length: metres(LIMITS.length, "From its left to its right, along the ridge of the roof"),
-          width: metres(LIMITS.width, "From its back to its front"),
-          walls: metres(LIMITS.walls, "How high the walls are up to the roof. About 2.7 for each floor"),
+          length: metres(LIMITS.length, "From its left to its right, with all its wings. The ridge of the roof goes this way if it's a box"),
+          width: metres(LIMITS.width, "From its back to its front, with all its wings"),
+          walls: metres(LIMITS.walls, "How high the walls are up to the roof, where they're highest. About 2.7 for each floor"),
           roof: oneOf(ROOFS),
           roof_height: metres(LIMITS.roofHeight, "From the top of the walls to the top of the roof"),
           turned: metres(LIMITS.turned, "Degrees clockwise, seen from above. At 0 its front faces south, at 90 west"),
           paint: oneOf(PAINTS, "The color of its walls"),
           roof_paint: oneOf(ROOF_PAINTS, "The color of its roof"),
+          footprint: oneOf(["plan", "box"], "plan unless you say: its walls follow the rooms on its plan, once they reach all its sides. box keeps it a box"),
           openings: outside,
         }, ["place"]),
       },
@@ -467,7 +481,7 @@ export const mapTools: Tools["list"] = [
     title: "Draw a floor plan",
     destructive: true,
     description:
-      "Draws rooms, doors and stairs on a floor of a building. Rooms have to be places in the building already. Everything is in metres from the building's back left corner, as if it wasn't turned: x goes to its right, up to its length, and y to its front, up to its width. Rooms that are next to each other share the same wall, without a gap. Saves all or none, and returns the plans with what doesn't fit.",
+      "Draws rooms, doors and stairs on a floor of a building. Rooms have to be places in the building already. Everything is in metres from the building's back left corner, as if it wasn't turned: x goes to its right, up to its length, and y to its front, up to its width. Rooms that are next to each other share the same wall, without a gap. The building on the map gets its walls from the rooms on floor 0, and lower parts from where the floors above don't reach, so draw every room, also halls, porches and extensions. Saves all or none, and returns the plans with what doesn't fit.",
     input: object(
       {
         property,

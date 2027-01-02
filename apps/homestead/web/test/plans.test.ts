@@ -8,7 +8,7 @@ const place = (id: string, inside: string | null = null, kind = "room"): Place =
 const room = (id: string, outline: string, inside: string | null = "house"): Room => ({ place: place(id, inside), points: readPoints(outline), floor: 0 });
 const house = place("house", null, "building");
 const floor = (...rooms: Room[]) => ({ floor: 0, rooms, openings: [], spots: [] });
-const plan = (...rooms: Room[]): Plan => ({ building: house, size: { length: 9, width: 6 }, floors: [floor(...rooms)] });
+const plan = (...rooms: Room[]): Plan => ({ building: house, size: { length: 9, width: 6 }, house: undefined, floors: [floor(...rooms)] });
 const box = (x: number, y: number, w: number, d: number): Point[] => [[x, y], [x + w, y], [x + w, y + d], [x, y + d]];
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.05, `${a} isn't about ${b}`);
 

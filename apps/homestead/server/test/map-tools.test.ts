@@ -12,7 +12,9 @@ interface Building {
   y: number;
   length: number;
   roof: string;
-  openings: { kind: string; wall?: string; x?: number }[];
+  footprint: string;
+  outline?: number[][];
+  openings: { kind: string; wall?: string; x?: number; y?: number }[];
 }
 interface PropertyMap {
   buildings: Building[];
@@ -127,6 +129,27 @@ test("an agent draws a floor plan and puts things on it", async () => {
   const tangled = await floor({ rooms: [{ place: hall, corners: [[0, 0], [4, 6], [4, 0], [0, 6]] }] });
   assert.match(tangled.doesnt_fit![0]!, /walls of "Hall" .* cross/);
   assert.deepEqual((await floor({ rooms: [{ place: hall, corners: [] }] })).rooms_not_drawn!.map((r) => r.name), ["Hall"]);
+});
+
+test("a building gets its walls from its plan, and what's said about them goes by those", async () => {
+  const { house, barn, hall, kitchen, buildings, floor, map } = await home();
+  await buildings({ place: house, x: 0, y: 0, length: 12, width: 10 }, { place: barn, x: 4, y: 3.5, length: 3, width: 2 });
+  assert.match((await map()).doesnt_fit![0]!, /on top of each other/);
+  await floor({ rooms: [{ place: hall, corners: box(0, 0, 12, 6) }, { place: kitchen, corners: box(0, 6, 5, 10) }] });
+  const drawn = await map();
+  const at = (from: PropertyMap) => from.buildings.find((b) => b.place === house)!;
+  assert.equal(drawn.doesnt_fit, undefined);
+  assert.deepEqual([at(drawn).footprint, at(drawn).outline!.length], ["plan", 6]);
+
+  const openings = [{ kind: "door", wall: "front", x: 5.2 }, { kind: "window", wall: "right", y: 8 }, { kind: "window", wall: "front", x: 8, y: 6 }];
+  const wrong = await buildings({ place: house, openings });
+  assert.equal(wrong.doesnt_fit!.length, 1);
+  assert.match(wrong.doesnt_fit![0]!, /door at 5.2 m .* from 5 to 12 m/);
+  assert.deepEqual(at(wrong).openings.map(({ x, y }) => [x, y]), [[5.2, undefined], [undefined, 8], [8, 6]]);
+
+  const boxed = at(await buildings({ place: house, footprint: "box" }));
+  assert.deepEqual([boxed.footprint, boxed.outline], ["box", undefined]);
+  assert.equal(at(await buildings({ place: house, footprint: "plan" })).outline!.length, 6);
 });
 
 test("what an agent moves leaves its spot and its walls", async () => {

@@ -103,3 +103,28 @@ test("the plan changes on everyone's devices", async ({ browser }) => {
   await other.goto(`${at}/plan`);
   await expect(plan(other).getByRole("link", { name: "Fuse box" })).toBeVisible();
 });
+
+test("a house on the map gets its walls from its plan, or stays a box", async ({ page }) => {
+  const at = await house(page);
+  const size = async (name: string, long: string, deep: string) => {
+    await add(page, name);
+    await page.getByLabel("From left to right").fill(long);
+    await page.getByLabel("From back to front").fill(deep);
+    await page.getByLabel("From back to front").blur();
+  };
+  await size("Hall", "4", "6");
+  await size("Kitchen", "5", "4");
+  await page.goto(`${at}/shape`);
+  await page.getByRole("button", { name: "Put it on the map" }).click();
+  await page.getByLabel("Length").fill("9");
+  await page.getByLabel("Width", { exact: true }).fill("6");
+  await page.getByLabel("Width", { exact: true }).blur();
+  const walls = page.getByRole("group", { name: "Walls" });
+  await expect(walls.getByRole("button", { name: "As the floor plan" })).toHaveAttribute("aria-pressed", "true");
+  const faces = () => page.locator(".map polygon, .map path").count();
+  const followed = await faces();
+  await walls.getByRole("button", { name: "A plain box" }).click();
+  await expect.poll(faces).toBeLessThan(followed);
+  await page.reload();
+  await expect(walls.getByRole("button", { name: "A plain box" })).toHaveAttribute("aria-pressed", "true");
+});

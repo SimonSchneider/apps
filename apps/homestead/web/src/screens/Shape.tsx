@@ -1,7 +1,9 @@
 import { useState } from "preact/hooks";
 import { above, goUp, Link } from "platform/ui/router.tsx";
+import { houseOf } from "../house.ts";
 import { inOrder, type Place } from "../places.ts";
-import { LIMITS, newShape, openingOf, OPENINGS, PAINTS, plotOf, ROOF_PAINTS, ROOFS, shapeOf, USUAL_OPENING, WALLS, type OpeningShape, type Shape as BuildingShape, type Wall } from "../shapes.ts";
+import { newShape, plotOf, roomsFor } from "../plot.ts";
+import { LIMITS, openingOf, OPENINGS, PAINTS, ROOF_PAINTS, ROOFS, shapeOf, USUAL_OPENING, WALLS, type OpeningShape, type Shape as BuildingShape, type Wall } from "../shapes.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { BuildingPreview, PropertyMap, usePlot } from "../ui/map.tsx";
 import { Choice, Measure, Segments } from "../ui/measures.tsx";
@@ -40,6 +42,8 @@ export function AskAssistant() {
   );
 }
 
+const FOOTPRINTS = ["plan", "box"] as const;
+
 /** A building's measurements, its doors and windows, and where it stands. */
 export function Shape({ property, id }: { property: string; id: string }) {
   const store = useStore();
@@ -63,6 +67,9 @@ export function Shape({ property, id }: { property: string; id: string }) {
       </Screen>
     );
   }
+  const places = store.all("place", property);
+  const house = houseOf(shape, roomsFor(places, place));
+  const planned = houseOf(shape, roomsFor(places, { ...place, footprint: "" })).followsPlan;
   const rows = inOrder(store.all("opening", property).filter((o) => o.place === id));
   // Those inside are on the floor plans.
   const openings = rows.flatMap((o) => openingOf(o, shape) ?? []).filter((o) => o.wall || o.kind === "chimney");
@@ -76,8 +83,9 @@ export function Shape({ property, id }: { property: string; id: string }) {
     <Screen title={t.title} back={back} beside={<PropertyMap property={property} plot={plot} selected={id} />}>
       <p class="way">{place.name}</p>
       <div class="first">
-        <BuildingPreview shape={shape} openings={openings} />
+        <BuildingPreview building={{ shape, house, openings }} />
       </div>
+      {planned && <Segments label={t.footprint} all={FOOTPRINTS} names={t.footprints} value={place.footprint === "box" ? "box" : "plan"} onChange={(to) => store.update(place, { footprint: to === "box" ? "box" : "" })} />}
       <div class="three">
         <Measure label={t.length} value={shape.length} limits={LIMITS.length} onChange={(length) => set({ length })} />
         <Measure label={t.width} value={shape.width} limits={LIMITS.width} onChange={(width) => set({ width })} />
@@ -164,7 +172,7 @@ function OpeningSheet(props: { place: Place; shape: BuildingShape; opening: Open
           save();
         }}
       >
-        <BuildingPreview shape={{ ...shape, turned: 0 }} wall={chimney ? undefined : wall} openings={[...plotOpenings(store.all("opening", place.scope), place.id, opening?.id, shape), { id: "", ...fields, wall: chimney ? "" : wall }]} />
+        <BuildingPreview wall={chimney ? undefined : wall} building={{ shape: { ...shape, turned: 0 }, house: houseOf(shape, roomsFor(store.all("place", place.scope), place)), openings: [...plotOpenings(store.all("opening", place.scope), place.id, opening?.id, shape), { id: "", ...fields, wall: chimney ? "" : wall }] }} />
         <Segments label={t.kind} all={OPENINGS} names={t.kinds} value={fields.kind as (typeof OPENINGS)[number]} onChange={(kind) => set({ kind, floor: 0, ...USUAL_OPENING[kind] })} />
         {!chimney && <Choice label={t.wall} all={WALLS} names={t.wallsBy} value={wall} onChange={(wall) => set({ wall })} />}
         {!chimney && <p class="hint">{t.sides}</p>}

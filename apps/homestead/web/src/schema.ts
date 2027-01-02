@@ -51,6 +51,8 @@ export const schema = define({
       /** The colors of its walls and its roof, by the names in shapes.ts. */
       paint: text(20),
       roofPaint: text(20),
+      /** "" if its walls follow the plan of its ground floor, once that's drawn, or "box" if they don't. */
+      footprint: text(20),
       /**
        * A room's corners on the plan of its floor: "x,y x,y x,y", in metres
        * from the back left corner of the building that it's in. It's "" for a
