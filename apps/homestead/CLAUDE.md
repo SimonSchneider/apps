@@ -13,3 +13,4 @@ What's special about this app. The top of the repository says how to work on eve
 - **A photo is a `file`, which only has the id of the photo itself** as `upload`. Devices keep the photos and send them by `web/platform/uploads`, and the server has them outside the database, by `uploads` in `server/app.ts`. Devices make photos smaller before they keep them. A `file` never gets another `upload`: a new photo is a new `file`.
 - Deleting a place deletes what's in it, and undo brings all of it back. Nothing asks first.
 - `/` opens the property that was open last on the device. `/properties` lists them.
+- **Assistants fill it in** with `server/tools.ts`. When people can write something new in the app, give assistants a tool for it too, and say so in `instructions`, in the README and in `agents` in `web/src/shared.tsx`, which is what people allow.
