@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Person, start } from "../../../../server/testing.ts";
-import { add } from "../../web/src/days.ts";
+import { add } from "platform/days.ts";
 import { app } from "../app.ts";
 import { fold } from "../calendars.ts";
 

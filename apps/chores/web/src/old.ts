@@ -2,7 +2,7 @@
 // old tables as they were, with days as numbers since 1970.
 import type { Store } from "platform/sync/store.ts";
 import { chores as known } from "./chores.ts";
-import { fromNumber } from "./days.ts";
+import { fromNumber } from "platform/days.ts";
 import type { Types } from "./schema.ts";
 import { maxLength } from "./schema.ts";
 

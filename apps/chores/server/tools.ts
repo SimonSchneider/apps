@@ -4,8 +4,8 @@ import { Problem, type Input } from "../../../server/mcp.ts";
 import type { Tools } from "../../../server/tools.ts";
 import type { Store } from "platform/sync/store.ts";
 import { address, change, chores, complete, move, type Chore, type Values } from "../web/src/chores.ts";
-import { add, toNumber } from "../web/src/days.ts";
-import { describe, weekdays } from "../web/src/due.ts";
+import { add, toNumber } from "platform/days.ts";
+import { describe, weekdays } from "../web/src/say.ts";
 import { LONGEST } from "../web/src/interval.ts";
 import { maxLength } from "../web/src/schema.ts";
 
