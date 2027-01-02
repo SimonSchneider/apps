@@ -1,7 +1,7 @@
 // One account: what it is, how it grows, what it held, and what uses it.
 import { useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
-import { goBack, Link, match, usePath, useSearch } from "platform/ui/router.tsx";
+import { goUp, Link, match, usePath, useSearch } from "platform/ui/router.tsx";
 import type { Household } from "../../calc/plans/index.ts";
 import { useHousehold } from "../../model/useHousehold.ts";
 import { maxLength } from "../../schema.ts";
@@ -19,6 +19,7 @@ import { History } from "./History.tsx";
 import { kindHints, kinds } from "./NewAccount.tsx";
 import { RoundsSharesOptions, StartupHolding, StartupSettings } from "./StartupShares.tsx";
 import { usesOf } from "./uses.ts";
+import { aboveEntry } from "../../ui/above.ts";
 
 /** Where Back leads: where the account was opened from. */
 const cameFrom: Record<string, string> = { "?from=checkin": "/balances", "?from=table": "/balances/table" };
@@ -26,7 +27,7 @@ const cameFrom: Record<string, string> = { "?from=checkin": "/balances", "?from=
 export function AccountPage({ economy }: { economy: Row<"economy"> }) {
   const h = useHousehold();
   const id = match("/balances/accounts/:id", usePath())?.["id"];
-  const back = cameFrom[useSearch()] ?? "/balances/accounts";
+  const back = aboveEntry(cameFrom[useSearch()] ?? "/balances/accounts");
   if (!h) return null;
   const account = h.book.account.find((a) => a.id === id);
   if (!account) {
@@ -60,7 +61,7 @@ function Page({ economy, household, account, back }: { economy: Row<"economy">; 
   const uses = usesOf(book, account.id);
   const remove = () => {
     deleteWithUndo(app, book, account, account.name || "The account");
-    goBack(back);
+    goUp(back);
   };
   // Shares that become money lose their rounds, share changes and options: with any of them, that is asked first.
   const [asking, setAsking] = useState(false);

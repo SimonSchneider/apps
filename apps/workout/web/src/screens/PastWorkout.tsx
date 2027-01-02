@@ -1,4 +1,4 @@
-import { goBack, navigate } from "platform/ui/router.tsx";
+import { above, goBack, goUp, navigate } from "platform/ui/router.tsx";
 import { deleteWorkout } from "../log/edits.ts";
 import { cleanName, exerciseOrder, fmtDay, fmtDuration, prSetIds, summarize } from "../log/logic.ts";
 import type { Session } from "../log/types.ts";
@@ -21,14 +21,15 @@ export function PastWorkout({ session }: { session: Session }) {
   const groups = summarize(training.sets(), session.id);
   const count = groups.reduce((n, g) => n + g.sets.length, 0);
   const open = !session.endedAt;
+  const up = above("/session", "/", "/overview", "/exercises/:id");
   const remove = () => {
     const { undo } = open ? training.discard(session) : deleteWorkout(log, session);
-    goBack("/");
+    goUp(up);
     toast("Workout deleted", undo);
   };
   return (
     <main class="view session">
-      <Header title={fmtDay(session.startedAt)} back="/" />
+      <Header title={fmtDay(session.startedAt)} back={up} />
       <p class="stats num">
         {[open && "In progress", training.routineName(session), open && `started ${timeValue(session.startedAt)}`, open && fmtDuration(Date.now() - session.startedAt), plural(count, "set")]
           .filter(Boolean)

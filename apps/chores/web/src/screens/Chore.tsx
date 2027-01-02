@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { app } from "platform/app.ts";
-import { goBack, Link } from "platform/ui/router.tsx";
+import { above, goUp, Link } from "platform/ui/router.tsx";
 import { address, change, chores, dueBefore } from "../chores.ts";
 import { describe, near } from "../say.ts";
 import { useApp, useStore } from "../ui/context.tsx";
@@ -21,7 +21,7 @@ export function Chore({ id }: { id: string }) {
   if (!chore) return <Missing chore />;
   const { row, dones, due } = chore;
   const canEdit = store.can("editor", row.scope);
-  const back = `/lists/${row.scope}`;
+  const back = above(`/lists/${row.scope}`, "/", "/history", "/lists/:id/history");
   const link = address(row.link);
   // How things stand, in the words of its row in a list.
   const today = dones[0]?.day === now ? dones[0] : undefined;
@@ -94,7 +94,7 @@ export function Chore({ id }: { id: string }) {
             onSave={(values) => {
               change(store, chore, values);
               toast({ text: "Saved" });
-              goBack(back);
+              goUp(back);
             }}
           />
         </>
@@ -107,7 +107,7 @@ export function Chore({ id }: { id: string }) {
             onClick={() => {
               store.remove(row);
               toast({ text: `${row.name} is deleted`, action: { label: "Undo", run: () => store.restore(row) } });
-              goBack(back);
+              goUp(back);
             }}
           >
             Delete the chore

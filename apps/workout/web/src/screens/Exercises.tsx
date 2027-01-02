@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { BackLink, goBack, Link, navigate } from "platform/ui/router.tsx";
+import { above, BackLink, goUp, Link, navigate } from "platform/ui/router.tsx";
 import { allExercises, deleteExercise, renameExercise } from "../log/edits.ts";
 import { cleanName, exerciseId, fmtDay, fmtSet, fmtWeight } from "../log/logic.ts";
 import * as S from "../log/stats.ts";
@@ -77,17 +77,18 @@ function Detail({ exercise }: { exercise: Exercise }) {
   const wide = useWide();
   const { id, name, history } = exercise;
   const count = training.sets().filter((s) => s.exerciseId === id).length;
+  const up = above("/exercises", "/", "/overview");
   const remove = () => {
     toast(`${name} deleted`, deleteExercise(log, id).undo);
     if (wide) navigate("/exercises", { replace: true });
-    else goBack("/exercises");
+    else goUp(up);
   };
   const best = history.length ? history.map((e) => e.top).reduce(better) : undefined;
   return (
     <section class="detail" aria-label={name}>
       <div class="detail-head">
         {!wide && (
-          <BackLink href="/exercises" class="icon-btn" aria-label="Back">
+          <BackLink href={up} class="icon-btn" aria-label="Back">
             ‹
           </BackLink>
         )}

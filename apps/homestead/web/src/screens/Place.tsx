@@ -8,7 +8,7 @@ import { useStore } from "../ui/context.tsx";
 import { ContactSheet, GuideSheet, PlaceSheet, ThingSheet } from "../ui/forms.tsx";
 import { FloorPlan } from "../ui/floor.tsx";
 import { PropertyMap, usePlot } from "../ui/map.tsx";
-import { Facts, Note, PlaceRows, placeUrl, Related, ThingRows } from "../ui/parts.tsx";
+import { abovePlace, Facts, Note, PlaceRows, placeUrl, Related, ThingRows } from "../ui/parts.tsx";
 import { Manuals } from "../ui/manuals.tsx";
 import { Photos } from "../ui/photos.tsx";
 import { UpkeepHere } from "../ui/upkeep.tsx";
@@ -47,7 +47,7 @@ export function Place({ property, id }: { property: string; id: string }) {
     <Screen
       beside={room ? <FloorPlan {...room} here={id} /> : !isEmpty(plot) && <PropertyMap property={property} plot={plot} selected={way.find((p) => plot.buildings.some((b) => b.place.id === p.id))?.id ?? id} />}
       title={place.name}
-      back={above ? placeUrl(above) : `/p/${property}`}
+      back={abovePlace(store, place)}
       action={
         canEdit && (
           <button type="button" class="icon-button" aria-label={t.editing} onClick={() => setSheet("edit")}>

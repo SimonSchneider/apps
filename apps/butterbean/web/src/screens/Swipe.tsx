@@ -11,7 +11,7 @@ import { answer, canStartOver, isLeftOut, leaveOut, startOver, suggest, type Sug
 import type { Row, Store } from "platform/sync/store.ts";
 import { useOffers, useStore } from "../ui/context.tsx";
 import { Photo } from "../ui/photo.tsx";
-import { Link, navigate } from "platform/ui/router.tsx";
+import { above, Link, navigate } from "platform/ui/router.tsx";
 import { count, Icon, Screen, Sheet, Stars } from "../ui/widgets.tsx";
 import { useWide } from "../ui/wide.ts";
 import { FromHome } from "./AtHome.tsx";
@@ -35,7 +35,7 @@ export function Swipe() {
     <Screen
       title="Swipe"
       full
-      back="/plan/queue"
+      back={above("/plan/queue", "/plan")}
       action={
         <div class="swipe-actions">
           <button type="button" class="icon-button" aria-label="Start over" title="Start over" disabled={!canStartOver(store, plan.id)} onClick={() => deck.current?.startOver()}>

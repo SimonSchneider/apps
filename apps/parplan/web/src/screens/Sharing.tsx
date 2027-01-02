@@ -5,7 +5,7 @@ import { useApp, useStore } from "../ui/context.tsx";
 import { NameField } from "platform/ui/fields.tsx";
 import { Leave, People } from "platform/ui/people.tsx";
 import { useSharing } from "platform/ui/sharing.ts";
-import { goBack } from "platform/ui/router.tsx";
+import { above, goBack } from "platform/ui/router.tsx";
 import { Confirm, Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
 
@@ -23,7 +23,7 @@ function SharingOf({ plan }: { plan: Row<"plan"> }) {
   const isOwner = store.can("owner", plan.id);
 
   return (
-    <Screen title="Planen" back={`/plans/${plan.id}`}>
+    <Screen title="Planen" back={above(`/plans/${plan.id}`, "/plans/:id/:tab")}>
       <NameField label="Planens namn" value={plan.name} maxLength={maxLength.plan.name} disabled={!store.can("editor", plan.id)} onSave={(name) => store.update(plan, { name })} />
 
       <People sharing={sharing} name={plan.name} user={user?.id} />

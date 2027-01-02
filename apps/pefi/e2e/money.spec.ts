@@ -373,7 +373,10 @@ test("a Bill in a currency without a rate: every screen says so in plain words w
   await note.getByRole("link", { name: "Exchange rates" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Currency" })).toBeVisible();
   await typeAmount(page.getByLabel("1 USD costs", { exact: true }), "10");
+  // Back leads up to More, where the currency belongs, and the browser's own way back to the list.
   await back(page).click();
+  await expect(page.getByRole("heading", { level: 1, name: "More" })).toBeVisible();
+  await page.goBack();
   await expect(page.getByRole("heading", { level: 1, name: "Transfers" })).toBeVisible();
   await expect(note).toHaveCount(0);
   await expect(page.getByRole("region", { name: "A month" })).toBeVisible();

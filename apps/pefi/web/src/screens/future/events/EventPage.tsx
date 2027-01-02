@@ -2,7 +2,7 @@
 // that is in it, by kind, on the days it comes out at.
 import { useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
-import { goBack, Link, match, usePath } from "platform/ui/router.tsx";
+import { goUp, Link, match, usePath } from "platform/ui/router.tsx";
 import { dateOf, dayOf } from "../../../calc/day.ts";
 import type { Household } from "../../../calc/plans/index.ts";
 import { useHousehold } from "../../../model/useHousehold.ts";
@@ -69,7 +69,7 @@ function Page({ household, event }: { household: Household; event: Row<"event"> 
     // An empty Event has nothing to ask about.
     if (entries.length > 0) return setDeleting(true);
     makeWithUndo(app, deleting(book, event), `${name} is deleted`);
-    goBack(FUTURE);
+    goUp(FUTURE);
   };
   return (
     <Screen title={event.name || "Event"} back={FUTURE} roomy>
@@ -116,7 +116,7 @@ function Page({ household, event }: { household: Household; event: Row<"event"> 
           )}
         </div>
       </div>
-      {deleting_ && <DeleteEvent book={book} event={event} entries={entries.length} onClose={() => setDeleting(false)} onDeleted={() => goBack(FUTURE)} />}
+      {deleting_ && <DeleteEvent book={book} event={event} entries={entries.length} onClose={() => setDeleting(false)} onDeleted={() => goUp(FUTURE)} />}
     </Screen>
   );
 }

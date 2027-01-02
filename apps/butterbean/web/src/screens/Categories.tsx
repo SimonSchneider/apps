@@ -5,6 +5,7 @@ import { useApp, useStore } from "../ui/context.tsx";
 import { Sortable } from "../ui/sortable.tsx";
 import { AddBar, Screen, Sheet } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
+import { above } from "platform/ui/router.tsx";
 
 export function Categories(props: { list: string }) {
   const store = useStore();
@@ -15,7 +16,7 @@ export function Categories(props: { list: string }) {
   return (
     <Screen
       title="Categories"
-      back={`/lists/${list.id}`}
+      back={above(`/lists/${list.id}`, "/sharing/:id")}
       footer={
         canEdit && (
           <AddBar label="Add a category" maxLength={maxLength.category.name} onAdd={(name) => void lists.addCategory(store, list.id, name)} />

@@ -98,9 +98,11 @@ test("a guide links to a manual, which opens from it", async ({ page }) => {
   await page.locator(".text").getByRole("link", { name: "heat-pump" }).click();
   await expect(page.getByRole("heading", { name: "heat-pump", level: 1 })).toBeVisible();
   await expect(pages(page)).toHaveCount(3);
-  // A link to one that's gone is only its words.
+  // Deleting it leads up to the thing that it's for. In the guide, a link to one that's gone is only its words.
   await page.getByRole("button", { name: "Edit the manual" }).click();
   await page.getByRole("button", { name: "Delete the manual" }).click();
+  await expect(page.getByRole("heading", { name: "Heat pump", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: /^Descaling/ }).click();
   await expect(page.getByRole("heading", { name: "Descaling", level: 1 })).toBeVisible();
   await expect(page.locator(".text")).toHaveText("The steps are in heat-pump");
   await expect(page.locator(".text").getByRole("link")).toHaveCount(0);

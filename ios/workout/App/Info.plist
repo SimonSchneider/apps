@@ -4,6 +4,9 @@
 <dict>
 	<key>AppHost</key>
 	<string>$(APP_HOST)</string>
+	<!-- It only encrypts with what iOS has, for HTTPS, so App Store Connect needn't ask about it. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>WKAppBoundDomains</key>
 	<array>
 		<string>$(APP_HOST)</string>

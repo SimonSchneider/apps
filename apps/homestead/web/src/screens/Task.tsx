@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { goBack, Link } from "platform/ui/router.tsx";
+import { above, goUp, Link } from "platform/ui/router.tsx";
 import { useToday } from "platform/ui/today.ts";
 import { near, repeats } from "../say.ts";
 import { useApp, useStore } from "../ui/context.tsx";
@@ -23,7 +23,7 @@ export function Task({ property, id }: { property: string; id: string }) {
   const t = words.upkeep;
   const { task, done, due } = upkeep;
   const canEdit = store.can("editor", property);
-  const back = `/p/${property}/upkeep`;
+  const back = above(`/p/${property}/upkeep`, "/p/:property", "/p/:property/search", "/p/:property/places/:id", "/p/:property/things/:id");
   const today = done.find((entry) => entry.day === now);
   const was = movedFrom(upkeep);
   return (
@@ -84,7 +84,7 @@ export function Task({ property, id }: { property: string; id: string }) {
           onDelete={() => {
             store.remove(task);
             toast({ text: words.gone(task.name), action: { label: words.undo, run: () => store.restore(task) } });
-            goBack(back);
+            goUp(back);
           }}
         />
       )}

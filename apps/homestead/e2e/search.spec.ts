@@ -35,9 +35,11 @@ test("search finds what's on the property by its name and by what it says, also 
   await found(page, "Manuals").click();
   await expect(page.locator(".page-number")).toHaveText("Page 2 of 3");
   await expect(page.locator(".pages li").nth(1)).toBeInViewport();
-  await page.goBack();
+  await page.getByRole("link", { name: "Back" }).click();
   await expect(field(page)).toHaveValue("Filter");
   await expect(found(page, "Manuals")).toHaveCount(1);
+  // The keyboard stays away from a search that's come back to.
+  await expect(field(page)).not.toBeFocused();
 
   // Every word has to be there, and what's good to know opens what it's about.
   await field(page).fill("pump hall");
@@ -46,6 +48,8 @@ test("search finds what's on the property by its name and by what it says, also 
   await field(page).fill("g4");
   await found(page, "Good to know").click();
   await expect(page.getByRole("heading", { name: "Heat pump", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(field(page)).toHaveValue("g4");
 });
 
 test("a manual's text reaches the others' devices, which search it without a connection", async ({ browser }) => {

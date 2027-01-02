@@ -119,3 +119,17 @@ test("an agent writes in the log", async () => {
   for (const day of [today, add(today, -1)]) ids.push((await use<{ log: Entry }>("complete_task", { task: task!.id, day })).log.id);
   await assert.rejects(write({ id: ids[0], day: add(today, -1) }), /already/);
 });
+
+test("an agent says that a guide was done", async () => {
+  const { use, log } = await home();
+  const { guides } = await use<{ guides: { id: string }[] }>("set_guides", { guides: [{ name: "Closing for winter" }] });
+  const guide = guides[0]!.id;
+  const line = await use<Entry>("finish_guide", { guide, day: today });
+  assert.deepEqual([line.text, line.by, line.day], ["Closing for winter", "Anna", today]);
+  assert.deepEqual(await use("finish_guide", { guide, day: today, by: "Bert" }), line);
+  assert.deepEqual((await log()).log, [line]);
+  await assert.rejects(use("finish_guide", { guide, day: add(today, 3) }), /hasn't come/);
+  await assert.rejects(use("finish_guide", { guide: "no-such-id", day: today }), /no guide/);
+  await use("finish_guide", { guide, day: add(today, -1) });
+  await assert.rejects(use("set_log", { log: [{ id: line.id, day: add(today, -1) }] }), /already/);
+});

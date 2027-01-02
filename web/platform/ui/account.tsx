@@ -14,7 +14,7 @@ import type { Uploads } from "../uploads/uploads.ts";
 import { Agents, Connect } from "./agents.tsx";
 import { Files } from "./files.tsx";
 import { useChanges } from "./hooks.ts";
-import { keep, kept, Link, match, navigate, usePath } from "./router.tsx";
+import { keep, kept, Link, match, navigate, openedFrom, usePath } from "./router.tsx";
 import { Invite } from "./signin.tsx";
 import { showToast } from "./toast.tsx";
 
@@ -92,7 +92,8 @@ function Overview({ user, status, signOut, back = "/", rows, children, waiting, 
   const changes = store.unsyncedCount;
   const offered = useOffered();
   const [confirming, setConfirming] = useState<"leave" | "others">();
-  const way = back ?? (kept() === FROM_LINK ? "/" : undefined);
+  // Nothing is above the account, as every screen leads here, so it returns to the one that did.
+  const way = back !== null || kept() === FROM_LINK ? (openedFrom() ?? back ?? "/") : undefined;
   const screen = { title: t.title, ...(way && { back: way }) };
   const files = app.files !== "own" && <Files store={store} uploads={uploads} />;
   if (!user || status === "local") {

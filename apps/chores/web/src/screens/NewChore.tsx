@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import type { Row, Store } from "platform/sync/store.ts";
-import { goBack } from "platform/ui/router.tsx";
+import { goUp } from "platform/ui/router.tsx";
 import { useApp, useStore } from "../ui/context.tsx";
 import { ChoreForm } from "../ui/form.tsx";
 import { useToday } from "platform/ui/today.ts";
@@ -54,7 +54,7 @@ export function NewChore(props: { list?: string }) {
           store.create("chore", list.id, { ...values, createdOn: now });
           localStorage.setItem(LAST, list.id);
           toast({ text: `${values.name} is added` });
-          goBack(back);
+          goUp(back);
         }}
       />
     </Screen>

@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { Link } from "platform/ui/router.tsx";
+import { above, Link } from "platform/ui/router.tsx";
 import { byName, kindOf } from "../places.ts";
 import { buildingOf, NO_SPOT, spotOf } from "../plans.ts";
 import { maxLength } from "../schema.ts";
@@ -27,7 +27,7 @@ export function Map({ id }: { id: string }) {
   const t = words.map;
   if (!store.can("editor", id)) {
     return (
-      <Screen title={t.title} back={`/p/${id}`}>
+      <Screen title={t.title} back={above(`/p/${id}`, "/p/:property/things/:id")}>
         <PropertyMap property={id} plot={plot} />
       </Screen>
     );
@@ -55,7 +55,7 @@ export function Map({ id }: { id: string }) {
     setAdding(undefined);
   };
   return (
-    <Screen title={t.adjust} back={`/p/${id}`} beside={<PropertyMap property={id} plot={plot} />}>
+    <Screen title={t.adjust} back={above(`/p/${id}`, "/p/:property/things/:id")} beside={<PropertyMap property={id} plot={plot} />}>
       <PlotPlan
         plot={plot}
         selected={selected}

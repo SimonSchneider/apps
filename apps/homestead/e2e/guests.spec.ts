@@ -126,7 +126,7 @@ test("guests read a guide with its photos, and tick it off for themselves", asyn
   await guest.getByRole("button", { name: "Close" }).click();
   await guest.getByRole("link", { name: "the sauna" }).click();
   await expect(guest.getByRole("heading", { name: "Sauna", level: 1 })).toBeVisible();
-  await guest.getByRole("link", { name: "Back" }).click();
+  // Back leads up to what's for guests, not through the guide that links to this one.
   await guest.getByRole("link", { name: "Back" }).click();
   await expect(guest.getByRole("heading", { name: "Welcome to The cottage" })).toBeVisible();
 });
