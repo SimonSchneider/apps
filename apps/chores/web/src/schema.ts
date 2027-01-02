@@ -1,7 +1,7 @@
 // Every synced type of the app, for the server and the web app.
 //
 // Days are text such as "2026-12-24". When a chore is due isn't stored: it
-// follows from these fields and from when it was done, by the rules in due.ts.
+// follows from these fields and from when it was done, by the rules in platform/due.ts.
 import { define, number, ref, text, type RootsOf, type TypesOf } from "platform/define.ts";
 
 export const schema = define({

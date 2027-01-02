@@ -14,9 +14,6 @@ const MAX_SIDE = 2560;
 
 type File = Row<"file">;
 
-/** The photos of what this is about, for a place or a thing that's deleted or brought back with them. */
-export const photosOf = (files: readonly File[], about: ReadonlySet<string>): File[] => files.filter((file) => about.has(file.about ?? ""));
-
 /** The photos of a place or a thing, and a way to add some. */
 export function Photos({ about, scope }: { about: string; scope: string }) {
   const store = useStore();
