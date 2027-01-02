@@ -5,8 +5,7 @@ import { Banner, type BannerTexts } from "platform/ui/banner.tsx";
 import { Link, scrollIn } from "platform/ui/router.tsx";
 import { loginUrl } from "../api.ts";
 import { useWorkoutActions } from "./actions.ts";
-import { StatusContext, useApp, useStore, useTraining } from "./context.tsx";
-import { exportData, importData } from "./files.ts";
+import { StatusContext, useStore, useTraining } from "./context.tsx";
 import { useWide } from "./wide.ts";
 import { plural } from "./widgets.tsx";
 
@@ -67,7 +66,6 @@ export function Tabs({ part }: { part: Part | undefined }) {
 }
 
 function Sidebar({ part }: { part: Part | undefined }) {
-  const app = useApp();
   const training = useTraining();
   const actions = useWorkoutActions();
   const active = training.active();
@@ -106,17 +104,11 @@ function Sidebar({ part }: { part: Part | undefined }) {
         {link("/session", "Workouts", part === "session")}
         {link("/exercises", "Exercises", part === "exercises")}
         {link("/routines", "Routines", part === "routines")}
-        {link("/account", "Account", part === "account")}
       </nav>
       <div class="side-foot">
         <Notice />
         <SyncLine />
-        <button type="button" class="text-button" onClick={() => exportData(app)}>
-          Export backup
-        </button>
-        <button type="button" class="text-button" onClick={() => importData(app)}>
-          Import backup
-        </button>
+        {link("/account", "Account", part === "account")}
       </div>
     </aside>
   );
