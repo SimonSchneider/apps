@@ -3,7 +3,7 @@
 // made, so there is nothing to lose by leaving. A new routine is saved with its
 // first exercise.
 import { useEffect, useRef, useState } from "preact/hooks";
-import { goBack, Link, navigate } from "platform/ui/router.tsx";
+import { goBack, goUp, Link, navigate } from "platform/ui/router.tsx";
 import { ensureExercise } from "../log/edits.ts";
 import { cleanName, defaultRoutineName, exerciseId, exerciseOrder, sortRoutines, suggestExercises } from "../log/logic.ts";
 import type { Routine, Session } from "../log/types.ts";
@@ -62,7 +62,7 @@ export function useRoutines() {
     },
     remove(routine: Routine): void {
       log.remove([routine.id]);
-      goBack("/routines");
+      goUp("/routines");
       toast(`${routine.name} deleted`, () => log.put("routine", routine));
     },
     saveFrom(session: Session): void {

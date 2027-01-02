@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import { Link } from "platform/ui/router.tsx";
 import { useStore } from "../ui/context.tsx";
 import { ContactSheet } from "../ui/forms.tsx";
-import { callUrl, Note, useAbout } from "../ui/parts.tsx";
+import { aboveNote, callUrl, Note, useAbout } from "../ui/parts.tsx";
 import { Icon, Screen } from "../ui/widgets.tsx";
 import { words } from "../words.ts";
 import { Missing } from "./Missing.tsx";
@@ -20,7 +20,7 @@ export function Contact({ property, id }: { property: string; id: string }) {
   return (
     <Screen
       title={contact.name}
-      back={about?.href ?? `/p/${property}`}
+      back={aboveNote(property, about)}
       action={
         canEdit && (
           <button type="button" class="icon-button" aria-label={t.editing} onClick={() => setEditing(true)}>

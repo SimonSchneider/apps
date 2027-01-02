@@ -8,6 +8,7 @@ import { useApp, useOffers, useStore } from "../ui/context.tsx";
 import { OfferPicture } from "../ui/offer-picture.tsx";
 import { Icon, Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
+import { above } from "platform/ui/router.tsx";
 
 /** Whether the server has yet to read this store's offers. Asks again for a minute, as it may be doing that right now. */
 export function useWaiting(shop: Row<"shop"> | undefined): boolean {
@@ -72,7 +73,7 @@ export function Offers(props: { list: string; shop: string }) {
     toast({ text: `${line.name} is now only for ${shop.name}`, action: { label: "Undo", run: undo } });
   };
   return (
-    <Screen title={`Offers at ${shop.name}`} back={`/lists/${props.list}`}>
+    <Screen title={`Offers at ${shop.name}`} back={above(`/lists/${props.list}`, "/lists/:id/stores/:shop", "/lists/:id/stores")}>
       {status?.failing && <p class="hint">The store’s website couldn’t be read last time, so these may not be complete.</p>}
       {all.length === 0 && (
         <p class="empty">

@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { Link, navigate, useSearch } from "platform/ui/router.tsx";
+import { above, Link, navigate, useSearch } from "platform/ui/router.tsx";
 import { byName, type Place } from "../places.ts";
 import { floorIn, freeBox, hasPlan, isInside, middleOf, mistakesOn, NO_SPOT, placesInBuilding, planOf, roomOf, spotOf, type Floor, type Plan as BuildingPlan } from "../plans.ts";
 import { INDOORS, LIMITS, openingOf, plotOf, spanOf, USUAL_OPENING, writePoints, type OpeningKind, type Point } from "../shapes.ts";
@@ -61,7 +61,7 @@ export function Plan({ property, id }: { property: string; id: string }) {
   return (
     <Screen
       title={building.name}
-      back={placeUrl(building)}
+      back={above(placeUrl(building), "/p/:property/places/:id", "/p/:property/things/:id")}
       beside={plot.buildings.length > 0 && <PropertyMap property={property} plot={plot} selected={id} />}
     >
       <p class="way">{[t.title, measures(plan)].filter((part) => part).join(" · ")}</p>

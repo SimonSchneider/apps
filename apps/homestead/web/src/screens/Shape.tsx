@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { goBack, Link } from "platform/ui/router.tsx";
+import { above, goUp, Link } from "platform/ui/router.tsx";
 import { inOrder, type Place } from "../places.ts";
 import { LIMITS, newShape, openingOf, OPENINGS, PAINTS, plotOf, ROOF_PAINTS, ROOFS, shapeOf, USUAL_OPENING, WALLS, type OpeningShape, type Shape as BuildingShape, type Wall } from "../shapes.ts";
 import { useApp, useStore } from "../ui/context.tsx";
@@ -49,11 +49,12 @@ export function Shape({ property, id }: { property: string; id: string }) {
   const place = store.get("place", id);
   if (!place || place.scope !== property || !store.can("editor", property)) return <Missing thing back={`/p/${property}`} />;
   const t = words.shape;
+  const back = above(placeUrl(place), "/p/:property/map");
   const shape = shapeOf(place);
   const set = (changed: Partial<BuildingShape>) => store.update(place, changed);
   if (!shape) {
     return (
-      <Screen title={t.title} back={placeUrl(place)}>
+      <Screen title={t.title} back={back}>
         <p class="lead">{t.text}</p>
         <button type="button" class="primary wide" onClick={() => set(newShape(plot))}>
           {t.put}
@@ -69,10 +70,10 @@ export function Shape({ property, id }: { property: string; id: string }) {
     // Its doors and windows stay, for when it's put back.
     store.update(place, { x: null, y: null });
     toast({ text: t.off(place.name), action: { label: words.undo, run: () => store.update(store.get("place", id) ?? place, { x: shape.x, y: shape.y }) } });
-    goBack(placeUrl(place));
+    goUp(back);
   };
   return (
-    <Screen title={t.title} back={placeUrl(place)} beside={<PropertyMap property={property} plot={plot} selected={id} />}>
+    <Screen title={t.title} back={back} beside={<PropertyMap property={property} plot={plot} selected={id} />}>
       <p class="way">{place.name}</p>
       <div class="first">
         <BuildingPreview shape={shape} openings={openings} />

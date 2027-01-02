@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { navigate } from "platform/ui/router.tsx";
+import { above, navigate } from "platform/ui/router.tsx";
 import { addOld, readOld, type OldList } from "../old.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { count, Screen } from "../ui/widgets.tsx";
@@ -17,7 +17,7 @@ export function Import() {
   const adds = addOld(store, chosen, "count");
   const nothing = adds.lists + adds.chores + adds.dones === 0;
   return (
-    <Screen title="Import" back="/">
+    <Screen title="Import" back={above("/", "/account")}>
       <p class="lead">Choose the file that you exported from Chore Tracker. Doing it again later only adds what’s new since.</p>
       <label class="button wide file">
         Choose the file

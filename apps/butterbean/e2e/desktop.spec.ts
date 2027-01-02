@@ -63,8 +63,11 @@ test("the sidebar leads to every book and list", async ({ browser }) => {
   // A narrow window gets the layout for phones.
   await page.setViewportSize({ width: 700, height: 900 });
   await expect(side).toBeHidden();
-  // Back leads to where the book was opened from, which was the list, and then to where that was.
+  // Back leads up from a book to all of them, though it was opened from a list.
   await page.getByRole("link", { name: "Back" }).click();
+  await expect(page).toHaveURL("/recipes");
+  // The browser's own way back leads to that list, and not into the book again.
+  await page.goBack();
   await expect(page.getByRole("heading", { name: "Groceries" })).toBeVisible();
   await page.getByRole("link", { name: "Back" }).click();
   await expect(page.getByRole("link", { name: "Households" })).toBeVisible();

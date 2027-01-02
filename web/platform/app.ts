@@ -81,9 +81,8 @@ export interface Look {
   /** What's shown to people who aren't signed in. Without a text, it says what an account is for. */
   Welcome: FunctionComponent<{ text?: ComponentChildren; children: ComponentChildren }>;
   /**
-   * back is the address of the place above the screen, for a BackLink: it
-   * leads to where the user came from, and there only if the app was opened
-   * here. Besides, every screen has an AccountLink.
+   * back is the address of the place above the screen, for a BackLink.
+   * Besides, every screen has an AccountLink.
    */
   Screen: FunctionComponent<{ title: string; back?: string; children: ComponentChildren }>;
   Section: FunctionComponent<{ title: string; text: string; children: ComponentChildren }>;

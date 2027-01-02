@@ -2,7 +2,7 @@
 // line, its parts, and what it is.
 import { useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
-import { goBack, Link, match, usePath } from "platform/ui/router.tsx";
+import { goUp, Link, match, usePath } from "platform/ui/router.tsx";
 import type { Household } from "../../../calc/plans/index.ts";
 import { useHousehold } from "../../../model/useHousehold.ts";
 import { maxLength } from "../../../schema.ts";
@@ -16,6 +16,7 @@ import { useTaxDevice } from "./device.ts";
 import { salaryList } from "./list.ts";
 import { salaryKinds } from "./NewSalary.tsx";
 import { SalaryParts } from "./SalaryParts.tsx";
+import { aboveEntry } from "../../../ui/above.ts";
 
 const LIST = "/money/salaries";
 
@@ -46,12 +47,13 @@ function Page({ household, salary }: { household: Household; salary: Row<"salary
   const device = useTaxDevice(household);
   const line = salaryList(household, device).find((l) => l.salary.id === salary.id);
   const event = book.event.find((e) => e.id === salary.event);
+  const back = aboveEntry(LIST);
   const remove = () => {
     deleteWithUndo(app, book, salary, salary.name || "The salary");
-    goBack(LIST);
+    goUp(back);
   };
   return (
-    <Screen title={salary.name || "Salary"} back={LIST} roomy>
+    <Screen title={salary.name || "Salary"} back={back} roomy>
       {line && !line.shown.inBaseline && (
         <p class="note" role="status">
           <span>

@@ -1,13 +1,13 @@
 // The sheets in which places, things, guides and contacts are made and changed.
 import { useState } from "preact/hooks";
-import { goBack, navigate } from "platform/ui/router.tsx";
+import { goUp, navigate } from "platform/ui/router.tsx";
 import { withItsOwn, type Contact, type Guide } from "../guides.ts";
-import { about, KINDS, kindOf, parentOf, withAllInPlace, type Kind, type Place, type Thing } from "../places.ts";
+import { about, KINDS, kindOf, withAllInPlace, type Kind, type Place, type Thing } from "../places.ts";
 import { afterMove, NO_SPOT } from "../plans.ts";
 import { maxLength } from "../schema.ts";
 import { words } from "../words.ts";
 import { useApp, useStore } from "./context.tsx";
-import { AboutChoice, guideUrl, PlaceChoice, placeUrl, useAbout } from "./parts.tsx";
+import { aboveNote, abovePlace, aboveThing, AboutChoice, guideUrl, PlaceChoice, useAbout } from "./parts.tsx";
 import { Sheet } from "./widgets.tsx";
 
 export function Text(props: { label: string; value: string; max: number; kind?: "date" | "tel" | "email"; hint?: string; onInput: (value: string) => void }) {
@@ -44,14 +44,14 @@ export function PlaceSheet(props: { scope: string; inside: string | null; place?
     props.onClose();
   };
   const remove = (place: Place) => {
-    const above = parentOf(store.all("place", scope), place);
+    const up = abovePlace(store, place);
     const { places, things, facts, files, openings, tasks } = withAllInPlace(store, place);
     store.batch(() => [...tasks, ...openings, ...files, ...facts, ...things, ...places].forEach((row) => store.remove(row)));
     toast({
       text: t.deleted(place.name, places.length - 1, things.length),
       action: { label: words.undo, run: () => store.batch(() => [...places, ...things, ...facts, ...files, ...openings, ...tasks].forEach((row) => store.restore(row))) },
     });
-    goBack(above ? placeUrl(above) : `/p/${scope}`);
+    goUp(up);
   };
   return (
     <Sheet title={place ? t.editing : props.inside ? t.newHere : words.property.newPlace} onClose={props.onClose}>
@@ -114,11 +114,11 @@ export function ThingSheet(props: { scope: string; place: string | null; thing?:
     props.onClose();
   };
   const remove = (thing: Thing) => {
-    const place = store.get("place", thing.place ?? "");
+    const up = aboveThing(store, thing);
     const { facts, files, tasks } = about(store, scope, new Set([thing.id]));
     store.batch(() => [...tasks, ...files, ...facts, thing].forEach((row) => store.remove(row)));
     toast({ text: words.gone(thing.name), action: { label: words.undo, run: () => store.batch(() => [thing, ...facts, ...files, ...tasks].forEach((row) => store.restore(row))) } });
-    goBack(place ? placeUrl(place) : `/p/${scope}`);
+    goUp(up);
   };
   return (
     <Sheet title={thing ? t.editing : words.place.newThing} onClose={props.onClose}>
@@ -177,7 +177,7 @@ export function GuideSheet(props: { scope: string; about: string | null; guide?:
     const all = withItsOwn(store, guide);
     store.batch(() => all.forEach((row) => store.remove(row)));
     toast({ text: words.gone(guide.name), action: { label: words.undo, run: () => store.batch(() => all.toReversed().forEach((row) => store.restore(row))) } });
-    goBack(was?.href ?? `/p/${scope}`);
+    goUp(aboveNote(scope, was));
   };
   return (
     <Sheet title={guide ? t.editing : t.new} onClose={props.onClose}>
@@ -232,7 +232,7 @@ export function ContactSheet(props: { scope: string; about: string | null; conta
   const remove = (contact: Contact) => {
     store.remove(contact);
     toast({ text: words.gone(contact.name), action: { label: words.undo, run: () => store.restore(contact) } });
-    goBack(was?.href ?? `/p/${scope}`);
+    goUp(aboveNote(scope, was));
   };
   return (
     <Sheet title={contact ? t.editing : t.new} onClose={props.onClose}>

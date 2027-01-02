@@ -1,7 +1,7 @@
 // One Bill account: its Bills with what they cost, and what it is.
 import { useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
-import { goBack, Link, match, usePath } from "platform/ui/router.tsx";
+import { goUp, Link, match, usePath } from "platform/ui/router.tsx";
 import { type Household, defaultCurrency } from "../../../calc/plans/index.ts";
 import { useHousehold } from "../../../model/useHousehold.ts";
 import { maxLength } from "../../../schema.ts";
@@ -15,6 +15,7 @@ import { nameError, recurrenceError } from "./checks.ts";
 import { billList } from "./list.ts";
 import { NewBill } from "./NewBill.tsx";
 import { RateNotice } from "./RateNotice.tsx";
+import { aboveEntry } from "../../../ui/above.ts";
 
 const LIST = "/money/bills";
 
@@ -47,13 +48,14 @@ function Page({ economy, household, account }: { economy: Row<"economy">; househ
   const line = list.accounts.find((l) => l.account.id === account.id);
   const currency = defaultCurrency(book);
   const known = list.error === undefined;
+  const back = aboveEntry(LIST);
   const remove = () => {
     // Its Bills and their amounts and Ends go with it, and come back with one Undo.
     deleteWithUndo(app, book, account, account.name || "The bill account");
-    goBack(LIST);
+    goUp(back);
   };
   return (
-    <Screen title={account.name || "Bill account"} back={LIST} roomy>
+    <Screen title={account.name || "Bill account"} back={back} roomy>
       <RateNotice economy={economy} missing={list.missing} can={f.can} />
       <div class="bill-page">
         <div class="bill-main">

@@ -7,14 +7,23 @@ const CHANGED = "app:navigate";
 interface Place {
   /** How many of the app's own screens come before it. */
   depth?: number;
-  /** The address of the screen that it was opened from. */
-  from?: string;
+  /** The addresses of the screens that come right before it, the one it was opened from last. */
+  trail?: string[];
   scroll?: number;
   /** What a screen wants to find again, such as a search. */
   kept?: unknown;
 }
 
 const place = (): Place => history.state ?? {};
+
+/** How many screens a place knows before it. Further up than that, going up opens the screen anew. */
+const TRAIL = 50;
+const trail = (): string[] => place().trail ?? [];
+
+/** The address of the screen that this one was opened from, if it was opened in the app. */
+export const openedFrom = (): string | undefined => trail().at(-1);
+
+const pathOf = (address: string): string => address.split("?")[0]!;
 
 // The browser would do it before the screen is there.
 history.scrollRestoration = "manual";
@@ -37,19 +46,43 @@ addEventListener("popstate", () => (returned = true));
 export const cameBack = (): boolean => returned;
 
 export function navigate(path: string, opts: { replace?: boolean } = {}): void {
-  const { depth = 0, from } = place();
+  const { depth = 0 } = place();
   returned = false;
-  if (opts.replace) history.replaceState({ depth, from }, "", path);
+  if (opts.replace) history.replaceState({ depth, trail: trail() }, "", path);
   else {
     history.replaceState({ ...place(), scroll: scroller().scrollTop }, "");
-    history.pushState({ depth: depth + 1, from: location.pathname }, "", path);
+    history.pushState({ depth: depth + 1, trail: [...trail(), location.pathname + location.search].slice(-TRAIL) }, "", path);
   }
   scroller().scrollTop = 0;
   dispatchEvent(new Event(CHANGED));
 }
 
 /**
- * Returns to the screen the user came from, or to a given one if the app was
+ * Goes up to the place above a screen. If the user came through it, it's as
+ * they left it, and the screens in between are no steps to go back through any
+ * more. Otherwise it takes the place of this screen, so that the device's own
+ * Back doesn't lead into this one again.
+ */
+export function goUp(to: string): void {
+  const before = trail();
+  const at = before.findLastIndex((address) => pathOf(address) === pathOf(to));
+  if (at >= 0) history.go(at - before.length);
+  else navigate(to, { replace: true });
+}
+
+/**
+ * What's above a screen that several places show, for its BackLink: the one
+ * that it was opened from, or else the one that it belongs to. The others are
+ * patterns, as for match. A screen that only mentions this one, such as a guide
+ * with a link to a thing, isn't above it.
+ */
+export function above(home: string, ...others: string[]): string {
+  const from = openedFrom();
+  return from !== undefined && others.some((other) => match(other, pathOf(from))) ? from : home;
+}
+
+/**
+ * Returns to the screen the user came from, as closing a sheet with an address does, or to a given one if the app was
  * opened here. Can then replace that screen with another.
  */
 export function goBack(otherwise: string, then?: string): void {
@@ -63,7 +96,7 @@ export function goBack(otherwise: string, then?: string): void {
  * to go back through. If this one was opened from that one, it returns there.
  */
 export function goAside(path: string): void {
-  if (place().from === path) history.back();
+  if (pathOf(openedFrom() ?? "") === pathOf(path)) history.back();
   else navigate(path, { replace: true });
 }
 
@@ -153,11 +186,11 @@ export function Link({
 }
 
 /**
- * The way back at the top of a screen. It returns to where the screen was
- * opened from, as the device's own Back does, so that a list is where it was
- * left. Its address is the place above the screen, for when the app was
- * opened here.
+ * The way back at the top of a screen. It leads up, to the place above the
+ * screen, which is its address, and not to whatever was open before, as the
+ * device's own Back does. A list that the user came through is where it was
+ * left.
  */
 export function BackLink(props: { href: string; class?: string | undefined; children: ComponentChildren; "aria-label"?: string }) {
-  return <Link {...props} onFollow={(href) => goBack(href)} />;
+  return <Link {...props} onFollow={goUp} />;
 }

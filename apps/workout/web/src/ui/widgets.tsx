@@ -22,8 +22,8 @@ export function useTitle(title: string | undefined): void {
 }
 
 /**
- * The bar at the top of a screen that is opened from another one. Back returns to that one, and leads to
- * `back` if the app was opened here. Without the sidebar, the bar has the way to the account.
+ * The bar at the top of a screen that is under another one. Back leads up to
+ * that one, which is `back`. Without the sidebar, the bar has the way to the account.
  * Its title is the screen's heading and its name. name is for a title that isn't just text.
  */
 export function Header(props: { title: ComponentChildren; name?: string; back?: string | undefined; action?: ComponentChildren }) {

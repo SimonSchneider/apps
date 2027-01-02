@@ -75,7 +75,7 @@ function watch(page: Page): string[] {
 /** What no screen may say: a value that a calculation or a template left out, and the screen for an address that leads nowhere. */
 const UNSAID = /undefined|NaN|\[object|Not here/;
 
-/** A link of the app that the screen shows. Back is none: it leads to where the screen was opened from, whatever its address says. */
+/** A link of the app that the screen shows. Back is none: it leads out of the screen. */
 const LINK = "a[href^='/']:not(.back):visible";
 
 /** Where the screen's links lead. With a sheet open, those of the sheet, as nothing behind it can be reached. */
@@ -88,9 +88,8 @@ async function links(page: Page, sheets: number): Promise<string[]> {
 /**
  * Looks at the screen that is open, then follows each of its links that
  * wasn't followed before, looks at where it leads in the same way, and comes
- * back: with the screen's own Back, or by closing its sheet, which have to
- * lead to where it was opened from. A place of the app has neither, and is
- * left by a link or by the browser.
+ * back. Closing a sheet has to lead to where it was opened from, and the
+ * screen's own Back to the place that its address says.
  */
 async function walk(page: Page, followed: Set<string>, problems: string[]): Promise<void> {
   const here = address(page);
@@ -112,17 +111,20 @@ async function walk(page: Page, followed: Set<string>, problems: string[]): Prom
     const close = page.getByRole("dialog").getByRole("button", { name: "Close" });
     const returns = (await close.count()) > 0 ? close : (await back.count()) > 0 ? back : undefined;
     if (returns) {
+      // What someone chose on the place above, such as a day, is still chosen.
+      const pathOf = (address: string) => address.split("?")[0]!;
+      const to = pathOf(returns === back ? (await back.getAttribute("href"))! : here);
       await returns.click();
       const came = await expect
-        .poll(() => address(page), { timeout: 2000 })
-        .toBe(here)
+        .poll(() => pathOf(address(page)), { timeout: 2000 })
+        .toBe(to)
         .then(() => true, () => false);
-      if (!came) problems.push(`${href}: Back leads to ${address(page)}, and it was opened from ${here}`);
+      if (!came) problems.push(`${href}: the way back leads to ${address(page)}, and not to ${to}`);
     }
     if (address(page) !== here) {
       const way = page.locator(LINK).and(page.locator(`[href="${here}"]`)).first();
       if ((await way.count()) > 0) await way.click();
-      else await page.goBack();
+      else await page.goto(here);
       await expect.poll(() => address(page), { message: `from ${href} back to ${here}` }).toBe(here);
     }
     await expect(page.getByRole("dialog")).toHaveCount(sheets);
@@ -133,7 +135,7 @@ for (const [size, device] of Object.entries(sizes)) {
   test.describe(`in a ${size} window`, () => {
     test.use(device);
 
-    test("from a saved file, every screen is reached by a link, is whole, and leads back to where it was opened from", async ({ page }) => {
+    test("from a saved file, every screen is reached by a link, is whole, and leads up to the place above", async ({ page }) => {
       test.slow();
       const c = household();
       await page.clock.install({ time: new Date(`${c.today}T12:00:00`) });
