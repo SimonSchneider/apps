@@ -2,10 +2,10 @@
 // this only uses fetchPublic, see server/outside.ts.
 import { Refusal } from "../../../../server/errors.ts";
 import { readBytes } from "../../../../server/http.ts";
-import type { FetchPublic } from "../../../../server/outside.ts";
+import { follow, isWebAddress, type FetchPublic } from "../../../../server/outside.ts";
 import { pictureType } from "../../../../server/uploads.ts";
 import type { WebRecipe } from "../../web/src/api.ts";
-import { isWebAddress, readPage } from "./page.ts";
+import { readPage } from "./page.ts";
 
 // What the user can do something about. The texts are shown as they are. They
 // don't say why a connection failed, or the server could be used to look around
@@ -20,7 +20,6 @@ const noRecipe = problem("There’s no recipe on that page that Butterbean can r
 const TIMEOUT = 15_000;
 const MAX_PAGE = 5 << 20;
 const MAX_PHOTO = 15 << 20;
-const MAX_REDIRECTS = 5;
 
 /** Fetches a page and reads the recipe in it. */
 export async function importRecipe(fetchPublic: FetchPublic, address: string): Promise<WebRecipe> {
@@ -65,24 +64,14 @@ export async function findPhoto(fetchPublic: FetchPublic, address: string): Prom
 
 /** Makes a request, and goes where it's sent on to. */
 async function get(fetchPublic: FetchPublic, address: string, accept: string): Promise<{ res: Response; url: URL }> {
-  let url = URL.parse(address);
+  const url = URL.parse(address);
   if (!url || !isWebAddress(url)) throw notAnAddress();
   const headers = { "User-Agent": "Mozilla/5.0 (compatible; Butterbean recipe import)", Accept: accept, "Accept-Language": "sv, en;q=0.8, *;q=0.5" };
-  const signal = AbortSignal.timeout(TIMEOUT);
-  for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
-    let res: Response;
-    try {
-      res = await fetchPublic(url, headers, signal);
-    } catch (err) {
-      console.info("import failed", url.host, String(err));
-      throw unreachable();
-    }
-    if (res.status === 200) return { res, url };
-    await res.body?.cancel();
-    if ([401, 403, 429].includes(res.status)) throw refused();
-    const next: URL | null = [301, 302, 303, 307, 308].includes(res.status) ? URL.parse(res.headers.get("Location") ?? "", url) : null;
-    if (!next || !isWebAddress(next)) break;
-    url = next;
-  }
-  throw unreachable();
+  const got = await follow(fetchPublic, url, headers, AbortSignal.timeout(TIMEOUT)).catch((err: unknown) => {
+    console.info("import failed", url.host, String(err));
+    throw unreachable();
+  });
+  if (got.res.status === 200) return got;
+  await got.res.body?.cancel();
+  throw [401, 403, 429].includes(got.res.status) ? refused() : unreachable();
 }

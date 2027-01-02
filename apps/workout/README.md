@@ -32,13 +32,19 @@ with the weight and reps you had dialled in.
 *Export backup* / *Import backup*, under *Account*, save and restore all data as
 a JSON file.
 
-### Apple Health
+### Apple Health and Apple Watch
 
 A web app can't reach Apple Health. [The app for iPhone](../../ios/README.md), a
 prototype, shows Workout inside it and can: under Account, *Save workouts to
 Apple Health* saves every workout you finish from then on as strength training,
 with when it began and ended. What you lifted stays in Workout, as Health has
 no place for it.
+
+With an Apple Watch, a workout you start on the phone starts on the watch too.
+The watch measures your heart rate and calories, the phone shows the heart rate
+next to the time, and when you finish, the watch saves the workout to Health
+with what it measured. The phone then saves none of its own. The watch has a
+button to end the workout as well, for when the two don't reach each other.
 
 ### Let an assistant help
 
