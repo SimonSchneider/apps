@@ -15,7 +15,7 @@ export { type BalanceHistory, balanceHistory } from "./history.ts";
 export { type Recorded, type Counted, type DayTotal, type DayValue, type Mark, recordedBy, recordedOn, valueOf, latest, onDay, asOf, before, counted, changeOf, heldTogether, heldOn, dayTotal, markAgainst, accountHistory, accountSpark } from "./recorded.ts";
 export { type PlacedGrowth, eventDay, placedGrowth, rateOf } from "./growths.ts";
 export { type Budget, type BudgetCategory, type BudgetItem, budget } from "./budget.ts";
-export { type Calculator, type Move, type Payday, type PaydayTransfer, type AccountDay, transferCalculator, payday, chargedDay } from "./calculator.ts";
+export { type Calculator, type Move, type Payday, type PaydayTransfer, transferCalculator, payday, chargedDay } from "./calculator.ts";
 export { suggestedBalances } from "./suggested.ts";
 export { type Cashflows, type FlowNode, type FlowLink, cashflows, leaving } from "./cashflows.ts";
 export { type ForecastParams, type ForecastSetup, type ForecastSeries, type HistoryPoint, type Markline, type GroupBy, type EventDates, type DashboardForecast, type Prepared, TOTAL, bounds, prepareForecast, dashboardForecastParams, dashboardForecast } from "./chart.ts";

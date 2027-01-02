@@ -10,15 +10,14 @@ import { useMemo, useRef } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { Link, navigate, useSearch } from "platform/ui/router.tsx";
 import { type Day, dateOf, parseDate } from "../../../calc/day.ts";
-import { type Household, type Payday as Result, type PaydayTransfer, chargedDay, payday, startSkipped, suggestedBalances } from "../../../calc/plans/index.ts";
+import { type Household, type Payday as Result, chargedDay, payday, startSkipped, suggestedBalances } from "../../../calc/plans/index.ts";
 import { answer, useHousehold } from "../../../model/useHousehold.ts";
 import { useApp, useCurrency } from "../../../ui/context.tsx";
 import { DayPicker, WHOLE_DATE } from "../../../ui/DayPicker.tsx";
 import { AmountField } from "../../../ui/fields/index.ts";
-import { amount, num, percent, shortDate, signedAmount } from "../../../ui/format.ts";
+import { amount, num, shortDate } from "../../../ui/format.ts";
 import { Icon, Screen, count } from "../../../ui/widgets.tsx";
 import { CheckInDay } from "../../balances/CheckIn.tsx";
-import { moneyPlace, sourceHref } from "../links.ts";
 import { Unworked } from "../parts.tsx";
 import { routeSaid } from "../transfers/said.ts";
 import { type Keeping, type Kept, moveKey, useKept } from "./kept.ts";
@@ -221,75 +220,6 @@ function Day({ result, kept, keeping, name, onCopy }: DayProps) {
           </p>
         )}
       </section>
-
-      {result.accounts.length > 0 && (
-        <section class="card" aria-label="Each account">
-          <h2>Each account, on this day</h2>
-          <table class="figures payday-accounts">
-            <thead>
-              <tr>
-                <th scope="col">Account</th>
-                <th scope="col">In</th>
-                <th scope="col">Out</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.accounts.map((account) => (
-                <tr key={account.id}>
-                  <th scope="row">{name(account.id)}</th>
-                  <td class={account.in !== 0 ? "up" : "none"}>{account.in !== 0 ? signedAmount(account.in, currency) : "–"}</td>
-                  <td class={account.out !== 0 ? "down" : "none"}>{account.out !== 0 ? signedAmount(0 - account.out, currency) : "–"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
-
-      <section class="card payday-charged" aria-label="Transfers of the day">
-        <h2>The day’s transfers, in the order they are made</h2>
-        <ol>
-          {result.transfers.map((t) => (
-            <li key={t.id}>
-              <ChargedRow transfer={t} name={name} />
-            </li>
-          ))}
-        </ol>
-      </section>
     </>
-  );
-}
-
-/** How a transfer's amount of the day is known, in a word or two. */
-function knownBy(t: PaydayTransfer, name: (accountId: string) => string): string | undefined {
-  if (t.amount === null) return "not one number";
-  if (t.kind === "percent") return `${percent(t.percent, 2)} of what ${t.from === null ? "nothing" : name(t.from)} holds`;
-  if (t.kind === "typed") return t.entered === undefined ? "expected" : "typed in";
-  return undefined;
-}
-
-function ChargedRow({ transfer: t, name }: { transfer: PaydayTransfer; name: (accountId: string) => string }) {
-  const currency = useCurrency();
-  const how = knownBy(t, name);
-  const href = t.source ? sourceHref(t.source) : moneyPlace.transfer(t.id);
-  const inside = (
-    <>
-      <span class="payday-what">
-        <span>{t.name || "No name"}</span>
-        <small>
-          {routeSaid(t.from, t.to, name)}
-          {how !== undefined && ` · ${how}`}
-        </small>
-      </span>
-      <span class="amount">{t.amount === null ? "–" : amount(t.amount, currency)}</span>
-      <Icon name="next" />
-    </>
-  );
-  return href !== undefined ? (
-    <Link href={href} class="payday-transfer">
-      {inside}
-    </Link>
-  ) : (
-    <div class="payday-transfer">{inside}</div>
   );
 }

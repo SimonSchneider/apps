@@ -56,10 +56,6 @@ test("Payday has the calculator's transfers and moves on every recorded day of e
         recorded++;
         assert.deepEqual(mine.moves, recordedMoves(a.want.transfers), c.name);
       }
-      // What an account gets and gives is the transfers' amounts.
-      const sum = (pick: "in" | "out") => mine.accounts.reduce((total, account) => total + account[pick], 0);
-      const moved = (side: "from" | "to") => mine.transfers.reduce((total, x) => total + (x[side] !== null && x.amount !== null ? x.amount : 0), 0);
-      assert.ok(Math.abs(sum("out") - moved("from")) < 1e-6 && Math.abs(sum("in") - moved("to")) < 1e-6, c.name);
       if (mine.moves.length > 0) withMoves++;
       if (mine.incomplete) incomplete++;
     }
@@ -82,10 +78,6 @@ test("before an amount is typed, Payday counts with what is expected, where the 
     ],
   );
   assert.deepEqual(before.moves, [{ from: id(ids.checking), to: id(ids.savings), amount: 1500 }]);
-  assert.deepEqual(before.accounts, [
-    { id: id(ids.checking), in: 72000, out: 1500 },
-    { id: id(ids.savings), in: 1500, out: 0 },
-  ]);
   assert.equal(before.incomplete, false);
   // pefigo's calculator has no moves until an amount is typed.
   const calculator = transferCalculator(h, TWENTY_FIFTH);
@@ -105,14 +97,9 @@ test("a typed amount takes the place of the expected one, and the others stay ex
     ],
   );
   assert.deepEqual(after.moves, [{ from: id(ids.checking), to: id(ids.savings), amount: 1800 }]);
-  assert.deepEqual(after.accounts, [
-    { id: id(ids.checking), in: 72000, out: 1800 },
-    { id: id(ids.savings), in: 1800, out: 0 },
-  ]);
   // With every amount typed, it is the calculator's result.
   const all = { ...entered, [id(ids.pay)]: 30250.5 };
   assert.deepEqual(payday(h, TWENTY_FIFTH, all).moves, transferCalculator(h, TWENTY_FIFTH, all).moves);
-  assert.equal(payday(h, TWENTY_FIFTH, all).accounts[0]!.in, 41000 + 30250.5);
   // An amount for a transfer that needs none changes nothing.
   assert.deepEqual(payday(h, TWENTY_FIFTH, { [id(ids.acme)]: 1 }), payday(h, TWENTY_FIFTH));
 });
@@ -155,7 +142,7 @@ test("Forecast Start Days that skip what comes after a payday are said", () => {
 test("a day without transfers has none, and the nearest days with some are found", () => {
   const h = made();
   const empty = payday(h, dayOf("2026-06-15"));
-  assert.deepEqual([empty.transfers, empty.moves, empty.accounts, empty.incomplete], [[], [], [], false]);
+  assert.deepEqual([empty.transfers, empty.moves, empty.incomplete], [[], [], false]);
   assert.equal(chargedDay(h, dayOf("2026-06-15")), dayOf("2026-06-25"));
   assert.equal(chargedDay(h, dayOf("2026-06-25")), dayOf("2026-06-27"));
   assert.equal(chargedDay(h, dayOf("2026-06-28")), dayOf("2026-07-25"));
