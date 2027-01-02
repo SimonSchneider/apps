@@ -2,8 +2,9 @@
 // between them, and the spots of the things in them. Everything is in metres
 // from the building's back left corner.
 import type { Store } from "platform/sync/store.ts";
+import { houseOf, type House } from "./house.ts";
 import { parentOf, withAllInside, type Place, type Thing } from "./places.ts";
-import { fewest, floorOf, LIMITS, openingOf, readPoints, round, spanOf, type Box, type OpeningShape, type Point } from "./shapes.ts";
+import { fewest, floorOf, LIMITS, openingOf, readPoints, round, shapeOf, spanOf, type Box, type OpeningShape, type Point } from "./shapes.ts";
 
 export interface Room {
   place: Place;
@@ -29,6 +30,8 @@ export interface Plan {
   building: Place;
   /** What the building measures, if anyone said. */
   size: { length: number; width: number } | undefined;
+  /** What the building looks like, if its size is known. */
+  house: House | undefined;
   /** From the lowest. There's always one. */
   floors: Floor[];
 }
@@ -78,7 +81,8 @@ export function planOf(store: Store, building: Place): Plan {
   const numbers = new Set([...rooms, ...spots, ...openings.filter((o) => !o.wall)].map((r) => r.floor));
   if (numbers.size === 0) numbers.add(0);
   const on = <T extends { floor: number }>(all: T[], floor: number) => all.filter((one) => one.floor === floor);
-  return { building, size, floors: [...numbers].sort((a, b) => a - b).map((floor) => ({ floor, rooms: on(rooms, floor), openings: on(openings, floor), spots: on(spots, floor) })) };
+  const house = size && houseOf({ ...shapeOf({ ...building, x: 0, y: 0 })!, ...size }, building.footprint === "box" ? [] : rooms);
+  return { building, size, house, floors: [...numbers].sort((a, b) => a - b).map((floor) => ({ floor, rooms: on(rooms, floor), openings: on(openings, floor), spots: on(spots, floor) })) };
 }
 
 export const floorIn = (plan: Plan, floor: number): Floor => plan.floors.find((f) => f.floor === floor) ?? { floor, rooms: [], openings: [], spots: [] };

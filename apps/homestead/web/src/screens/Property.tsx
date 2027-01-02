@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { Link } from "platform/ui/router.tsx";
 import { kindOf, placesIn, unplaced } from "../places.ts";
-import { isEmpty, plotOf } from "../shapes.ts";
+import { isEmpty, plotOf } from "../plot.ts";
 import { useStore } from "../ui/context.tsx";
 import { ContactSheet, GuideSheet, PlaceSheet } from "../ui/forms.tsx";
 import { PropertyMap, usePlot } from "../ui/map.tsx";

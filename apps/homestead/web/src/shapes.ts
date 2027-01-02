@@ -1,7 +1,7 @@
 // The shapes that the map is drawn from, as people or an assistant put them
 // in. Everything is in metres. What's missing or makes no sense gets what's
 // usual, so that half a shape can be drawn too.
-import type { Row, Store } from "platform/sync/store.ts";
+import type { Row } from "platform/sync/store.ts";
 import type { Place } from "./places.ts";
 
 export type Point = readonly [x: number, y: number];
@@ -205,48 +205,5 @@ export function openingOf(opening: Opening, shape: Pick<Shape, "length" | "width
     floor: floorOf(opening.floor),
     turned: between(opening.turned, ...LIMITS.turned, 0),
     length: between(opening.length, ...LIMITS.opening, 2.5),
-  };
-}
-
-export interface Drawn {
-  place: Place;
-  shape: Shape;
-  openings: OpeningShape[];
-}
-
-/** Everything that's on a property's map. */
-export interface Plot {
-  buildings: Drawn[];
-  ground: GroundShape[];
-}
-
-export function plotOf(store: Store, property: string): Plot {
-  const openings = store.all("opening", property);
-  return {
-    buildings: store.all("place", property).flatMap((place) => {
-      const shape = shapeOf(place);
-      return shape ? [{ place, shape, openings: openings.filter((o) => o.place === place.id).flatMap((o) => openingOf(o, shape) ?? []) }] : [];
-    }),
-    ground: store.all("ground", property).toSorted((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0) || (a.id < b.id ? -1 : 1)).flatMap((g) => groundOf(g) ?? []),
-  };
-}
-
-export const isEmpty = (plot: Plot): boolean => plot.buildings.length === 0 && plot.ground.length === 0;
-
-/** The shape that a building starts with, next to those that are there. */
-export function newShape(plot: Plot): Shape {
-  const box = spanOf(plot.buildings.flatMap((b) => corners(b.shape)));
-  const [length, width] = [8, 5];
-  return {
-    x: box ? round(Math.ceil(box.x1) + 4 + length / 2) : 0,
-    y: box ? round((box.y0 + box.y1) / 2) : 0,
-    length,
-    width,
-    walls: 2.7,
-    roof: "gable",
-    roofHeight: 2,
-    turned: 0,
-    paint: "red",
-    roofPaint: "grey",
   };
 }

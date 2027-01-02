@@ -5,7 +5,9 @@
 // Someone looks at the plot from the southeast corner, or from another one
 // after turning it. A step to the east goes down to the right, a step to the
 // south goes down to the left, and a step up goes up.
-import { corners, GROUNDS, grown, onPlot, spanOf, type Box, type GroundShape, type OpeningShape, type Paint, type Plot, type Point, type RoofPaint, type Shape, type Wall } from "./shapes.ts";
+import { outerWalls, outward, roofOver, wallFor, within, type House, type Plane, type Wing } from "./house.ts";
+import type { Drawn, Plot } from "./plot.ts";
+import { corners, GROUNDS, grown, onPlot, spanOf, type Box, type GroundShape, type Paint, type Point, type RoofPaint } from "./shapes.ts";
 
 type Solid = readonly [x: number, y: number, z: number];
 
@@ -90,122 +92,268 @@ function normal([a, b, c]: readonly Solid[]): Solid {
   return n[2] < 0 ? [-n[0], -n[1], -n[2]] : n;
 }
 
-const WALL: Record<Wall, Point> = { front: [0, 1], back: [0, -1], left: [-1, 0], right: [1, 0] };
+// Buildings. Everything that has a surface is a flat face, and a face only
+// touches the others at its edges, as what's inside a wing is cut away. So of
+// two that cover each other, one is nearer wherever they do.
 
-/** The roof's faces, as if the building's back left corner was at 0, 0. */
-function roofFaces({ length: l, width: w, walls: h, roof, roofHeight: r }: Shape): Solid[][] {
-  const o = Math.min(0.35, w * 0.08);
-  const top = h + r;
-  if (roof === "flat") return [[[-o, -o, h], [l + o, -o, h], [l + o, w + o, h], [-o, w + o, h]]];
-  if (roof === "lean-to") {
-    const drop = (o * r) / w;
-    return [[[-o, -o, top + drop], [l + o, -o, top + drop], [l + o, w + o, h - drop], [-o, w + o, h - drop]]];
+interface Face {
+  /** In the building: two points for a line. */
+  points: Solid[];
+  /** How it's drawn, except for where. */
+  look: Omit<Stroke, "points">;
+}
+
+/** Where a face is at most 0, and where it's more. */
+function split(points: readonly Solid[], over: (p: Solid) => number): [Solid[], Solid[]] {
+  const [under, above]: [Solid[], Solid[]] = [[], []];
+  const last = points.length === 2 ? 1 : points.length;
+  for (const [i, p] of points.entries()) {
+    const a = over(p);
+    if (a <= 1e-4) under.push(p);
+    if (a >= -1e-4) above.push(p);
+    if (i >= last) break;
+    const q = points[(i + 1) % points.length]!;
+    const b = over(q);
+    if ((a < -1e-4 && b > 1e-4) || (a > 1e-4 && b < -1e-4)) {
+      const t = a / (a - b);
+      const at: Solid = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+      under.push(at);
+      above.push(at);
+    }
   }
-  if (roof === "hip") {
-    const in_ = Math.min(l, w) / 2;
-    const e = h - (o * r) / in_;
-    const [a, b]: Solid[] = l >= w ? [[in_, w / 2, top], [l - in_, w / 2, top]] : [[l / 2, in_, top], [l / 2, w - in_, top]];
-    const [nw, ne, se, sw]: Solid[] = [[-o, -o, e], [l + o, -o, e], [l + o, w + o, e], [-o, w + o, e]];
-    return l >= w ? [[nw!, ne!, b!, a!], [sw!, se!, b!, a!], [nw!, sw!, a!], [ne!, se!, b!]] : [[nw!, sw!, b!, a!], [ne!, se!, b!, a!], [nw!, ne!, a!], [sw!, se!, b!]];
+  return [under, above];
+}
+
+/** Whether there's anything to see of a face. */
+function isThere(points: readonly Solid[], line: boolean): boolean {
+  const [a, ...rest] = points;
+  if (!a) return false;
+  const away = (p: Solid): Solid => [p[0] - a[0], p[1] - a[1], p[2] - a[2]];
+  const size = (p: Solid) => Math.hypot(...p);
+  if (line) return rest.some((p) => size(away(p)) > 0.01);
+  let sum: Solid = [0, 0, 0];
+  for (let i = 1; i < rest.length; i++) {
+    const [u, v] = [away(rest[i - 1]!), away(rest[i]!)];
+    sum = [sum[0] + u[1] * v[2] - u[2] * v[1], sum[1] + u[2] * v[0] - u[0] * v[2], sum[2] + u[0] * v[1] - u[1] * v[0]];
   }
-  const e = h - (o * r) / (w / 2);
-  return [
-    [[-o, -o, e], [l + o, -o, e], [l + o, w / 2, top], [-o, w / 2, top]],
-    [[-o, w + o, e], [l + o, w + o, e], [l + o, w / 2, top], [-o, w / 2, top]],
+  return size(sum) / 2 > 1e-3;
+}
+
+/** What's left of a face outside a wing, in pieces. */
+function outside(points: Solid[], wing: Wing): Solid[][] {
+  const line = points.length === 2;
+  const pieces: Solid[][] = [];
+  let rest = points;
+  const limits = [
+    ...wing.foot.map((_, i) => {
+      const { n, d } = outward(wing.foot, i);
+      return ([x, y]: Solid) => n[0] * x + n[1] * y - d;
+    }),
+    ...wing.roof.map(([a, b, c]) => ([x, y, z]: Solid) => z - a * x - b * y - c),
   ];
+  for (const over of limits) {
+    // On the wing's surface is outside it.
+    if (rest.every((p) => over(p) >= -1e-3)) return [points];
+    const [under, above] = split(rest, over);
+    if (isThere(above, line)) pieces.push(above);
+    if (!isThere(under, line)) return [points];
+    rest = under;
+  }
+  return pieces;
 }
 
-/** How high the roof is above a spot in the building. */
-export function roofAt({ length: l, width: w, walls: h, roof, roofHeight: r }: Shape, [x, y]: Point): number {
-  if (roof === "flat") return h;
-  if (roof === "lean-to") return h + r * (1 - y / w);
-  const toSide = Math.min(y, w - y);
-  return h + (roof === "hip" ? (r * Math.min(toSide, x, l - x)) / (Math.min(l, w) / 2) : (r * toSide) / (w / 2));
+/** The ground that a wing's roof is over. */
+function eavesOf(wing: Wing): Point[] {
+  const over = Math.min(0.35, Math.sqrt(Math.abs(wing.foot.reduce((sum, [x, y], i) => sum + x * wing.foot[(i + 1) % wing.foot.length]![1] - wing.foot[(i + 1) % wing.foot.length]![0] * y, 0) / 2)) * 0.08);
+  const lines = wing.foot.map((_, i) => {
+    const { n, d } = outward(wing.foot, i);
+    return { n, d: d + (wing.joined[i] ? 0 : over) };
+  });
+  return lines.map(({ n, d }, i) => {
+    const before = lines[(i + lines.length - 1) % lines.length]!;
+    const cross = before.n[0] * n[1] - before.n[1] * n[0];
+    if (Math.abs(cross) < 1e-3) return wing.foot[i]!;
+    return [(before.d * n[1] - d * before.n[1]) / cross, (before.n[0] * d - n[0] * before.d) / cross];
+  });
 }
 
-/** A wall's outline, with what the roof leaves open above it. */
-function wallFace({ length: l, width: w, walls: h, roof, roofHeight: r }: Shape, wall: Wall): Solid[] {
-  const high = roof === "lean-to" ? h + r : h;
-  if (wall === "front") return [[0, w, 0], [l, w, 0], [l, w, h], [0, w, h]];
-  if (wall === "back") return [[0, 0, 0], [l, 0, 0], [l, 0, high], [0, 0, high]];
-  const x = wall === "left" ? 0 : l;
-  return [[x, 0, 0], [x, w, 0], [x, w, h], ...(roof === "gable" ? [[x, w / 2, h + r] as Solid] : []), [x, 0, high]];
+const heightOn = ([a, b, c]: Plane, [x, y]: Point): number => a * x + b * y + c;
+
+/** The roof over a wing: a face for each plane, where that's the lowest. */
+function roofOf(wing: Wing): { faces: Solid[][]; edges: Solid[][] }[] {
+  const eaves = eavesOf(wing);
+  return wing.roof.flatMap((plane, k) => {
+    let face = eaves.map((p): Solid => [...p, heightOn(plane, p)]);
+    for (const [j, other] of wing.roof.entries()) {
+      if (j === k) continue;
+      face = split(face, ([x, y, z]) => z - heightOn(other, [x, y]))[0];
+    }
+    if (face.length < 3 || !isThere(face, false)) return [];
+    // The ends of a roof with a gable, which have boards: they aren't level, and they're at the edge.
+    const edges = face.flatMap((p, i): Solid[][] => {
+      const q = face[(i + 1) % face.length]!;
+      if (Math.abs(p[2] - q[2]) < 0.05) return [];
+      return wing.foot.some((_, side) => {
+        const { n } = outward(wing.foot, side);
+        const edge = n[0] * eaves[side]![0] + n[1] * eaves[side]![1];
+        return !wing.joined[side] && [p, q].every((c) => Math.abs(n[0] * c[0] + n[1] * c[1] - edge) < 1e-3);
+      }) ? [[p, q]] : [];
+    });
+    const { into } = wing;
+    if (!into) return [{ faces: [face], edges }];
+    const [own, over] = split(face, ([x, y]) => into.n[0] * x + into.n[1] * y - into.d);
+    let inside = over;
+    for (let i = 0; i < into.foot.length; i++) {
+      const { n, d } = outward(into.foot, i);
+      inside = split(inside, ([x, y]) => n[0] * x + n[1] * y - d)[0];
+    }
+    const faces = [own, inside].filter((part) => isThere(part, false));
+    return faces.length > 0 ? [{ faces, edges }] : [];
+  });
 }
 
-function drawBuilding(shape: Shape, openings: readonly OpeningShape[], turns: number, id?: string): Standing {
-  const { length: l, width: w } = shape;
+/** How high the roof is above a spot in the building, or undefined outside it. */
+export function roofAt(house: House, at: Point): number | undefined {
+  const over = house.wings.filter((wing) => within(wing.foot, at, -1e-6)).map((wing) => roofOver(wing, at));
+  return over.length > 0 ? Math.max(...over) : undefined;
+}
+
+function drawBuilding({ shape, house, openings }: Pick<Drawn, "shape" | "house" | "openings">, turns: number, id?: string): Standing {
   const onMap = ([x, y, z]: Solid): Solid => [...quarter(onPlot(shape, [x, y]), turns), z];
   const wall = WALL_COLORS[shape.paint];
   const roof = ROOF_COLORS[shape.roofPaint];
-  const flat = (face: readonly Solid[]): Point[] => face.map((p) => project(onMap(p)));
-
-  // Which way a wall faces once everything is turned.
-  const facing = (name: Wall): Point => {
-    const [a, b] = [onMap([0, 0, 0]), onMap([...WALL[name], 0])];
+  /** Which way something faces once everything is turned. */
+  const facing = (n: Point): Point => {
+    const [a, b] = [onMap([0, 0, 0]), onMap([...n, 0])];
     return [b[0] - a[0], b[1] - a[1]];
   };
-  const seen = (Object.keys(WALL) as Wall[]).filter((name) => facing(name)[0] + facing(name)[1] > 1e-6);
-
-  const faces = roofFaces(shape).map((face) => {
-    const n = normal(face.map(onMap));
-    return { face, seen: n[0] + n[1] + n[2] > 1e-6, light: lightOn([n[0], n[1]]) };
-  });
-  const roofStroke = ({ face, light, seen }: (typeof faces)[number]): Stroke => ({ points: flat(face), fill: seen ? mix(roof.dark, roof.light, light) : roof.dark });
-
-  const chimneys = openings
-    .filter((o) => o.kind === "chimney")
-    .map((o) => {
-      const half = o.width / 2;
-      const [x, y] = [Math.min(l - half, Math.max(half, o.x)), Math.min(w - half, Math.max(half, o.y))];
-      // It's behind the ridge if its side of the roof can't be seen.
-      const onSeen = shape.roof === "gable" ? faces[y < w / 2 ? 0 : 1]!.seen : true;
-      const from = Math.min(...[[x - half, y - half], [x + half, y + half]].map((p) => roofAt(shape, p as unknown as Point)));
-      const to = Math.max(shape.walls + (shape.roof === "flat" ? 0 : shape.roofHeight), from) + o.height;
-      const ring = (z: number): Solid[] => [[x - half, y - half, z], [x + half, y - half, z], [x + half, y + half, z], [x - half, y + half, z]];
-      const [low, high] = [ring(from), ring(to)];
-      const sides: Wall[] = ["back", "right", "front", "left"];
-      const strokes: Stroke[] = sides.flatMap((side, i) => (seen.includes(side) ? [{ points: flat([low[i]!, low[(i + 1) % 4]!, high[(i + 1) % 4]!, high[i]!]), fill: mix("#70757a", "#8d9297", lightOn(facing(side))) }] : []));
-      return { onSeen, strokes: [...strokes, { points: flat(high), fill: "#a9adb1" }] };
-    });
-
-  const inWall = (o: OpeningShape): Stroke => {
-    const half = o.width / 2;
-    const along = o.wall === "front" || o.wall === "back";
-    const at = Math.min((along ? l : w) - half, Math.max(half, along ? o.x : o.y));
-    const fixed = o.wall === "front" ? w : o.wall === "right" ? l : 0;
-    const p = (by: number, z: number): Solid => (along ? [at + by, fixed, z] : [fixed, at + by, z]);
-    const gate = mix(wall.dark, "#000000", 0.35);
-    return { points: flat([p(-half, o.up), p(half, o.up), p(half, o.up + o.height), p(-half, o.up + o.height)]), fill: o.kind === "window" ? GLASS : o.kind === "gate" ? gate : DOOR, stroke: wall.trim, width: 1.4 };
+  const isSeen = (n: Point): boolean => facing(n)[0] + facing(n)[1] > 1e-6;
+  const faces: Face[] = [];
+  /** Adds what can be seen of a face, without what's inside a wing. */
+  const add = (points: Solid[], look: Face["look"]) => {
+    let pieces = [points];
+    for (const wing of house.wings) pieces = pieces.flatMap((piece) => outside(piece, wing));
+    // Faces that meet would have thin lines between them.
+    const together = look.fill && !look.stroke ? { stroke: look.fill, width: 0.8 } : {};
+    faces.push(...pieces.map((piece) => ({ points: piece, look: { ...look, ...together } })));
   };
 
-  const walls = seen.flatMap((name): Stroke[] => [
-    { points: flat(wallFace(shape, name)), fill: mix(wall.dark, wall.light, lightOn(facing(name))) },
-    ...openings.filter((o) => o.wall === name).map(inWall),
-  ]);
-  const posts = ([["back", "left", 0, 0], ["back", "right", l, 0], ["front", "right", l, w], ["front", "left", 0, w]] as const)
-    .filter(([a, b]) => seen.includes(a) || seen.includes(b))
-    .map(([, , x, y]): Stroke => ({ points: flat([[x, y, 0], [x, y, shape.walls]]), stroke: wall.trim, width: 1.6 }));
-  // The boards along the edge of the roof, at a gable that can be seen.
-  const boards = shape.roof === "gable" ? (["left", "right"] as const).filter((name) => seen.includes(name)).map((name): Stroke => {
-    const [back, front] = [faces[0]!.face, faces[1]!.face];
-    const i = name === "left" ? 0 : 1;
-    return { points: flat([back[i]!, back[3 - i]!, front[i]!]), stroke: wall.trim, width: 1.4 };
-  }) : [];
+  for (const wing of house.wings) {
+    for (const [i, p] of wing.foot.entries()) {
+      const q = wing.foot[(i + 1) % wing.foot.length]!;
+      const { n } = outward(wing.foot, i);
+      if (!isSeen(n)) continue;
+      let face: Solid[] = [[...p, 0], [...q, 0], [...q, wing.top + 50], [...p, wing.top + 50]];
+      for (const plane of wing.roof) face = split(face, ([x, y, z]) => z - heightOn(plane, [x, y]))[0];
+      if (isThere(face, false)) add(face, { fill: mix(wall.dark, wall.light, lightOn(facing(n))) });
+    }
+  }
+  for (const wing of house.wings) {
+    for (const { faces: parts, edges } of roofOf(wing)) {
+      const n = normal(parts[0]!.map(onMap));
+      for (const part of parts) add(part, { fill: n[0] + n[1] + n[2] > 1e-6 ? mix(roof.dark, roof.light, lightOn([n[0], n[1]])) : roof.dark });
+      for (const edge of edges) {
+        const way: Point = [edge[1]![1] - edge[0]![1], edge[0]![0] - edge[1]![0]];
+        const middle = spanOf(wing.foot)!;
+        const out = Math.sign(way[0] * (edge[0]![0] - (middle.x0 + middle.x1) / 2) + way[1] * (edge[0]![1] - (middle.y0 + middle.y1) / 2));
+        if (isSeen([way[0] * out, way[1] * out])) add(edge, { stroke: wall.trim, width: 1.4 });
+      }
+    }
+  }
 
-  const ridge = shape.roof === "flat" ? shape.walls : shape.walls + shape.roofHeight;
+  const walls = outerWalls(house);
+  for (const a of walls) {
+    for (const b of walls) {
+      // The corners that stick out, which have a post.
+      if (Math.hypot(a.to[0] - b.from[0], a.to[1] - b.from[1]) > 0.02 || a.n[0] * b.n[1] - a.n[1] * b.n[0] < 0.3 || !(isSeen(a.n) || isSeen(b.n))) continue;
+      const over = house.wings.filter((w) => within(w.foot, a.to, -0.02)).map((w) => roofOver(w, a.to));
+      if (over.length > 0) add([[...a.to, 0], [...a.to, Math.max(...over)]], { stroke: wall.trim, width: 1.6 });
+    }
+  }
+
+  for (const o of openings) {
+    const spot = wallFor(house, o);
+    if (!spot || !isSeen(spot.n)) continue;
+    const half = Math.min(o.width, spot.to - spot.from) / 2;
+    const middle = Math.min(spot.to - half, Math.max(spot.from + half, 0));
+    const p = (by: number, z: number): Solid => [spot.at[0] + spot.along[0] * (middle + by), spot.at[1] + spot.along[1] * (middle + by), z];
+    add([p(-half, o.up), p(half, o.up), p(half, o.up + o.height), p(-half, o.up + o.height)], { fill: o.kind === "window" ? GLASS : o.kind === "gate" ? mix(wall.dark, "#000000", 0.35) : DOOR, stroke: wall.trim, width: 1.4 });
+  }
+
+  for (const o of openings) {
+    if (o.kind !== "chimney") continue;
+    const half = o.width / 2;
+    const [wing, [x, y]] = onRoof(house, [o.x, o.y], half);
+    const [from, to] = [Math.min(wing.walls, roofOver(wing, [x, y])), wing.top + o.height];
+    const ring = (z: number): Solid[] => [[x - half, y - half, z], [x + half, y - half, z], [x + half, y + half, z], [x - half, y + half, z]];
+    const [low, high] = [ring(from), ring(to)];
+    for (const [i, n] of ([[0, -1], [1, 0], [0, 1], [-1, 0]] as Point[]).entries()) {
+      if (isSeen(n)) add([low[i]!, low[(i + 1) % 4]!, high[(i + 1) % 4]!, high[i]!], { fill: mix("#70757a", "#8d9297", lightOn(facing(n))) });
+    }
+    add(high, { fill: "#a9adb1" });
+  }
+
+  const highest = house.wings.reduce((a, b) => (b.top > a.top + 1e-6 ? b : a));
+  const box = spanOf(highest.foot)!;
+  const middle: Point = [(box.x0 + box.x1) / 2, shape.roof === "lean-to" ? box.y0 : (box.y0 + box.y1) / 2];
   return {
     ...(id !== undefined && { id }),
-    strokes: [
-      ...faces.filter((f) => !f.seen).map(roofStroke),
-      ...chimneys.filter((c) => !c.onSeen).flatMap((c) => c.strokes),
-      ...walls,
-      ...posts,
-      ...faces.filter((f) => f.seen).map(roofStroke),
-      ...boards,
-      ...chimneys.filter((c) => c.onSeen).flatMap((c) => c.strokes),
-    ],
-    top: project(onMap([l / 2, shape.roof === "lean-to" ? 0 : w / 2, ridge])),
+    strokes: nearestLast(faces.map((face) => ({ ...face, points: face.points.map(onMap) }))).map(({ points, look }) => ({ points: points.map(project), ...look })),
+    top: project(onMap([...middle, highest.top])),
   };
+}
+
+/** The wing that a chimney is on, and where it has room there. */
+function onRoof({ wings }: House, at: Point, half: number): [Wing, Point] {
+  const places = wings.map((wing): [Wing, Point] => {
+    const box = spanOf(wing.foot)!;
+    return [wing, [Math.min(box.x1 - half, Math.max(box.x0 + half, at[0])), Math.min(box.y1 - half, Math.max(box.y0 + half, at[1]))]];
+  });
+  const off = ([, p]: [Wing, Point]) => Math.hypot(p[0] - at[0], p[1] - at[1]);
+  return places.toSorted((a, b) => off(a) - off(b) || b[0].top - a[0].top)[0]!;
+}
+
+/** How near a flat face is where it's seen at a spot in the drawing, along the way that someone looks. */
+function nearness(points: readonly Solid[], at: Point): number {
+  const [a, b] = points as [Solid, Solid];
+  if (points.length === 2) {
+    const [p, q] = [project(a), project(b)];
+    const [dx, dy] = [q[0] - p[0], q[1] - p[1]];
+    const t = ((at[0] - p[0]) * dx + (at[1] - p[1]) * dy) / (dx * dx + dy * dy || 1);
+    return a[0] + a[1] + a[2] + t * (b[0] + b[1] + b[2] - a[0] - a[1] - a[2]);
+  }
+  const n = normal(points);
+  // The spot on the ground that's seen there, and from that towards the viewer until the face.
+  const [x, y] = [at[1] + at[0] / (2 * ACROSS), at[1] - at[0] / (2 * ACROSS)];
+  return (3 * (n[0] * (a[0] - x) + n[1] * (a[1] - y) + n[2] * a[2])) / (n[0] + n[1] + n[2]) + x + y;
+}
+
+/** A spot in the drawing that two faces both cover, or undefined if there's none. */
+function commonSpot(a: readonly Point[], b: readonly Point[]): Point | undefined {
+  const [clip, other] = a.length > 2 ? [a, b] : [b, a];
+  if (clip.length < 3) return undefined;
+  const sign = Math.sign(clip.reduce((sum, [x, y], i) => sum + x * clip[(i + 1) % clip.length]![1] - clip[(i + 1) % clip.length]![0] * y, 0));
+  let rest: Solid[] = other.map((p): Solid => [...p, 0]);
+  for (let i = 0; i < clip.length && rest.length > 0; i++) {
+    const { n, d } = outward(clip, i);
+    rest = split(rest, ([x, y]) => (n[0] * x + n[1] * y - d) * sign)[0];
+  }
+  if (!isThere(rest, other.length === 2)) return undefined;
+  return [rest.reduce((sum, p) => sum + p[0], 0) / rest.length, rest.reduce((sum, p) => sum + p[1], 0) / rest.length];
+}
+
+/** The order in which faces cover each other. What's on another, such as a window on its wall, comes after it. */
+function nearestLast(faces: readonly Face[]): Face[] {
+  // Seen from the side, a face is only a line.
+  const all = faces.map((face) => ({ face, flat: face.points.map(project) })).filter(({ face, flat }) => face.points.length === 2 || isThere(flat.map((p): Solid => [...p, 0]), false));
+  const boxes = all.map(({ flat }) => spanOf(flat)!);
+  return inOrder(all.length, (i, j) => {
+    if (!touches(boxes[i]!, boxes[j]!)) return 0;
+    const at = commonSpot(all[i]!.flat, all[j]!.flat);
+    if (!at) return 0;
+    const by = nearness(all[i]!.face.points, at) - nearness(all[j]!.face.points, at);
+    return Math.abs(by) < 1e-3 ? i - j : by;
+  }).map((i) => all[i]!.face);
 }
 
 const circle = ([x, y]: Point, rx: number, ry = rx): Point[] => Array.from({ length: 14 }, (_, i) => [x + rx * Math.cos((i * Math.PI) / 7), y + ry * Math.sin((i * Math.PI) / 7)]);
@@ -264,8 +412,8 @@ const LAYERS = ["grass", "forest", "field", "water", "gravel", "paving", "path",
 export const lying = (ground: readonly GroundShape[]): GroundShape[] => ground.filter((g) => LAYERS.includes(g.kind)).toSorted((a, b) => LAYERS.indexOf(a.kind) - LAYERS.indexOf(b.kind));
 
 interface Placed extends Standing {
-  /** The corners of where it stands. */
-  foot: Point[];
+  /** The corners of where it stands. A house with wings has several of them. */
+  feet: Point[][];
   box: Box;
 }
 
@@ -273,16 +421,16 @@ interface Placed extends Standing {
  * Whether a hides part of b, or b of a, for two things that stand beside each
  * other: a line between them says who's nearer. 1 if a is nearer, -1 if b is.
  */
-function nearer(a: Placed, b: Placed): number {
-  const depth = (p: Placed) => p.foot.reduce((sum, [x, y]) => sum + x + y, 0) / p.foot.length;
+function nearerFoot(a: Point[], b: Point[]): number {
+  const depth = (foot: Point[]) => foot.reduce((sum, [x, y]) => sum + x + y, 0) / foot.length;
   const guess = Math.sign(depth(a) - depth(b)) || 1;
   let other = false;
-  for (const foot of [a.foot, b.foot]) {
+  for (const foot of [a, b]) {
     for (const [i, p] of foot.entries()) {
       const q = foot[(i + 1) % foot.length]!;
       const n: Point = [q[1] - p[1], p[0] - q[0]];
       const on = (points: Point[]) => points.map((r) => r[0] * n[0] + r[1] * n[1]);
-      const [as, bs] = [on(a.foot), on(b.foot)];
+      const [as, bs] = [on(a), on(b)];
       const towards = Math.sign(n[0] + n[1]);
       const side = Math.min(...as) >= Math.max(...bs) - 1e-9 ? towards : Math.min(...bs) >= Math.max(...as) - 1e-9 ? -towards : 0;
       if (side === guess) return guess;
@@ -292,27 +440,52 @@ function nearer(a: Placed, b: Placed): number {
   return other ? -guess : guess;
 }
 
-/** The farthest first, so that what's nearer is drawn over it. */
-function farthestFirst(all: Placed[]): Placed[] {
-  const behind = all.map(() => new Set<number>());
-  const touches = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-  for (let i = 0; i < all.length; i++) {
-    for (let j = 0; j < i; j++) {
-      if (!touches(all[i]!.box, all[j]!.box)) continue;
-      if (nearer(all[i]!, all[j]!) > 0) behind[i]!.add(j);
-      else behind[j]!.add(i);
+/** The same for what has wings. Those that are in line with the other, seen from the viewer, decide. */
+function nearer(a: Placed, b: Placed): number {
+  if (a.feet.length === 1 && b.feet.length === 1) return nearerFoot(a.feet[0]!, b.feet[0]!);
+  const acrossOf = (foot: Point[]) => foot.map(([x, y]) => x - y);
+  let [sum, rest] = [0, 0];
+  for (const p of a.feet) {
+    for (const q of b.feet) {
+      const [u, v] = [acrossOf(p), acrossOf(q)];
+      const common = Math.min(Math.max(...u), Math.max(...v)) - Math.max(Math.min(...u), Math.min(...v));
+      const side = nearerFoot(p, q);
+      if (common > 0) sum += side * common;
+      else rest += side;
     }
   }
-  const order: Placed[] = [];
-  const left = new Set(all.keys());
+  return sum || rest || 1;
+}
+
+const touches = (a: Box, b: Box): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+
+/** Numbers up to count, so that one that's before another comes first. before is above 0 if the first is nearer, and 0 if it doesn't matter. */
+function inOrder(count: number, before: (a: number, b: number) => number): number[] {
+  const over: number[][] = Array.from({ length: count }, () => []);
+  const waits = new Array<number>(count).fill(0);
+  for (let i = 0; i < count; i++) {
+    for (let j = 0; j < i; j++) {
+      const by = before(i, j);
+      if (by === 0) continue;
+      over[by > 0 ? j : i]!.push(by > 0 ? i : j);
+      waits[by > 0 ? i : j]!++;
+    }
+  }
+  const order: number[] = [];
+  const left = new Set(waits.keys());
   while (left.size > 0) {
     // Three things can each be behind the next. Then one of them has to go first.
-    const next = [...left].find((i) => [...behind[i]!].every((j) => !left.has(j))) ?? [...left][0]!;
-    left.delete(next);
-    order.push(all[next]!);
+    let next: number | undefined;
+    for (const i of left) if (next === undefined || waits[i]! < waits[next]!) if (waits[(next = i)] === 0) break;
+    left.delete(next!);
+    order.push(next!);
+    for (const i of over[next!]!) waits[i]!--;
   }
   return order;
 }
+
+/** The farthest first, so that what's nearer is drawn over it. */
+const farthestFirst = (all: Placed[]): Placed[] => inOrder(all.length, (i, j) => (touches(all[i]!.box, all[j]!.box) ? nearer(all[i]!, all[j]!) : 0)).map((i) => all[i]!);
 
 /** The smallest box around what's drawn. */
 const spanOfStrokes = (strokes: readonly Stroke[]): Box => spanOf(strokes.flatMap((s) => s.points))!;
@@ -324,9 +497,9 @@ const AROUND = 5;
 export function drawMap(plot: Plot, { turns = 0, spots = [] }: { turns?: number; spots?: readonly Point[] } = {}): Scene {
   const at = (point: Point, up = 0): Point => project([...quarter(point, turns), up]);
   const turned = (points: readonly Point[]): Point[] => points.map((p) => quarter(p, turns));
-  const placed = (standing: Standing, foot: Point[]): Placed => ({ ...standing, foot, box: spanOfStrokes(standing.strokes) });
+  const placed = (standing: Standing, ...feet: Point[][]): Placed => ({ ...standing, feet, box: spanOfStrokes(standing.strokes) });
 
-  const buildings = plot.buildings.map((b) => placed(drawBuilding(b.shape, b.openings, turns, b.place.id), turned(corners(b.shape))));
+  const buildings = plot.buildings.map((b) => placed(drawBuilding(b, turns, b.place.id), ...b.house.wings.map((wing) => turned(wing.foot.map((p) => onPlot(b.shape, p))))));
   const plants = plot.ground.flatMap((g) => {
     const points = turned(g.points);
     if (g.kind === "spruce" || g.kind === "tree" || g.kind === "bush") {
@@ -360,7 +533,7 @@ export function drawMap(plot: Plot, { turns = 0, spots = [] }: { turns?: number;
 }
 
 /** One building by itself, as on the screen where it gets its shape. */
-export function drawAlone(shape: Shape, openings: readonly OpeningShape[], turns = 0): Scene {
-  const building = drawBuilding(shape, openings, turns);
-  return { at: (p, up = 0) => project([...quarter(p, turns), up]), ground: [], standing: [building], frame: grown(spanOfStrokes(building.strokes), 1) };
+export function drawAlone(building: Pick<Drawn, "shape" | "house" | "openings">, turns = 0): Scene {
+  const drawn = drawBuilding(building, turns);
+  return { at: (p, up = 0) => project([...quarter(p, turns), up]), ground: [], standing: [drawn], frame: grown(spanOfStrokes(drawn.strokes), 1) };
 }

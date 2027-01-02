@@ -393,6 +393,9 @@ export interface Words {
     roof: string;
     roofs: Record<Roof, string>;
     /** In a sentence: "gable roof". */
+    /** What its walls follow, seen from above. */
+    footprint: string;
+    footprints: Record<"plan" | "box", string>;
     roofed: Record<Roof, string>;
     roofHeight: string;
     turned: string;

@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import type { Store } from "platform/sync/store.ts";
 import { Link } from "platform/ui/router.tsx";
 import { kindOf, parentOf, placesIn, wayTo, type Place as PlaceRow } from "../places.ts";
-import { isEmpty, plotOf } from "../shapes.ts";
+import { isEmpty, plotOf } from "../plot.ts";
 import { buildingOf, floorIn, planOf, roomOf, type Floor, type Plan } from "../plans.ts";
 import { useStore } from "../ui/context.tsx";
 import { ContactSheet, GuideSheet, PlaceSheet, ThingSheet } from "../ui/forms.tsx";

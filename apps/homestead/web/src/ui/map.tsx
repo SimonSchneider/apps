@@ -5,7 +5,8 @@ import type { Store } from "platform/sync/store.ts";
 import { useToday } from "platform/ui/today.ts";
 import { Link } from "platform/ui/router.tsx";
 import { drawAlone, drawMap, type Scene, type Stroke } from "../drawing.ts";
-import type { OpeningShape, Plot, Point, Shape, Wall } from "../shapes.ts";
+import type { Drawn as Building, Plot } from "../plot.ts";
+import type { Point, Wall } from "../shapes.ts";
 import { spotOf, type Spot } from "../plans.ts";
 import { marksOf, type Mark } from "../upkeep.ts";
 import { words } from "../words.ts";
@@ -229,13 +230,13 @@ export function PropertyMap({ property, plot, selected, children }: { property: 
 }
 
 /** One building as the map draws it, from a side where a wall can be seen. */
-export function BuildingPreview({ shape, openings, wall }: { shape: Shape; openings: readonly OpeningShape[]; wall?: Wall | undefined }) {
+export function BuildingPreview({ building, wall }: { building: Pick<Building, "shape" | "house" | "openings">; wall?: Wall | undefined }) {
   const [element, width] = useWidth();
   const [turns, setTurns] = useState(0);
   useEffect(() => {
     if (wall) setTurns(wall === "front" || wall === "right" ? 0 : 2);
   }, [wall]);
-  const scene = drawAlone(shape, openings, turns);
+  const scene = drawAlone(building, turns);
   const view = fit(scene, width, 0.6);
   return (
     <div class="map" ref={element}>

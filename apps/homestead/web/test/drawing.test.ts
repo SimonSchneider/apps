@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { drawAlone, drawMap, roofAt } from "../src/drawing.ts";
+import { houseOf } from "../src/house.ts";
 import type { Place } from "../src/places.ts";
-import { corners, groundOf, newShape, onPlot, openingOf, readPoints, shapeOf, spanOf, writePoints, type Drawn, type Ground, type GroundShape, type Opening, type OpeningShape, type Point, type Shape } from "../src/shapes.ts";
+import { newShape, type Drawn } from "../src/plot.ts";
+import { corners, groundOf, onPlot, openingOf, readPoints, shapeOf, spanOf, writePoints, type Ground, type GroundShape, type Opening, type OpeningShape, type Point, type Shape } from "../src/shapes.ts";
 
 const shape: Shape = { x: 0, y: 0, length: 9, width: 6, walls: 3, roof: "gable", roofHeight: 2.4, turned: 0, paint: "red", roofPaint: "grey" };
-const building = (id: string, changed: Partial<Shape> = {}): Drawn => ({ place: { id, name: id } as Place, shape: { ...shape, ...changed }, openings: [] });
+const building = (id: string, changed: Partial<Shape> = {}): Drawn => ({ place: { id, name: id } as Place, shape: { ...shape, ...changed }, openings: [], house: houseOf({ ...shape, ...changed }) });
 const window = (wall: OpeningShape["wall"]): OpeningShape => ({ id: wall, kind: "window", wall, x: 2, y: 2, width: 1.2, height: 1.1, up: 0.9, floor: 0, turned: 0, length: 1 });
 const close = (a: Point, b: Point) => a.forEach((n, i) => assert.ok(Math.abs(n - b[i]!) < 1e-6, `${a} isn't ${b}`));
 const order = (...buildings: Drawn[]) => drawMap({ buildings, ground: [] }).standing.map((s) => s.id);
@@ -51,7 +53,7 @@ test("a building turns clockwise around its middle", () => {
 
 test("only walls that face the viewer are drawn, from every corner", () => {
   const count = (wall: OpeningShape["wall"], turns: number, turned = 0) =>
-    drawAlone({ ...shape, turned }, [window(wall)], turns).standing[0]!.strokes.length - drawAlone({ ...shape, turned }, [], turns).standing[0]!.strokes.length;
+    drawAlone({ ...building("", { turned }), openings: [window(wall)] }, turns).standing[0]!.strokes.length - drawAlone(building("", { turned }), turns).standing[0]!.strokes.length;
   const seen = (turns: number, turned = 0) => (["front", "right", "back", "left"] as const).filter((wall) => count(wall, turns, turned) > 0);
   assert.deepEqual(seen(0), ["front", "right"]);
   assert.deepEqual(seen(1), ["right", "back"]);
@@ -82,15 +84,15 @@ test("the drawing is of the buildings, and a large lake doesn't make them small"
 });
 
 test("every roof closes at its walls and its top", () => {
-  assert.equal(roofAt(shape, [4, 3]), 5.4);
-  assert.equal(roofAt(shape, [0, 0]), 3);
-  assert.equal(roofAt({ ...shape, roof: "hip" }, [0, 3]), 3);
-  assert.equal(roofAt({ ...shape, roof: "hip" }, [4.5, 3]), 5.4);
-  assert.equal(roofAt({ ...shape, roof: "lean-to" }, [4, 0]), 5.4);
-  assert.equal(roofAt({ ...shape, roof: "flat" }, [4, 3]), 3);
+  assert.equal(roofAt(houseOf(shape), [4, 3]), 5.4);
+  assert.equal(roofAt(houseOf(shape), [0, 0]), 3);
+  assert.equal(roofAt(houseOf({ ...shape, roof: "hip" }), [0, 3]), 3);
+  assert.equal(roofAt(houseOf({ ...shape, roof: "hip" }), [4.5, 3]), 5.4);
+  assert.equal(roofAt(houseOf({ ...shape, roof: "lean-to" }), [4, 0]), 5.4);
+  assert.equal(roofAt(houseOf({ ...shape, roof: "flat" }), [4, 3]), 3);
   for (const roof of ["gable", "hip", "lean-to", "flat"] as const) {
     for (const turned of [0, 33, 90, 200]) {
-      for (const { points } of drawAlone({ ...shape, roof, turned }, [{ ...window(""), kind: "chimney" }]).standing[0]!.strokes) assert.ok(points.flat().every(Number.isFinite), roof);
+      for (const { points } of drawAlone({ ...building("", { roof, turned }), openings: [{ ...window(""), kind: "chimney" }] }).standing[0]!.strokes) assert.ok(points.flat().every(Number.isFinite), roof);
     }
   }
 });

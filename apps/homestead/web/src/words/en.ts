@@ -369,6 +369,8 @@ export const en: Words = {
     walls: "Walls",
     roof: "Roof",
     roofs: { gable: "Gable", hip: "Hip", "lean-to": "Lean-to", flat: "Flat" },
+    footprint: "Walls",
+    footprints: { plan: "As the floor plan", box: "A plain box" },
     roofed: { gable: "gable roof", hip: "hip roof", "lean-to": "lean-to roof", flat: "flat roof" },
     roofHeight: "Roof height",
     turned: "Turned",

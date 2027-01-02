@@ -376,6 +376,8 @@ export const sv: Words = {
     walls: "Väggar",
     roof: "Tak",
     roofs: { gable: "Sadel", hip: "Valmat", "lean-to": "Pulpet", flat: "Platt" },
+    footprint: "Väggar",
+    footprints: { plan: "Som planen", box: "En enkel låda" },
     roofed: { gable: "sadeltak", hip: "valmat tak", "lean-to": "pulpettak", flat: "platt tak" },
     roofHeight: "Takhöjd",
     turned: "Vridning",

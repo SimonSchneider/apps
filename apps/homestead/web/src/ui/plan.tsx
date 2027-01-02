@@ -3,9 +3,11 @@
 import type { ComponentChildren } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { edgeOf, lying } from "../drawing.ts";
+import { outlineOf } from "../house.ts";
 import type { Thing } from "../places.ts";
 import type { Spot } from "../plans.ts";
-import { corners, GROUNDS, grown, round, spanOf, type Box, type GroundShape, type Plot, type Point } from "../shapes.ts";
+import type { Plot } from "../plot.ts";
+import { corners, GROUNDS, grown, onPlot, round, spanOf, type Box, type GroundShape, type Point } from "../shapes.ts";
 import { words } from "../words.ts";
 import { Dot } from "./floor.tsx";
 import { useWidth } from "./map.tsx";
@@ -192,10 +194,10 @@ export function PlotPlan(props: PlotPlanProps) {
               <g key={ground.id}>{draw(ground, view)}</g>
             ),
           )}
-          {plot.buildings.map(({ place, shape }) => {
+          {plot.buildings.map(({ place, shape, house }) => {
             const dragged = drag?.id === place.id ? nudged([shape.x, shape.y], drag.by) : ([shape.x, shape.y] as Point);
-            const points = text(corners({ ...shape, x: dragged[0], y: dragged[1] }).map(view.at));
-            const box = <polygon class={place.id === selected ? "house selected" : "house"} points={points} />;
+            const at = { ...shape, x: dragged[0], y: dragged[1] };
+            const box = outlineOf(house).map((points, i) => <polygon key={i} class={place.id === selected ? "house selected" : "house"} points={text(points.map((p) => view.at(onPlot(at, p))))} />);
             if (props.onTap || (props.only && props.only !== place.id)) return <g key={place.id}>{box}</g>;
             return (
               <Draggable
