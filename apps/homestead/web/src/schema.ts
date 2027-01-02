@@ -6,7 +6,7 @@
 // docs/adding-data.md says how to choose them.
 //
 // Days are text such as "2026-12-24", or "" for none.
-import { define, number, ref, text, type RootsOf, type TypesOf } from "platform/define.ts";
+import { bool, define, number, ref, text, type RootsOf, type TypesOf } from "platform/define.ts";
 
 export const schema = define({
   /** The houses and the land around them, which people share. Everything below is in its scope. */
@@ -138,6 +138,8 @@ export const schema = define({
       about: ref(),
       label: text(100),
       value: text(500),
+      /** Guests see it too, see guests.ts. */
+      guests: bool(),
       createdAt: number(),
     },
   },
@@ -201,6 +203,8 @@ export const schema = define({
       /** The place or the thing that they look after, or null. */
       about: ref(),
       note: text(5000, { merge: "words" }),
+      /** Guests see the name, what they're called for and the phone number. */
+      guests: bool(),
       createdAt: number(),
     },
   },

@@ -68,8 +68,11 @@ for (const size of [
       // An exercise with a name of several lines changes nothing about it.
       await page.getByRole("button", { name: "Next exercise" }).click();
       await pick(page, "Single-arm dumbbell row with a pause at the top, left side first");
-      await page.evaluate(() => scrollTo(0, 0));
-      expect(await log.boundingBox()).toEqual(before);
+      // Going back also scrolls to where the screen was, a frame after it shows.
+      await expect(async () => {
+        await page.evaluate(() => scrollTo(0, 0));
+        expect(await log.boundingBox()).toEqual(before);
+      }).toPass({ timeout: 5000 });
     });
   });
 }

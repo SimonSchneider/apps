@@ -3,6 +3,8 @@ import { Clock } from "../web/platform/sync/clock.ts";
 import { merge, type Lost } from "../web/platform/sync/merge.ts";
 import type { Entity, Fields, Json, Op, Rejection, Role, SyncResponse } from "../web/platform/sync/protocol.ts";
 import type { Declaration, Declared, Field } from "../web/platform/define.ts";
+import type { TypeName, Types } from "../web/platform/schema.ts";
+import type { Row } from "../web/platform/sync/store.ts";
 import { change, first, type Database } from "./database.ts";
 import { Invalid, NotFound } from "./errors.ts";
 import { newId } from "./secrets.ts";
@@ -184,6 +186,17 @@ export class Store {
        ON CONFLICT (id) DO UPDATE SET seq = excluded.seq, deleted = excluded.deleted, fields = excluded.fields, stamps = excluded.stamps`,
       e.id, e.type, e.scope, seq, e.fields["deleted"] === true, JSON.stringify(e.fields), JSON.stringify(e.stamps),
     );
+  }
+
+  /**
+   * What a scope has of one type and isn't deleted, as screens see it: with
+   * every field. It doesn't ask who wants to know, which is up to the caller.
+   */
+  rowsIn<T extends TypeName>(scope: string, type: T): Row<T>[] {
+    return this.db.all<{ id: string; fields: string }>("SELECT id, fields FROM entities WHERE scope_id = ? AND type = ? AND NOT deleted ORDER BY id", scope, type).map(({ id, fields }) => {
+      const known = Object.entries(JSON.parse(fields) as Fields).filter(([, value]) => value !== null);
+      return { ...(this.schema.defaults as Types)[type], ...Object.fromEntries(known), id, type, scope };
+    });
   }
 
   /** All that the user can see. */
