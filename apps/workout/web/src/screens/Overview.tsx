@@ -6,8 +6,10 @@ import * as S from "../log/stats.ts";
 import type { Session, WorkoutSet } from "../log/types.ts";
 import { exercisePath, workoutPath } from "../ui/address.ts";
 import { Mark, Sparkline } from "../ui/charts.tsx";
+import { useWorkoutActions } from "../ui/actions.ts";
 import { useApp, useTraining } from "../ui/context.tsx";
 import { date, signed } from "../ui/format.ts";
+import { SyncLine } from "../ui/frame.tsx";
 import { useRange } from "../ui/lists.tsx";
 import { useWide } from "../ui/wide.ts";
 import { plural } from "../ui/widgets.tsx";
@@ -20,6 +22,7 @@ interface Logged {
   now: number;
 }
 
+/** Where the app starts. Phones also start and resume workouts here, which wide windows do in the sidebar. */
 export function Overview() {
   const { show } = useApp();
   const training = useTraining();
@@ -30,11 +33,17 @@ export function Overview() {
     return (
       <main class="page">
         <h1>Nothing logged yet</h1>
-        <p class="lead">{wide ? `Start a workout here or on your phone, add one you did earlier, or import a backup under Account. ${later}` : later}</p>
-        {wide && (
+        <p class="lead">{wide ? `Start a workout here or on your phone, add one you did earlier, or import a backup under Account. ${later}` : `Start a workout, or import a backup under Account. ${later}`}</p>
+        {wide ? (
           <button type="button" class="button" onClick={() => show(<AddPastWorkout />)}>
             Add a past workout
           </button>
+        ) : (
+          <>
+            <Start />
+            <Next />
+            <SyncLine />
+          </>
         )}
       </main>
     );
@@ -49,15 +58,54 @@ export function Overview() {
     <main class="page">
       <h1>{week.workouts ? `${plural(week.workouts, "workout")} this week` : "No workouts yet this week"}</h1>
       <p class="lead">{lead.filter(Boolean).join(" ")}</p>
+      {!wide && (
+        <>
+          <Start />
+          <Next />
+        </>
+      )}
       <Calendar {...logged} />
       <div class="columns">
         <Lifts {...logged} />
         <div>
-          <Next />
+          {wide && <Next />}
           <Records sets={logged.sets} />
         </div>
       </div>
+      {!wide && <SyncLine />}
     </main>
+  );
+}
+
+/** Starting a workout on a phone, or going on with the one that's open. The sidebar has the same. */
+function Start() {
+  const training = useTraining();
+  const actions = useWorkoutActions();
+  const active = training.active();
+  const others = training.otherStarts();
+  return (
+    <div class="start">
+      <button type="button" class="btn primary huge" onClick={() => (active ? actions.resume() : actions.start())}>
+        <span class="cut">{active ? "Resume workout" : training.startLabel()}</span>
+        {active && <small>started {fmtDuration(Date.now() - active.startedAt)} ago</small>}
+      </button>
+      {active ? (
+        <button type="button" class="btn ghost discard" onClick={() => actions.discard(active)}>
+          Discard workout
+        </button>
+      ) : (
+        others.length > 0 && (
+          <div class="starts">
+            <span class="hint">Or start</span>
+            {others.map(({ label, routine }) => (
+              <button key={routine?.id ?? ""} type="button" class="chip" onClick={() => actions.start(routine)}>
+                <span class="cut">{label}</span>
+              </button>
+            ))}
+          </div>
+        )
+      )}
+    </div>
   );
 }
 

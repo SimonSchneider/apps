@@ -12,7 +12,6 @@ import { adopt } from "./log/records.ts";
 import { Account } from "./screens/Account.tsx";
 import { Brought } from "./screens/Brought.tsx";
 import { Exercises } from "./screens/Exercises.tsx";
-import { Home } from "./screens/Home.tsx";
 import { Invite } from "./screens/Invite.tsx";
 import { Overview } from "./screens/Overview.tsx";
 import { PastWorkout } from "./screens/PastWorkout.tsx";
@@ -99,15 +98,17 @@ export function App({ session }: { session: Session }) {
   );
 }
 
-/** Keeps the home screen for static/start.js. */
+/** Keeps the start screen of a phone for static/start.js. */
 function saveHomeScreen(session: Session, value: AppValue): void {
   if (isWide()) return;
   const page = document.createElement("div");
   render(
     <AppContext.Provider value={value}>
       <StatusContext.Provider value={!session.user ? "local" : "synced"}>
-        <Home />
-        <Tabs part="" />
+        <div class="dash">
+          <Overview />
+          <Tabs part="" />
+        </div>
       </StatusContext.Provider>
     </AppContext.Provider>,
     page,
@@ -140,7 +141,7 @@ function CurrentScreen() {
     </Frame>
   );
   let id: string | undefined;
-  if (path === "/") return at("", wide ? <Overview /> : <Home />);
+  if (path === "/") return at("", <Overview />);
   if (active && path === "/workout") return own(<Workout session={active} />);
   if (active && path === "/pick") return own(<Pick session={active} />);
   if (path === "/overview") return at("overview", <Overview />);
@@ -157,7 +158,7 @@ function CurrentScreen() {
   }
   if (path === "/exercises") return at("exercises", <Exercises />);
   if ((id = idIn("/exercises/:id", path))) return at("exercises", <Exercises id={id} />);
-  if (path === "/routines") return own(<Routines />, "routines");
+  if (path === "/routines") return at("routines", <Routines />);
   if ((id = idIn("/routines/:id", path))) return own(<EditRoutine key={id} id={id} />, "routines");
   if ((id = idIn("/routines/:id/add", path))) return own(<AddToRoutine key={id} id={id} />, "routines");
   if (idIn("/invite/:id", path)) return own(<Invite />);

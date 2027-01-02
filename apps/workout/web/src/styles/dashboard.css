@@ -218,7 +218,7 @@
 /* With tabs, the page scrolls inside a frame and the document never does. If
    the document scrolled, Safari's toolbar would come and go with the length of
    the page and take the tabs with it. */
-:is(#app, .dash):has(> .tabs) {
+.dash:has(> .tabs) {
   position: fixed;
   inset: 0;
   display: flex;
@@ -241,25 +241,47 @@
   background: var(--bg);
 }
 
-/* As wide as each other where the words allow it. Where they don't, a long word takes what it needs and the
-   short ones share the rest, so that "Log" isn't the smallest to hit. */
 .tabs a {
   flex: 1 1 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 0 4px;
-  margin-top: -1px;
-  border-top: 2px solid transparent;
+  gap: 3px;
   color: var(--muted);
-  font-size: clamp(12px, 3.75vw, 15px);
+  font-size: clamp(11px, 3vw, 13px);
   font-weight: 600;
-  text-decoration: none;
+  line-height: 1.2;
+}
+
+.tabs .icon {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .tabs a[aria-current] {
-  border-color: var(--text);
   color: var(--text);
+}
+
+/* Above the tabs, where a thumb is, while a workout is going on. */
+.resume {
+  flex: none;
+  padding: 8px var(--side-right) 8px var(--side-left);
+  border-top: 1px solid var(--line);
+}
+
+.resume .button {
+  width: 100%;
+  min-height: 48px;
+}
+
+.resume + .tabs {
+  border-top: 0;
 }
 
 .tabs a:focus-visible {
@@ -281,6 +303,10 @@
 
 body:has(.tabs) .toast {
   bottom: calc(var(--tabs) + 16px);
+}
+
+body:has(.resume) .toast {
+  bottom: calc(var(--tabs) + 81px);
 }
 
 /* ---- shared page parts ---- */
@@ -416,6 +442,22 @@ body:has(.tabs) .toast {
 }
 
 /* ---- overview ---- */
+
+/* On phones only: the sidebar has what's in it. */
+.start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.start ~ section {
+  margin-top: 28px;
+}
+
+.page > .sync {
+  margin-top: 28px;
+}
 
 .calendar-section {
   margin-top: 32px;
@@ -1039,6 +1081,12 @@ body:has(.tabs) .toast {
     position: relative;
     padding-bottom: 24px;
     border-right: 1px solid var(--rule);
+  }
+
+  /* Nothing is next to it. */
+  .all-routines {
+    max-width: 760px;
+    border-right: 0;
   }
 
   .list-head {

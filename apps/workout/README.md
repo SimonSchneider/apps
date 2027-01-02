@@ -29,9 +29,8 @@ Tap any logged set to correct or delete it. Closing the app or loading the page
 again in the middle of a workout loses nothing: it opens on the same exercise,
 with the weight and reps you had dialled in.
 
-The home screen has the ten latest workouts, and the *Workouts* tab all of
-them. *Export backup* / *Import backup*, under *Account* and on a phone's home
-screen too, save and restore all data as a JSON file.
+*Export backup* / *Import backup*, under *Account*, save and restore all data as
+a JSON file.
 
 ### Apple Health
 
@@ -55,27 +54,29 @@ Working out what is due from past workouts needs a few of them to go by. If
 you would rather say it yourself, make routines: a name and a list of
 exercises in order, such as Push, Pull and Legs.
 
-- Make one from scratch (*Plan with routines* below the start button, or *Routines* in the sidebar), or open a workout you did and pick *Save as routine*.
+- Make one from scratch (under *Routines*), or open a workout you did and pick *Save as routine*.
 - The start button offers the routine you did longest ago, beginning with those you never did, in the order you made them. Any other one, or none, is one tap away below it.
 - During the workout, **Next** walks through the routine. Tap it without logging a set to skip an exercise; skipped ones are offered again at the end. *Change* on an exercise you have not started does another one in its place, just for today. *Other exercise* adds one.
 - Workouts started without a routine count for the one they look most like.
 
 Without routines, nothing changes.
 
-### Dashboard
+### Getting around
 
-Next to the log there are three more screens, in the tab bar on a phone and in
-the sidebar on a computer:
+A phone has the same parts in its tabs as a computer has in the sidebar:
 
-- **Overview**: this week, training days, progress per exercise, what is next, and the latest records.
+- **Overview**, where the app opens: starting a workout (in the sidebar on a computer), this week, training days, progress per exercise, what is next, and the latest records.
 - **Workouts**: every workout, filtered by exercise if you like.
 - **Exercises**: top set, estimated one-rep max (Epley) and volume over time, full history, and the heaviest set by reps. Exercises can be renamed, merged (rename one to the other's name) and deleted.
+- **Routines**: see above.
+- **Account**: signing in, other devices and backups.
 
-On a phone the app still opens on the log, and a workout's sets are corrected
-by tapping them. Tap a training day or a point in a chart to see what it is,
+While a workout is going on, *Resume workout* is on every one of them.
+
+On a phone a workout's sets are corrected by tapping them. Tap a training day or a point in a chart to see what it is,
 and tap it again to open that workout.
 
-Windows of 1000 px and wider start on the overview and add what needs the room:
+Windows of 1000 px and wider add what needs the room:
 
 - Sets in editable tables. Up, Down and Enter move between sets; type `BW` or 0 for bodyweight.
 - Changing a workout's date, start or length.
@@ -86,7 +87,7 @@ too. Lime marks the main action and records, nothing else.
 
 Weights are in kg; a weight of 0 is shown as bodyweight (BW).
 
-*Sign in to sync* is on the home screen. Once signed in, changes are sent a
+*Sign in to sync* is at the end of the overview, and in the sidebar. Once signed in, changes are sent a
 moment after you make them, and show up on your other devices at once. Two
 devices can change different things about the same set. Without a connection the
 app works as usual and catches up later. When a sign-in has ended, every screen
@@ -94,7 +95,7 @@ says so, as what you log then stays on the device until you sign in again. Only
 the screen where you log a workout on a phone doesn't, where nothing may move
 the Log button.
 
-On a phone the home screen appears at once when the app is opened: it is kept
+On a phone the overview appears at once when the app is opened: it is kept
 as it was last seen, and shown until the app has loaded.
 
 A new version loads by itself when nothing is going on, and otherwise the app

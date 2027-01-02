@@ -20,10 +20,11 @@ server adds to the shared one. They replaced an older app:
   `web/src/training.ts` has the workout that's going on, and `log/edits.ts` the
   changes to earlier ones, which can all be undone.
 - Phones have tabs or a screen of its own, and windows from 1000 px a sidebar,
-  with lists next to their details: `ui/frame.tsx` and `ui/wide.ts`.
+  with lists next to their details: `ui/frame.tsx` and `ui/wide.ts`. The tabs
+  and the sidebar have the same parts, by the same names, in the same order.
 - The server allows no scripts or style attributes in HTML. `static/start.js`
-  shows the home screen as it was until the app has started, so what `Home`
-  renders can't have a `style`.
+  shows a phone's overview as it was until the app has started, so what
+  `Overview` renders can't have a `style`.
 - The page never loads a new version by itself during a workout: `main.tsx`.
 - The Log button is pressed without looking, so it never moves: above it on the
   workout screen everything has a fixed height, and what can be long is cut or

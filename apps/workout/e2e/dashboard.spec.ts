@@ -4,7 +4,6 @@ import { backup, importFile, logSet, start, WIDE } from "./helpers.ts";
 test.describe("on a computer", () => {
   test.use(WIDE);
   test.beforeEach(async ({ page }) => {
-    await page.goto("/account");
     await importFile(page, { app: "workout", version: 1, records: backup(5) });
     await expect(page.getByText("Imported 21 records")).toBeVisible();
     await page.getByRole("link", { name: "Overview" }).click();
@@ -121,7 +120,6 @@ test.describe("on a computer", () => {
 });
 
 test("a phone goes from the overview to an exercise and back to where it was", async ({ page }) => {
-  await page.goto("/");
   await importFile(page, { app: "workout", version: 1, records: backup(30) });
   await expect(page.getByText("Imported 121 records")).toBeVisible();
   await page.getByRole("link", { name: "Workouts", exact: true }).click();
@@ -159,7 +157,6 @@ test("on a phone, a deleted workout's Undo stays when the way back is slow", asy
     const back = history.back.bind(history);
     history.back = () => void setTimeout(back, 300);
   });
-  await page.goto("/");
   await importFile(page, { app: "workout", version: 1, records: backup(3) });
   await expect(page.getByText("Imported 13 records")).toBeVisible();
   await page.getByRole("link", { name: "Workouts", exact: true }).click();
@@ -174,7 +171,6 @@ test("on a phone, a deleted workout's Undo stays when the way back is slow", asy
 });
 
 test("on a phone, deleting a set or a workout can be undone", async ({ page }) => {
-  await page.goto("/");
   await importFile(page, { app: "workout", version: 1, records: backup(3) });
   await expect(page.getByText("Imported 13 records")).toBeVisible();
   await page.getByRole("link", { name: "Workouts", exact: true }).click();
@@ -203,7 +199,6 @@ test("on a phone, deleting a set or a workout can be undone", async ({ page }) =
 test("a phone says which routine an earlier workout was by, and when it started", async ({ page }) => {
   const routine = { id: "routine-legs", type: "routine", name: "Legs", exercises: ["ex-squat"], createdAt: 1, updatedAt: 1 };
   const records = backup(2).map((record, i) => (i === 1 ? { ...record, routineId: routine.id, plan: routine.exercises } : record));
-  await page.goto("/");
   await importFile(page, { app: "workout", version: 1, records: [...records, routine] });
   await expect(page.getByText("Imported 10 records")).toBeVisible();
   await page.getByRole("link", { name: "Workouts", exact: true }).click();
@@ -226,22 +221,39 @@ test("a phone shows the workout that's going on as such, with the way back to it
   await expect(page.getByRole("button", { name: "Log set 2" })).toBeVisible();
 });
 
-test("a phone's home screen has the ten latest workouts, and the way to all of them", async ({ page }) => {
+test("a phone has the same parts as a wide window, in the same order", async ({ page }) => {
+  const parts = ["Overview", "Workouts", "Exercises", "Routines", "Account"];
+  const links = page.getByRole("navigation", { name: "Main" }).getByRole("link");
   await page.goto("/");
-  await importFile(page, { app: "workout", version: 1, records: backup(12) });
-  await expect(page.getByText("Imported 49 records")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Squat.*3 sets/ })).toHaveCount(10);
-  await expect(page.getByRole("button", { name: /Squat.*105 × 5/ })).toBeVisible();
-  await page.getByRole("link", { name: "All 12 workouts" }).click();
-  await expect(page.getByRole("region", { name: "Workouts" }).getByRole("link")).toHaveCount(12);
+  await expect(links).toHaveText(parts);
+  for (const part of parts) {
+    await links.filter({ hasText: part }).click();
+    await expect(links.filter({ hasText: part })).toHaveAttribute("aria-current", "page");
+    await expect(page.locator("[aria-current=page]")).toHaveCount(1);
+  }
+  // An address from when phones started on another screen than the overview.
+  await page.goto("/overview");
+  await expect(page.getByRole("button", { name: "Start workout" })).toBeVisible();
+  await expect(links.filter({ hasText: "Overview" })).toHaveAttribute("aria-current", "page");
+  // There, the account is at the bottom of the sidebar.
+  await page.setViewportSize(WIDE.viewport);
+  await expect(page.getByRole("complementary").getByRole("link").filter({ hasText: new RegExp(parts.join("|")) })).toHaveText(parts);
 });
 
-test("a phone's home screen leads to the routines during a workout too", async ({ page }) => {
+test("every tab of a phone leads back to the workout that's going on", async ({ page }) => {
   await start(page, "Squat");
   await page.getByRole("link", { name: "Back" }).click();
-  await expect(page.getByRole("button", { name: "Resume workout" })).toBeVisible();
-  await page.getByRole("button", { name: "Plan with routines" }).click();
+  for (const tab of ["Overview", "Workouts", "Exercises", "Routines", "Account"]) {
+    await page.getByRole("link", { name: tab, exact: true }).click();
+    await page.getByRole("button", { name: "Resume workout" }).click();
+    await expect(page.getByRole("button", { name: "Log set 1" })).toBeVisible();
+    await page.getByRole("link", { name: "Back" }).click();
+  }
+  await page.getByRole("link", { name: "Overview" }).click();
+  await page.getByRole("button", { name: "Discard workout" }).click();
+  await page.getByRole("link", { name: "Routines" }).click();
   await expect(page.getByRole("button", { name: "New routine" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Resume workout" })).toBeHidden();
 });
 
 test("addresses of the app before this one still work", async ({ page }) => {

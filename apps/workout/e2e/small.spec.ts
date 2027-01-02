@@ -73,7 +73,6 @@ for (const size of [
     test.use({ viewport: size });
 
     test("no screen is wider than the window, however long the names are", async ({ page }) => {
-      await page.goto("/");
       await importFile(page, { app: "workout", version: 1, records: longNames() });
       await expect(page.getByText("Imported 50 records")).toBeVisible();
       const fits = async () => expect(await tooWide(page)).toEqual([0]);
@@ -83,20 +82,20 @@ for (const size of [
         await fits();
       };
 
-      // The home screen: a routine to start, others to start instead, and cards with a day, a routine and how long it took.
+      // The overview: a routine to start, and others to start instead.
+      await page.goto("/");
       await expect(page.getByRole("button", { name: /^Start Legs and shoulders/ })).toBeVisible();
       await fits();
-      // How long a workout took is on one line, next to a name of any length.
-      for (const took of await page.locator(".card-head span").all()) expect(await lines(took)).toBe(1);
-      // Every tab is in the window and big enough for a thumb, the shortest word too.
-      await expect(tabs(page)).toHaveText(["Log", "Overview", "Workouts", "Exercises", "Account"]);
+      // Every tab is in the window and big enough for a thumb, with its word on one line.
+      await expect(tabs(page)).toHaveText(["Overview", "Workouts", "Exercises", "Routines", "Account"]);
       for (const tab of await tabs(page).all()) {
         await inWindow(page, tab);
-        // The font of the machines that test this is a fifth wider than a phone's, which leaves the narrowest a little less.
-        expect((await tab.boundingBox())!.width).toBeGreaterThanOrEqual(size.width > 320 ? 44 : 40);
+        expect((await tab.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+        const word = tab.locator("span");
+        expect(await lines(word)).toBe(1);
+        expect((await word.boundingBox())!.width).toBeLessThanOrEqual((await tab.boundingBox())!.width);
       }
 
-      await open("/overview", /this week$/);
       await open("/session", "Workouts");
       await page.getByRole("region", { name: "Workouts" }).getByRole("link").first().click();
       await expect(page.getByRole("button", { name: "Delete workout" })).toBeVisible();
