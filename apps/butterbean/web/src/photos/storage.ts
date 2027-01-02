@@ -1,13 +1,7 @@
-import { finished, result } from "platform/sync/storage.ts";
+import { result } from "platform/sync/storage.ts";
+import { UploadStorage, type StoredUpload } from "platform/uploads/storage.ts";
 
-export interface StoredPhoto {
-  id: string;
-  type: string;
-  data: ArrayBuffer;
-  /** 1 while the server doesn't have it. A number, as indexes can't hold booleans. */
-  waiting: 0 | 1;
-  addedAt: number;
-}
+export type StoredPhoto = StoredUpload;
 
 /** A photo to fetch from the web for a recipe that was imported on this device. */
 export interface PhotoImport {
@@ -21,52 +15,18 @@ function databaseName(userId: string): string {
 }
 
 /**
- * The photos on this device. They have a database of their own, so that they
- * can't get in the way of the one with people's edits.
+ * The photos on this device, and those that are still to be fetched from the
+ * web. platform/uploads/storage.ts has what every app's files share. The names
+ * are from before that, and stay, as devices have photos there.
  */
-export class PhotoStorage {
-  private readonly db: IDBDatabase;
-
-  private constructor(db: IDBDatabase) {
-    this.db = db;
-    db.onversionchange = () => db.close();
-  }
-
+export class PhotoStorage extends UploadStorage {
   static async open(userId: string): Promise<PhotoStorage> {
-    const req = indexedDB.open(databaseName(userId), 1);
-    req.onupgradeneeded = () => {
-      req.result.createObjectStore("photos", { keyPath: "id" }).createIndex("waiting", "waiting");
-      req.result.createObjectStore("imports", { keyPath: "recipe" });
-    };
-    return new PhotoStorage(await result(req));
+    const db = await UploadStorage.openDatabase(databaseName(userId), "photos", (db) => void db.createObjectStore("imports", { keyPath: "recipe" }));
+    return new PhotoStorage(db, "photos");
   }
 
   static async delete(userId: string): Promise<void> {
-    await result(indexedDB.deleteDatabase(databaseName(userId)));
-  }
-
-  close(): void {
-    this.db.close();
-  }
-
-  get(id: string): Promise<StoredPhoto | undefined> {
-    return result(this.photos().get(id));
-  }
-
-  async ids(): Promise<string[]> {
-    return (await result(this.photos().getAllKeys())) as string[];
-  }
-
-  async waiting(): Promise<string[]> {
-    return (await result(this.photos().index("waiting").getAllKeys(1))) as string[];
-  }
-
-  put(photo: StoredPhoto): Promise<void> {
-    return this.write("photos", (s) => s.put(photo));
-  }
-
-  remove(ids: string[]): Promise<void> {
-    return this.write("photos", (s) => ids.forEach((id) => s.delete(id)));
+    await UploadStorage.deleteDatabase(databaseName(userId));
   }
 
   imports(): Promise<PhotoImport[]> {
@@ -79,15 +39,5 @@ export class PhotoStorage {
 
   removeImport(recipe: string): Promise<void> {
     return this.write("imports", (s) => s.delete(recipe));
-  }
-
-  private photos(): IDBObjectStore {
-    return this.db.transaction("photos").objectStore("photos");
-  }
-
-  private async write(name: string, f: (store: IDBObjectStore) => void): Promise<void> {
-    const tx = this.db.transaction(name, "readwrite");
-    f(tx.objectStore(name));
-    await finished(tx);
   }
 }
