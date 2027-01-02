@@ -6,6 +6,8 @@
   "compatibility_date": "2026-12-01",
   "durable_objects": { "bindings": [{ "name": "TEST", "class_name": "Test" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Test"] }],
+  // Where files go. Locally that's a folder, as with everything else here.
+  "r2_buckets": [{ "binding": "TEST_FILES", "bucket_name": "test-files" }],
   "no_bundle": true,
   "send_metrics": false
 }

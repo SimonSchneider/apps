@@ -11,6 +11,7 @@ import { prefixOf, readConfig } from "./config.ts";
 import { Problem } from "./mcp.ts";
 import type { FetchPublic } from "./outside.ts";
 import { openFile } from "./sqlite.ts";
+import { memoryBytes, type Bytes } from "./uploads.ts";
 import { createSession, signedInBy } from "./users.ts";
 
 const ORIGIN = "https://app.example.com";
@@ -18,11 +19,11 @@ const ORIGIN = "https://app.example.com";
 const refuse: FetchPublic = async () => assert.fail("this test doesn't make requests");
 
 /** Starts an app that's in the folder apps/<id>. Settings are without the start of their names. */
-export function start(app: App, settings: Record<string, string> = {}, { file = ":memory:", fetchPublic = refuse }: { file?: string; fetchPublic?: FetchPublic } = {}): Server {
+export function start(app: App, settings: Record<string, string> = {}, { file = ":memory:", fetchPublic = refuse, bytes = memoryBytes() }: { file?: string; fetchPublic?: FetchPublic; bytes?: Bytes } = {}): Server {
   const folder = join(import.meta.dirname, "../apps", app.id, "server/migrations");
   const migrations = readdirSync(folder).filter((name) => name.endsWith(".sql")).sort().map((name) => ({ name, sql: readFileSync(join(folder, name), "utf8") }));
   const all = Object.entries({ URL: ORIGIN, PASSKEYS: "on", ...settings }).map(([name, value]) => [`${prefixOf(app.id)}_${name}`, value]);
-  return new Server(app, { files: { "index.html": "" }, migrations }, readConfig(app, Object.fromEntries(all)), openFile(file), fetchPublic);
+  return new Server(app, { files: { "index.html": "" }, migrations }, readConfig(app, Object.fromEntries(all)), openFile(file), fetchPublic, bytes);
 }
 
 /** Someone who uses the app, signed in or not. */

@@ -158,6 +158,7 @@ work.cancel(); // or: await work.finished
 - The server merges, checks and reads data with the web app's own code, so the two can't disagree.
 - `tools` in `app.ts` are what AI agents can do over MCP. They run the web app's own code, with the same `Store` that the screens use and everything that the user can see in it. Edits go through the same checks as a device's, all or none of them.
 - `routes` in `app.ts` adds what only this app answers, and can set `server.work`: what the app does in the background, a small part at a time. `server.wake()` asks for the next part soon.
+- `uploads` in `app.ts` lets people add photos and other files ([uploads.ts](../server/uploads.ts)). It says which fields have a file's id, how large one may be, and which kinds the app takes, by what's in them. A device makes up the id and sends the file with `PUT /api/uploads/<id>`, and `GET` answers it to whoever added it and to everyone who can see something that has its id. A file never changes. Once nothing has had its id for a month, it's deleted. Files aren't in the database, which only knows which there are: they're in a folder next to it, or where `<APP>_FILES` says, and on Cloudflare in a bucket. A backup lists them as `uploads`, and gets each from `/api/backup/uploads/<id>`.
 - Use `server.fetchPublic` for addresses that people give. It never connects to private ones: in Node it checks what a name leads to, and workerd by itself only connects to public addresses.
 - The database answers at once, without promises, in Node as on Cloudflare. So a request that doesn't wait for anything else is never interrupted by another.
 
@@ -181,6 +182,7 @@ Every request goes to one Durable Object, which holds the database and keeps liv
 - The object's SQLite has no `PRAGMA`s for migrations to use, always enforces foreign keys and takes at most 100 parameters in a query.
 - While nobody has the app open, the object sleeps and the program is gone. So nothing may rely on being remembered between requests, and work in the background goes by the object's alarm: each one does a small part, as a Worker may only make so many requests at a time, and then sets the next. Butterbean reads offers that way.
 - There's no command line and there are no files. The setting `<APP>_RECOVER` replaces `recover`, and there's no `backup`. Cloudflare itself can take a database back to any time in the last 30 days, with `onNextSessionRestoreBookmark`. The object's storage has such a time under `before-typescript`: when this server took over from the one in Go that the apps had before.
+- An app that takes files has a bucket in R2, under `r2_buckets` in its `wrangler.jsonc`, with the binding `<APP>_FILES`. Deploying makes the bucket. Without it, the app refuses files and does everything else.
 - `make e2e-worker` runs the browser tests and those in `tests/server` in Cloudflare's own runtime on your computer. Wrangler, the tool for that and for deploying, comes with the other npm packages.
 
 ### At home

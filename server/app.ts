@@ -9,14 +9,15 @@ import type { Config } from "./config.ts";
 import { migrate, type Database, type Migration } from "./database.ts";
 import { Invalid, NotFound, Refusal } from "./errors.ts";
 import { serveFile, type Files } from "./files.ts";
-import { bearer, failure, isForged, isObject, json, nothing, readJson, Routes, textIn, type Handler, type Params } from "./http.ts";
+import { bearer, failure, isForged, isObject, json, nothing, readBytes, readJson, Routes, textIn, type Handler, type Params } from "./http.ts";
 import { Live } from "./live.ts";
 import { answerAgent } from "./mcp.ts";
 import type { FetchPublic } from "./outside.ts";
 import { hashToken } from "./secrets.ts";
 import { acceptInvite, createAccountInvite, createInvite, deleteInvite, findInvite, readRole, removeMember, setMemberRole, shareWithHousehold, sharing, unshareWithHousehold } from "./sharing.ts";
-import { Store } from "./store.ts";
+import { DAY, Store } from "./store.ts";
 import { tables } from "./tables.ts";
+import { serveUpload, Uploads, type Bytes, type UploadRules } from "./uploads.ts";
 import { useTool, type Tools } from "./tools.ts";
 
 export interface App {
@@ -38,6 +39,8 @@ export interface App {
   backup?: (store: Store, user: string) => object;
   /** What AI agents can do for a user who lets them. */
   tools?: Tools;
+  /** The photos and other files that people can add, in an app that takes them. */
+  uploads?: UploadRules;
   /** Adds what only this app answers, and what it does in the background. */
   routes?: (server: Server) => void;
 }
@@ -47,7 +50,7 @@ export interface Work {
   /** Does a small part of what there is to do, and returns how many milliseconds to wait before the next, unless the app wakes it. */
   step(): Promise<number>;
   /** Cleans up, once a day. */
-  tidy?(): void;
+  tidy?(): void | Promise<void>;
 }
 
 /** What the build adds to an app. */
@@ -70,8 +73,10 @@ export class Server {
   private readonly app: App;
   private readonly live = new Live();
   private readonly auth: Auth;
+  private readonly uploads: Uploads | undefined;
 
-  constructor(app: App, built: Built, config: Config, db: Database, fetchPublic: FetchPublic) {
+  /** @param bytes where the files go that people add, for an app that takes them */
+  constructor(app: App, built: Built, config: Config, db: Database, fetchPublic: FetchPublic, bytes?: Bytes) {
     migrate(db, built.migrations, tables);
     this.app = app;
     this.config = config;
@@ -80,8 +85,10 @@ export class Server {
     this.store = new Store(db, app.schema);
     this.auth = new Auth(app, config, this.store, this.live);
     this.auth.register(this.routes);
+    this.uploads = app.uploads && new Uploads(this.store, app.uploads, bytes);
     this.register();
     app.routes?.(this);
+    if (this.uploads) this.tidyUploads(this.uploads);
   }
 
   /** Answers a request. */
@@ -160,8 +167,35 @@ export class Server {
       return json(invite);
     });
     if (this.app.accountInvites) this.signedIn("POST /api/invites", ({ user }) => json({ token: createAccountInvite(store, user.id) }, 201));
-    this.registerBackups(this.app.backup ?? exportAll);
+    this.registerBackups(this.app.backup ?? ((store, user) => ({ ...exportAll(store, user), ...(this.uploads && { uploads: this.uploads.of(user) }) })));
     if (this.app.tools) this.registerAgents(this.app.tools);
+    if (this.uploads) this.registerUploads(this.uploads, this.app.uploads!.max);
+  }
+
+  private registerUploads(uploads: Uploads, max: number): void {
+    this.signedIn("GET /api/uploads/:id", async ({ user }, _, { id }) => serveUpload(await uploads.read(user.id, id!)));
+    this.signedIn("PUT /api/uploads/:id", async ({ user }, request, { id }) => {
+      const { data, more } = await readBytes(request, max);
+      if (more) throw new Refusal(413, "too large");
+      this.notify(await uploads.add(user.id, id!, data));
+      return nothing();
+    });
+    // A program that backs up gets the export first, which lists the files,
+    // and then each file that it doesn't have yet. They never change, and
+    // asking for them one by one keeps every answer small.
+    this.routes.add("GET /api/backup/uploads/:id", this.withBackupToken(async (user, _, { id }) => serveUpload(await uploads.read(user, id!))));
+  }
+
+  /** Has the files that nothing refers to any more deleted, along with what the app cleans up itself. */
+  private tidyUploads(uploads: Uploads): void {
+    const own = this.work;
+    this.work = {
+      step: own ? () => own.step() : async () => DAY,
+      async tidy() {
+        await own?.tidy?.();
+        await uploads.tidy();
+      },
+    };
   }
 
   private async sync({ user }: Session, request: Request): Promise<Response> {

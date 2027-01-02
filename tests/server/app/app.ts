@@ -4,6 +4,7 @@ import type { App } from "../../../server/app.ts";
 import { Invalid } from "../../../server/errors.ts";
 import { nothing, readJson } from "../../../server/http.ts";
 import { Problem } from "../../../server/mcp.ts";
+import { documentType } from "../../../server/uploads.ts";
 import type { RootsOf, TypesOf } from "../../../web/platform/define.ts";
 import { schema } from "./schema.ts";
 
@@ -27,6 +28,8 @@ export const app: App = {
   // The policy of an app with a Web Worker, which runs from the page's copy of its script.
   policy: "img-src 'self'; worker-src 'self' blob:",
   accountInvites: true,
+  // An item can have a picture or a PDF.
+  uploads: { in: [["listItem", "picture"]], max: 1 << 20, typeOf: documentType },
   tools: {
     instructions: "Lists to shop from.",
     list: [
@@ -62,6 +65,11 @@ export const app: App = {
       const { seconds } = await readJson(request);
       if (typeof seconds !== "number") throw new Invalid();
       server.store.now = () => Math.round(Date.now() + seconds * 1000);
+      return nothing();
+    });
+    // What runs once a day, now.
+    server.routes.add("POST /test/tidy", async () => {
+      await server.work?.tidy?.();
       return nothing();
     });
     // A new version of the web app, as text by file name.

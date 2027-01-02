@@ -1,6 +1,7 @@
 // What AI agents can do with recipes. They see and change them through the same
 // code as the app's own screens.
 import { Refusal } from "../../../server/errors.ts";
+import { pictureType } from "../../../server/uploads.ts";
 import { Problem, type Input } from "../../../server/mcp.ts";
 import { newId } from "../../../server/secrets.ts";
 import type { Tools, Use } from "../../../server/tools.ts";
@@ -14,7 +15,7 @@ import { fillPositions, type Line } from "../web/src/recipes/lines.ts";
 import { changedIngredient, cleanTags, ingredientFields, moveRecipe, ratings, readRecipe, recipeOrders, sortRecipes, stepFields, tagKey, webAddress, type FullRecipe, type RecipeOrder } from "../web/src/recipes/recipes.ts";
 import { batchesOf, subrecipesOf, unusable } from "../web/src/recipes/subrecipes.ts";
 import { maxLength, type Types } from "../web/src/schema.ts";
-import { findPhoto, photoType } from "./import/fetch.ts";
+import { findPhoto } from "./import/fetch.ts";
 import { addPhoto, type Photo } from "./photos.ts";
 
 const instructions = `Butterbean holds a household's recipes, meal plans and shopping lists. These tools read, add and change the recipes, and the queue of what to cook. They can't see or change the calendar of a meal plan or what's on a shopping list, or delete a recipe: the user does that in the app. Changes show up on everyone's devices at once, and there is no undo, so agree with the user on what to change before going through many recipes, and show them the first few.
@@ -373,7 +374,7 @@ async function setPhoto({ data, server }: Use, { recipe: id, url, data: base64 }
 
 function readPicture(base64: string): Photo {
   const data = new Uint8Array(Buffer.from(base64.replace(/^data:[^,]*,/, ""), "base64"));
-  const type = photoType(data);
+  const type = pictureType(data);
   if (!type) throw new Problem("That isn't a picture in Base64. It can be JPEG, PNG, WebP, AVIF or GIF.");
   return { type, data };
 }

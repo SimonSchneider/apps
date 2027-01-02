@@ -3,6 +3,7 @@
 import { Refusal } from "../../../../server/errors.ts";
 import { readBytes } from "../../../../server/http.ts";
 import type { FetchPublic } from "../../../../server/outside.ts";
+import { pictureType } from "../../../../server/uploads.ts";
 import type { WebRecipe } from "../../web/src/api.ts";
 import { isWebAddress, readPage } from "./page.ts";
 
@@ -45,7 +46,7 @@ export async function importPhoto(fetchPublic: FetchPublic, address: string): Pr
   const { data, more } = await readBytes(res, MAX_PHOTO).catch(() => {
     throw unreachable();
   });
-  const type = photoType(data);
+  const type = pictureType(data);
   if (!type || more) throw noPhoto();
   return { data, type };
 }
@@ -60,17 +61,6 @@ export async function findPhoto(fetchPublic: FetchPublic, address: string): Prom
     if (!photoUrl) throw err;
     return importPhoto(fetchPublic, photoUrl);
   }
-}
-
-/** The type of an image by its contents, or nothing if it's anything but a plain picture. SVG isn't one, as it can hold scripts. */
-export function photoType(data: Uint8Array): string | undefined {
-  const start = Buffer.from(data.subarray(0, 14)).toString("latin1");
-  if (start.startsWith("ftypavif", 4)) return "image/avif";
-  if (start.startsWith("\xff\xd8\xff")) return "image/jpeg";
-  if (start.startsWith("\x89PNG\r\n\x1a\n")) return "image/png";
-  if (start.startsWith("RIFF") && start.startsWith("WEBPVP", 8)) return "image/webp";
-  if (/^GIF8[79]a/.test(start)) return "image/gif";
-  return undefined;
 }
 
 /** Makes a request, and goes where it's sent on to. */

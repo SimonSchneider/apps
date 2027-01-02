@@ -1,13 +1,16 @@
 // Runs one app by itself on a small computer, in Node, Bun or Deno, without any
 // packages. The data is in one SQLite file.
 import { chmodSync, existsSync, readFileSync, realpathSync, renameSync, rmSync } from "node:fs";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { join } from "node:path";
 import { Readable } from "node:stream";
 import { Server, type App, type Built, type Work } from "./app.ts";
 import { prefixOf, readConfig, recover } from "./config.ts";
 import { fetchPublic } from "./outside-light.ts";
 import { openFile } from "./sqlite.ts";
 import { DAY, HOUR } from "./store.ts";
+import type { Bytes } from "./uploads.ts";
 
 /** Does what the command line says. */
 export async function main(app: App, built: Built): Promise<void> {
@@ -15,7 +18,9 @@ export async function main(app: App, built: Built): Promise<void> {
   const get = (setting: string, fallback: string) => process.env[`${prefixOf(app.id)}_${setting}`] || fallback;
   const file = get("DB", `${app.id}.db`);
   const [host, port] = readAddress(get("ADDR", ":8080"));
-  const start = () => new Server(app, built, readConfig(app, process.env, (name) => readFileSync(name, "utf8")), openFile(file), fetchPublic);
+  // Files that people add are in a folder next to the database, unless a setting says where.
+  const folder = app.uploads && get("FILES", `${file.replace(/\.db$/, "")}-files`);
+  const start = () => new Server(app, built, readConfig(app, process.env, (name) => readFileSync(name, "utf8")), openFile(file), fetchPublic, folder ? bytesIn(folder) : undefined);
   try {
     if (args.length === 0) await serve(app, start(), host, port);
     else if (args.length === 1 && args[0] === "healthcheck") {
@@ -36,6 +41,22 @@ export async function main(app: App, built: Built): Promise<void> {
     console.error(`${app.id}:`, err instanceof Error ? err.message : err);
     process.exitCode = 1;
   }
+}
+
+/** Keeps files in a folder, each under its id. Ids have nothing in them that leads out of it. */
+function bytesIn(folder: string): Bytes {
+  const path = (id: string) => join(folder, id);
+  return {
+    async put(id, data) {
+      await mkdir(folder, { recursive: true, mode: 0o700 });
+      // Whole or not at all, also if the power goes meanwhile.
+      const part = `${path(id)}.part`;
+      await writeFile(part, data, { mode: 0o600 });
+      await rename(part, path(id));
+    },
+    get: (id) => readFile(path(id)).then((data) => new Uint8Array(data), (err) => (err.code === "ENOENT" ? undefined : Promise.reject(err))),
+    delete: (id) => rm(path(id), { force: true }),
+  };
 }
 
 /** Copies the database to a file, also while the server runs. What was there is only replaced once the copy is whole. */
@@ -93,7 +114,7 @@ async function keepWorking(server: Server, work: Work): Promise<void> {
     try {
       if (Date.now() - tidied > DAY) {
         tidied = Date.now();
-        work.tidy?.();
+        await work.tidy?.();
       }
       wait = await work.step();
     } catch (err) {

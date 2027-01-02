@@ -4,7 +4,7 @@ import { bool, define, number, ref, text } from "../../../web/platform/define.ts
 export const schema = define({
   household: { root: true, fields: { name: text(100) } },
   list: { root: true, fields: { name: text(100) } },
-  listItem: { fields: { name: text(200, { merge: "words" }), checked: bool(), createdAt: number(), quantity: text(100, { merge: "amounts" }), shop: ref() } },
+  listItem: { fields: { name: text(200, { merge: "words" }), checked: bool(), createdAt: number(), quantity: text(100, { merge: "amounts" }), shop: ref(), picture: text(64) } },
   book: { root: true, fields: { name: text(100) } },
   recipe: { fields: { title: text(200, { merge: "words" }), servings: number({ merge: "keep" }), notes: text(10000, { merge: "prose" }) } },
   ingredient: {

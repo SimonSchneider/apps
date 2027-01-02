@@ -30,3 +30,10 @@ interface DurableObjectNamespace {
   idFromName(name: string): unknown;
   get(id: unknown): { fetch(request: Request): Promise<Response> };
 }
+
+/** A bucket in R2, as far as files need it. */
+interface R2Bucket {
+  put(key: string, value: Uint8Array): Promise<unknown>;
+  get(key: string): Promise<{ body: ReadableStream<Uint8Array> } | null>;
+  delete(key: string): Promise<void>;
+}

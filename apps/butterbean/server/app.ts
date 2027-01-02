@@ -5,9 +5,10 @@ import { english } from "../../../server/english.ts";
 import { Invalid } from "../../../server/errors.ts";
 import { json, nothing, readBytes, readJson, textIn } from "../../../server/http.ts";
 import { DAY } from "../../../server/store.ts";
+import { pictureType } from "../../../server/uploads.ts";
 import { schema } from "../web/src/schema.ts";
 import { backup } from "./backup.ts";
-import { importPhoto, importRecipe, photoType } from "./import/fetch.ts";
+import { importPhoto, importRecipe } from "./import/fetch.ts";
 import { Client } from "./offers/client.ts";
 import { coop, COOP_IMAGES } from "./offers/coop.ts";
 import { lidl, LIDL_IMAGES } from "./offers/lidl.ts";
@@ -32,7 +33,7 @@ function routes(server: Server): void {
   server.routes.add("GET /api/backup/photos/:id", server.withBackupToken((_user, _, { id }) => show(readPhoto(store, id!))));
   server.signedIn("PUT /api/photos/:id", async (_session, request, { id }) => {
     const { data, more } = await readBytes(request, MAX_PHOTO);
-    const type = photoType(data);
+    const type = pictureType(data);
     if (more || !type) throw new Invalid(more ? "too large" : "not a photo");
     server.notify(addPhoto(store, id!, { type, data }));
     return nothing();
