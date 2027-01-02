@@ -24,7 +24,7 @@ export const files: FilesTest = {
     store.create("record", property, { text: "Change the filter", about: pump, task: filter, day: "2026-12-01", due: "2026-12-01", by: "Anna", cost: 249.5, note: "The old one was black", createdAt: 11 });
     const karin = store.create("contact", property, { name: "Karin Berg", role: "Plumber", phone: "070-123 45 67", email: "karin@example.com", about: pump, note: "Installed it", guests: true, createdAt: 8 });
     // A guide's text links to what's on the property, which is something else in a copy.
-    const winter = store.create("guide", property, { name: "Closing for winter", about: house, occasion: "Winter", createdAt: 6 });
+    const winter = store.create("guide", property, { name: "Closing for winter", about: house, occasion: "Winter", guests: true, createdAt: 6 });
     const valve = store.create("file", property, { about: winter, upload: "22222222-3333-4444-8555-666666666666", format: "image/jpeg", createdAt: 10 });
     const text = `## Water\n- [ ] Close the main valve in the [hall](place:${hall})\n  ![the valve](file:${valve})\n- [ ] Set the [heat pump](thing:${pump}) to 8°\n\nCall [Karin](contact:${karin}) if it leaks.`;
     store.update(store.get("guide", winter)!, { text });
@@ -33,5 +33,6 @@ export const files: FilesTest = {
     const spring = store.create("guide", property, { name: "Opening for spring", createdAt: 11 });
     store.create("step", property, { guide: spring, position: 0, text: "Open the main valve", about: pump, doneAt: 12 });
     store.update(store.get("guide", winter)!, { text: `${text}\n\nSee also [opening](guide:${spring}).` });
+    store.create("report", property, { text: "The tap drips", from: "Elsa", createdAt: 10 });
   },
 };

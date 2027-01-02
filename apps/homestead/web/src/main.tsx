@@ -14,7 +14,7 @@ import { sv } from "./words/sv.ts";
 const language = currentLanguage("homestead", ["en", "sv"]);
 say({ en, sv }[language]);
 describe(info(language));
-const guest = match("/guest/:token", location.pathname);
+const guest = match("/guest/:token", location.pathname) ?? match("/guest/:token/guides/:id", location.pathname);
 // Guests only look at a page. So nothing is opened or kept on their phone, and
 // nothing is installed there.
 if (guest) render(<GuestPage token={guest["token"]!} />, document.getElementById("app")!);
