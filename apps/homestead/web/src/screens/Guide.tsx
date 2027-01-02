@@ -47,7 +47,7 @@ export function Guide({ property, id }: { property: string; id: string }) {
   // What the text links to is opened in the app, if it's still there.
   const link = (href: string, children: ComponentChildren) => {
     const to = readAddress(href);
-    const url = to && to.kind !== "file" ? linkedUrl(store, property, to.kind, to.id) : undefined;
+    const url = to && linkedUrl(store, property, to.kind, to.id);
     return url ? <Link href={url}>{children}</Link> : undefined;
   };
   const image = (src: string, alt: string) => {

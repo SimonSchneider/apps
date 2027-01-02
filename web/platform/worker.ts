@@ -55,6 +55,14 @@ function ownScript(): Promise<string> {
 }
 if (typeof WORKER_SCRIPT === "string") void ownScript().catch(() => {});
 
+/**
+ * On the page: a worker from the app's script that isn't given any work, for a
+ * library that talks to its worker in its own way. Whoever takes it ends it.
+ */
+export async function bareWorker(): Promise<Worker> {
+  return new Worker(await ownScript());
+}
+
 /** On the page: starts a worker on this input, and passes on what it sends. */
 export function startWork<In, Out>(input: In, receive: (message: Out) => void): Work {
   let worker: Worker | undefined;

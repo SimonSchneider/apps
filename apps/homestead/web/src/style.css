@@ -1724,3 +1724,47 @@ section + button.wide.below {
 .chosen {
   margin-top: 1rem;
 }
+
+/* A manual */
+
+.pages {
+  margin: 0.875rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Paper is white, whatever the screen is. */
+.pages li {
+  margin-bottom: 0.5rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  color: #20241f;
+  background: #ffffff;
+}
+
+.pages canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pages .lead {
+  padding: 1rem;
+  color: inherit;
+}
+
+/* Where someone is in it stays in sight. */
+.page-number {
+  position: sticky;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  width: fit-content;
+  margin: 0 auto;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--card);
+}

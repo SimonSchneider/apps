@@ -25,6 +25,23 @@ if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
   });
 }
 
+/**
+ * Takes in a part of the app that's a script of its own, which the page only
+ * loads when it gets there: `await part(() => import("./large.ts"))`.
+ *
+ * A page that stayed open while a newer version arrived can't get the parts of
+ * its own version any more, as the server and the service worker only have the
+ * newest. It then loads again, as the newer version.
+ */
+export async function part<T>(load: () => Promise<T>): Promise<T> {
+  try {
+    return await load();
+  } catch (err) {
+    if (outdated) location.reload();
+    throw err;
+  }
+}
+
 /** Whether to offer loading the page again for a newer version. */
 export function useOutdated(): boolean {
   const [shown, show] = useState(outdated);
