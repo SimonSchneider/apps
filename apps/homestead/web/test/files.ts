@@ -16,6 +16,8 @@ export const files: FilesTest = {
     store.create("step", property, { guide: winter, position: 0, text: "Close the main valve", doneAt: 7 });
     store.create("step", property, { guide: winter, position: 1, text: "Set the heat pump to 8°", about: pump });
     store.create("file", property, { about: pump, upload: "11111111-2222-4333-8444-555555555555", name: "The rating plate", format: "image/jpeg", createdAt: 9 });
+    const filter = store.create("task", property, { name: "Change the filter", about: pump, note: "From the shop in the village", repeat: "months", interval: 3, createdOn: "2026-09-01", createdAt: 10 });
+    store.create("record", property, { text: "Change the filter", about: pump, task: filter, day: "2026-12-01", due: "2026-12-01", by: "Anna", cost: 249.5, note: "The old one was black", createdAt: 11 });
     store.create("contact", property, { name: "Karin Berg", role: "Plumber", phone: "070-123 45 67", email: "karin@example.com", about: pump, note: "Installed it", createdAt: 8 });
   },
 };

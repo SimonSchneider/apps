@@ -9,6 +9,8 @@ What's special about this app. The top of the repository says how to work on eve
 - A thing whose place is gone is still found, under "Without a place". A guide or a contact about something that's gone is still among the property's.
 - **Which steps of a guide are done is synced**, as `doneAt` on each step, so that two people who close the house together see each other's ticks. "Start over" clears them. Steps are in the order of `position`, see `web/platform/order.ts`.
 - **A photo is a `file`, which only has the id of the photo itself** as `upload`. Devices keep the photos and send them by `web/platform/uploads`, and the server has them outside the database, by `uploads` in `server/app.ts`. Devices make photos smaller before they keep them. A `file` never gets another `upload`: a new photo is a new `file`.
+- **When a task is due is never stored.** It follows from the task and the log, by `web/platform/due.ts`, which Chores has too. A line in the log (`record`) with a task is all that says that the task was done. So deleting the line means that it wasn't. Its id is made of the task's and the day, so two people who tick the same task mean the same. `web/src/upkeep.ts` has all of it, for the screens and for the tools.
+- The log stays when a task, a thing or a place is deleted. Tasks go with what they're about.
 - Deleting a place deletes what's in it, and undo brings all of it back. Nothing asks first.
 - `/` opens the property that was open last on the device. `/properties` lists them.
 - **Assistants fill it in** with `server/tools.ts`. When people can write something new in the app, give assistants a tool for it too, and say so in `instructions`, in the README and in `agents` in `web/src/shared.tsx`, which is what people allow.

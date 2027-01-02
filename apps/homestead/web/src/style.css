@@ -816,3 +816,136 @@ textarea {
 .sheet [tabindex="-1"]:focus {
   outline: none;
 }
+
+/* Upkeep and the log */
+
+.late {
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: var(--radius);
+  background: var(--track);
+}
+
+.tabs a {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  border-radius: 0.625rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--muted);
+}
+
+/* The one that shows is the lighter one in the dark look too, where the card is darker than the track. */
+.tabs [aria-current] {
+  color: var(--text);
+  background: light-dark(var(--card), color-mix(in srgb, var(--text) 22%, var(--track)));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+}
+
+.rows .task {
+  gap: 0.25rem;
+}
+
+.task .row-link > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.entry .date {
+  flex: none;
+  width: 3.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.entry > .date + span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.entry .cost {
+  flex: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.entry .count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1875rem;
+  vertical-align: -0.1875rem;
+}
+
+.entry small > .count:not(:first-child) {
+  margin-left: 0.5rem;
+}
+
+.entry .count .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.year {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.year > span {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+
+.way.task-about {
+  margin-bottom: 0.25rem;
+}
+
+/* A number, and what it counts. */
+.between {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 0.5rem;
+}
+
+.days {
+  margin: 1rem 0;
+}
+
+.field > .error {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+/* Buttons that share the width, and go under each other where a phone is too narrow for that. */
+.buttons.fitted {
+  flex-wrap: wrap;
+  justify-content: stretch;
+}
+
+.buttons.fitted > * {
+  flex: 1 1 auto;
+}
+
+main > button.wide + button.wide {
+  margin-top: 0.625rem;
+}

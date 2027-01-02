@@ -3,5 +3,5 @@ import type { Copying } from "platform/transfer.ts";
 
 export const copying: Copying = {
   uploads: { file: "upload" },
-  ids: { place: "random", thing: "random", fact: "random", guide: "random", step: "random", contact: "random", file: "random" },
+  ids: { place: "random", thing: "random", fact: "random", guide: "random", step: "random", contact: "random", file: "random", task: "random", record: "random" },
 };

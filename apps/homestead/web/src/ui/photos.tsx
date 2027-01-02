@@ -14,8 +14,8 @@ const MAX_SIDE = 2560;
 
 type File = Row<"file">;
 
-/** The photos of a place or a thing, and a way to add some. */
-export function Photos({ about, scope }: { about: string; scope: string }) {
+/** The photos of a place, a thing or a line in the log, and a way to add some. The text says what they're for while there are none. */
+export function Photos({ about, scope, text = words.photos.text }: { about: string; scope: string; text?: string }) {
   const store = useStore();
   const { uploads, toast } = useApp();
   const [open, setOpen] = useState<string>();
@@ -43,7 +43,7 @@ export function Photos({ about, scope }: { about: string; scope: string }) {
   return (
     <section>
       <h2>{t.title}</h2>
-      {photos.length === 0 && <p class="lead">{t.text}</p>}
+      {photos.length === 0 && <p class="lead">{text}</p>}
       <ul class="photos">
         {photos.map((photo, i) => (
           <li key={photo.id}>

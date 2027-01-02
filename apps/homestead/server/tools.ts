@@ -262,6 +262,7 @@ function deleteItems(data: Store, scope: string, ids: string[]) {
   const contacts = new Map<string, Row<"contact">>();
   const facts = new Map<string, Row<"fact">>();
   const files = new Map<string, Row<"file">>();
+  const tasks = new Map<string, Row<"task">>();
   const collect = <T extends { id: string }>(into: Map<string, T>, rows: T[]) => rows.forEach((row) => into.set(row.id, row));
   for (const id of ids) {
     const row = data.get("place", id) ?? data.get("thing", id) ?? data.get("contact", id) ?? data.get("fact", id);
@@ -274,12 +275,13 @@ function deleteItems(data: Store, scope: string, ids: string[]) {
       collect(things, all.things);
       collect(facts, all.facts);
       collect(files, all.files);
+      collect(tasks, all.tasks);
     }
   }
-  const all = [files, facts, contacts, things, places];
+  const all = [tasks, files, facts, contacts, things, places];
   for (const rows of all) for (const row of rows.values()) data.remove(row);
   const names = (rows: Map<string, { name: string }>) => [...rows.values()].map((row) => row.name);
-  return { deleted: { places: names(places), things: names(things), contacts: names(contacts), facts: [...facts.values()].map((f) => f.label), photos: files.size } };
+  return { deleted: { places: names(places), things: names(things), contacts: names(contacts), facts: [...facts.values()].map((f) => f.label), photos: files.size, ...(tasks.size > 0 && { tasks: names(tasks) }) } };
 }
 
 // Describing
