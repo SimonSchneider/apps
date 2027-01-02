@@ -8,6 +8,7 @@ import { ContactSheet, GuideSheet, ThingSheet } from "../ui/forms.tsx";
 import { FloorPlan } from "../ui/floor.tsx";
 import { PropertyMap } from "../ui/map.tsx";
 import { aboveThing, Facts, Note, placeUrl, Related } from "../ui/parts.tsx";
+import { Manuals } from "../ui/manuals.tsx";
 import { Photos } from "../ui/photos.tsx";
 import { UpkeepHere } from "../ui/upkeep.tsx";
 import { Icon, Screen, useWide } from "../ui/widgets.tsx";
@@ -92,6 +93,7 @@ export function Thing({ property, id }: { property: string; id: string }) {
       <Facts about={id} scope={property} />
       <UpkeepHere about={thing} />
       <Photos about={id} scope={property} />
+      <Manuals about={id} scope={property} />
       <Note key={id} row={thing} />
       <Related about={id} scope={property} onNew={setSheet} />
       {sheet === "edit" && <ThingSheet scope={property} place={thing.place} thing={thing} onClose={close} />}

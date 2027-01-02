@@ -132,11 +132,22 @@ Each user has a separate on-device database. The device names its user in every 
 
 [sw.ts](../web/platform/sw.ts) caches the app's own files, never data. A new version is fetched in the background. [updates.ts](../web/platform/updates.ts) then loads the page again as soon as that disturbs nobody: on a screen where nothing has been done yet, such as right after opening the app or going to another screen, and only after pending edits are saved locally, timers stop and messages close. So a screen has to keep whatever should survive that in the store, the address or the history.
 
+### Parts that load late
+
+What's large and seldom needed can stay out of the script that every screen waits for. Take it in with `import()`, and the build makes it a script of its own, with a hash in its name, which the page loads when it gets there. The service worker keeps it for offline with the rest. Homestead does that with what shows PDFs.
+
+```ts
+import { part } from "platform/updates.ts";
+const { open } = await part(() => import("./large.ts"));
+```
+
+`part` is for a page that stays open while a new version arrives. The server and the service worker then only have the new version's parts, so one that the page hadn't loaded is gone, and the page loads again as the new version. What it had loaded, it keeps. So don't hold anything in such a part that a screen can't get back from the store or the address.
+
 ### A Web Worker
 
 Work that would keep the page waiting, such as a long calculation, goes in `web/src/worker.ts`. An app that has that file gets it built as a second script, with a hash in its name like the first, which the service worker keeps for offline as well. An app without it is built as before.
 
-[worker.ts](../web/platform/worker.ts) is both ends of it. In the worker, `work` takes the input and sends what it likes, such as progress and results. On the page, `startWork` starts a worker for one piece of work and passes on what it sends, and `cancel` ends it at once. Say what the two send each other with types that both import:
+[worker.ts](../web/platform/worker.ts) is both ends of it. In the worker, `work` takes the input and sends what it likes, such as progress and results. On the page, `startWork` starts a worker for one piece of work and passes on what it sends, and `cancel` ends it at once. A library that talks to its worker in its own way gets one from `bareWorker`, and the app's `worker.ts` is then that library's. Say what the two send each other with types that both import:
 
 ```ts
 // web/src/worker.ts
@@ -150,7 +161,7 @@ work.cancel(); // or: await work.finished
 ```
 
 - **A page runs its own version's worker.** The page takes a copy of the script when it starts, and every worker runs from that copy. A page that stays open while a new version arrives would otherwise have no worker, as the server and the service worker only have the newest one, which may not understand it.
-- **The server's policy has to allow it**: `worker-src 'self' blob:`, where `'self'` is for the service worker. `tests/server/web.test.ts` has a browser start a worker online, offline and across a new version, in Node and in Cloudflare's runtime.
+- **The server's policy has to allow it**: `worker-src 'self' blob:`, where `'self'` is for the service worker. `tests/server/web.test.ts` has a browser start a worker and load a part online, offline and across a new version, in Node and in Cloudflare's runtime.
 - **A worker has no address of its own**, so if it fetches, it needs the whole address: `self.origin + "/api/…"`. It can read the on-device database, but it shouldn't write there: the page's store wouldn't know.
 
 ## The server

@@ -8,6 +8,7 @@ import { byName, pathName } from "../places.ts";
 import { maxLength } from "../schema.ts";
 import { words } from "../words.ts";
 import { useApp, useStore } from "./context.tsx";
+import { PDF } from "./manuals.tsx";
 import { keepPhoto } from "./photos.tsx";
 import { Icon, Sheet, type IconName } from "./widgets.tsx";
 
@@ -177,11 +178,12 @@ function LinkSheet({ guide, onPick, onClose }: { guide: Guide; onPick: (name: st
   const t = words.guides.writing;
   const { scope } = guide;
   const places = store.all("place", scope);
-  const groups: { kind: Linked; title: string; icon: IconName; rows: { id: string; name: string }[] }[] = [
+  const groups: { kind: Linked | "file"; title: string; icon: IconName; rows: { id: string; name: string }[] }[] = [
     { kind: "place", title: words.property.places, icon: "place", rows: places.map((place) => ({ id: place.id, name: pathName(places, place) })) },
     { kind: "thing", title: words.place.things, icon: "thing", rows: store.all("thing", scope) },
     { kind: "guide", title: words.guides.title, icon: "guide", rows: store.all("guide", scope).filter((other) => other.id !== guide.id) },
     { kind: "contact", title: words.contacts.title, icon: "person", rows: store.all("contact", scope) },
+    { kind: "file", title: words.manuals.title, icon: "manual", rows: store.all("file", scope).filter((file) => file.format === PDF && file.name) },
   ];
   const wanted = search.trim().toLocaleLowerCase(words.locale);
   const found = groups.map((group) => ({ ...group, rows: byName(group.rows.filter((row) => row.name.toLocaleLowerCase(words.locale).includes(wanted)), words.locale) })).filter((group) => group.rows.length > 0);

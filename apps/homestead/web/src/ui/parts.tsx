@@ -8,6 +8,7 @@ import { byName, inOrder, kindOf, mayHold, parentOf, pathName, type Place, type 
 import { maxLength } from "../schema.ts";
 import { words } from "../words.ts";
 import { useApp, useStore } from "./context.tsx";
+import { manualUrl, PDF } from "./manuals.tsx";
 import { Icon } from "./widgets.tsx";
 
 export const placeUrl = (place: Pick<Place, "id" | "scope">): string => `/p/${place.scope}/places/${place.id}`;
@@ -30,12 +31,16 @@ export function aboveThing(store: Store, thing: Thing): string {
   return above(place ? placeUrl(place) : `/p/${thing.scope}`, "/p/:property", "/p/:property/map", "/p/:property/places/:id", "/p/:property/places/:id/plan");
 }
 
-/** Above a guide or a contact: what it's about, or else the list that it was opened from. */
+/** Above a guide, a contact or a manual: what it's about, or else the list that it was opened from. */
 export const aboveNote = (scope: string, about: { href: string } | undefined): string =>
   above(about?.href ?? `/p/${scope}`, "/p/:property", "/p/:property/places/:id", "/p/:property/things/:id");
 
-/** Where something that a guide's text links to is opened, if it's on the property. */
-export function linkedUrl(store: Store, scope: string, kind: Linked, id: string): string | undefined {
+/** Where something that a guide's text links to is opened, if it's on the property. Of files, that's a manual. */
+export function linkedUrl(store: Store, scope: string, kind: Linked | "file", id: string): string | undefined {
+  if (kind === "file") {
+    const file = store.get("file", id);
+    return file?.scope === scope && file.format === PDF ? manualUrl(file) : undefined;
+  }
   const row = store.get(kind, id);
   return row?.scope === scope ? { place: placeUrl, thing: thingUrl, guide: guideUrl, contact: contactUrl }[kind](row) : undefined;
 }
