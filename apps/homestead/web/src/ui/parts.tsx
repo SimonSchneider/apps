@@ -3,7 +3,7 @@ import { useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { Link } from "platform/ui/router.tsx";
 import { occasionKey, occasionsOf, stepsOf, type Contact, type Guide } from "../guides.ts";
-import { byName, inOrder, kindOf, mayHold, wayTo, type Place, type Thing } from "../places.ts";
+import { byName, inOrder, kindOf, mayHold, pathName, type Place, type Thing } from "../places.ts";
 import { maxLength } from "../schema.ts";
 import { words } from "../words.ts";
 import { useApp, useStore } from "./context.tsx";
@@ -13,9 +13,6 @@ export const placeUrl = (place: Pick<Place, "id" | "scope">): string => `/p/${pl
 export const thingUrl = (thing: Pick<Thing, "id" | "scope">): string => `/p/${thing.scope}/things/${thing.id}`;
 export const guideUrl = (guide: Pick<Guide, "id" | "scope">): string => `/p/${guide.scope}/guides/${guide.id}`;
 export const contactUrl = (contact: Pick<Contact, "id" | "scope">): string => `/p/${contact.scope}/contacts/${contact.id}`;
-
-/** "Main house › Hall", for where something is. */
-export const pathName = (places: readonly Place[], place: Place): string => [...wayTo(places, place), place].map((p) => p.name).join(" › ");
 
 /** Places to open, each with what's in it. */
 export function PlaceRows({ places }: { places: Place[] }) {

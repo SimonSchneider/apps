@@ -11,11 +11,11 @@ export const files: FilesTest = {
     const hall = store.create("place", property, { name: "Hall", inside: house, kind: "room", createdAt: 2 });
     const pump = store.create("thing", property, { name: "Heat pump", place: hall, make: "Nibe", model: "F2040-8", serial: "0123", bought: "2021-06-14", warrantyUntil: "2026-06-14", note: "Serviced every other year", createdAt: 3 });
     store.create("fact", property, { about: pump, label: "Filter", value: "G4, 250 × 300 mm", createdAt: 4 });
-    store.create("fact", property, { about: house, label: "Wall paint", value: "Falu red", createdAt: 5 });
+    store.create("fact", property, { about: house, label: "Wall paint", value: "Falu red", guests: true, createdAt: 5 });
     const winter = store.create("guide", property, { name: "Closing for winter", about: house, occasion: "Winter", createdAt: 6 });
     store.create("step", property, { guide: winter, position: 0, text: "Close the main valve", doneAt: 7 });
     store.create("step", property, { guide: winter, position: 1, text: "Set the heat pump to 8°", about: pump });
     store.create("file", property, { about: pump, upload: "11111111-2222-4333-8444-555555555555", name: "The rating plate", format: "image/jpeg", createdAt: 9 });
-    store.create("contact", property, { name: "Karin Berg", role: "Plumber", phone: "070-123 45 67", email: "karin@example.com", about: pump, note: "Installed it", createdAt: 8 });
+    store.create("contact", property, { name: "Karin Berg", role: "Plumber", phone: "070-123 45 67", email: "karin@example.com", about: pump, note: "Installed it", guests: true, createdAt: 8 });
   },
 };

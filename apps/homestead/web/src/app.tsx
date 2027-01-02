@@ -5,6 +5,7 @@ import { match, usePath } from "platform/ui/router.tsx";
 import { showToast, Toasts } from "platform/ui/toast.tsx";
 import { Account } from "./screens/Account.tsx";
 import { Contact } from "./screens/Contact.tsx";
+import { Guests } from "./screens/Guests.tsx";
 import { Guide } from "./screens/Guide.tsx";
 import { Missing } from "./screens/Missing.tsx";
 import type { Session } from "./session.ts";
@@ -34,6 +35,7 @@ function CurrentScreen(props: { onJoined: () => void }) {
   if (path === "/properties") return <Properties />;
   if ((params = match("/p/:id", path))) return <Property key={path} id={params["id"]!} />;
   if ((params = match("/p/:id/sharing", path))) return <Sharing key={path} id={params["id"]!} />;
+  if ((params = match("/p/:id/guests", path))) return <Guests key={path} id={params["id"]!} />;
   if ((params = match("/p/:property/places/:id", path))) return <Place key={path} property={params["property"]!} id={params["id"]!} />;
   if ((params = match("/p/:property/things/:id", path))) return <Thing key={path} property={params["property"]!} id={params["id"]!} />;
   if ((params = match("/p/:property/guides/:id", path))) return <Guide key={path} property={params["property"]!} id={params["id"]!} />;

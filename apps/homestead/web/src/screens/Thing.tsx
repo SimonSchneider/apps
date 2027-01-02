@@ -2,9 +2,10 @@ import { useState } from "preact/hooks";
 import { Link } from "platform/ui/router.tsx";
 import { useStore } from "../ui/context.tsx";
 import { ContactSheet, GuideSheet, ThingSheet } from "../ui/forms.tsx";
-import { Facts, Note, pathName, placeUrl, Related } from "../ui/parts.tsx";
+import { Facts, Note, placeUrl, Related } from "../ui/parts.tsx";
 import { Photos } from "../ui/photos.tsx";
 import { Icon, Screen } from "../ui/widgets.tsx";
+import { pathName } from "../places.ts";
 import { day, words } from "../words.ts";
 import { Missing } from "./Missing.tsx";
 

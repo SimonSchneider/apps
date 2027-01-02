@@ -30,6 +30,16 @@ function SharingOf({ property }: { property: Row<"property"> }) {
 
       <People sharing={sharing} name={property.name} user={user?.id} />
 
+      {store.can("editor", property.id) && (
+        <>
+          <h2>{words.guests.title}</h2>
+          <p class="lead">{words.guests.text}</p>
+          <Link href={`/p/${property.id}/guests`} class="button wide">
+            {words.guests.open}
+          </Link>
+        </>
+      )}
+
       <Link href="/properties" class="button wide below">
         {t.all}
       </Link>

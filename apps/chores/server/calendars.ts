@@ -5,7 +5,7 @@ import { NotFound } from "../../../server/errors.ts";
 import { json, nothing } from "../../../server/http.ts";
 import { hashToken, newId, newToken } from "../../../server/secrets.ts";
 import type { Store } from "../../../server/store.ts";
-import { defaults, type Types } from "../web/src/schema.ts";
+import type { Types } from "../web/src/schema.ts";
 import { add } from "../web/src/days.ts";
 import { nextDue, type LastDone } from "../web/src/due.ts";
 
@@ -34,11 +34,7 @@ function toCalendar(store: Store, token: string): string {
   const { db } = store;
   const link = first<{ user_id: string; scope_id: string }>(db, "UPDATE calendars SET used_at = ? WHERE hash = ? RETURNING user_id, scope_id", store.now(), hashToken(token));
   if (!link || !store.role(link.user_id, link.scope_id)) throw new NotFound();
-  const all = <T extends keyof Types>(type: T) =>
-    db.all<{ id: string; fields: string }>("SELECT id, fields FROM entities WHERE scope_id = ? AND type = ? AND NOT deleted ORDER BY id", link.scope_id, type).map(({ id, fields }) => {
-      const known = Object.entries(JSON.parse(fields)).filter(([, value]) => value !== null);
-      return { ...defaults[type], ...Object.fromEntries(known), id } as Types[T] & { id: string };
-    });
+  const all = <T extends keyof Types>(type: T) => store.rowsIn(link.scope_id, type);
 
   const dones = new Map<string, { last: LastDone; count: number }>();
   for (const done of all("done")) {

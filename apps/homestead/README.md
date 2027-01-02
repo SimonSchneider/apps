@@ -8,6 +8,7 @@ Everything about a property with several buildings in one place, for those who l
 - **Photos** of a thing or a place, such as the rating plate or where the valve is. Every device keeps all of them, so they're there without a connection, also on a screen that it never opened.
 - **Guides** say how something is done, step by step: closing for winter, lighting the stove. Tick the steps off while doing it, and everyone in the property sees how far it's come. A step can lead to the thing that it's about.
 - **Contacts** are who to call, such as the plumber, with a button that calls them.
+- **Guests** scan a QR code that an owner prints, and see what was chosen for them, such as where the fire extinguisher is and who to call. They need no account. The code can be turned off at any time.
 - It's in **English and Swedish**. It follows the phone's language, and Account has the choice.
 
 Manuals, upkeep, search and a map are on their way.
