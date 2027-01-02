@@ -1,12 +1,15 @@
 // The map: the buildings drawn as a model, to open by tapping them.
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import type { Store } from "platform/sync/store.ts";
 import { Link } from "platform/ui/router.tsx";
 import { drawAlone, drawMap, type Scene, type Stroke } from "../drawing.ts";
 import type { OpeningShape, Plot, Point, Shape, Wall } from "../shapes.ts";
+import { spotOf, type Spot } from "../plans.ts";
 import { words } from "../words.ts";
 import { useStore } from "./context.tsx";
-import { placeUrl } from "./parts.tsx";
+import { Dot } from "./floor.tsx";
+import { placeUrl, thingUrl } from "./parts.tsx";
 import { Icon } from "./widgets.tsx";
 
 /** How wide an element is, for drawing in its pixels, so that text and lines are as large as they say. */
@@ -83,7 +86,7 @@ function useTurns(property: string): [number, () => void] {
 }
 
 let canvas: CanvasRenderingContext2D | null | undefined;
-function widthOf(label: string): number {
+export function widthOf(label: string): number {
   canvas ??= document.createElement("canvas").getContext("2d");
   if (!canvas) return label.length * 7.5;
   canvas.font = "600 13px system-ui, sans-serif";
@@ -115,12 +118,23 @@ function fitting(labels: Label[], { width, height }: View): (Label & { x: number
   return placed;
 }
 
-/** A property's map. selected is the building that's open next to it. */
+/** The things outdoors that have a spot. */
+export function outdoorSpots(store: Store, property: string): Spot[] {
+  const places = store.all("place", property);
+  return store.all("thing", property).flatMap((thing) => {
+    const spot = spotOf(places, thing);
+    return spot && !spot.building ? [spot] : [];
+  });
+}
+
+/** A property's map. selected is the building or the thing that's open next to it. */
 export function PropertyMap({ property, plot, selected, children }: { property: string; plot: Plot; selected?: string | undefined; children?: ComponentChildren }) {
   const store = useStore();
   const [element, width] = useWidth();
   const [turns, turn] = useTurns(property);
-  const scene = useMemo(() => drawMap(plot, { turns }), [plot, turns]);
+  const spots = outdoorSpots(store, property);
+  const where = JSON.stringify(spots.map((s) => s.at));
+  const scene = useMemo(() => drawMap(plot, { turns, spots: JSON.parse(where) as Point[] }), [plot, turns, where]);
   const view = fit(scene, width, 0.85);
   const places = new Map(plot.buildings.map((b) => [b.place.id, b]));
   const areas = scene.ground.flatMap((stroke) => {
@@ -137,6 +151,10 @@ export function PropertyMap({ property, plot, selected, children }: { property: 
     ...areas.map(({ place, stroke: { points } }) => {
       const middle = points.map(view.at).reduce(([x, y], p) => [x + p[0] / points.length, y + p[1] / points.length], [0, 0]);
       return { id: place.id, name: place.name, at: [middle[0]!, middle[1]! + LABEL / 2] as Point, weight: place.id === selected ? 1e6 : 0, href: placeUrl(place) };
+    }),
+    ...spots.filter((s) => s.thing.id === selected).map(({ thing, at }) => {
+      const [x, y] = view.at(scene.at(at));
+      return { id: thing.id, name: thing.name, at: [x, y - 8] as Point, weight: 1e6, href: thingUrl(thing) };
     }),
   ];
   return (
@@ -157,6 +175,14 @@ export function PropertyMap({ property, plot, selected, children }: { property: 
           return (
             <Link key={id} href={placeUrl(building.place)} class="building" aria-label={building.place.name} aria-current={id === selected ? "true" : undefined}>
               {drawn}
+            </Link>
+          );
+        })}
+        {spots.map(({ thing, at }) => {
+          const [cx, cy] = view.at(scene.at(at));
+          return (
+            <Link key={thing.id} href={thingUrl(thing)} aria-label={thing.name}>
+              <Dot cx={cx} cy={cy} here={thing.id === selected} />
             </Link>
           );
         })}

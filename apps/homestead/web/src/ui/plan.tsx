@@ -3,8 +3,11 @@
 import type { ComponentChildren } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { edgeOf, lying } from "../drawing.ts";
+import type { Thing } from "../places.ts";
+import type { Spot } from "../plans.ts";
 import { corners, GROUNDS, grown, round, spanOf, type Box, type GroundShape, type Plot, type Point } from "../shapes.ts";
 import { words } from "../words.ts";
+import { Dot } from "./floor.tsx";
 import { useWidth } from "./map.tsx";
 
 export interface PlanView {
@@ -115,8 +118,8 @@ export function Draggable(props: { view: PlanView; label: string; class?: string
 export const nudged = ([x, y]: Point, [dx, dy]: Point): Point => [round(Math.round((x + dx) * 10) / 10), round(Math.round((y + dy) * 10) / 10)];
 
 /** What a plan of a property shows, with room to drag things out of it. near is only what's around the buildings. */
-export function plotBox(plot: Plot, near = false): Box {
-  const all = spanOf([...plot.buildings.flatMap((b) => corners(b.shape)), ...(near ? [] : plot.ground.flatMap((g) => g.points))]) ?? { x0: 0, y0: 0, x1: 0, y1: 0 };
+export function plotBox(plot: Plot, near = false, spots: readonly Spot[] = []): Box {
+  const all = spanOf([...spots.map((s) => s.at), ...plot.buildings.flatMap((b) => corners(b.shape)), ...(near ? [] : plot.ground.flatMap((g) => g.points))]) ?? { x0: 0, y0: 0, x1: 0, y1: 0 };
   const more = Math.max(6, 15 - Math.max(all.x1 - all.x0, all.y1 - all.y0) / 2);
   return grown(all, more);
 }
@@ -133,13 +136,16 @@ interface PlotPlanProps {
   corner?: number | undefined;
   onCorner?: (corner: number) => void;
   onTap?: ((point: Point) => void) | undefined;
+  /** Things outdoors, which can be dragged if onMoveThing says what to do then. */
+  spots?: readonly Spot[];
+  onMoveThing?: (thing: Thing, to: Point) => void;
   children?: (view: PlanView) => ComponentChildren;
 }
 
 export function PlotPlan(props: PlotPlanProps) {
   const { plot, selected, onMoveGround } = props;
   const [drag, setDrag] = useState<{ id: string; by: Point; corner?: number }>();
-  const box = plotBox(plot, props.only !== undefined);
+  const box = plotBox(plot, props.only !== undefined, props.spots);
   const moved = (ground: GroundShape): Point[] =>
     drag?.id !== ground.id ? ground.points : ground.points.map((p, i) => (drag.corner === undefined || drag.corner === i ? nudged(p, drag.by) : p));
   const move = (id: string, by: Point, done: boolean, save: () => void, corner?: number) => {
@@ -202,6 +208,24 @@ export function PlotPlan(props: PlotPlanProps) {
               >
                 {box}
               </Draggable>
+            );
+          })}
+          {props.spots?.map(({ thing, at }) => {
+            const [cx, cy] = view.at(drag?.id === thing.id ? nudged(at, drag.by) : at);
+            const dot = <Dot cx={cx} cy={cy} here={thing.id === selected} />;
+            return props.onMoveThing && !props.onTap ? (
+              <Draggable
+                key={thing.id}
+                view={view}
+                label={words.map.move(thing.name)}
+                pressed={thing.id === selected}
+                onSelect={() => props.onSelect?.(thing.id)}
+                onMove={(by, done) => move(thing.id, by, done, () => props.onMoveThing!(thing, nudged(at, by)))}
+              >
+                {dot}
+              </Draggable>
+            ) : (
+              <g key={thing.id}>{dot}</g>
             );
           })}
           {chosen && onMoveGround && !props.onTap && (

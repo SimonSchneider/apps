@@ -96,7 +96,7 @@ test("an agent deletes a place with all that's in it", async () => {
   await anna.sync(anna.write("file", property, "file-aaaaaa", { about: pump!.id, upload: "upload-aaaa", name: "The plate", format: "image/jpeg", createdAt: 1 }));
   await assert.rejects(use("delete_items", { ids: [house!.id, "no-such-id"] }), /Nothing was deleted/);
   assert.deepEqual(await use("delete_items", { ids: [pump!.id, house!.id, barn!.facts[0]!.id] }), {
-    deleted: { places: ["House", "Hall"], things: ["Pump"], contacts: [], facts: ["Filter", "Roof"], photos: 1 },
+    deleted: { places: ["House", "Hall"], things: ["Pump"], contacts: [], guides: [], facts: ["Filter", "Roof"], photos: 1 },
   });
   assert.deepEqual(names((await read()).places), [["Barn"]]);
   const { entities } = await anna.backup<{ entities: { type: string }[] }>();
@@ -114,6 +114,7 @@ test("an agent can do what its user can", async () => {
     ["set_places", { places: [{ name: "Shed" }] }],
     ["set_things", { things: [{ name: "Saw" }] }],
     ["set_contacts", { contacts: [{ name: "Karin" }] }],
+    ["set_guides", { guides: [{ name: "Winter" }] }],
     ["delete_items", { ids: [barn!.id] }],
   ] as const;
   for (const [tool, args] of tries) {
@@ -125,4 +126,77 @@ test("an agent can do what its user can", async () => {
   const { id: other } = await anna.use<{ id: string }>("set_property", { name: "The flat" });
   await assert.rejects(anna.use("set_places", { property: other, places: [{ name: "Loft", inside: barn!.id }] }), /no place/);
   await assert.rejects(anna.use("delete_items", { property: other, ids: [barn!.id] }), /Nothing was deleted/);
+});
+
+interface Guide {
+  id: string;
+  name: string;
+  version: string;
+  text: string;
+  steps: { number: number; step: string; done: boolean }[];
+}
+
+test("an agent writes a guide, changes it and ticks it off", async () => {
+  const { anna, property, use, things } = await home();
+  const [pump] = await things({ name: "Pump" });
+  const guides = async (...guides: object[]) => (await use<{ guides: Guide[] }>("set_guides", { guides })).guides;
+  const readAll = async (id: string) => (await anna.use<{ guides: Guide[] }>("read_guides", { ids: [id] })).guides[0]!;
+  const [guide] = await guides({ name: "Closing", occasion: "Winter", text: `## Water\n- [ ] Drain the **[pump](thing:${pump!.id})**\n- [ ] Open the taps\n` });
+  const { id } = guide!;
+  assert.deepEqual(guide!.steps, [{ number: 1, step: "Drain the pump", done: false }, { number: 2, step: "Open the taps", done: false }]);
+  const tree = await use<{ guides: object[] }>("read_property");
+  assert.deepEqual(tree.guides, [{ id, name: "Closing", occasion: "Winter" }]);
+  // It's found from what it links to.
+  assert.deepEqual((await anna.use<{ found: { guides: object[] }[] }>("read_details", { ids: [pump!.id] })).found[0]!.guides, [{ id, name: "Closing" }]);
+
+  const tick = (args: object) => use<Guide>("tick_steps", { guide: id, ...args });
+  const done = async () => (await readAll(id)).steps.map((s) => s.done);
+  await tick({ steps: [{ number: 2, step: "Open the taps" }], done: true });
+  assert.deepEqual(await done(), [false, true]);
+  await assert.rejects(tick({ steps: [{ number: 1, step: "Open the taps" }], done: true }), /Step 1 isn't/);
+  await assert.rejects(tick({ done: true }), /which steps/);
+
+  // A step keeps its tick when others are written around it.
+  const text = `- [ ] Call the neighbour\n${guide!.text}`;
+  await assert.rejects(guides({ id, text }), /isn't the version/);
+  const [changed] = await guides({ id, text, version: guide!.version });
+  assert.deepEqual(await done(), [false, false, true]);
+  await assert.rejects(guides({ id, text: "- [ ] Nothing", version: guide!.version }), /isn't the version/);
+  await tick({ done: false });
+  assert.deepEqual(await done(), [false, false, false]);
+
+  // A photo that someone put in stays.
+  const shown = `${changed!.text}\n\n![The cock](file:file-aaaaaa)`;
+  await anna.sync(anna.write("file", property, "file-aaaaaa", { about: id, upload: "upload-aaaa", format: "image/jpeg" }), anna.write("guide", property, id, { text: shown }));
+  const { version } = await readAll(id);
+  for (const [wrong, why] of [
+    ["No photo", /would delete photos/],
+    ["", /all of the text/],
+    [`${shown}\n![x](file:other)`, /Only the user can add photos/],
+    [`${shown}\n**[x](thing:no-such-id)**`, /no thing with that id/],
+  ] as const) await assert.rejects(guides({ id, text: wrong, version }), why);
+  assert.equal((await readAll(id)).text, shown);
+  // Without the text, it takes no version. What it links to can go, and it can still be changed.
+  await guides({ id, name: "Closing for winter" });
+  await use("delete_items", { ids: [pump!.id] });
+  await guides({ id, text: `Hi\n\n${shown}`, version });
+
+  const { deleted } = await use<{ deleted: object }>("delete_items", { ids: [id] });
+  assert.deepEqual(deleted, { places: [], things: [], contacts: [], guides: ["Closing for winter"], facts: [], photos: 1 });
+  const { entities } = await anna.backup<{ entities: { type: string }[] }>();
+  assert.deepEqual(entities.map((e) => e.type), ["property"]);
+});
+
+test("an agent changes a guide from before guides had a text", async () => {
+  const { anna, property, use } = await home();
+  await anna.sync(
+    anna.write("guide", property, "guide-aaaaa", { name: "Closing" }),
+    anna.write("step", property, "step-aaaaaa", { guide: "guide-aaaaa", position: 0, text: "Drain", doneAt: 5 }),
+    anna.write("step", property, "step-bbbbbb", { guide: "guide-aaaaa", position: 1, text: "Lock" }),
+  );
+  const { guides } = await anna.use<{ guides: Guide[] }>("read_guides", { ids: ["guide-aaaaa"] });
+  const [{ text, version, steps }] = guides as [Guide];
+  assert.deepEqual([text, steps.map((s) => s.done)], ["- [ ] Drain\n- [ ] Lock", [true, false]]);
+  const changed = await use<{ guides: Guide[] }>("set_guides", { guides: [{ id: "guide-aaaaa", text: `${text}\n- [ ] Leave`, version }] });
+  assert.deepEqual(changed.guides[0]!.steps.map((s) => [s.step, s.done]), [["Drain", true], ["Lock", false], ["Leave", false]]);
 });
