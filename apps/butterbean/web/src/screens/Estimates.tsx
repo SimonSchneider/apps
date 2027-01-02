@@ -1,7 +1,7 @@
 // What a recipe's ingredients add up to, in calories and in kronor.
 import { useState } from "preact/hooks";
 import { meaning } from "../lists.ts";
-import { offersOn, myBranches, type Offers } from "../offers/offers.ts";
+import { offersOn, myBranches } from "../offers/offers.ts";
 import { comparable, estimateCost, formatShare, priceName, roundCost, savePrice, savings, type Cost as Estimate, type CostLine } from "../recipes/cost.ts";
 import { estimateEnergy, roundEnergy, statedEnergy } from "../recipes/energy.ts";
 import { servingOf, parseIngredient, scaleIngredient } from "../recipes/ingredient.ts";
@@ -67,11 +67,6 @@ export function useCost(ingredients: Pick<Line, "text" | "heading">[], book: str
   const unpriced = estimateCost(ingredients, book, { prices: sources.prices, meaning: sources.meaning }).lines.filter((l) => l.kronor === undefined);
   const regular = useRegularPrices(unpriced.map((l) => priceName(l.meant)));
   return estimateCost(ingredients, book, { ...sources, regular: (name, variety) => regular.of(name, variety), pack: (name, size) => regular.pack(name, size) });
-}
-
-/** Whether what's shown needs the credit for Primat's prices or offers. */
-export function needsCredit(cost: Estimate, offers: Offers): boolean {
-  return cost.lines.some((l) => l.regular || (l.offer && offers.status(l.offer.shop)?.credit));
 }
 
 export function formatCost(kronor: number): string {

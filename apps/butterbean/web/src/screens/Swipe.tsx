@@ -12,10 +12,10 @@ import type { Row, Store } from "platform/sync/store.ts";
 import { useOffers, useStore } from "../ui/context.tsx";
 import { Photo } from "../ui/photo.tsx";
 import { Link, navigate } from "platform/ui/router.tsx";
-import { count, Credit, Icon, Screen, Sheet, Stars } from "../ui/widgets.tsx";
+import { count, Icon, Screen, Sheet, Stars } from "../ui/widgets.tsx";
 import { useWide } from "../ui/wide.ts";
 import { FromHome } from "./AtHome.tsx";
-import { needsCredit, useCost } from "./Estimates.tsx";
+import { useCost } from "./Estimates.tsx";
 import { Facts, takenOff } from "./Facts.tsx";
 import { Missing } from "./Missing.tsx";
 import { RuledIngredient } from "./Rules.tsx";
@@ -414,7 +414,6 @@ function Card(props: {
 /** Just what helps to decide. The ingredients are a tap away. */
 function Summary(props: { recipe: Row<"recipe">; home: string | undefined; reasons: string[]; stars: number | undefined }) {
   const store = useStore();
-  const offers = useOffers();
   const { recipe, reasons, stars } = props;
   const used = applyRules(store, wholeRecipe(store, recipe.id)?.ingredients ?? []).filter((i) => !i.skip);
   const cost = useCost(used, recipe.scope);
@@ -430,7 +429,6 @@ function Summary(props: { recipe: Row<"recipe">; home: string | undefined; reaso
           {stars !== undefined && <Stars value={stars} />} {reasons.join(" · ")}
         </p>
       )}
-      {needsCredit(cost, offers) && <Credit />}
     </div>
   );
 }
@@ -502,7 +500,6 @@ function Look(props: { recipe: string; onOpen: (recipe: string) => void; onClose
             </li>
           ))}
         </ul>
-        {shops.some((s) => offers.status(s)?.credit) && <Credit />}
       </div>
       <div class="buttons">
         <button type="button" onClick={() => props.onOpen(recipe.id)}>

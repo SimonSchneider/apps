@@ -7,12 +7,12 @@ import { formatServings, ratings, removeRecipe, webAddress } from "../recipes/re
 import { wholeRecipe, type PartIngredient, type Subrecipe } from "../recipes/subrecipes.ts";
 import { savedCooking } from "../session.ts";
 import type { Row } from "platform/sync/store.ts";
-import { useApp, useOffers, useStore } from "../ui/context.tsx";
+import { useApp, useStore } from "../ui/context.tsx";
 import { Photo } from "../ui/photo.tsx";
 import { BackLink, goBack, Link } from "platform/ui/router.tsx";
-import { Credit, Icon, Screen, Stars } from "../ui/widgets.tsx";
+import { Icon, Screen, Stars } from "../ui/widgets.tsx";
 import { useWide } from "../ui/wide.ts";
-import { Calories, Cost, needsCredit, useCost } from "./Estimates.tsx";
+import { Calories, Cost, useCost } from "./Estimates.tsx";
 import { Facts, takenOff } from "./Facts.tsx";
 import { Missing } from "./Missing.tsx";
 import { OtherVersions } from "./OtherVersions.tsx";
@@ -160,7 +160,6 @@ export function Recipe(props: { id: string }) {
             )}
             <Calories recipe={recipe} ingredients={used} factor={servings / usual} />
             <Cost recipe={recipe} ingredients={used} factor={servings / usual} canEdit={canEdit} />
-            <PriceCredit recipe={recipe} ingredients={used} />
             {shopping && <Shopping dishes={[{ id: recipe.id, ingredients: ingredients.filter((i) => !i.heading), factor: servings / usual }]} onClose={() => setShopping(false)} />}
             {adding && <AddSubrecipe recipe={recipe} onClose={() => setAdding(false)} />}
             {changed && <ChangeSubrecipe link={changed} factor={servings / usual} onClose={() => setChanging(undefined)} />}
@@ -261,12 +260,6 @@ function Ingredients(props: { recipe: Row<"recipe">; lines: Ruled<PartIngredient
       )}
     </ul>
   );
-}
-
-/** Outside the estimate that opens, as the facts at the top show prices too. */
-function PriceCredit(props: Used) {
-  const offers = useOffers();
-  return needsCredit(useCost(props.ingredients, props.recipe.scope), offers) ? <Credit /> : null;
 }
 
 /** How many servings to show, when coming from the calendar or going on to cook. */

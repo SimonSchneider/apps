@@ -2500,15 +2500,6 @@ main:has(.swipe, .days) {
   background: none;
 }
 
-.suggestion-text .credit {
-  font-size: 0.8125rem;
-  color: #d3dccf;
-}
-
-.suggestion-text .credit a {
-  color: inherit;
-}
-
 .suggestion-text .reason {
   display: -webkit-box;
   overflow: hidden;
