@@ -3,7 +3,7 @@ import type { Copying } from "platform/transfer.ts";
 import { tickId } from "./guides.ts";
 
 export const copying: Copying = {
-  uploads: { file: "upload" },
+  uploads: { file: ["upload", "words"] },
   // What a guide's text links to is another thing in the copy.
   idsWithin: { guide: ["text"] },
   ids: {

@@ -14,6 +14,7 @@ import type { Session } from "./session.ts";
 import { Place } from "./screens/Place.tsx";
 import { Plan } from "./screens/Plan.tsx";
 import { Properties, Start } from "./screens/Properties.tsx";
+import { Search } from "./screens/Search.tsx";
 import { Property } from "./screens/Property.tsx";
 import { LogEntry } from "./screens/LogEntry.tsx";
 import { Shape } from "./screens/Shape.tsx";
@@ -41,6 +42,7 @@ function CurrentScreen(props: { onJoined: () => void }) {
   if (path === "/") return <Start />;
   if (path === "/properties") return <Properties />;
   if ((params = match("/p/:id", path))) return <Property key={path} id={params["id"]!} />;
+  if ((params = match("/p/:id/search", path))) return <Search key={path} id={params["id"]!} />;
   if ((params = match("/p/:id/sharing", path))) return <Sharing key={path} id={params["id"]!} />;
   if ((params = match("/p/:id/guests", path))) return <Guests key={path} id={params["id"]!} />;
   if ((params = match("/p/:property/places/:id", path))) return <Place key={path} property={params["property"]!} id={params["id"]!} />;

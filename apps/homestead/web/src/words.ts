@@ -106,6 +106,19 @@ export interface Words {
       unsent: (n: number) => string;
     };
   };
+  search: {
+    title: string;
+    /** What the field says it's for, with the property's name. */
+    label: (property: string) => string;
+    hint: string;
+    nothing: string;
+    page: (n: number) => string;
+    morePages: (n: number) => string;
+    /** Under a kind that has more than are shown. */
+    more: (n: number) => string;
+    /** While the text of manuals is being read, for the first search after they were added. */
+    reading: (n: number) => string;
+  };
   manuals: {
     title: string;
     text: string;

@@ -29,10 +29,11 @@ export interface Copying {
    */
   idsWithin?: { [T in TypeName]?: readonly string[] };
   /**
-   * The fields that have the id of a photo or another file: { file: "upload" }.
-   * Those are saved along. They keep their ids in a copy, as a file never changes.
+   * The fields that have the id of a photo or another file: { file: "upload" },
+   * or several of a type: { file: ["upload", "words"] }. Those are saved along.
+   * They keep their ids in a copy, as a file never changes.
    */
-  uploads?: { [T in TypeName]?: string };
+  uploads?: { [T in TypeName]?: string | readonly string[] };
   /** Types that tell the app's files from before they said whose they are. Without any there are none. */
   marks?: readonly TypeName[];
   /** Changes what's read from a file, or leaves it out. Values already are of the right kind. */
@@ -59,10 +60,12 @@ export function saveAll(store: Store, scopes?: readonly string[]): SavedFile {
 
 /** The ids of the photos and other files that saved things refer to. */
 export function uploadsOf(entities: readonly Saved[], fields: Copying["uploads"] = {}): string[] {
-  const ids = entities.flatMap((e) => {
-    const id = e.fields[(fields as Record<string, string>)[e.type] ?? ""];
-    return typeof id === "string" && VALID_ID.test(id) ? [id] : [];
-  });
+  const ids = entities.flatMap((e) =>
+    [(fields as Record<string, string | readonly string[]>)[e.type] ?? []].flat().flatMap((field) => {
+      const id = e.fields[field];
+      return typeof id === "string" && VALID_ID.test(id) ? [id] : [];
+    }),
+  );
   return [...new Set(ids)];
 }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { inlineOf, itemsOf, plainText, readInline, readMarkdown, type Block, type Inline } from "../markdown.ts";
+import { inlineOf, itemsOf, linesOf, plainText, readInline, readMarkdown, type Block, type Inline } from "../markdown.ts";
 
 /** Short for what was read: text as it is, and the rest by what it is. */
 const brief = (parts: readonly Inline[]): unknown[] =>
@@ -96,6 +96,11 @@ test("an address by itself is a link, without what ends the sentence", () => {
 test("everything in a text can be found, also in lists", () => {
   const blocks = readMarkdown("See [a](thing:1).\n\n- **[b](place:2)**\n  - ![c](file:3)\n\n# [d](guide:4)");
   assert.deepEqual(inlineOf(blocks).flatMap((part) => (part.kind === "link" ? [part.href] : part.kind === "image" ? [part.src] : [])), ["thing:1", "place:2", "file:3", "guide:4"]);
+});
+
+test("a text is its plain words, line by line, without the addresses of its links", () => {
+  const text = "## Water\nClose the **main** valve in the [hall](place:abc).\n- [ ] Stop the [pump](thing:def)\n  - It's ![the red one](file:ghi)\n1. Lock up";
+  assert.deepEqual(linesOf(readMarkdown(text)), ["Water", "Close the main valve in the hall.", "Stop the pump", "It's the red one", "Lock up"]);
 });
 
 test("nothing that people write makes it hang or fail", () => {

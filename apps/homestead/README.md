@@ -14,12 +14,11 @@ Everything about a property with several buildings in one place, for those who l
 - **Floor plans** show a building's rooms, doors and stairs, a floor at a time, with a dot for each thing that has a spot there, so that anyone can find the main valve or the fuse box. Things outdoors have their spot on the map.
 - **Contacts** are who to call, such as the plumber, with a button that calls them.
 - **Guests** scan a QR code that an owner prints, and see what was chosen for them: guides, where the fire extinguisher is, and who to call. They need no account, and can report a problem, which everyone in the property then sees. The code can be turned off at any time.
+- **Search** finds all of it by the words you type: a name, a serial number, a line of a guide or of the log, and what a manual says, with the page to open it at. It works without a connection, also in manuals that the device never opened.
 - **AI assistants** such as Claude can [fill in your property](#let-an-assistant-fill-it-in), if you let them.
 - It's in **English and Swedish**. It follows the phone's language, and Account has the choice.
 
-Search is on its way.
-
-A few PDFs don't look right yet: scans in the formats JBIG2 and JPEG 2000 come out without their pictures, and text in a font that the PDF doesn't carry is shown in another one. Save a copy and open it in another app.
+A few PDFs don't look right yet: scans in the formats JBIG2 and JPEG 2000 come out without their pictures, and text in a font that the PDF doesn't carry is shown in another one. Save a copy and open it in another app. A scan is pictures of pages, so search finds it by its name only.
 
 ## Writing a guide
 

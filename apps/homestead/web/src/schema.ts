@@ -278,8 +278,10 @@ export const schema = define({
       upload: text(64),
       /** What it shows, in people's own words. */
       name: text(200),
-      /** What kind of file it is, as a MIME type: "image/jpeg". */
+      /** What kind of file it is, as a MIME type: "image/jpeg". A manual is "application/pdf". */
       format: text(100),
+      /** For a manual: the id of the file with its text, for search, or "" until a device has read it. See manuals.ts. */
+      words: text(64),
       createdAt: number(),
     },
   },

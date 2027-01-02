@@ -89,6 +89,16 @@ export const sv: Words = {
     valueHint: "G4, 250 × 300 mm",
     deleteLabel: (label) => `Ta bort ${label}`,
   },
+  search: {
+    title: "Sök",
+    label: (property) => `Sök i ${property}`,
+    hint: "Ett namn, ett serienummer, ett ord ur en guide eller en manual: den letar i allt som finns på fastigheten.",
+    nothing: "Inget här har det.",
+    page: (n) => `Sida ${n}`,
+    morePages: (n) => (n === 1 ? "och på 1 sida till" : `och på ${n} sidor till`),
+    more: (n) => `${n} till. Ett ord till ger färre träffar.`,
+    reading: (n) => (n === 1 ? "Läser 1 manual, för att leta i den också…" : `Läser ${n} manualer, för att leta i dem också…`),
+  },
   manuals: {
     title: "Manualer",
     text: "Manualer, ritningar och andra papper, som PDF. Varje enhet sparar dem, så de finns även utan uppkoppling.",

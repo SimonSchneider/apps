@@ -12,7 +12,7 @@ const saved: SavedFile = {
   entities: [
     { id: "property-1", type: "property", scope: "property-1", fields: { name: "Hjälmaren ✓" } },
     { id: "file-aaaaa", type: "file", scope: "property-1", fields: { upload: "upload-aaa" } },
-    { id: "file-bbbbb", type: "file", scope: "property-1", fields: { upload: "upload-bbb" } },
+    { id: "file-bbbbb", type: "file", scope: "property-1", fields: { upload: "upload-bbb", words: "upload-ccc" } },
     { id: "file-ccccc", type: "file", scope: "property-1", fields: { upload: "upload-aaa" } },
     { id: "thing-aaaa", type: "thing", scope: "property-1", fields: { upload: "upload-zzz" } },
     { id: "file-ddddd", type: "file", scope: "property-1", fields: { upload: "../../etc" } },
@@ -24,6 +24,8 @@ const uploads = { read: async (id: string) => photos.get(id) };
 test("a file has the photos that its things refer to, once each, and says which it lacks", async () => {
   assert.deepEqual(uploadsOf(saved.entities, fields), ["upload-aaa", "upload-bbb"]);
   assert.deepEqual(uploadsOf(saved.entities), []);
+  // A type can have several fields with a file.
+  assert.deepEqual(uploadsOf(saved.entities, { file: ["upload", "words"] } as Copying["uploads"]), ["upload-aaa", "upload-bbb", "upload-ccc"]);
   const { file, missing } = await packFile(saved, fields, uploads);
   assert.equal(missing, 1);
   assert.match(await file.slice(0, 20).text(), /^my-app file 1 \d+\n/);
