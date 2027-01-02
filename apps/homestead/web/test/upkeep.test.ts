@@ -5,7 +5,7 @@ import { Storage } from "platform/sync/storage.ts";
 import { Store } from "platform/sync/store.ts";
 import { data } from "../src/data.ts";
 import { partsOf } from "../src/say.ts";
-import { byYear, change, complete, currencyOf, idsIn, move, movedFrom, newTask, parseCost, planned, removeEntry, upkeepOf, type TaskValues } from "../src/upkeep.ts";
+import { byYear, change, complete, currencyOf, idsIn, marksOf, move, movedFrom, newTask, parseCost, planned, removeEntry, upkeepOf, type TaskValues } from "../src/upkeep.ts";
 
 let users = 0;
 /** Someone with a property. */
@@ -120,4 +120,18 @@ test("months that are whole years are said as years", () => {
 
 test("costs are in kronor until someone says otherwise", () => {
   assert.deepEqual(["", "x", "EUR"].map((currency) => currencyOf({ currency })), ["SEK", "SEK", "EUR"]);
+});
+
+test("what's late is marked on the thing and on every place that it's in", async () => {
+  const { store, scope } = await open();
+  const house = store.create("place", scope, { name: "House", kind: "building" });
+  const hall = store.create("place", scope, { name: "Hall", kind: "room", inside: house });
+  const pump = store.create("thing", scope, { name: "Pump", place: hall });
+  const barn = store.create("place", scope, { name: "Barn", kind: "building" });
+  newTask(store, scope, { ...monthly, about: pump, date: "2026-12-20" }, now);
+  newTask(store, scope, { ...monthly, about: house, date: "2027-01-20" }, now);
+  newTask(store, scope, { ...monthly, about: barn, date: "2027-03-01" }, now);
+  newTask(store, scope, { ...monthly, date: "2026-12-20" }, now);
+  const late = { late: 1, month: 0 };
+  assert.deepEqual(Object.fromEntries(marksOf(store, scope, now)), { [pump]: late, [hall]: late, [house]: { late: 1, month: 1 } });
 });

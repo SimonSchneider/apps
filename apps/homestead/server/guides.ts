@@ -7,7 +7,7 @@ import { inlineOf, itemsOf, plainText, type Inline } from "platform/markdown.ts"
 import type { Store } from "platform/sync/store.ts";
 import { blocksOf, photosIn, readAddress, readGuide, saveText, setTick, startOver, withText, type Guide } from "../web/src/guides.ts";
 import { maxLength } from "../web/src/schema.ts";
-import { different, existing, filled, idOf, line, nameOf, object, property, toChange, upTo } from "./common.ts";
+import { aboutOf, different, existing, filled, findSubject, idOf, line, nameOf, object, property, toChange, upTo } from "./common.ts";
 
 interface GuideChange {
   id?: string;
@@ -19,10 +19,7 @@ interface GuideChange {
   text?: string;
 }
 
-export function guideInShort(data: Store, { id, name, occasion, about, scope }: Guide) {
-  const subject = data.get("place", about ?? "") ?? data.get("thing", about ?? "");
-  return { id, name, ...filled({ occasion }), ...(subject?.scope === scope && { about: { id: subject.id, name: subject.name } }) };
-}
+export const guideInShort = (data: Store, guide: Guide) => ({ id: guide.id, name: guide.name, ...filled({ occasion: guide.occasion }), ...aboutOf(data, guide) });
 
 /** Changes with the text, so that an agent doesn't write over what someone else wrote since. */
 const versionOf = (text: string) => hash(text);
@@ -69,11 +66,10 @@ function setGuides(data: Store, scope: string, changes: GuideChange[]) {
   toChange(data, scope);
   const ids = changes.map((change) => {
     const guide = existing(data, "guide", scope, change.id);
-    if (change.about && (data.get("place", change.about) ?? data.get("thing", change.about))?.scope !== scope) throw new Problem(`There's no place or thing "${change.about}" in this property.`);
     const fields = different(guide, {
       name: nameOf("guide", change.name, guide),
       occasion: line(change.occasion),
-      about: change.about === undefined ? undefined : change.about || null,
+      about: change.about === undefined ? undefined : change.about ? findSubject(data, scope, change.about).id : null,
     });
     const id = guide?.id ?? data.create("guide", scope, { ...fields, createdAt: Date.now() });
     if (guide && Object.keys(fields).length > 0) data.update(guide, fields);

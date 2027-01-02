@@ -122,12 +122,18 @@ export class Uploads {
   /** Gives a file to who added it, and to everyone who can see something that refers to it. Anyone else is told that there's none. */
   async read(user: string, id: string): Promise<Upload & { body: ReadableStream<Uint8Array> | Uint8Array }> {
     const { db } = this.store;
-    const upload = first<Upload & { user_id: string | null }>(db, "SELECT id, type, size, user_id FROM uploads WHERE id = ?", id);
+    const upload = first<{ user_id: string | null }>(db, "SELECT user_id FROM uploads WHERE id = ?", id);
     const sees = () => first(db, `SELECT 1 FROM (${this.scopesWith}) e JOIN access a ON a.scope_id = e.scope_id WHERE a.user_id = ? LIMIT 1`, ...this.times(id), user);
     if (!upload || (upload.user_id !== user && !sees())) throw new NotFound();
-    const body = await this.place.get(id);
+    return this.open(id);
+  }
+
+  /** Gives a file to whoever asks, so only ask for someone who may have it. */
+  async open(id: string): Promise<Upload & { body: ReadableStream<Uint8Array> | Uint8Array }> {
+    const upload = first<Upload>(this.store.db, "SELECT id, type, size FROM uploads WHERE id = ?", id);
+    const body = upload && (await this.place.get(id));
     if (!body) throw new NotFound();
-    return { id, type: upload.type, size: upload.size, body };
+    return { ...upload, body };
   }
 
   /** The files that something refers to which a user can see, for a backup. */

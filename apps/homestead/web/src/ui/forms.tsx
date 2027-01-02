@@ -159,7 +159,7 @@ export function GuideSheet(props: { scope: string; about: string | null; guide?:
   const { guide, scope } = props;
   const t = words.guides;
   const was = useAbout(scope, guide?.about ?? null);
-  const [fields, setFields] = useState({ name: guide?.name ?? "", occasion: guide?.occasion ?? "", about: guide ? guide.about : props.about });
+  const [fields, setFields] = useState({ name: guide?.name ?? "", occasion: guide?.occasion ?? "", about: guide ? guide.about : props.about, guests: guide?.guests ?? false });
   const set = (changed: Partial<typeof fields>) => setFields({ ...fields, ...changed });
   const name = fields.name.trim();
 
@@ -190,7 +190,11 @@ export function GuideSheet(props: { scope: string; about: string | null; guide?:
         <Text label={words.name} value={fields.name} max={maxLength.guide.name} onInput={(name) => set({ name })} />
         <Text label={t.occasion} value={fields.occasion} max={maxLength.guide.occasion} hint={t.occasionHint} onInput={(occasion) => set({ occasion })} />
         <AboutChoice label={t.about} none={t.wholeProperty} scope={scope} value={fields.about} onChange={(about) => set({ about })} />
-        <button type="submit" class="primary wide" disabled={!name}>
+        <label class="check">
+          <input type="checkbox" checked={fields.guests} onChange={(e) => set({ guests: e.currentTarget.checked })} />
+          <span>{t.guests}</span>
+        </label>
+        <button type="submit" class="primary wide below" disabled={!name}>
           {guide ? words.save : t.create}
         </button>
         {guide && (

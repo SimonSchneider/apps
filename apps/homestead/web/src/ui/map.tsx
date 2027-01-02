@@ -2,10 +2,12 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Store } from "platform/sync/store.ts";
+import { useToday } from "platform/ui/today.ts";
 import { Link } from "platform/ui/router.tsx";
 import { drawAlone, drawMap, type Scene, type Stroke } from "../drawing.ts";
 import type { OpeningShape, Plot, Point, Shape, Wall } from "../shapes.ts";
 import { spotOf, type Spot } from "../plans.ts";
+import { marksOf, type Mark } from "../upkeep.ts";
 import { words } from "../words.ts";
 import { useStore } from "./context.tsx";
 import { Dot } from "./floor.tsx";
@@ -101,15 +103,22 @@ interface Label {
   /** Which one stays if two don't fit: the higher. */
   weight: number;
   href: string;
+  mark: Mark | undefined;
 }
 
 const LABEL = 24;
+/** What a mark takes of a name's width. */
+const MARK = 13;
+
+const markClass = ({ late }: Mark) => (late ? "mark is-late" : "mark");
+/** A mark for those who can't see its color. */
+const says = (mark: Mark | undefined): string[] => (mark ? [...(mark.late ? [words.upkeep.countLate(mark.late)] : []), ...(mark.month ? [words.upkeep.countMonth(mark.month)] : [])] : []);
 
 /** The names that fit without covering each other, and where. Every building can be opened without its name too. */
 function fitting(labels: Label[], { width, height }: View): (Label & { x: number; y: number; w: number })[] {
   const placed: (Label & { x: number; y: number; w: number })[] = [];
   for (const label of labels.toSorted((a, b) => b.weight - a.weight)) {
-    const w = widthOf(label.name) + 18;
+    const w = widthOf(label.name) + 18 + (label.mark ? MARK : 0);
     if (w > width) continue;
     const x = Math.min(width - w - 4, Math.max(4, label.at[0] - w / 2));
     const y = Math.min(height - LABEL - 4, Math.max(4, label.at[1] - LABEL - 2));
@@ -133,6 +142,10 @@ export function PropertyMap({ property, plot, selected, children }: { property: 
   const [element, width] = useWidth();
   const [turns, turn] = useTurns(property);
   const spots = outdoorSpots(store, property);
+  const marks = marksOf(store, property, useToday());
+  /** What's late goes before what isn't, and what's open before both. */
+  const first = (id: string) => (id === selected ? 1e6 : marks.get(id)?.late ? 2e5 : marks.has(id) ? 1e5 : 0);
+  const named = ({ id, name }: { id: string; name: string }) => [name, ...says(marks.get(id))].join(", ");
   const where = JSON.stringify(spots.map((s) => s.at));
   const scene = useMemo(() => drawMap(plot, { turns, spots: JSON.parse(where) as Point[] }), [plot, turns, where]);
   const view = fit(scene, width, 0.85);
@@ -146,17 +159,18 @@ export function PropertyMap({ property, plot, selected, children }: { property: 
       const building = places.get(id ?? "");
       if (!building) return [];
       const { place, shape } = building;
-      return [{ id: place.id, name: place.name, at: view.at(top), weight: (place.id === selected ? 1e6 : 0) + shape.length * shape.width, href: placeUrl(place) }];
+      return [{ id: place.id, name: place.name, at: view.at(top), weight: first(place.id) + shape.length * shape.width, href: placeUrl(place), mark: marks.get(place.id) }];
     }),
     ...areas.map(({ place, stroke: { points } }) => {
       const middle = points.map(view.at).reduce(([x, y], p) => [x + p[0] / points.length, y + p[1] / points.length], [0, 0]);
-      return { id: place.id, name: place.name, at: [middle[0]!, middle[1]! + LABEL / 2] as Point, weight: place.id === selected ? 1e6 : 0, href: placeUrl(place) };
+      return { id: place.id, name: place.name, at: [middle[0]!, middle[1]! + LABEL / 2] as Point, weight: first(place.id), href: placeUrl(place), mark: marks.get(place.id) };
     }),
-    ...spots.filter((s) => s.thing.id === selected).map(({ thing, at }) => {
+    ...spots.filter((s) => s.thing.id === selected || marks.has(s.thing.id)).map(({ thing, at }) => {
       const [x, y] = view.at(scene.at(at));
-      return { id: thing.id, name: thing.name, at: [x, y - 8] as Point, weight: 1e6, href: thingUrl(thing) };
+      return { id: thing.id, name: thing.name, at: [x, y - 8] as Point, weight: first(thing.id), href: thingUrl(thing), mark: marks.get(thing.id) };
     }),
   ];
+  const shown = fitting(labels, view);
   return (
     <div class="map" ref={element}>
       <svg role="group" aria-label={words.map.of(store.get("property", property)?.name ?? "")} viewBox={`0 0 ${view.width} ${view.height}`} width={view.width} height={view.height}>
@@ -164,7 +178,7 @@ export function PropertyMap({ property, plot, selected, children }: { property: 
         <ellipse class="meadow" cx={view.width / 2} cy={view.height * 0.58} rx={view.width * 0.56} ry={view.height * 0.52} />
         <Drawn strokes={scene.ground} view={view} />
         {areas.map(({ place, stroke }) => (
-          <Link key={place.id} href={placeUrl(place)} aria-label={place.name} aria-current={place.id === selected ? "true" : undefined}>
+          <Link key={place.id} href={placeUrl(place)} aria-label={named(place)} aria-current={place.id === selected ? "true" : undefined}>
             <polygon class="area" points={text(stroke.points.map(view.at))} />
           </Link>
         ))}
@@ -173,7 +187,7 @@ export function PropertyMap({ property, plot, selected, children }: { property: 
           const drawn = <Drawn strokes={strokes} view={view} />;
           if (!building) return <g key={i} class="plant">{drawn}</g>;
           return (
-            <Link key={id} href={placeUrl(building.place)} class="building" aria-label={building.place.name} aria-current={id === selected ? "true" : undefined}>
+            <Link key={id} href={placeUrl(building.place)} class="building" aria-label={named(building.place)} aria-current={id === selected ? "true" : undefined}>
               {drawn}
             </Link>
           );
@@ -181,17 +195,23 @@ export function PropertyMap({ property, plot, selected, children }: { property: 
         {spots.map(({ thing, at }) => {
           const [cx, cy] = view.at(scene.at(at));
           return (
-            <Link key={thing.id} href={thingUrl(thing)} aria-label={thing.name}>
+            <Link key={thing.id} href={thingUrl(thing)} aria-label={named(thing)}>
               <Dot cx={cx} cy={cy} here={thing.id === selected} />
             </Link>
           );
         })}
         {/* On top of everything, and only for the eye and the finger: the buildings have the same names and lead to the same. */}
         <g aria-hidden="true">
-          {fitting(labels, view).map(({ id, name, x, y, w, href }) => (
+          {labels
+            .filter((label) => label.mark && !shown.some((s) => s.id === label.id))
+            .map(({ id, at: [x, y], mark }) => (
+              <circle key={id} class={markClass(mark!)} cx={x} cy={y - LABEL / 2} r={6} />
+            ))}
+          {shown.map(({ id, name, x, y, w, href, mark }) => (
             <Link key={id} href={href} class={id === selected ? "name selected" : "name"}>
               <rect x={x} y={y} width={w} height={LABEL} rx={LABEL / 2} />
-              <text x={x + w / 2} y={y + 16.5} text-anchor="middle">
+              {mark && <circle class={markClass(mark)} cx={x + 13} cy={y + LABEL / 2} r={5} />}
+              <text x={x + (w + (mark ? MARK : 0)) / 2} y={y + 16.5} text-anchor="middle">
                 {name}
               </text>
             </Link>

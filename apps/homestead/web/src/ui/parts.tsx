@@ -4,7 +4,7 @@ import type { Row } from "platform/sync/store.ts";
 import { Link } from "platform/ui/router.tsx";
 import type { Store } from "platform/sync/store.ts";
 import { mentions, occasionKey, occasionsOf, readGuide, type Contact, type Guide, type Linked } from "../guides.ts";
-import { byName, inOrder, kindOf, mayHold, wayTo, type Place, type Thing } from "../places.ts";
+import { byName, inOrder, kindOf, mayHold, pathName, type Place, type Thing } from "../places.ts";
 import { maxLength } from "../schema.ts";
 import { words } from "../words.ts";
 import { useApp, useStore } from "./context.tsx";
@@ -23,9 +23,6 @@ export function linkedUrl(store: Store, scope: string, kind: Linked, id: string)
   const row = store.get(kind, id);
   return row?.scope === scope ? { place: placeUrl, thing: thingUrl, guide: guideUrl, contact: contactUrl }[kind](row) : undefined;
 }
-
-/** "Main house › Hall", for where something is. */
-export const pathName = (places: readonly Place[], place: Place): string => [...wayTo(places, place), place].map((p) => p.name).join(" › ");
 
 /** Places to open, each with what's in it. */
 export function PlaceRows({ places }: { places: Place[] }) {
@@ -345,5 +342,41 @@ export function Related({ about, scope, onNew }: { about: string; scope: string;
         </div>
       )}
     </>
+  );
+}
+
+/** What guests reported, the newest first, until someone has taken care of it. */
+export function Reports({ scope }: { scope: string }) {
+  const store = useStore();
+  const { toast } = useApp();
+  const reports = inOrder(store.all("report", scope)).reverse();
+  if (reports.length === 0) return null;
+  const t = words.guests.reports;
+  return (
+    <section>
+      <h2>{t.title}</h2>
+      <ul class="rows">
+        {reports.map((report) => (
+          <li key={report.id}>
+            <span class="written">
+              {report.text}
+              <small>{[report.from, report.createdAt !== null && new Date(report.createdAt).toLocaleDateString(words.locale, { day: "numeric", month: "short", year: "numeric" })].filter((part) => !!part).join(" · ")}</small>
+            </span>
+            {store.can("editor", scope) && (
+              <button
+                type="button"
+                aria-label={t.doneLabel(report.text)}
+                onClick={() => {
+                  store.remove(report);
+                  toast({ text: t.gone, action: { label: words.undo, run: () => store.restore(report) } });
+                }}
+              >
+                {t.done}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
