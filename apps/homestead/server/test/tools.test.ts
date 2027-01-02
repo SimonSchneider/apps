@@ -96,7 +96,7 @@ test("an agent deletes a place with all that's in it", async () => {
   await anna.sync(anna.write("file", property, "file-aaaaaa", { about: pump!.id, upload: "upload-aaaa", name: "The plate", format: "image/jpeg", createdAt: 1 }));
   await assert.rejects(use("delete_items", { ids: [house!.id, "no-such-id"] }), /Nothing was deleted/);
   assert.deepEqual(await use("delete_items", { ids: [pump!.id, house!.id, barn!.facts[0]!.id] }), {
-    deleted: { places: ["House", "Hall"], things: ["Pump"], contacts: [], guides: [], facts: ["Filter", "Roof"], photos: 1 },
+    deleted: { places: ["House", "Hall"], things: ["Pump"], contacts: [], guides: [], facts: ["Filter", "Roof"], tasks: [], log: [], photos: 1 },
   });
   assert.deepEqual(names((await read()).places), [["Barn"]]);
   const { entities } = await anna.backup<{ entities: { type: string }[] }>();
@@ -115,6 +115,10 @@ test("an agent can do what its user can", async () => {
     ["set_things", { things: [{ name: "Saw" }] }],
     ["set_contacts", { contacts: [{ name: "Karin" }] }],
     ["set_guides", { guides: [{ name: "Winter" }] }],
+    ["set_tasks", { today: "2027-01-02", tasks: [{ name: "Sweep", days_between: 1 }] }],
+    ["complete_task", { task: "no-such-id", day: "2027-01-02" }],
+    ["move_task", { task: "no-such-id", day: "2027-01-02" }],
+    ["set_log", { log: [{ text: "Roof", day: "2026-01-02" }] }],
     ["delete_items", { ids: [barn!.id] }],
   ] as const;
   for (const [tool, args] of tries) {
@@ -182,7 +186,7 @@ test("an agent writes a guide, changes it and ticks it off", async () => {
   await guides({ id, text: `Hi\n\n${shown}`, version });
 
   const { deleted } = await use<{ deleted: object }>("delete_items", { ids: [id] });
-  assert.deepEqual(deleted, { places: [], things: [], contacts: [], guides: ["Closing for winter"], facts: [], photos: 1 });
+  assert.deepEqual(deleted, { places: [], things: [], contacts: [], guides: ["Closing for winter"], facts: [], tasks: [], log: [], photos: 1 });
   const { entities } = await anna.backup<{ entities: { type: string }[] }>();
   assert.deepEqual(entities.map((e) => e.type), ["property"]);
 });
