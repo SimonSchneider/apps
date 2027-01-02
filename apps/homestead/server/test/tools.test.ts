@@ -96,7 +96,7 @@ test("an agent deletes a place with all that's in it", async () => {
   await anna.sync(anna.write("file", property, "file-aaaaaa", { about: pump!.id, upload: "upload-aaaa", name: "The plate", format: "image/jpeg", createdAt: 1 }));
   await assert.rejects(use("delete_items", { ids: [house!.id, "no-such-id"] }), /Nothing was deleted/);
   assert.deepEqual(await use("delete_items", { ids: [pump!.id, house!.id, barn!.facts[0]!.id] }), {
-    deleted: { places: ["House", "Hall"], things: ["Pump"], contacts: [], guides: [], facts: ["Filter", "Roof"], tasks: [], log: [], photos: 1 },
+    deleted: { places: ["House", "Hall"], things: ["Pump"], contacts: [], guides: [], facts: ["Filter", "Roof"], tasks: [], log: [], reports: 0, photos: 1 },
   });
   assert.deepEqual(names((await read()).places), [["Barn"]]);
   const { entities } = await anna.backup<{ entities: { type: string }[] }>();
@@ -186,7 +186,7 @@ test("an agent writes a guide, changes it and ticks it off", async () => {
   await guides({ id, text: `Hi\n\n${shown}`, version });
 
   const { deleted } = await use<{ deleted: object }>("delete_items", { ids: [id] });
-  assert.deepEqual(deleted, { places: [], things: [], contacts: [], guides: ["Closing for winter"], facts: [], tasks: [], log: [], photos: 1 });
+  assert.deepEqual(deleted, { places: [], things: [], contacts: [], guides: ["Closing for winter"], facts: [], tasks: [], log: [], reports: 0, photos: 1 });
   const { entities } = await anna.backup<{ entities: { type: string }[] }>();
   assert.deepEqual(entities.map((e) => e.type), ["property"]);
 });
@@ -214,5 +214,10 @@ test("an agent sees what guests see, and can't choose it", async () => {
   const [changed] = await places({ id: house!.id, facts: [{ id: wifi!.id, value: "torpet-5g" }] });
   assert.deepEqual(changed!.facts, [{ ...wifi, value: "torpet-5g", shown_to_guests: true }, alarm]);
   assert.deepEqual((await use<{ contacts: object[] }>("read_property")).contacts, [{ ...contacts[0], shown_to_guests: true }]);
+  await anna.sync(anna.write("guide", property, "guide-aaaaa", { name: "Sauna", guests: true }), anna.write("report", property, "report-aaaa", { text: "The tap drips", from: "Eva", createdAt: 0 }));
+  const all = await use<{ guides: object[]; reports_from_guests?: object[] }>("read_property");
+  assert.deepEqual([all.guides, all.reports_from_guests], [[{ id: "guide-aaaaa", name: "Sauna", shown_to_guests: true }], [{ id: "report-aaaa", text: "The tap drips", from: "Eva" }]]);
+  await use("delete_items", { ids: ["report-aaaa"] });
+  assert.equal((await use<{ reports_from_guests?: object[] }>("read_property")).reports_from_guests, undefined);
   await assert.rejects(places({ id: house!.id, facts: [{ id: alarm!.id, shown_to_guests: true }] }), /no argument/);
 });

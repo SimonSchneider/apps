@@ -7,7 +7,7 @@ import { inlineOf, itemsOf, plainText, type Inline } from "platform/markdown.ts"
 import type { Store } from "platform/sync/store.ts";
 import { blocksOf, photosIn, readAddress, readGuide, saveText, setTick, startOver, withText, type Guide } from "../web/src/guides.ts";
 import { maxLength } from "../web/src/schema.ts";
-import { aboutOf, different, existing, filled, findSubject, idOf, line, nameOf, object, property, toChange, upTo } from "./common.ts";
+import { aboutOf, different, existing, filled, findSubject, idOf, line, nameOf, object, property, shownToGuests, toChange, upTo } from "./common.ts";
 
 interface GuideChange {
   id?: string;
@@ -19,7 +19,7 @@ interface GuideChange {
   text?: string;
 }
 
-export const guideInShort = (data: Store, guide: Guide) => ({ id: guide.id, name: guide.name, ...filled({ occasion: guide.occasion }), ...aboutOf(data, guide) });
+export const guideInShort = (data: Store, guide: Guide) => ({ id: guide.id, name: guide.name, ...filled({ occasion: guide.occasion }), ...aboutOf(data, guide), ...shownToGuests(guide) });
 
 /** Changes with the text, so that an agent doesn't write over what someone else wrote since. */
 const versionOf = (text: string) => hash(text);
