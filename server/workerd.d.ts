@@ -37,3 +37,8 @@ interface R2Bucket {
   get(key: string): Promise<{ body: ReadableStream<Uint8Array> } | null>;
   delete(key: string): Promise<void>;
 }
+
+/** Another service of the same workerd, such as a folder on its disk. */
+interface Fetcher {
+  fetch(url: string, init?: RequestInit): Promise<Response>;
+}

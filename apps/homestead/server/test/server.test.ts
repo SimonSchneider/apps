@@ -16,9 +16,36 @@ test("properties are kept with what's in them, and are in the backup", async () 
     anna.write("guide", "property-aaa", "guide-aaaaa", { name: "Closing for winter", about: "place-aaaaa", occasion: "Winter", createdAt: 4 }),
     anna.write("step", "property-aaa", "step-aaaaaa", { guide: "guide-aaaaa", position: 0, text: "Drain the mower", about: "thing-aaaaa", doneAt: 5 }),
     anna.write("contact", "property-aaa", "contact-aaa", { name: "Karin Berg", role: "Plumber", phone: "070-123 45 67", createdAt: 6 }),
+    anna.write("file", "property-aaa", "file-aaaaaa", { about: "thing-aaaaa", upload: "upload-aaaa", name: "The rating plate", format: "image/jpeg", createdAt: 7 }),
   );
   assert.deepEqual(
     (await anna.backup<Export>()).entities.map((e) => [e.type, e.fields["name"] ?? e.fields["label"]]),
-    [["property", "The cottage"], ["place", "Barn"], ["thing", "Mower"], ["fact", "Blades"], ["guide", "Closing for winter"], ["step", undefined], ["contact", "Karin Berg"]],
+    [["property", "The cottage"], ["place", "Barn"], ["thing", "Mower"], ["fact", "Blades"], ["guide", "Closing for winter"], ["step", undefined], ["contact", "Karin Berg"], ["file", "The rating plate"]],
   );
+});
+
+const jpeg = (text: string) => new Uint8Array([0xff, 0xd8, 0xff, ...Buffer.from(text)]);
+
+test("a photo is for those who can see what it's of, and is in the backup", async () => {
+  const server = start(app);
+  const [anna, bert] = [new Person(app, server, "Anna"), new Person(app, server, "Bert")];
+  assert.equal((await anna.request("PUT", "/api/uploads/upload-aaaa", jpeg("the valve"))).status, 204);
+  assert.equal((await anna.request("PUT", "/api/uploads/upload-bbbb", new TextEncoder().encode("<svg onload='alert(1)'/>"))).status, 415);
+  await anna.sync(
+    anna.write("property", "property-aaa", "property-aaa", { name: "The cottage" }),
+    anna.write("thing", "property-aaa", "thing-aaaaa", { name: "Pump", createdAt: 1 }),
+    anna.write("file", "property-aaa", "file-aaaaaa", { about: "thing-aaaaa", upload: "upload-aaaa", name: "The valve", format: "image/jpeg", createdAt: 2 }),
+  );
+  const res = await anna.request("GET", "/api/uploads/upload-aaaa");
+  assert.deepEqual([res.status, res.headers.get("Content-Type"), new Uint8Array(await res.arrayBuffer())], [200, "image/jpeg", jpeg("the valve")]);
+  assert.equal((await bert.request("GET", "/api/uploads/upload-aaaa")).status, 404);
+  assert.deepEqual((await anna.backup<Export & { uploads: unknown }>()).uploads, [{ id: "upload-aaaa", type: "image/jpeg", size: 12 }]);
+});
+
+test("a server with nowhere to keep photos says so, and does everything else", async () => {
+  const anna = new Person(app, start(app, {}, { bytes: null }), "Anna");
+  assert.equal((await anna.request("PUT", "/api/uploads/upload-aaaa", jpeg("the valve"))).status, 503);
+  await anna.sync(anna.write("property", "property-aaa", "property-aaa", { name: "The cottage" }), anna.write("file", "property-aaa", "file-aaaaaa", { upload: "upload-aaaa", format: "image/jpeg" }));
+  assert.equal((await anna.request("GET", "/api/uploads/upload-aaaa")).status, 404);
+  assert.equal((await anna.backup<Export>()).entities.length, 2);
 });

@@ -70,7 +70,7 @@ export function worker(app: App, built: Built) {
       const network = (this.env as { LOGIN_NETWORK?: { fetch: typeof fetch } }).LOGIN_NETWORK;
       if (network) config.fetchProvider = (...request) => network.fetch(...request);
       await this.markBackup();
-      const server = new Server(app, built, config, open(this.ctx.storage), fetchFromWorker, bytesIn((this.env as Record<string, R2Bucket | undefined>)[name("FILES")]));
+      const server = new Server(app, built, config, open(this.ctx.storage), fetchFromWorker, bytesIn((this.env as Record<string, R2Bucket | Fetcher | undefined>)[name("FILES")]));
       if (server.work) {
         server.wake = () => {
           this.asked = true;
@@ -128,15 +128,31 @@ export function worker(app: App, built: Built) {
   };
 }
 
-/** Where files go: a bucket in R2, as the binding <APP>_FILES. Without one, the app takes none. */
-function bytesIn(bucket: R2Bucket | undefined): Bytes | undefined {
-  return (
-    bucket && {
-      put: async (id, data) => void (await bucket.put(id, data)),
-      get: async (id) => (await bucket.get(id))?.body,
-      delete: (id) => bucket.delete(id),
-    }
-  );
+/**
+ * Where files go: the binding <APP>_FILES. On Cloudflare that's a bucket in
+ * R2. At home it's a folder, which workerd serves over HTTP. Without either,
+ * the app takes no files.
+ */
+function bytesIn(binding: R2Bucket | Fetcher | undefined): Bytes | undefined {
+  if (!binding) return undefined;
+  // A bucket has no fetch. A service seems to have anything one asks for, so it can't be told by what it lacks.
+  if (!("fetch" in binding)) {
+    return {
+      put: async (id, data) => void (await binding.put(id, data)),
+      get: async (id) => (await binding.get(id))?.body,
+      delete: (id) => binding.delete(id),
+    };
+  }
+  const ask = async (method: string, id: string, body?: Uint8Array<ArrayBuffer>): Promise<Response> => {
+    const res = await binding.fetch(`http://files/${id}`, { method, ...(body && { body }) });
+    if (!res.ok && res.status !== 404) throw new Error(`the folder for files answered ${res.status}`);
+    return res;
+  };
+  return {
+    put: async (id, data) => void (await ask("PUT", id, data as Uint8Array<ArrayBuffer>)),
+    get: async (id) => (await ask("GET", id).then((res) => (res.ok ? res.body : res.body?.cancel().then(() => null)))) ?? undefined,
+    delete: async (id) => void (await ask("DELETE", id)),
+  };
 }
 
 function open(storage: DurableObjectStorage): Database {

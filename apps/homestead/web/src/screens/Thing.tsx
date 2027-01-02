@@ -3,6 +3,7 @@ import { Link } from "platform/ui/router.tsx";
 import { useStore } from "../ui/context.tsx";
 import { ContactSheet, GuideSheet, ThingSheet } from "../ui/forms.tsx";
 import { Facts, Note, pathName, placeUrl, Related } from "../ui/parts.tsx";
+import { Photos } from "../ui/photos.tsx";
 import { Icon, Screen } from "../ui/widgets.tsx";
 import { day, words } from "../words.ts";
 import { Missing } from "./Missing.tsx";
@@ -57,6 +58,7 @@ export function Thing({ property, id }: { property: string; id: string }) {
         )}
       </dl>
       <Facts about={id} scope={property} />
+      <Photos about={id} scope={property} />
       <Note key={id} row={thing} />
       <Related about={id} scope={property} onNew={setSheet} />
       {sheet === "edit" && <ThingSheet scope={property} place={thing.place} thing={thing} onClose={close} />}

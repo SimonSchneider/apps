@@ -81,6 +81,29 @@ export interface Words {
     deleteLabel: (label: string) => string;
   };
   note: { title: string; hint: string };
+  photos: {
+    title: string;
+    text: string;
+    add: string;
+    notPhoto: string;
+    noRoom: string;
+    /** What a photo is called that nobody said anything about, and the third of them. */
+    untitled: string;
+    numbered: (n: number) => string;
+    caption: string;
+    captionHint: string;
+    notHere: string;
+    delete: string;
+    gone: string;
+    account: {
+      title: string;
+      all: string;
+      toSend: (n: number) => string;
+      toFetch: (n: number) => string;
+      /** What signing out would lose: "2 photos". */
+      unsent: (n: number) => string;
+    };
+  };
   guides: {
     title: string;
     text: string;

@@ -18,12 +18,12 @@ const ORIGIN = "https://app.example.com";
 
 const refuse: FetchPublic = async () => assert.fail("this test doesn't make requests");
 
-/** Starts an app that's in the folder apps/<id>. Settings are without the start of their names. */
-export function start(app: App, settings: Record<string, string> = {}, { file = ":memory:", fetchPublic = refuse, bytes = memoryBytes() }: { file?: string; fetchPublic?: FetchPublic; bytes?: Bytes } = {}): Server {
+/** Starts an app that's in the folder apps/<id>. Settings are without the start of their names. bytes is where files go, or null for a server that has nowhere to keep them. */
+export function start(app: App, settings: Record<string, string> = {}, { file = ":memory:", fetchPublic = refuse, bytes = memoryBytes() }: { file?: string; fetchPublic?: FetchPublic; bytes?: Bytes | null } = {}): Server {
   const folder = join(import.meta.dirname, "../apps", app.id, "server/migrations");
   const migrations = readdirSync(folder).filter((name) => name.endsWith(".sql")).sort().map((name) => ({ name, sql: readFileSync(join(folder, name), "utf8") }));
   const all = Object.entries({ URL: ORIGIN, PASSKEYS: "on", ...settings }).map(([name, value]) => [`${prefixOf(app.id)}_${name}`, value]);
-  return new Server(app, { files: { "index.html": "" }, migrations }, readConfig(app, Object.fromEntries(all)), openFile(file), fetchPublic, bytes);
+  return new Server(app, { files: { "index.html": "" }, migrations }, readConfig(app, Object.fromEntries(all)), openFile(file), fetchPublic, bytes ?? undefined);
 }
 
 /** Someone who uses the app, signed in or not. */

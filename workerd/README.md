@@ -44,6 +44,8 @@ docker compose cp apps:/data/backup ./backup
 
 That copies the database of each app, also while they run, and replaces the copies from before. Don't copy the files in `/data` themselves, as the latest changes may be in others next to them. Backups hold everyone's data, so keep them private.
 
+The photos that people added, as in Homestead, aren't in the database. They're copied to a folder next to it, such as `backup/homestead-files`: only the new ones each time, and those that were deleted go.
+
 To put one back:
 
 ```sh
@@ -53,6 +55,12 @@ docker compose up -d
 ```
 
 On a new computer, start the apps first and wait until they're healthy, so that there's a database to replace. What the database had until then stays next to it, in a file that ends in `.replaced`.
+
+Photos go back by copying them, while the apps run or not:
+
+```sh
+docker compose cp backup/homestead-files/. apps:/data/homestead/files
+```
 
 `backup/backup` at the top of the repository also works, for what each person can see.
 

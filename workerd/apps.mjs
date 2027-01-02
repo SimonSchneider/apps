@@ -1,10 +1,10 @@
 // What `workerd/apps` does besides running: see there.
 import { once } from "node:events";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { get } from "node:http";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { chooseApps, findApps, folderOf, makeConfig } from "./config.mjs";
+import { chooseApps, filesOf, findApps, folderOf, makeConfig } from "./config.mjs";
 
 const [command, ...args] = process.argv.slice(2);
 const apps = findApps(join(import.meta.dirname, "../apps"));
@@ -31,6 +31,7 @@ function config() {
   for (const app of chosen) {
     if (!existsSync(app.main)) throw new Error(`${app.main} is missing. Build it with: make -C apps/${app.name} build`);
     mkdirSync(folderOf(app, data), { recursive: true });
+    if (app.folders.length > 0) mkdirSync(filesOf(app, data), { recursive: true, mode: 0o700 });
   }
   const file = join(data, "config.capnp");
   rmSync(file, { force: true });
@@ -47,7 +48,11 @@ function databaseOf(app) {
   return files[0] && join(folder, files[0]);
 }
 
-/** Copies every app's database to a folder, also while they run. Each older copy is replaced once the new one is whole. */
+/**
+ * Copies every app's database to a folder, also while they run. Each older
+ * copy is replaced once the new one is whole. The photos and other files that
+ * people added go next to it, in <app>-files.
+ */
 function backup(folder) {
   mkdirSync(folder, { recursive: true });
   let copied = 0;
@@ -57,8 +62,26 @@ function backup(folder) {
     if (!file || !copy(file, to)) continue;
     copied++;
     console.log(to);
+    // After the database, so that the copy has every file that its database knows of.
+    if (app.folders.length > 0) console.log(copyFiles(filesOf(app, data), join(folder, `${app.name}-files`)));
   }
   if (copied === 0) throw new Error(`there are no databases in ${data}`);
+}
+
+/** Makes a folder have the files of another. A file never changes, so those that are there already are left alone. */
+function copyFiles(from, to) {
+  mkdirSync(to, { recursive: true, mode: 0o700 });
+  const wanted = new Set(existsSync(from) ? readdirSync(from).filter((name) => statSync(join(from, name)).isFile()) : []);
+  const there = new Set(readdirSync(to));
+  for (const name of there) if (!wanted.has(name)) rmSync(join(to, name), { recursive: true, force: true });
+  for (const name of wanted) {
+    if (there.has(name)) continue;
+    const part = join(to, `${name}.part`);
+    copyFileSync(join(from, name), part);
+    chmodSync(part, 0o600);
+    renameSync(part, join(to, name));
+  }
+  return to;
 }
 
 /** Puts a backup in place of an app's database. Nothing may run meanwhile. The file "-" is stdin. */
