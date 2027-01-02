@@ -4,8 +4,8 @@
 #
 #   tools/deploy <app> [options for wrangler deploy]
 #
-# It takes a token in CLOUDFLARE_API_TOKEN, unless you ran `wrangler login`. If
-# the app has a setup code, it gets the one in SETUP_CODE. That only lets someone
+# It takes a token in CLOUDFLARE_API_TOKEN, unless you ran `wrangler login`. The
+# app gets the setup code in SETUP_CODE, if there's one. That only lets someone
 # create the first account, so it does nothing in an app that has one.
 set -eu
 cd "$(dirname "$0")/.."
@@ -17,9 +17,8 @@ if [ -n "${CI:-}" ] && [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
 	exit 1
 fi
 
-# An app that has a setup code has a text for when it's wrong.
 name=$(echo "$app" | tr 'a-z-' 'A-Z_')_SETUP_CODE
-if [ -n "${SETUP_CODE:-}" ] && grep -q "setupCode:" "apps/$app/server/app.ts"; then
+if [ -n "${SETUP_CODE:-}" ]; then
 	if [ "${#SETUP_CODE}" -lt 16 ]; then
 		echo "SETUP_CODE must have at least 16 characters" >&2
 		exit 1

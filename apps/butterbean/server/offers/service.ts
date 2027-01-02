@@ -16,8 +16,8 @@ import { Prices } from "./prices.ts";
 export interface Source {
   /** A key of chains in web/src/lists.ts. */
   chain: string;
-  /** Who to thank for the offers, which has to show. */
-  credit?: string;
+  /** Where the offers come from, if not from the chain itself. */
+  through?: "primat";
   /** The chain's stores, with ids of at most 50 characters. One with the same offers everywhere has just one. */
   branches(client: Client): Promise<Branch[]>;
   offers(client: Client, branch: string): Promise<Offer[]>;
@@ -83,11 +83,10 @@ export class Service implements Work {
 
   /** What was last read, which is read soon if it never was. */
   offers(chain: string, branch: string): BranchOffers {
-    const { credit } = this.source(chain);
     if (!this.branches(chain).some((b) => b.id === branch)) throw new NotFound();
     const { data, fetchedAt, retryAt } = readFeed<Offer[] | null>(this.store, chain, branch);
     if (!data) this.want(chain, branch);
-    return { offers: data ?? [], fetchedAt: fetchedAt || null, failing: !!retryAt, ...(credit && { credit }) };
+    return { offers: data ?? [], fetchedAt: fetchedAt || null, failing: !!retryAt };
   }
 
   /** What is known about the prices of each name. The rest is read when the day's share allows. */
@@ -159,7 +158,7 @@ export class Service implements Work {
   /** The branches that people have chosen, and that exist, for each chain that we read through Primat. */
   private chosen(): { source: Source; branches: string[]; known: Set<string> }[] {
     return this.sources
-      .filter((source) => source.credit === "primat")
+      .filter((source) => source.through === "primat")
       .map((source) => ({ source, branches: chosenBranches(this.store, source.chain), known: new Set(this.known(source.chain).map((b) => b.id)) }));
   }
 }

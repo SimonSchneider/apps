@@ -1,7 +1,7 @@
 // Primat collects the prices of Swedish chains. We use it for chains whose own
 // websites don't want automated visits, and for ordinary prices. Its terms ask
-// for a visible credit wherever its prices show, and forbid passing the data on
-// as a data set. See https://primat.nu/api and https://primat.nu/villkor.
+// for a visible credit where its prices show on the free plan, which we have
+// only under Account, and forbid passing the data on as a data set. See https://primat.nu/api and https://primat.nu/villkor.
 import type { Branch, Offer } from "../../web/src/offers/offers.ts";
 import type { Product } from "../../web/src/offers/regular.ts";
 import type { Client } from "./client.ts";
@@ -68,7 +68,7 @@ export class Primat {
   chains(): Source[] {
     return ["hemkop", "ica"].map((chain) => ({
       chain,
-      credit: "primat",
+      through: "primat",
       due,
       isReady: (client, branch) => this.isReady(client, chain, branch),
       branches: (client) => this.branches(client, chain),

@@ -10,7 +10,7 @@ import { useApp, useOffers, useStore } from "../ui/context.tsx";
 import { OfferPicture } from "../ui/offer-picture.tsx";
 import { useDrag } from "../ui/drag.ts";
 import { Link } from "platform/ui/router.tsx";
-import { AddBar, Confirm, count, Credit, Icon, Screen, Sheet } from "../ui/widgets.tsx";
+import { AddBar, Confirm, count, Icon, Screen, Sheet } from "../ui/widgets.tsx";
 import { useWide } from "../ui/wide.ts";
 import { sharedWith } from "./Lists.tsx";
 import { Missing } from "./Missing.tsx";
@@ -336,7 +336,6 @@ export function List(props: { id: string }) {
               </button>
             </div>
           )}
-          {shops.some((s) => offers.status(s)?.credit) && <Credit />}
         </div>
         {edited && <EditItem key={edited.id} item={edited} onClose={() => setEditing(undefined)} />}
       </div>
@@ -581,7 +580,6 @@ function Compare({ item, onClose }: { item: Item; onClose: () => void }) {
           {at.length > 0 ? "Buy it at any store" : "Keep it for any store"}
         </button>
       )}
-      {shops.some((s) => offers.status(s)?.credit) && <Credit />}
     </Sheet>
   );
 }

@@ -725,11 +725,13 @@ test("ordinary prices fill in a recipe's cost, also offline", async ({ browser }
   known = true;
   await page.getByText("About 30 kr per serving").click({ timeout: 10_000 });
   await expect(page.getByText("Smör 500g")).toBeVisible();
-  await expect(page.getByRole("link", { name: "primat.nu" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "primat.nu" })).toHaveCount(0);
   await synced(page);
   await goOffline(page);
   await page.reload();
   await expect(page.getByText("About 30 kr per serving")).toBeVisible();
+  await page.goto("/account");
+  await expect(page.getByRole("link", { name: "primat.nu" })).toBeVisible();
 });
 
 test("groceries start on the list with stores, not the first by name", async ({ browser }) => {

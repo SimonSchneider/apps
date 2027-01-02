@@ -9,7 +9,7 @@ import { addToList } from "../recipes/shopping.ts";
 import type { Row, Store } from "platform/sync/store.ts";
 import { useApp, useOffers, useStore } from "../ui/context.tsx";
 import { navigate } from "platform/ui/router.tsx";
-import { count, Credit, Icon, Sheet } from "../ui/widgets.tsx";
+import { count, Icon, Sheet } from "../ui/widgets.tsx";
 import { RuleNote } from "./Rules.tsx";
 
 const LAST_LIST = "butterbean.lastList";
@@ -216,7 +216,6 @@ export function Shopping(props: ShoppingProps) {
                 );
               })}
             </ul>
-            {shops.some((s) => offers.status(s)?.credit) && stocked.some(({ i }) => onOffer(i.name).length > 0) && <Credit />}
           </div>
         )}
         <div class="buttons sticky">

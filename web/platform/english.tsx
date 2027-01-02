@@ -1,6 +1,6 @@
-// What the shared code says in an app that's in English. An app in another
-// language has all of it in its shared.tsx, and one that wants something
-// different says only that there.
+// What the shared code says in an app that's in English. swedish.tsx has the
+// same in Swedish. An app in another language has all of it in its shared.tsx,
+// and one that wants something different says only that there.
 import type { ComponentChildren } from "preact";
 import type { FilesInApp, Texts } from "./app.ts";
 import type { BannerTexts } from "./ui/banner.tsx";
