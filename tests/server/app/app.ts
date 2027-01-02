@@ -12,14 +12,18 @@ declare module "../../../web/platform/schema.ts" {
   interface RootTypes extends RootsOf<typeof schema.declared> {}
 }
 
+const texts: App["texts"] = {
+  failed: "failed", back: "back", unreachable: "unreachable", expired: "expired", refused: "refused", incomplete: "incomplete",
+  unnamed: "unnamed", unknownPasskey: "unknown passkey", setupCode: "wrong setup code", late: "late", lastPasskey: "last passkey", badPasskey: "bad passkey",
+};
+
 export const app: App = {
   id: "test",
   name: "Test",
   schema,
-  texts: {
-    failed: "failed", back: "back", unreachable: "unreachable", expired: "expired", refused: "refused", incomplete: "incomplete",
-    unnamed: "unnamed", unknownPasskey: "unknown passkey", setupCode: "wrong setup code", late: "late", lastPasskey: "last passkey", badPasskey: "bad passkey",
-  },
+  texts,
+  // The same in a language of its own, for the one text that a test reads.
+  languages: { en: texts, sv: { ...texts, setupCode: "fel startkod" } },
   // The policy of an app with a Web Worker, which runs from the page's copy of its script.
   policy: "img-src 'self'; worker-src 'self' blob:",
   accountInvites: true,

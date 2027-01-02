@@ -3,6 +3,7 @@
 // anything else. english.tsx and ui/look.tsx have what most apps have in common.
 import type { ComponentChildren, FunctionComponent } from "preact";
 import type { AgentRequest, InvitePreview } from "./api.ts";
+import type { Language } from "./language.ts";
 import type { AppData } from "./schema.ts";
 import type { Role } from "./sync/protocol.ts";
 import type { Copying } from "./transfer.ts";
@@ -14,6 +15,8 @@ export interface App {
   name: string;
   data: AppData;
   texts: Texts;
+  /** For an app in more than one language: all of them, and the one that texts and everything else is in now. language.ts says which that is. */
+  languages?: { all: readonly Language[]; current: string };
   look: Look;
   /** Where to go after joining something, in an app where people share things. */
   joined?: (type: string, scope: string) => string;
@@ -164,6 +167,8 @@ export interface Texts {
     sync: string;
     status: { synced: string; syncing: string; offline: string; signedOut: string };
     waiting: (changes: number) => string;
+    /** What the choice of a language is called, in an app that has more than one. */
+    language?: string;
     /** What one can do about passkeys. */
     passkeys: string;
     /** And about AI assistants, in an app that has tools for them. */

@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "homestead",
+  "main": "../dist/worker.js",
+  "no_bundle": true,
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "HOMESTEAD", "class_name": "Homestead" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Homestead"] }],
+  // Settings are the environment variables in the README, under "vars". Secret
+  // ones are in the dashboard, and deploying a new version leaves them alone.
+  "keep_vars": true,
+  // Every version would have an address of its own, but they'd share the data.
+  "preview_urls": false,
+  "send_metrics": false,
+  "observability": { "enabled": true }
+}

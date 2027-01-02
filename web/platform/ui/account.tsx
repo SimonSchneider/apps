@@ -5,6 +5,7 @@ import { useEffect, useState } from "preact/hooks";
 import { api, loginUrl, type BackupToken, type LeavingAccount, type Passkey, type SignInOptions, type User } from "../api.ts";
 import { app } from "../app.ts";
 import { errorMessage, passkeyError } from "../errors.ts";
+import { changeLanguage } from "../language.ts";
 import { canUsePasskeys, createPasskey } from "../passkeys.ts";
 import type { Session } from "../session.ts";
 import type { Store } from "../sync/store.ts";
@@ -99,6 +100,7 @@ function Overview({ user, status, signOut, back = "/", rows, children, waiting, 
           {t.signIn}
         </a>
         {children}
+        <LanguageChoice />
         {files}
       </look.Screen>
     );
@@ -124,6 +126,7 @@ function Overview({ user, status, signOut, back = "/", rows, children, waiting, 
         {offered.passkeys && <AccountRow href="/account/passkeys" title={texts.passkeys.title} text={t.passkeys} />}
       </ul>
       {children}
+      <LanguageChoice />
       {files}
       {status !== "signedOut" && (
         <>
@@ -223,6 +226,24 @@ function DeleteAccount({ user, signOut }: { user: User; signOut: Session["signOu
       )}
       {confirming && <look.Confirm {...t.confirm} onClose={() => setConfirming(false)} onConfirm={remove} />}
     </look.Screen>
+  );
+}
+
+/** Which language the app is in on this device, in an app that has more than one. Choosing another starts it again. */
+function LanguageChoice() {
+  const { id, languages, texts } = app;
+  if (!languages || languages.all.length < 2) return null;
+  return (
+    <label class="field">
+      <span>{texts.account.language}</span>
+      <select value={languages.current} onChange={(e) => changeLanguage(id, e.currentTarget.value)}>
+        {languages.all.map((language) => (
+          <option key={language.id} value={language.id} lang={language.id}>
+            {language.name}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 

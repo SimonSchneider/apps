@@ -1,0 +1,37 @@
+import { useMemo } from "preact/hooks";
+import { useStatus, type Session } from "platform/session.ts";
+import { sharedScreen } from "platform/ui/account.tsx";
+import { match, usePath } from "platform/ui/router.tsx";
+import { showToast, Toasts } from "platform/ui/toast.tsx";
+import { Account } from "./screens/Account.tsx";
+import { Missing } from "./screens/Missing.tsx";
+import { Place } from "./screens/Place.tsx";
+import { Properties, Start } from "./screens/Properties.tsx";
+import { Property } from "./screens/Property.tsx";
+import { Sharing } from "./screens/Sharing.tsx";
+import { Thing } from "./screens/Thing.tsx";
+import { AppContext, type App as AppValue } from "./ui/context.tsx";
+
+export function App({ session }: { session: Session }) {
+  const { user, store, signOut } = session;
+  const status = useStatus(session);
+  const value = useMemo<AppValue>(() => ({ user, store, status, toast: showToast, signOut }), [session, status]);
+  return (
+    <AppContext.Provider value={value}>
+      <CurrentScreen onJoined={() => session.live?.request()} />
+      <Toasts />
+    </AppContext.Provider>
+  );
+}
+
+function CurrentScreen(props: { onJoined: () => void }) {
+  const path = usePath();
+  let params: Record<string, string> | undefined;
+  if (path === "/") return <Start />;
+  if (path === "/properties") return <Properties />;
+  if ((params = match("/p/:id", path))) return <Property key={path} id={params["id"]!} />;
+  if ((params = match("/p/:id/sharing", path))) return <Sharing key={path} id={params["id"]!} />;
+  if ((params = match("/p/:property/places/:id", path))) return <Place key={path} property={params["property"]!} id={params["id"]!} />;
+  if ((params = match("/p/:property/things/:id", path))) return <Thing key={path} property={params["property"]!} id={params["id"]!} />;
+  return sharedScreen(path, { account: <Account />, onJoined: props.onJoined }) ?? <Missing />;
+}

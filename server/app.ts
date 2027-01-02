@@ -26,6 +26,8 @@ export interface App {
   schema: Declaration<Record<string, Declared>>;
   /** What people are told who sign in. */
   texts: Texts;
+  /** In an app with more than one language: the same in each of them, by its code, such as "sv". texts is for people who read none of them. */
+  languages?: Record<string, Texts>;
   /** What the web app may load from elsewhere: "img-src 'self' data:; connect-src 'self'". */
   policy: string;
   /** Everyone with an account can invite others to one. For apps that don't share anything. */

@@ -6,6 +6,7 @@ Small web apps that work offline and sync, and that you can host yourself. Each 
 | --- | --- |
 | [Butterbean](apps/butterbean) | Shopping lists, recipes and meal plans |
 | [Chores](apps/chores) | What has to be done at home, and when it's time again |
+| [Homestead](apps/homestead) | A property's buildings, rooms and things, and what's good to know about them |
 | [Parplan](apps/parplan) | Plans Swedish parental leave |
 | [Pefi](apps/pefi) | Personal finances: accounts, budget and forecast |
 | [Workout](apps/workout) | A strength workout log |
@@ -70,7 +71,7 @@ To put data back:
 ## Add an app
 
 1. `tools/new-app my-app "My app"` makes one that works right away, with shared lists as an example. The first name is the folder, the Worker, the command and the image, and the start of its settings: `my-app` has `MY_APP_URL`. It can't change once the app has data. The second is what people call it.
-2. Replace the lists with what the app is about: [the types](docs/adding-data.md) in `web/src/schema.ts`, the screens, and the browser tests. What it says is in `web/src/shared.tsx`, `web/src/ui/widgets.tsx` and `server/app.ts`, in English.
+2. Replace the lists with what the app is about: [the types](docs/adding-data.md) in `web/src/schema.ts`, the screens, and the browser tests. What it says is in `web/src/shared.tsx`, `web/src/ui/widgets.tsx` and `server/app.ts`, in English. [Languages](docs/framework.md#languages) says how an app gets another one.
 3. Draw `web/static/icon.svg`, and run `tools/icons my-app` for the sizes that phones want.
 4. Say what the app is in its README, its CLAUDE.md, its `web/static/manifest.webmanifest` and the table above.
 5. If it should have an address of its own, add it to `server/wrangler.jsonc` before the first deploy. Cloudflare then makes the DNS record and the certificate. Put the same address in `backup/apps.json`.

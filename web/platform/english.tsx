@@ -107,6 +107,7 @@ export const english = ({ name, onlyHere, saving, kind = (type) => type }: Words
     sync: "Sync",
     status: { synced: "Everything is synced", syncing: "Syncing…", offline: "Offline", signedOut: "Signed out" },
     waiting: (changes) => `${count(changes, "change")} waiting`,
+    language: "Language",
     passkeys: "Sign in on other devices, or remove one you lost",
     signOut: "Sign out",
     leave: {

@@ -1,0 +1,8 @@
+{
+  "name": "homestead",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "platform": "*"
+  }
+}

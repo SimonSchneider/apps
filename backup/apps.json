@@ -1,6 +1,7 @@
 [
   { "name": "butterbean", "url": "https://butterbean.simon-9a2.workers.dev" },
   { "name": "chores", "url": "https://chores.simon-9a2.workers.dev" },
+  { "name": "homestead", "url": "https://homestead.simon-9a2.workers.dev" },
   { "name": "parplan", "url": "https://parplan.simon-9a2.workers.dev" },
   { "name": "pefi", "url": "https://pefi.simon-9a2.workers.dev" },
   { "name": "workout", "url": "https://workout.simon-9a2.workers.dev" }

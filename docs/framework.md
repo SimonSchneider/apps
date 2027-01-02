@@ -5,7 +5,7 @@ What every app here is built on. An app adds its data, its rules, its screens an
 | Shared | |
 | --- | --- |
 | `server` | The HTTP API (`app.ts`), users, sharing and sync (`store.ts`, `users.ts`, `sharing.ts`), sign-in (`auth.ts`, `oidc.ts`, `passkey.ts`), tools for AI agents (`mcp.ts`, `tools.ts`, `agents.ts`), settings (`config.ts`), requests to other websites (`outside.ts`), and what runs it: `light.ts` for one app in Node, Bun or Deno, and `cloudflare.ts` for a Durable Object |
-| `web/platform` | How types are declared (`define.ts`), the on-device database, merging and syncing (`sync`), addresses and unstyled parts of screens, such as dialogs, messages with a way to undo, and the banner for being offline (`ui`), saving everything in a file and opening it (`transfer.ts`, `ui/files.tsx`), starting the app (`start.tsx`) with someone's data (`session.ts`), signing in and invitations (`ui/signin.tsx`), the account with its passkeys and backup tokens (`ui/account.tsx`), who takes part in something shared (`ui/people.tsx`), what to say in English and in Swedish (`english.tsx`, `swedish.tsx`), new versions (`updates.ts`, `sw.ts`), work off the page in a Web Worker (`worker.ts`), the build (`build.mjs`), what browser tests need (`e2e`), Skatteverket's tax rates and tables (`swe`) |
+| `web/platform` | How types are declared (`define.ts`), the on-device database, merging and syncing (`sync`), addresses and unstyled parts of screens, such as dialogs, messages with a way to undo, and the banner for being offline (`ui`), saving everything in a file and opening it (`transfer.ts`, `ui/files.tsx`), starting the app (`start.tsx`) with someone's data (`session.ts`), signing in and invitations (`ui/signin.tsx`), the account with its passkeys and backup tokens (`ui/account.tsx`), who takes part in something shared (`ui/people.tsx`), what to say in English and in Swedish (`english.tsx`, `swedish.tsx`), which language to show (`language.ts`), new versions (`updates.ts`, `sw.ts`), work off the page in a Web Worker (`worker.ts`), the build (`build.mjs`), what browser tests need (`e2e`), Skatteverket's tax rates and tables (`swe`) |
 | `workerd` | Runs several apps in one container at home, from their `wrangler.jsonc` ([README](../workerd/README.md)) |
 | `ios` | A prototype of apps for iPhone that show a web app in a web view, and answer what it asks through `web/platform/native.ts`, such as to save something in Apple Health ([README](../ios/README.md)) |
 | `tests/server` | Tests of the shared server over HTTP, with a small app, a login provider and passkeys of their own, and a small web app (`page`) for what a browser does with what it serves |
@@ -48,6 +48,17 @@ Some things aren't for an app to decide, so that people can count on them everyw
 
 - **Every file that an app ever saved has to open.** Files from before 2027 don't say which app they're from. `testdata/saved` in each app has old ones, which `tests/app` opens. If the format changes, add one in the format from before, and never change one.
 - **`FILE_VERSION` only goes up** if older versions of the apps would misread a file. They then refuse it. A new type or field is no reason, as they leave out what they don't know.
+
+## Languages
+
+An app is in one language, unless it says which ones it has. Homestead is in English and Swedish.
+
+- **Which one shows** is what was chosen on the device, or else the first of the browser's languages that the app has, or else the app's first. `currentLanguage` in [language.ts](../web/platform/language.ts) says it, before `describe`. The app passes its languages as `languages`, and the account then has the choice. Choosing starts the app again, so no screen has to follow a change.
+- **The shared texts** are `english` and `swedish`. For another language, write the same as `english.tsx` and `server/english.ts` have.
+- **An app's own texts** are one object per language, all of one type, so that a text missing in one fails the type check. Homestead's `web/src/words.ts` is the example.
+- **The server** says little: why signing in failed. An app passes those texts by language as `languages`, and each request is answered in the language of a cookie that the web app sets with the choice, or else of the browser ([language.ts](../server/language.ts)).
+- **What people write is never translated**, and tools for AI assistants are described in English, as assistants answer people in their own language.
+- **Write for every language's grammar.** A text with a name or a number in it has to work for all of them: Swedish has two genders, so "togs bort" fits every name and "är borttagen" doesn't.
 
 ## Entities and scopes
 
