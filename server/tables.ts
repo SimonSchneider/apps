@@ -36,4 +36,15 @@ CREATE TABLE IF NOT EXISTS agents (
     expires_at        INTEGER NOT NULL        -- unless it's used before that
 ) STRICT;
 CREATE INDEX IF NOT EXISTS agents_by_user ON agents (user_id);
+
+-- Photos and other files that people added, in an app that takes them. The
+-- files themselves are kept elsewhere, by id, see uploads.ts.
+CREATE TABLE IF NOT EXISTS uploads (
+    id           TEXT PRIMARY KEY,
+    type         TEXT NOT NULL,    -- a MIME type
+    size         INTEGER NOT NULL, -- in bytes
+    user_id      TEXT,             -- who added it. Whoever that was, it stays when they leave.
+    created_at   INTEGER NOT NULL,
+    unused_since INTEGER           -- NULL while something refers to it
+) STRICT;
 `;

@@ -6,6 +6,7 @@ import { prefixOf, readConfig, recover, type Settings } from "./config.ts";
 import type { Database, Row, Value } from "./database.ts";
 import { fetchFromWorker } from "./outside.ts";
 import { DAY, HOUR, MINUTE } from "./store.ts";
+import type { Bytes } from "./uploads.ts";
 
 /** What a Worker exports: who gets the requests, and the object's class, which has to keep its name. */
 export function worker(app: App, built: Built) {
@@ -38,7 +39,7 @@ export function worker(app: App, built: Built) {
       this.asked = false;
       try {
         if (Date.now() - ((await storage.get<number>("tidied")) ?? 0) > DAY) {
-          work.tidy?.();
+          await work.tidy?.();
           await storage.put("tidied", Date.now());
         }
         const wait = await work.step();
@@ -69,7 +70,7 @@ export function worker(app: App, built: Built) {
       const network = (this.env as { LOGIN_NETWORK?: { fetch: typeof fetch } }).LOGIN_NETWORK;
       if (network) config.fetchProvider = (...request) => network.fetch(...request);
       await this.markBackup();
-      const server = new Server(app, built, config, open(this.ctx.storage), fetchFromWorker);
+      const server = new Server(app, built, config, open(this.ctx.storage), fetchFromWorker, bytesIn((this.env as Record<string, R2Bucket | undefined>)[name("FILES")]));
       if (server.work) {
         server.wake = () => {
           this.asked = true;
@@ -125,6 +126,17 @@ export function worker(app: App, built: Built) {
       },
     },
   };
+}
+
+/** Where files go: a bucket in R2, as the binding <APP>_FILES. Without one, the app takes none. */
+function bytesIn(bucket: R2Bucket | undefined): Bytes | undefined {
+  return (
+    bucket && {
+      put: async (id, data) => void (await bucket.put(id, data)),
+      get: async (id) => (await bucket.get(id))?.body,
+      delete: (id) => bucket.delete(id),
+    }
+  );
 }
 
 function open(storage: DurableObjectStorage): Database {
