@@ -5,9 +5,11 @@ import type { Tools } from "../../../server/tools.ts";
 import type { Row, Store } from "platform/sync/store.ts";
 import { mentions, withItsOwn } from "../web/src/guides.ts";
 import { about, inOrder, kindOf, mayHold, parentOf, unplaced, wayTo, withAllInPlace, type Place, type Thing } from "../web/src/places.ts";
+import { afterMove, NO_SPOT } from "../web/src/plans.ts";
 import { maxLength } from "../web/src/schema.ts";
-import { checkDay, different, existing, filled, findProperty, idOf, line, nameOf, object, property, sorted, toChange, upTo } from "./common.ts";
+import { checkDay, different, existing, filled, findProperty, idOf, line, nameOf, object, property, several, sorted, toChange, upTo } from "./common.ts";
 import { guideInShort, guideTools } from "./guides.ts";
+import { mapTools } from "./map-tools.ts";
 
 const instructions = `Homestead is the binder of a property, such as a house with its outbuildings and land: what's there, how it works and who to call. These tools read the properties that the user can see, and add to, change and delete what's in them. They can't add or show photos, or share or delete a property: the user does that in the app.
 
@@ -17,8 +19,11 @@ const instructions = `Homestead is the binder of a property, such as a house wit
 - A contact is someone to call, such as the plumber or a neighbour.
 - A guide says how something is done, such as closing the house for winter or lighting the stove. Its text is Markdown, of which the app has headings, lists, "- [ ]" for a step to tick off, **bold**, *slanted* and links. Write what to do as steps, in the order to do it, each with one thing to do, and lists inside them for the details. Two spaces in front put a line under the step above. Link to what's on the property with its id: [the pump](thing:<id>), and likewise place:, guide: and contact:.
 - People tick the steps of a guide while they do it, and everyone sees that. It isn't in the text. A step keeps its tick as long as its words stay the same. Only say that a step is done if the user said so.
+- The map is drawn from the buildings' measurements and what's on the ground around them, and a building's floor plans from the corners of its rooms. A thing can have its spot on them. draw_buildings, draw_ground, draw_floor and place_things draw them.
 
 Start with list_properties and read_property, and add only what isn't there yet. Places have to be there before what's in them, so add buildings first, then rooms, then things. Write in the language that the property is written in. Only write what the user told you or what you read in something reliable, such as the manual for that very model, and say what you looked up. Don't guess serial numbers, sizes or days.
+
+To draw, ask for what you need: how long and wide the buildings are, how they stand to each other, which way is north, and a sketch, a photo of a floor plan or the rooms' sizes. Rough measurements are fine if you say so. Everything is in metres. Every tool that draws answers with what doesn't fit, such as rooms that overlap. Correct that before you go on, and ask the user to look at the result in the app.
 
 Changes show on the devices of everyone who shares the property at once, and you can't undo them. Before you delete something, say what goes with it and ask.
 
@@ -162,6 +167,8 @@ function setPlaces(data: Store, scope: string, changes: PlaceChange[]) {
       // As the app suggests for a new one.
       kind: change.kind ? KIND[change.kind] : place ? undefined : inside ? "room" : "building",
       inside,
+      // Its outline doesn't fit another building.
+      ...(place && inside !== undefined && afterMove(data.all("place", scope), place, inside)),
       note: change.note?.trim(),
     });
     const id = place?.id ?? data.create("place", scope, { ...fields, createdAt: Date.now() });
@@ -176,9 +183,11 @@ function setThings(data: Store, scope: string, changes: ThingChange[]) {
   toChange(data, scope);
   const ids = changes.map((change) => {
     const thing = existing(data, "thing", scope, change.id);
+    const place = change.place === undefined ? undefined : (existing(data, "place", scope, change.place || undefined)?.id ?? null);
     const fields = different(thing, {
       name: nameOf("thing", change.name, thing),
-      place: change.place === undefined ? undefined : (existing(data, "place", scope, change.place || undefined)?.id ?? null),
+      place,
+      ...(thing && place !== undefined && place !== thing.place && NO_SPOT),
       make: line(change.make),
       model: line(change.model),
       serial: line(change.serial),
@@ -261,7 +270,6 @@ const facts: Input = {
   description: "Facts to add, or to change if you give their id. The others stay",
   items: object({ id: idOf("fact"), label: upTo(maxLength.fact.label, "Such as Filter, or Paint on the walls"), value: upTo(maxLength.fact.value) }),
 };
-const several = (description: string, properties: Record<string, Input>): Input => ({ type: "array", minItems: 1, maxItems: 100, description, items: object(properties) });
 
 export const tools: Tools = {
   instructions,
@@ -379,5 +387,6 @@ export const tools: Tools = {
       call: ({ data }, args: { property: string; ids: string[] }) => deleteItems(data, args.property, args.ids),
     },
     ...guideTools,
+    ...mapTools,
   ],
 };

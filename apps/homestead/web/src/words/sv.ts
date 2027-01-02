@@ -201,6 +201,7 @@ export const sv: Words = {
     size: (length, width) => `${length} × ${width} m`,
     notYet: "Inte på kartan än",
     text: "Kartan ritar huset efter dess mått. Ungefärliga duger, och de går att ändra när som helst.",
+    assistant: "Eller låt en AI-assistent rita",
     put: "Sätt ut på kartan",
     takeOff: "Ta bort från kartan",
     off: (name) => `${name} togs bort från kartan`,

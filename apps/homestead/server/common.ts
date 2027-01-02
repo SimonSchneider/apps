@@ -27,7 +27,7 @@ export function toChange(data: Store, id: string): Row<"property"> {
 }
 
 /** Something that's there already, by the id that the agent gave, or undefined for something new. */
-export function existing<T extends "place" | "thing" | "fact" | "contact" | "guide">(data: Store, type: T, scope: string, id: string | undefined): Row<T> | undefined {
+export function existing<T extends "place" | "thing" | "fact" | "contact" | "guide" | "ground">(data: Store, type: T, scope: string, id: string | undefined): Row<T> | undefined {
   if (id === undefined) return undefined;
   const row = data.get(type, id);
   if (row?.scope !== scope) throw new Problem(`There's no ${type} "${id}" in this property. Leave out the id of a new one.`);
@@ -60,3 +60,4 @@ export const upTo = (length: number, description?: string): Input => ({ type: "s
 export const object = (properties: Record<string, Input>, required: string[] = []): Input => ({ type: "object", properties, required });
 export const property: Input = { type: "string", description: "The property's id, from list_properties" };
 export const idOf = (what: string): Input => ({ type: "string", description: `The id of a ${what} to change. Leave it out to add one` });
+export const several = (description: string, properties: Record<string, Input>, required?: string[]): Input => ({ type: "array", minItems: 1, maxItems: 100, description, items: object(properties, required) });
