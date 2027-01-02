@@ -283,6 +283,19 @@ select:disabled {
   margin-bottom: 1.25rem;
 }
 
+/* Two texts in one place, which is as tall as the taller one. So nothing below moves when one takes the other's place, just as someone taps there. */
+.either {
+  display: grid;
+}
+
+.either > * {
+  grid-area: 1 / 1;
+}
+
+.either > .unseen {
+  visibility: hidden;
+}
+
 .start {
   display: grid;
   justify-items: center;
