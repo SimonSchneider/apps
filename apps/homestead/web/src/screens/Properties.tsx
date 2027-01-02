@@ -49,7 +49,10 @@ export function Properties() {
       {properties.length === 0 && (
         <div class="empty start">
           <img src="/icon.svg" alt="" width="88" height="88" />
-          <p>{status === "syncing" ? t.getting : t.empty}</p>
+          <p class="either">
+            <span class={status === "syncing" ? undefined : "unseen"}>{t.getting}</span>
+            <span class={status === "syncing" ? "unseen" : undefined}>{t.empty}</span>
+          </p>
           {status === "local" && (
             <a class="button" href={loginUrl("/")}>
               {words.signIn}

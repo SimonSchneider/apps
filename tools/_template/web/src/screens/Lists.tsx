@@ -16,7 +16,10 @@ export function Lists() {
       {lists.length === 0 && (
         <div class="empty start">
           <img src="/icon.svg" alt="" width="88" height="88" />
-          <p>{status === "syncing" ? "Getting your lists…" : "Lists for yourself, or to share with others."}</p>
+          <p class="either">
+            <span class={status === "syncing" ? undefined : "unseen"}>Getting your lists…</span>
+            <span class={status === "syncing" ? "unseen" : undefined}>Lists for yourself, or to share with others.</span>
+          </p>
           {status === "local" && (
             <a class="button" href={loginUrl("/")}>
               Sign in

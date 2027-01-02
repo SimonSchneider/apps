@@ -177,3 +177,25 @@ for (const width of [320, 412]) {
     }
   });
 }
+
+test("the start screen stays still when the first sync ends, so that a tap lands where it was aimed", async ({ browser }) => {
+  const page = await signIn(browser, unique("Anna"));
+  for (const width of [320, 412, 1280]) {
+    // The server's answer waits until the test has looked.
+    let answer = () => {};
+    const looked = new Promise<void>((done) => (answer = done));
+    await page.route("**/api/sync", async (route) => {
+      await looked;
+      await route.continue();
+    });
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto("/properties");
+    const button = page.getByRole("button", { name: "New property" });
+    await expect(page.getByText("Getting your properties…")).toBeVisible();
+    const before = await button.boundingBox();
+    answer();
+    await expect(page.getByText("Everything about a property in one place")).toBeVisible();
+    expect(await button.boundingBox(), `${width} px wide`).toEqual(before);
+    await page.unroute("**/api/sync");
+  }
+});

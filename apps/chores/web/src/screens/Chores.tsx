@@ -70,7 +70,10 @@ export function Chores(props: { list?: string }) {
       {lists.length === 0 ? (
         <div class="empty start">
           <img src="/icon.svg" alt="" width="88" height="88" />
-          <p>{status === "syncing" ? "Getting your lists…" : "What has to be done at home, and when it’s time again."}</p>
+          <p class="either">
+            <span class={status === "syncing" ? undefined : "unseen"}>Getting your lists…</span>
+            <span class={status === "syncing" ? "unseen" : undefined}>What has to be done at home, and when it’s time again.</span>
+          </p>
           <button type="button" class="primary" onClick={() => setAdding(true)}>
             New list
           </button>
