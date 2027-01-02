@@ -10,6 +10,7 @@ import { Map } from "./screens/Map.tsx";
 import { Missing } from "./screens/Missing.tsx";
 import type { Session } from "./session.ts";
 import { Place } from "./screens/Place.tsx";
+import { Plan } from "./screens/Plan.tsx";
 import { Properties, Start } from "./screens/Properties.tsx";
 import { Property } from "./screens/Property.tsx";
 import { Shape } from "./screens/Shape.tsx";
@@ -39,6 +40,7 @@ function CurrentScreen(props: { onJoined: () => void }) {
   if ((params = match("/p/:property/places/:id", path))) return <Place key={path} property={params["property"]!} id={params["id"]!} />;
   if ((params = match("/p/:id/map", path))) return <Map key={path} id={params["id"]!} />;
   if ((params = match("/p/:property/places/:id/shape", path))) return <Shape key={path} property={params["property"]!} id={params["id"]!} />;
+  if ((params = match("/p/:property/places/:id/plan", path))) return <Plan key={path} property={params["property"]!} id={params["id"]!} />;
   if ((params = match("/p/:property/things/:id", path))) return <Thing key={path} property={params["property"]!} id={params["id"]!} />;
   if ((params = match("/p/:property/guides/:id", path))) return <Guide key={path} property={params["property"]!} id={params["id"]!} />;
   if ((params = match("/p/:property/contacts/:id", path))) return <Contact key={path} property={params["property"]!} id={params["id"]!} />;

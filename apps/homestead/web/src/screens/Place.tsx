@@ -1,19 +1,33 @@
 import { useState } from "preact/hooks";
-import { kindOf, parentOf, placesIn, wayTo } from "../places.ts";
+import type { Store } from "platform/sync/store.ts";
+import { Link } from "platform/ui/router.tsx";
+import { kindOf, parentOf, placesIn, wayTo, type Place as PlaceRow } from "../places.ts";
 import { isEmpty, plotOf } from "../shapes.ts";
+import { buildingOf, floorIn, planOf, roomOf, type Floor, type Plan } from "../plans.ts";
 import { useStore } from "../ui/context.tsx";
 import { ContactSheet, GuideSheet, PlaceSheet, ThingSheet } from "../ui/forms.tsx";
+import { FloorPlan } from "../ui/floor.tsx";
 import { PropertyMap, usePlot } from "../ui/map.tsx";
 import { Facts, Note, PlaceRows, placeUrl, Related, ThingRows } from "../ui/parts.tsx";
 import { Photos } from "../ui/photos.tsx";
-import { Icon, Screen } from "../ui/widgets.tsx";
+import { Icon, Screen, useWide } from "../ui/widgets.tsx";
 import { words } from "../words.ts";
 import { Missing } from "./Missing.tsx";
+import { PlanRow } from "./Plan.tsx";
 import { ShapeRow } from "./Shape.tsx";
+
+/** The plan that a room is on, if it's drawn. */
+function drawnRoom(store: Store, place: PlaceRow): { plan: Plan; floor: Floor } | undefined {
+  const building = roomOf(place) && buildingOf(store.all("place", place.scope), place);
+  if (!building) return undefined;
+  const plan = planOf(store, building);
+  return { plan, floor: floorIn(plan, roomOf(place)!.floor) };
+}
 
 /** A building, a room or an area: the places in it, its things, and what's good to know about it. */
 export function Place({ property, id }: { property: string; id: string }) {
   const store = useStore();
+  const wide = useWide();
   const [sheet, setSheet] = useState<"place" | "thing" | "edit" | "guide" | "contact">();
   const plot = usePlot(property, (property) => plotOf(store, property));
   const place = store.get("place", id);
@@ -24,11 +38,12 @@ export function Place({ property, id }: { property: string; id: string }) {
   const inside = placesIn(places, id);
   const things = store.all("thing", property).filter((thing) => thing.place === id);
   const canEdit = store.can("editor", property);
+  const room = drawnRoom(store, place);
   const close = () => setSheet(undefined);
   const way = [place, ...wayTo(places, place).toReversed()];
   return (
     <Screen
-      beside={!isEmpty(plot) && <PropertyMap property={property} plot={plot} selected={way.find((p) => plot.buildings.some((b) => b.place.id === p.id))?.id ?? id} />}
+      beside={room ? <FloorPlan {...room} here={id} /> : !isEmpty(plot) && <PropertyMap property={property} plot={plot} selected={way.find((p) => plot.buildings.some((b) => b.place.id === p.id))?.id ?? id} />}
       title={place.name}
       back={above ? placeUrl(above) : `/p/${property}`}
       action={
@@ -40,10 +55,18 @@ export function Place({ property, id }: { property: string; id: string }) {
       }
     >
       {above && <p class="way">{wayTo(places, place).map((p) => p.name).join(" › ")}</p>}
-      {canEdit && kindOf(place) === "building" && (
+      {kindOf(place) === "building" && (
         <ul class="rows first">
-          <ShapeRow place={place} />
+          {canEdit && <ShapeRow place={place} />}
+          <PlanRow place={place} />
         </ul>
+      )}
+      {room && !wide && (
+        <div class="first">
+          <Link href={`${placeUrl(room.plan.building)}/plan?floor=${room.floor.floor}`} class="leads">
+            {words.plan.title}
+          </Link>
+        </div>
       )}
       {(inside.length > 0 || canEdit) && <h2>{t.placesHere}</h2>}
       <PlaceRows places={inside} />

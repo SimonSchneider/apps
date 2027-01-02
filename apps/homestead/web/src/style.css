@@ -1138,3 +1138,121 @@ button.row-link > span:first-child {
 #app:has(> .two) > :is(.top, main, .banner) {
   max-width: 76rem;
 }
+
+/* Floor plans */
+
+.way + .segments {
+  margin-top: 1.25rem;
+}
+
+section + button.wide.below {
+  margin-top: 1.5rem;
+}
+
+.outer {
+  fill: none;
+  stroke: var(--wall);
+  stroke-width: 5;
+}
+
+.plan {
+  --wall: light-dark(#3b4038, #b9c0b2);
+  --floor: light-dark(#ffffff, #20241f);
+}
+
+.room {
+  fill: var(--floor);
+  stroke: var(--wall);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.room.here {
+  fill: light-dark(#f6e6e2, #4a2a23);
+}
+
+.plan text {
+  font-size: 13px;
+  fill: var(--muted);
+  pointer-events: none;
+}
+
+.gap {
+  stroke: var(--floor);
+  stroke-width: 7;
+}
+
+.pane {
+  stroke: light-dark(#7fb3d5, #6fa6ca);
+  stroke-width: 5;
+}
+
+.swing {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.2;
+}
+
+.stairs :is(line, polygon) {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.2;
+}
+
+.opening:is(.here, :focus-visible) :is(.swing, .gap, .stairs *) {
+  stroke: var(--accent);
+}
+
+.dot circle:not(.touch) {
+  fill: var(--accent);
+  stroke: var(--card);
+  stroke-width: 2;
+}
+
+.dot.here circle:not(.touch) {
+  stroke: var(--text);
+}
+
+.dot text,
+.plan .dot text {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--on-accent);
+}
+
+:is(a, .handle):focus-visible .dot circle:not(.touch) {
+  stroke: var(--text);
+}
+
+.between rect {
+  fill: var(--card);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.between:focus-visible rect {
+  fill: var(--accent);
+}
+
+.number {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.row-link > .number + span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chosen {
+  margin-top: 1rem;
+}

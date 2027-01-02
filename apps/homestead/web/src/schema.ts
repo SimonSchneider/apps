@@ -49,17 +49,25 @@ export const schema = define({
       /** The colors of its walls and its roof, by the names in shapes.ts. */
       paint: text(20),
       roofPaint: text(20),
+      /**
+       * A room's corners on the plan of its floor: "x,y x,y x,y", in metres
+       * from the back left corner of the building that it's in. It's "" for a
+       * room that isn't drawn.
+       */
+      outline: text(2000),
+      /** The floor that a room is on: 0 is the ground floor, 1 the one above it, -1 the cellar. */
+      floor: number(),
     },
   },
   /**
-   * A door, a window or a chimney of a building. Where it is counts from the
+   * A door, a window or a chimney of a building, or the stairs in it. Where it is counts from the
    * building's back left corner, in metres, as if the building wasn't turned.
    */
   opening: {
     fields: {
       /** The building. */
       place: ref(),
-      /** "door", "window", "gate" or "chimney". */
+      /** "door", "window", "gate", "chimney", "doorway" or "stairs". */
       kind: text(20),
       /** "front", "back", "left" or "right", or "" for what isn't in an outer wall. */
       wall: text(20),
@@ -72,6 +80,12 @@ export const schema = define({
       height: number(),
       /** From the ground to its lower edge. */
       up: number(),
+      /** The floor that it's on, as for rooms. */
+      floor: number(),
+      /** For what's inside: degrees clockwise, seen from above. A door at 0 is in a wall along the building's length. */
+      turned: number(),
+      /** How long stairs are. */
+      length: number(),
       createdAt: number(),
     },
   },
@@ -102,6 +116,15 @@ export const schema = define({
       /** The day it was bought, and the last day of its warranty. */
       bought: text(10),
       warrantyUntil: text(10),
+      /**
+       * Its spot, if someone said: on the plan of the building that it's in, as
+       * for rooms, or on the map if it's in none.
+       */
+      x: number(),
+      y: number(),
+      floor: number(),
+      /** The building whose plan the spot is on, or null for the map. If the thing has moved to another one since, the spot doesn't count. */
+      spotIn: ref(),
       note: text(5000, { merge: "words" }),
       createdAt: number(),
     },

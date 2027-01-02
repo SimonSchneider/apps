@@ -186,6 +186,10 @@ export interface Words {
     tall: string;
     what: string;
     nameHint: string;
+    /** On a thing outdoors without a spot. */
+    show: string;
+    /** Things outdoors that aren't on the map, to put there. */
+    thingsLeft: string;
     opens: string;
     opensNothing: string;
     delete: string;
@@ -231,6 +235,38 @@ export interface Words {
     editOpening: string;
     create: string;
     delete: string;
+  };
+  plan: {
+    title: string;
+    /** "Plan of Main house, upstairs", for those who can't see it. */
+    of: (building: string, floor: string) => string;
+    /** In a sentence, and on the button that opens it. 0 is the ground floor. */
+    floor: (floor: number) => string;
+    short: (floor: number) => string;
+    floorsLabel: string;
+    floors: (n: number) => string;
+    placed: (n: number) => string;
+    notYet: string;
+    none: string;
+    start: string;
+    adjust: string;
+    onFloor: string;
+    drag: string;
+    wall: (n: number) => string;
+    across: string;
+    deep: string;
+    newCorner: string;
+    takeOff: string;
+    off: (name: string) => string;
+    turn: string;
+    roomsLeft: string;
+    thingsLeft: string;
+    between: string;
+    overlap: (a: string, b: string) => string;
+    outside: (room: string, metres: string) => string;
+    tangled: (room: string) => string;
+    /** On a thing without a spot. */
+    show: string;
   };
   missing: { title: string; page: string; looking: string; gone: string };
   viewOnly: string;

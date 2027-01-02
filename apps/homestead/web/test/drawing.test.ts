@@ -6,7 +6,7 @@ import { corners, groundOf, newShape, onPlot, openingOf, readPoints, shapeOf, sp
 
 const shape: Shape = { x: 0, y: 0, length: 9, width: 6, walls: 3, roof: "gable", roofHeight: 2.4, turned: 0, paint: "red", roofPaint: "grey" };
 const building = (id: string, changed: Partial<Shape> = {}): Drawn => ({ place: { id, name: id } as Place, shape: { ...shape, ...changed }, openings: [] });
-const window = (wall: OpeningShape["wall"]): OpeningShape => ({ id: wall, kind: "window", wall, x: 2, y: 2, width: 1.2, height: 1.1, up: 0.9 });
+const window = (wall: OpeningShape["wall"]): OpeningShape => ({ id: wall, kind: "window", wall, x: 2, y: 2, width: 1.2, height: 1.1, up: 0.9, floor: 0, turned: 0, length: 1 });
 const close = (a: Point, b: Point) => a.forEach((n, i) => assert.ok(Math.abs(n - b[i]!) < 1e-6, `${a} isn't ${b}`));
 const order = (...buildings: Drawn[]) => drawMap({ buildings, ground: [] }).standing.map((s) => s.id);
 
@@ -39,6 +39,7 @@ test("doors and windows stay inside their building", () => {
   assert.deepEqual([opening({})?.x, opening({ x: 40 })?.x, opening({ x: -1 })?.x], [4.5, 9, 0]);
   assert.equal(opening({ kind: "portal" }), undefined);
   assert.equal(opening({ kind: "chimney" })?.wall, "");
+  assert.equal(opening({ kind: "stairs" })?.wall, "");
 });
 
 test("a building turns clockwise around its middle", () => {
