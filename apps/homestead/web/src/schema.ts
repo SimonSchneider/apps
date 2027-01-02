@@ -156,6 +156,8 @@ export const schema = define({
       about: ref(),
       /** When it's for, in people's own words: "Winter". Guides with the same one are shown together. */
       occasion: text(50),
+      /** Guests can read it, with the photos in its text. */
+      guests: bool(),
       createdAt: number(),
     },
   },
@@ -205,6 +207,15 @@ export const schema = define({
       note: text(5000, { merge: "words" }),
       /** Guests see the name, what they're called for and the phone number. */
       guests: bool(),
+      createdAt: number(),
+    },
+  },
+  /** What a guest said is wrong, see guests.ts. It's there until someone has taken care of it. */
+  report: {
+    fields: {
+      text: text(2000),
+      /** What the guest is called, if they said so. */
+      from: text(100),
       createdAt: number(),
     },
   },

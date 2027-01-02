@@ -344,3 +344,39 @@ export function Related({ about, scope, onNew }: { about: string; scope: string;
     </>
   );
 }
+
+/** What guests reported, the newest first, until someone has taken care of it. */
+export function Reports({ scope }: { scope: string }) {
+  const store = useStore();
+  const { toast } = useApp();
+  const reports = inOrder(store.all("report", scope)).reverse();
+  if (reports.length === 0) return null;
+  const t = words.guests.reports;
+  return (
+    <section>
+      <h2>{t.title}</h2>
+      <ul class="rows">
+        {reports.map((report) => (
+          <li key={report.id}>
+            <span class="written">
+              {report.text}
+              <small>{[report.from, report.createdAt !== null && new Date(report.createdAt).toLocaleDateString(words.locale, { day: "numeric", month: "short", year: "numeric" })].filter((part) => !!part).join(" · ")}</small>
+            </span>
+            {store.can("editor", scope) && (
+              <button
+                type="button"
+                aria-label={t.doneLabel(report.text)}
+                onClick={() => {
+                  store.remove(report);
+                  toast({ text: t.gone, action: { label: words.undo, run: () => store.restore(report) } });
+                }}
+              >
+                {t.done}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
