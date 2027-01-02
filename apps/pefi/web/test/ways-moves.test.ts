@@ -55,13 +55,9 @@ test("what rounds to nothing isn't a move", () => {
   assert.deepEqual(moves(PEFI, 0.5), there(1));
 });
 
-test("only the moves are rounded: the transfers and what they do to each account stay exact", () => {
+test("only the moves are rounded: the transfers stay exact", () => {
   const day = payday(on(PEFI, [1500.25]), DAY);
   assert.deepEqual(day.transfers.map((t) => [t.expected, t.amount]), [[1500.25, 1500.25]]);
-  assert.deepEqual(day.accounts, [
-    { id: checking, in: 0, out: 1500.25 },
-    { id: savings, in: 1500.25, out: 0 },
-  ]);
 });
 
 test("the Transfer Calculator's moves are whole numbers too", () => {

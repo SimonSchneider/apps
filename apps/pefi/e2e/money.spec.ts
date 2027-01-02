@@ -160,13 +160,6 @@ for (const [size, device] of Object.entries(sizes)) {
       const named = (rows: any[]) => rows.forEach((r) => (names.set(r.id, r.name), named(r.members ?? [])));
       named(c.expect["schedule"].rows);
       expect(entered.needs_amount).toHaveLength(3);
-      // Every transfer of the day, in the order pefigo charges them.
-      const day = page.getByRole("region", { name: "Transfers of the day" }).getByRole("listitem");
-      await expect(day).toHaveCount(entered.charged.length + entered.needs_amount.length);
-      for (const known of entered.charged) await expect(day.filter({ hasText: names.get(known.id)! }).filter({ hasText: has(amount(known.amount)) }).first()).toBeVisible();
-      // And what it does to each account.
-      const accounts = page.getByRole("region", { name: "Each account" }).getByRole("row");
-      await expect(accounts.filter({ hasText: "Renovering" })).toContainText(has("+20 100 kr"));
 
       // Typing what the amounts really were: here, what pefigo was given.
       const before = (await written(page)).length;
@@ -177,7 +170,6 @@ for (const [size, device] of Object.entries(sizes)) {
       }
       await expect(toMove).not.toContainText("Worked out with what is expected");
       await expect(moves).toHaveText(movesOf(c, entered));
-      for (const need of entered.needs_amount) await expect(day.filter({ hasText: names.get(need.id)! }).filter({ hasText: "typed in" }).filter({ hasText: has(amount(need.amount)) }).first()).toBeVisible();
 
       // The amount is copied as a bank takes it, and the move ticked off.
       await moves.first().getByRole("button", { name: "Copy 20100" }).click();

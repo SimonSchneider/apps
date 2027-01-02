@@ -161,21 +161,12 @@ export interface PaydayTransfer {
   source: SourceShown | null;
 }
 
-/** What a day's transfers do to one account. */
-export interface AccountDay {
-  id: string;
-  in: number;
-  out: number;
-}
-
 export interface Payday {
   day: string;
   /** In the order they are charged: by priority, and within one as the schedule has them. */
   transfers: PaydayTransfer[];
   /** Whether a transfer was left out because its amount isn't one number. */
   incomplete: boolean;
-  /** Every account that money comes into or leaves, in the order of the transfers. */
-  accounts: AccountDay[];
   /** What to move between the accounts, in whole numbers: the day's transfers between two of them, with opposite ones set off against each other. */
   moves: Move[];
 }
@@ -232,17 +223,7 @@ export function payday(h: Household, day: Day = h.today, entered: Readonly<Recor
       source: tt.source === undefined ? null : sourceShown(tt.source),
     };
   });
-  const accounts = new Map<string, AccountDay>();
-  const account = (id: string): AccountDay => {
-    let found = accounts.get(id);
-    if (found === undefined) accounts.set(id, (found = { id, in: 0, out: 0 }));
-    return found;
-  };
-  for (const t of all) {
-    if (t.from !== "") account(t.from).out += t.amount;
-    if (t.to !== "") account(t.to).in += t.amount;
-  }
-  return { day: dateOf(day), transfers, incomplete, accounts: [...accounts.values()], moves: movesFor(all, f.ways) };
+  return { day: dateOf(day), transfers, incomplete, moves: movesFor(all, f.ways) };
 }
 
 /** How far a day with transfers is looked for: two years, which has every yearly one. */
