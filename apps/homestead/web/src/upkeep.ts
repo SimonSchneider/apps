@@ -3,6 +3,7 @@
 import { add, today } from "platform/days.ts";
 import { dueBefore, moveTo, nextDue, reschedules, staysMoved, unmoved } from "platform/due.ts";
 import type { Row, Store } from "platform/sync/store.ts";
+import type { Guide } from "./guides.ts";
 import { withAllInside, type Place } from "./places.ts";
 import type { Types } from "./schema.ts";
 
@@ -95,6 +96,27 @@ export function complete(store: Store, { task, done }: Upkeep, by: string, day =
     });
 }
 
+/** The times that a guide was done, the latest first. */
+export const timesDone = (store: Store, guide: Guide): Entry[] => latestFirst(store.all("record", guide.scope).filter((entry) => entry.guide === guide.id));
+
+/**
+ * Writes in the log that a guide was done, and returns a way to undo that. Like
+ * a task, it's done at most once a day. Undefined if the log has it already.
+ */
+export function finish(store: Store, guide: Guide, by: string, day = today()): (() => void) | undefined {
+  if (timesDone(store, guide).some((entry) => entry.day === day)) return undefined;
+  let id = `${guide.id}-${day}`;
+  // Someone may have written another day on that one since.
+  if (store.get("record", id)) id = crypto.randomUUID();
+  // What was said about one that was deleted isn't about this one.
+  const cleared = store.entity(id) && { cost: null, note: "" };
+  store.put("record", id, guide.scope, { text: guide.name, about: guide.about, guide: guide.id, day, by, createdAt: Date.now(), ...cleared });
+  return () => {
+    const entry = store.get("record", id);
+    if (entry) store.remove(entry);
+  };
+}
+
 /** Moves a task to another day until it's done, and returns a way to undo that. */
 export function move(store: Store, { task, done }: Upkeep, day: string): () => void {
   const { movedTo, movedFrom } = task;
@@ -126,6 +148,53 @@ export function removeEntry(store: Store, entry: Entry): () => void {
   const rows = [...store.all("file", entry.scope).filter((file) => file.about === entry.id), entry];
   store.batch(() => rows.forEach((row) => store.remove(row)));
   return () => store.batch(() => rows.toReversed().forEach((row) => store.restore(row)));
+}
+
+/** Something that's to be done on a day, as far as anyone can know now. */
+export interface Expected {
+  upkeep: Upkeep;
+  day: string;
+}
+
+export interface Month {
+  /** "2027-01". */
+  month: string;
+  /** What was done then, the latest first. */
+  done: Entry[];
+  /** What's to be done then, each task once, on the first of its days. */
+  expected: Expected[];
+}
+
+/**
+ * The months of a year, with what was done and what's to come. That takes for
+ * granted that everything is done on the day it's due, and what's late today.
+ */
+export function monthsOf(year: string, all: readonly Upkeep[], entries: readonly Entry[], now: string): Month[] {
+  const months = Array.from({ length: 12 }, (_, i): Month => ({ month: `${year}-${String(i + 1).padStart(2, "0")}`, done: [], expected: [] }));
+  const at = (day: string) => (day.slice(0, 4) === year ? months[Number(day.slice(5, 7)) - 1] : undefined);
+  for (const entry of latestFirst(entries)) at(entry.day)?.done.push(entry);
+  for (const upkeep of all) for (const day of daysOf(upkeep, now, `${year}-12-31`)) {
+    const month = at(day);
+    if (month && month.expected.at(-1)?.upkeep !== upkeep) month.expected.push({ upkeep, day });
+  }
+  for (const { expected } of months) expected.sort((a, b) => compare(a.day, b.day) || compare(a.upkeep.task.name, b.upkeep.task.name));
+  return months;
+}
+
+/** The days on which a task is to be done until another day, if it's always done in time from now on. */
+function* daysOf({ task, done, due }: Upkeep, now: string, until: string): Generator<string> {
+  if (due === undefined) return;
+  // A move is only about the next time.
+  const schedule = { ...task, movedTo: "", movedFrom: "" };
+  let day = due < now ? now : due;
+  let last = { day, due: unmoved(task, done[0]) };
+  for (let count = done.length + 1; day <= until; count++) {
+    yield day;
+    const next = nextDue(schedule, last, count);
+    if (next === undefined || !(next > day)) return;
+    day = next;
+    last = { day, due: day };
+  }
 }
 
 export interface Year {

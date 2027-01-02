@@ -5,6 +5,7 @@
 // Which boxes are ticked isn't in the text. It's the round of doing the guide
 // that's under way, with a `tick` for each, so that ticking never changes what
 // someone else is writing.
+import { today } from "platform/days.ts";
 import { hash } from "platform/hash.ts";
 import { inlineOf, itemsOf, plainText, readMarkdown, type Block } from "platform/markdown.ts";
 import { byPosition } from "platform/order.ts";
@@ -154,6 +155,12 @@ export function setTick(store: Store, guide: Guide, box: string, done: boolean, 
   if (isTicked(tick) === done) return;
   if (done) store.put("tick", tickId(id, box), scope, { guide: id, item: box, doneAt: now });
   else store.update(tick!, { doneAt: null });
+}
+
+/** The day of the first tick of the round that's under way, or undefined if nothing is ticked. */
+export function began(store: Store, guide: Guide): string | undefined {
+  const times = store.all("tick", guide.scope).flatMap((tick) => (tick.guide === guide.id && tick.doneAt !== null ? [tick.doneAt] : []));
+  return times.length > 0 ? today(new Date(Math.min(...times))) : undefined;
 }
 
 /** Ends the round, so that the next one starts with nothing ticked. Returns a way to take that back. */

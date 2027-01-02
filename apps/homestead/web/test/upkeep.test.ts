@@ -5,7 +5,7 @@ import { Storage } from "platform/sync/storage.ts";
 import { Store } from "platform/sync/store.ts";
 import { data } from "../src/data.ts";
 import { partsOf } from "../src/say.ts";
-import { byYear, change, complete, currencyOf, idsIn, move, movedFrom, newTask, parseCost, planned, removeEntry, upkeepOf, type TaskValues } from "../src/upkeep.ts";
+import { byYear, change, complete, currencyOf, finish, idsIn, monthsOf, move, movedFrom, newTask, parseCost, planned, removeEntry, timesDone, upkeepOf, type TaskValues } from "../src/upkeep.ts";
 
 let users = 0;
 /** Someone with a property. */
@@ -120,4 +120,48 @@ test("months that are whole years are said as years", () => {
 
 test("costs are in kronor until someone says otherwise", () => {
   assert.deepEqual(["", "x", "EUR"].map((currency) => currencyOf({ currency })), ["SEK", "SEK", "EUR"]);
+});
+
+test("a guide that's done is a line in the log, at most once a day", async () => {
+  const { store, scope } = await open();
+  const guide = () => store.all("guide", scope)[0]!;
+  store.create("guide", scope, { name: "Closing for winter", about: "the-house" });
+  const undo = finish(store, guide(), "Anna", now)!;
+  const [entry] = timesDone(store, guide());
+  assert.deepEqual([entry!.text, entry!.about, entry!.task, entry!.day, entry!.by], ["Closing for winter", "the-house", null, now, "Anna"]);
+  assert.equal(finish(store, guide(), "Bert", now), undefined);
+  undo();
+  assert.deepEqual(timesDone(store, guide()), []);
+  finish(store, guide(), "Bert", now);
+  finish(store, guide(), "Anna", "2027-10-20");
+  assert.deepEqual(timesDone(store, guide()).map(({ day, by }) => `${day} ${by}`), ["2027-10-20 Anna", `${now} Bert`]);
+});
+
+test("the year has what was done, and what follows if everything is done in time", async () => {
+  const { store, scope } = await open();
+  const year = (year: string, day = now) =>
+    monthsOf(year, upkeepOf(store, scope), store.all("record", scope), day).map(({ done, expected }) => `${done.length}/${expected.map((e) => `${e.upkeep.task.name} ${e.day.slice(5)}`).join()}`);
+  const late = newTask(store, scope, { ...monthly, name: "a", interval: 5, date: "2026-12-20" }, "2026-12-01");
+  // It's late, so it counts from today: January, June and November.
+  assert.deepEqual(year("2027"), ["0/a 01-02", "0/", "0/", "0/", "0/", "0/a 06-02", "0/", "0/", "0/", "0/", "0/a 11-02", "0/"]);
+  assert.deepEqual(year("2028").slice(0, 4), ["0/", "0/", "0/", "0/a 04-02"]);
+  assert.ok(year("2026").every((month) => month === "0/"));
+  complete(store, upkeepOf(store, scope)[0]!, "Anna", now);
+  assert.deepEqual(year("2027").slice(0, 6), ["1/", "0/", "0/", "0/", "0/", "0/a 06-02"]);
+  store.remove(store.get("task", late)!);
+
+  // Every Monday is once a month, and moving it is only about the next time.
+  newTask(store, scope, { ...monthly, name: "b", repeat: "on", interval: null, on: "week 1" }, now);
+  newTask(store, scope, { ...monthly, name: "c", repeat: "", interval: null, date: "2027-03-09" }, now);
+  move(store, upkeepOf(store, scope).find((u) => u.task.name === "b")!, "2027-02-10");
+  assert.deepEqual(year("2027").slice(0, 4), ["1/", "0/b 02-10", "0/b 03-01,c 03-09", "0/b 04-05"]);
+});
+
+test("a task that was moved to today and is done for the second time today doesn't repeat forever", async () => {
+  const { store, scope, only } = await open();
+  newTask(store, scope, monthly, now);
+  complete(store, only(), "Anna", now);
+  move(store, only(), now);
+  const [january, february] = monthsOf("2027", [only()], [], now);
+  assert.deepEqual([january!.expected.length, february!.expected[0]!.day], [1, "2027-02-02"]);
 });

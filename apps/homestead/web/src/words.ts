@@ -130,6 +130,9 @@ export interface Words {
     /** "3 of 8 done". */
     done: (n: number, of: number) => string;
     allDone: string;
+    /** What finishing a guide says, and the button for it if that wasn't written by itself. */
+    logged: (name: string) => string;
+    log: string;
     startOver: string;
     startedOver: string;
     /** What the round button of a box is called: "Step 3 is done". */
@@ -182,6 +185,14 @@ export interface Words {
     later: string;
     nothing: string;
     doneToday: string;
+    /** The year at a glance: its buttons, and what the two marks mean. */
+    yearBefore: string;
+    yearAfter: string;
+    marks: { done: string; expected: string };
+    /** "7 to do · 3 done", for a month or for the year. */
+    counts: (expected: number, done: number) => string;
+    nothingIn: string;
+    everything: string;
     /** For the whole property: "2 late", "3 more this month". */
     countLate: (n: number) => string;
     countMonth: (n: number) => string;
@@ -239,6 +250,7 @@ export interface Words {
     costWrong: string;
     about: string;
     task: string;
+    guide: string;
     all: string;
     seeAll: string;
     /** "6 entries". */
