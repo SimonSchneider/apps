@@ -1,7 +1,6 @@
 // What the server offers besides the shared parts.
-import { api as shared, call, id, type Sharing as SharingOfAll } from "platform/api.ts";
+import { api as shared, call, callFile, id, type Sharing as SharingOfAll } from "platform/api.ts";
 import type { Role } from "platform/sync/protocol.ts";
-import { HttpError } from "platform/sync/syncer.ts";
 import type { Branch, BranchOffers } from "./offers/offers.ts";
 import type { KnownPrices } from "./offers/regular.ts";
 
@@ -28,13 +27,6 @@ export interface WebRecipe {
   photoUrl: string;
 }
 
-/** Like call, for photos instead of JSON. */
-async function callPhoto(method: string, path: string, body?: BodyInit, type?: string): Promise<Blob> {
-  const res = await fetch(path, { method, signal: AbortSignal.timeout(60_000), body: body ?? null, ...(type && { headers: { "Content-Type": type } }) });
-  if (!res.ok) throw new HttpError(res.status, `${method} ${path}: ${res.status}`);
-  return res.blob();
-}
-
 export const api = {
   ...shared,
   sharing: shared.sharing as (scope: string, signal?: AbortSignal) => Promise<Sharing>,
@@ -49,7 +41,7 @@ export const api = {
   branches: (chain: string) => call<Branch[]>("GET", `/api/chains/${id(chain)}/branches`),
   branchOffers: (chain: string, branch: string) => call<BranchOffers>("GET", `/api/chains/${id(chain)}/branches/${id(branch)}/offers`),
   prices: (names: string[]) => call<Record<string, KnownPrices>>("GET", `/api/prices?${new URLSearchParams(names.map((n) => ["name", n]))}`),
-  getPhoto: (photo: string) => callPhoto("GET", `/api/photos/${id(photo)}`),
-  putPhoto: async (photo: string, data: Blob) => void (await callPhoto("PUT", `/api/photos/${id(photo)}`, data, data.type)),
-  importPhoto: (url: string) => callPhoto("POST", "/api/import/photo", JSON.stringify({ url }), "application/json"),
+  getPhoto: (photo: string) => callFile("GET", `/api/photos/${id(photo)}`),
+  putPhoto: async (photo: string, data: Blob) => void (await callFile("PUT", `/api/photos/${id(photo)}`, data, data.type)),
+  importPhoto: (url: string) => callFile("POST", "/api/import/photo", JSON.stringify({ url }), "application/json"),
 };

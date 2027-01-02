@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { get } from "node:http";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -68,6 +68,11 @@ before(async () => {
     BUTTERBEAN_OIDC_CLIENT_ID: clientId,
     BUTTERBEAN_OIDC_CLIENT_SECRET: clientSecret,
     CHORES_URL: "https://chores.example.com",
+    // At another name for this computer, as it needs someone who's signed in.
+    HOMESTEAD_URL: `http://127.0.0.1:${port}`,
+    HOMESTEAD_OIDC_ISSUER: provider.url,
+    HOMESTEAD_OIDC_CLIENT_ID: clientId,
+    HOMESTEAD_OIDC_CLIENT_SECRET: clientSecret,
     CHORES_SETUP_CODE: setupCode,
     PARPLAN_URL: "https://parplan.example.com",
     PEFI_URL: "https://pefi.example.com",
@@ -133,6 +138,37 @@ test("data survives a restart, and a backup brings back what was there", async (
   assert.deepEqual(await sync(), [list]);
 });
 
+test("photos are in a folder of the app's own, and a backup has them", async () => {
+  const anna = await login("Anna", `http://127.0.0.1:${port}`);
+  const [property, file, upload, other] = [newId("property"), newId("file"), newId("upload"), newId("upload")];
+  const png = (text: string) => new Uint8Array([0x89, ...Buffer.from("PNG\r\n\x1a\n", "latin1"), ...Buffer.from(text)]);
+  const get = async (id: string) => {
+    const res = await anna.request("GET", `/api/uploads/${id}`);
+    return res.ok ? new Uint8Array(await res.arrayBuffer()) : res.status;
+  };
+  for (const [id, text] of [[upload, "the valve"], [other, "nothing has it"]] as const) assert.equal((await anna.request("PUT", `/api/uploads/${id}`, { body: png(text) })).status, 204);
+  const ops = [edit("property", property, property, { name: "The cottage" }), edit("file", property, file, { upload, format: "image/png" })];
+  await anna.call("POST", "/api/sync", 200, { user: anna.user.id, device: "device-aaa", ops, cursors: {} });
+  assert.deepEqual(await get(upload), png("the valve"));
+  assert.equal(await get(newId("upload")), 404);
+  assert.equal(statSync(join(folder, "data/homestead/files", upload)).size, png("the valve").length);
+
+  const copies = join(folder, "photo-copies");
+  apps("backup", copies);
+  const copied = join(copies, "homestead-files");
+  assert.deepEqual(new Uint8Array(readFileSync(join(copied, upload))), png("the valve"));
+  assert.equal(statSync(join(copied, upload)).mode & 0o777, 0o600);
+  // A file that's gone since the last backup goes from the next, and the others stay as they are.
+  rmSync(join(folder, "data/homestead/files", other));
+  apps("backup", copies);
+  assert.deepEqual(readdirSync(copied), [upload]);
+
+  await stop();
+  await start();
+  assert.deepEqual(await get(upload), png("the valve"));
+  assert.equal(await get(other), 404);
+});
+
 test("live updates arrive, and don't hold up a shutdown", async () => {
   const anna = await login("Anna");
   const ended = new AbortController();
@@ -159,8 +195,8 @@ test("the config is for its owner only", () => {
   assert.ok(readFileSync(file, "utf8").includes(setupCode));
 });
 
-async function login(name: string): Promise<Browser> {
-  const browser = new Browser({ url: `http://localhost:${port}`, provider } as Server);
+async function login(name: string, url = `http://localhost:${port}`): Promise<Browser> {
+  const browser = new Browser({ url, provider } as Server);
   const res = await browser.visit("/auth/login?return=/", name);
   assert.equal(res.status, 200, `${await res.text()}\n${log}`);
   browser.user = await browser.call("GET", "/api/me", 200);

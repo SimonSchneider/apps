@@ -6,6 +6,8 @@
   "compatibility_date": "2026-12-01",
   "durable_objects": { "bindings": [{ "name": "HOMESTEAD", "class_name": "Homestead" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Homestead"] }],
+  // Where photos are kept. Deploying makes the bucket if it isn't there.
+  "r2_buckets": [{ "binding": "HOMESTEAD_FILES", "bucket_name": "homestead-files" }],
   // Settings are the environment variables in the README, under "vars". Secret
   // ones are in the dashboard, and deploying a new version leaves them alone.
   "keep_vars": true,

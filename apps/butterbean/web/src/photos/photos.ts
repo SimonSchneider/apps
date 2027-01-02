@@ -1,4 +1,5 @@
 import type { Store } from "platform/sync/store.ts";
+import { NotAPhoto, shrinkPhoto } from "platform/uploads/photo.ts";
 import { isFinal, Uploads } from "platform/uploads/uploads.ts";
 import type { PhotoImport, PhotoStorage } from "./storage.ts";
 
@@ -21,7 +22,7 @@ export class Photos extends Uploads {
   private readonly shrink: (photo: Blob) => Promise<Blob>;
 
   /** @param drafts the photos of recipes that are being written, which stay on the device until those are saved */
-  constructor(store: Store, storage: PhotoStorage, transport: PhotoTransport, shrink: (photo: Blob) => Promise<Blob> = shrinkPhoto, drafts: () => string[] = () => []) {
+  constructor(store: Store, storage: PhotoStorage, transport: PhotoTransport, shrink: (photo: Blob) => Promise<Blob> = (photo) => shrinkPhoto(photo, MAX_SIDE), drafts: () => string[] = () => []) {
     super(
       storage,
       { getUpload: (id) => transport.getPhoto(id), putUpload: (id, photo) => transport.putPhoto(id, photo) },
@@ -72,8 +73,9 @@ export class Photos extends Uploads {
   }
 }
 
-export class NotAPhoto extends Error {}
+export { NotAPhoto };
 
+/** Small enough to keep hundreds of them on a phone. */
 const MAX_SIDE = 1200;
 
 /** Reads an image that a pasted page brought along, at a blob: or data: address. */
@@ -87,26 +89,4 @@ export async function toBlob(address: string): Promise<Blob> {
   canvas.height = image.naturalHeight;
   canvas.getContext("2d")!.drawImage(image, 0, 0);
   return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new NotAPhoto("the image couldn't be read")))));
-}
-
-/** Makes a photo small enough to keep hundreds of them on a phone. */
-async function shrinkPhoto(photo: Blob): Promise<Blob> {
-  let image: ImageBitmap;
-  try {
-    image = await createImageBitmap(photo);
-  } catch {
-    throw new NotAPhoto("this isn't an image the browser can read");
-  }
-  const scale = Math.min(1, MAX_SIDE / Math.max(image.width, image.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(image.width * scale));
-  canvas.height = Math.max(1, Math.round(image.height * scale));
-  const context = canvas.getContext("2d")!;
-  context.fillStyle = "white"; // for transparent images, as JPEG has no transparency
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  image.close();
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((small) => (small ? resolve(small) : reject(new NotAPhoto("the image couldn't be converted"))), "image/jpeg", 0.8),
-  );
 }

@@ -25,16 +25,22 @@ export function findApps(folder) {
 }
 
 function readApp(file) {
-  const { name, main, compatibility_date, compatibility_flags = [], vars = {}, durable_objects, migrations = [], ...others } = readJsonc(readFileSync(file, "utf8"));
+  const { name, main, compatibility_date, compatibility_flags = [], vars = {}, durable_objects, migrations = [], r2_buckets = [], ...others } = readJsonc(readFileSync(file, "utf8"));
   const unknown = Object.keys(others).filter((key) => !ONLY_ON_CLOUDFLARE.includes(key));
   const classes = [];
   for (const { tag: _, new_sqlite_classes = [], ...more } of migrations) {
     classes.push(...new_sqlite_classes);
     unknown.push(...Object.keys(more).map((key) => `migrations.${key}`));
   }
+  // A bucket is a folder here, and one is enough: files go by ids that nothing else has.
+  const folders = r2_buckets.map(({ binding, bucket_name: _, ...more }) => {
+    unknown.push(...Object.keys(more).map((key) => `r2_buckets.${key}`));
+    return binding;
+  });
+  if (folders.length > 1) unknown.push("more than one of r2_buckets");
   if (unknown.length > 0) throw new Error(`${file} has ${unknown.join(", ")}, which workerd/config.mjs doesn't know`);
   const bindings = durable_objects.bindings.map(({ name, class_name }) => ({ name, class: class_name }));
-  return { name, main: join(dirname(file), main), date: compatibility_date, flags: compatibility_flags, vars, bindings, classes };
+  return { name, main: join(dirname(file), main), date: compatibility_date, flags: compatibility_flags, vars, bindings, classes, folders };
 }
 
 /** The apps that have an address, each with its settings. */
@@ -71,6 +77,9 @@ export function chooseApps(apps, env, readFile = (name) => readFileSync(name, "u
 /** Where an app's database is, in the folder for data. */
 export const folderOf = (app, data) => join(data, app.name);
 
+/** Where the photos and other files are that people added, in an app that takes them. */
+export const filesOf = (app, data) => join(folderOf(app, data), "files");
+
 /** A text in Cap'n Proto's own notation. */
 const quote = (text) => `"${text.replace(/["\\]/g, "\\$&").replace(/[\x00-\x1f\x7f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, "0")}`)}"`;
 const list = (items) => `[${items.join(", ")}]`;
@@ -94,10 +103,16 @@ export function makeConfig(apps, { router, data, address }) {
       bindings = ${list([
         ...app.bindings.map((b) => `(name = ${quote(b.name)}, durableObjectNamespace = ${quote(b.class)})`),
         ...Object.entries(app.settings).map(([name, value]) => `(name = ${quote(name)}, text = ${quote(String(value))})`),
+        ...app.folders.map((name) => `(name = ${quote(name)}, service = ${quote(`${app.name} files`)})`),
         `(name = "LOGIN_NETWORK", service = "login network")`,
       ])},
     )),
-    (name = ${quote(`${app.name} data`)}, disk = (path = ${quote(folderOf(app, data))}, writable = true)),`,
+    (name = ${quote(`${app.name} data`)}, disk = (path = ${quote(folderOf(app, data))}, writable = true)),${
+      app.folders.length > 0
+        ? `
+    (name = ${quote(`${app.name} files`)}, disk = (path = ${quote(filesOf(app, data))}, writable = true)),`
+        : ""
+    }`,
   );
   return `using Workerd = import "/workerd/workerd.capnp";
 

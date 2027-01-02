@@ -1,3 +1,4 @@
+import { LOCAL } from "../sync/local.ts";
 import { finished, result } from "../sync/storage.ts";
 
 /** A photo, a manual or another file, as a device keeps it. */
@@ -10,6 +11,8 @@ export interface StoredUpload {
   waiting: 0 | 1;
   addedAt: number;
 }
+
+const databaseName = (app: string, owner: string): string => `${app}-${owner}-uploads`;
 
 /**
  * The files on this device. They have a database of their own, so that they
@@ -37,6 +40,29 @@ export class UploadStorage {
       more(req.result);
     };
     return result(req);
+  }
+
+  /** The files of an app that one person has on this device, or those that nobody has signed in for. */
+  static async open(app: string, owner: string): Promise<UploadStorage> {
+    return new UploadStorage(await UploadStorage.openDatabase(databaseName(app, owner)));
+  }
+
+  static delete(app: string, owner: string): Promise<void> {
+    return UploadStorage.deleteDatabase(databaseName(app, owner));
+  }
+
+  /**
+   * Gives someone who signed in the files that were added on this device
+   * before that, to be sent. If it's cut short, doing it again is harmless.
+   */
+  static async adopt(app: string, to: UploadStorage): Promise<void> {
+    const local = await UploadStorage.open(app, LOCAL);
+    for (const id of await local.ids()) {
+      const file = await local.get(id);
+      if (file) await to.put({ ...file, waiting: 1 });
+    }
+    local.close();
+    await UploadStorage.delete(app, LOCAL);
   }
 
   static async deleteDatabase(database: string): Promise<void> {

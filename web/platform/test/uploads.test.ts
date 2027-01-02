@@ -61,6 +61,22 @@ test("a file added offline is there at once, and is sent later", async () => {
   assert.deepEqual(server.requests, [`put ${id}`]);
 });
 
+test("a device knows what it lacks and what it has to send without asking the server", async () => {
+  const server = new FakeServer();
+  server.online = false;
+  const { uploads, used, open } = await device(server);
+  used.add(await uploads.add(pdf("manual")));
+  used.add("of-someone-else");
+  const again = open();
+  assert.deepEqual([again.waiting, again.missing], [0, 0]);
+  let told = 0;
+  again.subscribe(() => told++);
+  await again.check();
+  assert.deepEqual([again.waiting, again.missing], [1, 1]);
+  assert.ok(told > 0);
+  assert.deepEqual(server.requests, []);
+});
+
 test("every file that's in use is fetched ahead of time, and the device says how many are missing", async () => {
   const server = new FakeServer();
   server.files.set("manual", pdf("manual"));

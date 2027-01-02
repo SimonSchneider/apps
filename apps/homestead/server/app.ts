@@ -2,13 +2,17 @@
 import type { App } from "../../../server/app.ts";
 import { english } from "../../../server/english.ts";
 import { swedish } from "../../../server/swedish.ts";
+import { documentType } from "../../../server/uploads.ts";
 import { schema } from "../web/src/schema.ts";
 
 export const app: App = {
   id: "homestead",
   name: "Homestead",
   schema,
-  policy: "img-src 'self' data:",
+  // Photos are shown from the device's own copy, at blob: addresses.
+  policy: "img-src 'self' data: blob:",
+  // Photos, which devices make smaller first, and later manuals.
+  uploads: { in: [["file", "upload"]], max: 25 << 20, typeOf: documentType },
   texts: english("Homestead"),
   languages: { en: english("Homestead"), sv: swedish("Homestead") },
 };

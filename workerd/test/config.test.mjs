@@ -3,14 +3,15 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { chooseApps, findApps, makeConfig, readJsonc } from "../config.mjs";
 
-const app = (name, vars = {}) => ({ name, main: `/apps/${name}/worker.js`, date: "2026-12-01", flags: [], vars, bindings: [{ name: "DATA", class: "Data" }], classes: ["Data"] });
+const app = (name, vars = {}, folders = []) => ({ name, main: `/apps/${name}/worker.js`, date: "2026-12-01", flags: [], vars, bindings: [{ name: "DATA", class: "Data" }], classes: ["Data"], folders });
 const apps = [app("my", { MY_THEME: "dark", MY_LANG: "sv" }), app("my-app")];
 
 test("every app's wrangler.jsonc is understood", () => {
   const found = findApps(join(import.meta.dirname, "../../apps"));
   assert.ok(found.length >= 5);
-  for (const { name, main, date, bindings, classes } of found) {
+  for (const { name, main, date, bindings, classes, folders } of found) {
     assert.ok(name && main.endsWith("dist/worker.js") && date, name);
+    assert.deepEqual(folders, name === "homestead" ? ["HOMESTEAD_FILES"] : [], name);
     assert.deepEqual([bindings.length, classes.length], [1, 1], name);
     assert.equal(bindings[0].class, classes[0], name);
   }
@@ -43,4 +44,12 @@ test("what's wrong with the settings is said", () => {
 test("a setting can't break out of the config", () => {
   const config = makeConfig(chooseApps([app("my")], { MY_URL: "https://my.example.com", MY_KEY: 'a"\\\n\u00e5)' }), { router: "/r.js", data: "/data", address: "0.0.0.0:8080" });
   assert.ok(config.includes('(name = "MY_KEY", text = "a\\"\\\\\\x0aå)")'), config);
+});
+
+test("an app that takes files has a folder for them, and no other app can reach it", () => {
+  const config = makeConfig(chooseApps([app("my", {}, ["MY_FILES"]), app("other")], { MY_URL: "https://my.example.com", OTHER_URL: "https://other.example.com" }), { router: "/r.js", data: "/data", address: "0.0.0.0:8080" });
+  assert.ok(config.includes('(name = "MY_FILES", service = "my files")'), config);
+  assert.ok(config.includes('(name = "my files", disk = (path = "/data/my/files", writable = true))'), config);
+  assert.equal(config.split('"my files"').length, 3, config);
+  assert.ok(!config.includes("other files"), config);
 });

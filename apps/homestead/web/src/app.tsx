@@ -1,5 +1,5 @@
 import { useMemo } from "preact/hooks";
-import { useStatus, type Session } from "platform/session.ts";
+import { useStatus } from "platform/session.ts";
 import { sharedScreen } from "platform/ui/account.tsx";
 import { match, usePath } from "platform/ui/router.tsx";
 import { showToast, Toasts } from "platform/ui/toast.tsx";
@@ -7,6 +7,7 @@ import { Account } from "./screens/Account.tsx";
 import { Contact } from "./screens/Contact.tsx";
 import { Guide } from "./screens/Guide.tsx";
 import { Missing } from "./screens/Missing.tsx";
+import type { Session } from "./session.ts";
 import { Place } from "./screens/Place.tsx";
 import { Properties, Start } from "./screens/Properties.tsx";
 import { Property } from "./screens/Property.tsx";
@@ -15,9 +16,9 @@ import { Thing } from "./screens/Thing.tsx";
 import { AppContext, type App as AppValue } from "./ui/context.tsx";
 
 export function App({ session }: { session: Session }) {
-  const { user, store, signOut } = session;
+  const { user, store, uploads, signOut } = session;
   const status = useStatus(session);
-  const value = useMemo<AppValue>(() => ({ user, store, status, toast: showToast, signOut }), [session, status]);
+  const value = useMemo<AppValue>(() => ({ user, store, uploads, status, toast: showToast, signOut }), [session, status]);
   return (
     <AppContext.Provider value={value}>
       <CurrentScreen onJoined={() => session.live?.request()} />

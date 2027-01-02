@@ -8,5 +8,6 @@ What's special about this app. The top of the repository says how to work on eve
 - **Places are in places**: rooms in buildings, by `inside`. Two people can put places in each other without knowing, so only `web/src/places.ts` says what's in what.
 - A thing whose place is gone is still found, under "Without a place". A guide or a contact about something that's gone is still among the property's.
 - **Which steps of a guide are done is synced**, as `doneAt` on each step, so that two people who close the house together see each other's ticks. "Start over" clears them. Steps are in the order of `position`, see `web/platform/order.ts`.
+- **A photo is a `file`, which only has the id of the photo itself** as `upload`. Devices keep the photos and send them by `web/platform/uploads`, and the server has them outside the database, by `uploads` in `server/app.ts`. Devices make photos smaller before they keep them. A `file` never gets another `upload`: a new photo is a new `file`.
 - Deleting a place deletes what's in it, and undo brings all of it back. Nothing asks first.
 - `/` opens the property that was open last on the device. `/properties` lists them.

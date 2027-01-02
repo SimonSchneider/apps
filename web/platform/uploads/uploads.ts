@@ -89,6 +89,12 @@ export class Uploads {
     return this.urls.get(id);
   }
 
+  /** Counts what waits and what's missing, by what's on the device: without the server, so it's right from the start and offline. */
+  async check(): Promise<void> {
+    await this.count();
+    await this.countMissing();
+  }
+
   /** Brings the device and the server up to date, as far as possible. */
   sync(): Promise<void> {
     this.wanted = true;
@@ -100,7 +106,7 @@ export class Uploads {
     while (this.wanted) {
       this.wanted = false;
       try {
-        await this.count();
+        await this.check();
         await this.first();
         await this.upload();
         await this.download();

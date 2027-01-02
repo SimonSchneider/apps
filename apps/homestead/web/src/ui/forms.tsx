@@ -7,6 +7,7 @@ import { maxLength } from "../schema.ts";
 import { words } from "../words.ts";
 import { useApp, useStore } from "./context.tsx";
 import { AboutChoice, guideUrl, PlaceChoice, placeUrl, useAbout } from "./parts.tsx";
+import { photosOf } from "./photos.tsx";
 import { Icon, Sheet } from "./widgets.tsx";
 
 function Text(props: { label: string; value: string; max: number; kind?: "date" | "tel" | "email"; hint?: string; onInput: (value: string) => void }) {
@@ -49,7 +50,7 @@ export function PlaceSheet(props: { scope: string; inside: string | null; place?
     const ids = new Set(places.map((p) => p.id));
     const things = store.all("thing", scope).filter((thing) => ids.has(thing.place ?? ""));
     const about = new Set([...ids, ...things.map((thing) => thing.id)]);
-    const facts = store.all("fact", scope).filter((fact) => about.has(fact.about ?? ""));
+    const facts = [...store.all("fact", scope).filter((fact) => about.has(fact.about ?? "")), ...photosOf(store.all("file", scope), about)];
     store.batch(() => [...facts, ...things, ...places].forEach((row) => store.remove(row)));
     toast({
       text: t.deleted(place.name, places.length - 1, things.length),
@@ -119,7 +120,7 @@ export function ThingSheet(props: { scope: string; place: string | null; thing?:
   };
   const remove = (thing: Thing) => {
     const place = store.get("place", thing.place ?? "");
-    const facts = store.all("fact", scope).filter((fact) => fact.about === thing.id);
+    const facts = [...store.all("fact", scope).filter((fact) => fact.about === thing.id), ...photosOf(store.all("file", scope), new Set([thing.id]))];
     store.batch(() => [...facts, thing].forEach((row) => store.remove(row)));
     toast({ text: words.gone(thing.name), action: { label: words.undo, run: () => store.batch(() => [thing, ...facts].forEach((row) => store.restore(row))) } });
     goBack(place ? placeUrl(place) : `/p/${scope}`);

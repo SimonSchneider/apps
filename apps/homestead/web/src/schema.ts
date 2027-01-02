@@ -96,6 +96,23 @@ export const schema = define({
       createdAt: number(),
     },
   },
+  /**
+   * A photo of a place or a thing. The photo itself isn't synced like this:
+   * devices fetch and keep it by the id that's here, see platform/uploads.
+   */
+  file: {
+    fields: {
+      /** The place or the thing that it's of. */
+      about: ref(),
+      /** The id of the photo itself. It's set once and never changes. */
+      upload: text(64),
+      /** What it shows, in people's own words. */
+      name: text(200),
+      /** What kind of file it is, as a MIME type: "image/jpeg". */
+      format: text(100),
+      createdAt: number(),
+    },
+  },
 });
 
 export type Types = TypesOf<typeof schema.declared>;

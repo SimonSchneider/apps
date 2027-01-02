@@ -107,6 +107,13 @@ export async function call<T>(method: string, path: string, body?: unknown, sign
   return data as T;
 }
 
+/** Like call, for a file instead of JSON. */
+export async function callFile(method: string, path: string, body?: BodyInit, type?: string): Promise<Blob> {
+  const res = await fetch(path, { method, signal: AbortSignal.timeout(60_000), body: body ?? null, ...(type && { headers: { "Content-Type": type } }) });
+  if (!res.ok) throw new HttpError(res.status, `${method} ${path}: ${res.status}`);
+  return res.blob();
+}
+
 /** Part of an address. */
 export const id = encodeURIComponent;
 
@@ -147,6 +154,10 @@ export const api = {
   /** The query is that of the address where the agent sent the user. */
   agentRequest: (query: string) => call<AgentRequest>("GET", `/api/agents/request${query}`),
   allowAgent: (query: string) => call<{ redirect: string }>("POST", `/api/agents/request${query}`),
+
+  /** Photos and other files, in an app that takes them. */
+  getUpload: (upload: string) => callFile("GET", `/api/uploads/${id(upload)}`),
+  putUpload: async (upload: string, data: Blob) => void (await callFile("PUT", `/api/uploads/${id(upload)}`, data, data.type)),
 
   /** Invites someone to an account and nothing else, in apps that don't share anything. */
   createAccountInvite: () => call<{ token: string }>("POST", "/api/invites"),
