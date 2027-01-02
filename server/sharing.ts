@@ -170,7 +170,8 @@ function changeAccess(store: Store, scope: string, f: () => number): string[] {
   });
 }
 
-function requireOwner(store: Store, user: string, scope: string): void {
+/** Throws unless the user is an owner, and says no more than that there is nothing to those who can't see it. */
+export function requireOwner(store: Store, user: string, scope: string): void {
   const role = store.role(user, scope);
   if (!role) throw new NotFound();
   if (role < OWNER) throw forbidden();
