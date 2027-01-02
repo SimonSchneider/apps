@@ -44,11 +44,11 @@ export function PlaceSheet(props: { scope: string; inside: string | null; place?
   };
   const remove = (place: Place) => {
     const above = parentOf(store.all("place", scope), place);
-    const { places, things, facts, files, tasks } = withAllInPlace(store, place);
-    store.batch(() => [...tasks, ...files, ...facts, ...things, ...places].forEach((row) => store.remove(row)));
+    const { places, things, facts, files, openings, tasks } = withAllInPlace(store, place);
+    store.batch(() => [...tasks, ...openings, ...files, ...facts, ...things, ...places].forEach((row) => store.remove(row)));
     toast({
       text: t.deleted(place.name, places.length - 1, things.length),
-      action: { label: words.undo, run: () => store.batch(() => [...places, ...things, ...facts, ...files, ...tasks].forEach((row) => store.restore(row))) },
+      action: { label: words.undo, run: () => store.batch(() => [...places, ...things, ...facts, ...files, ...openings, ...tasks].forEach((row) => store.restore(row))) },
     });
     goBack(above ? placeUrl(above) : `/p/${scope}`);
   };

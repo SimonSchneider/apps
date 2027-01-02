@@ -292,7 +292,7 @@ export function TaskSheet(props: { scope: string; about: string | null; upkeep?:
         {kind === "after" && (
           <div class="field">
             <span>{t.between}</span>
-            <div class="between">
+            <div class="interval">
               <input aria-label={t.between} inputMode="numeric" value={n} maxLength={4} autocomplete="off" onInput={(e) => setN(e.currentTarget.value)} />
               <select aria-label={t.unit} value={unit} onChange={(e) => setUnit(e.currentTarget.value as Unit)}>
                 {UNITS.map((u) => (

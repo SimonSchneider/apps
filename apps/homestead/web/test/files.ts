@@ -7,8 +7,11 @@ export const files: FilesTest = {
   /** Something of every type. */
   examples(store) {
     const property = store.createRoot("property", { name: "The cottage" });
-    const house = store.create("place", property, { name: "Main house", kind: "building", note: "Built in 1921", createdAt: 1 });
+    const house = store.create("place", property, { name: "Main house", kind: "building", note: "Built in 1921", createdAt: 1, x: 10, y: 8.5, length: 9, width: 6, walls: 3, roof: "gable", roofHeight: 2.4, turned: 15, paint: "red", roofPaint: "black" });
+    store.create("opening", property, { place: house, kind: "window", wall: "front", x: 2, y: 6, width: 1.2, height: 1.1, up: 0.9, createdAt: 10 });
     const hall = store.create("place", property, { name: "Hall", inside: house, kind: "room", createdAt: 2 });
+    const garden = store.create("place", property, { name: "Garden", kind: "outdoors", createdAt: 11 });
+    store.create("ground", property, { kind: "field", points: "0,0 5,0 5,4 0,4", size: 1, name: "Potatoes", place: garden, createdAt: 12 });
     const pump = store.create("thing", property, { name: "Heat pump", place: hall, make: "Nibe", model: "F2040-8", serial: "0123", bought: "2021-06-14", warrantyUntil: "2026-06-14", note: "Serviced every other year", createdAt: 3 });
     store.create("fact", property, { about: pump, label: "Filter", value: "G4, 250 × 300 mm", createdAt: 4 });
     store.create("fact", property, { about: house, label: "Wall paint", value: "Falu red", createdAt: 5 });

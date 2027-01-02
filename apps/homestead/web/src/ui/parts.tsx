@@ -164,14 +164,14 @@ export function Note({ row }: { row: Noted }) {
 }
 
 /** Where something is: any place of the property, by its whole name, or none. */
-export function PlaceChoice(props: { label: string; scope: string; value: string | null; moving?: Place; onChange: (place: string | null) => void }) {
+export function PlaceChoice(props: { label: string; scope: string; value: string | null; moving?: Place; none?: string; onChange: (place: string | null) => void }) {
   const all = useStore().all("place", props.scope);
   const choices = (props.moving ? mayHold(all, props.moving) : all).map((place) => ({ id: place.id, name: pathName(all, place) }));
   return (
     <label class="field">
       <span>{props.label}</span>
       <select value={props.value ?? ""} onChange={(e) => props.onChange(e.currentTarget.value || null)}>
-        <option value="">{words.place.nowhere}</option>
+        <option value="">{props.none ?? words.place.nowhere}</option>
         {byName(choices, words.locale).map((place) => (
           <option key={place.id} value={place.id}>
             {place.name}

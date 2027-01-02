@@ -9,11 +9,12 @@ Everything about a property with several buildings in one place, for those who l
 - **Guides** say how something is done, step by step: closing for winter, lighting the stove. Tick the steps off while doing it, and everyone in the property sees how far it's come. A step can lead to the thing that it's about.
 - **Upkeep** is what has to be done again and again, such as sweeping the chimney: some time after it was last done, on certain days, or once. Tick it off, and it's due again when it's time. A building shows what it and everything in it needs.
 - **The log** is what was done, when, by whom and at what cost, with photos. Ticking off a task writes a line, and you can add others. It's by year, with what each year cost.
+- **The map** draws the buildings as a model from their measurements: how long, wide and high they are, the kind of roof, doors, windows and chimneys, and where they stand. Water, grass, paths and trees go around them. Tap a building to open it, and turn the map to see it from another side. In a wide window it stays next to what's open.
 - **Contacts** are who to call, such as the plumber, with a button that calls them.
 - **AI assistants** such as Claude can [fill in your property](#let-an-assistant-fill-it-in), if you let them.
 - It's in **English and Swedish**. It follows the phone's language, and Account has the choice.
 
-Manuals, search and a map are on their way.
+Manuals, search and floor plans are on their way.
 
 ## Let an assistant fill it in
 
