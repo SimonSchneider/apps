@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, randomBytes } from "node:crypto";
 import { test } from "node:test";
 import { Device as Passkey, rs256, type Created, type Used } from "./passkey.ts";
-import { Device, newId, Server, setupCode, type Browser, type Challenged } from "./server.ts";
+import { appleApp, Device, newId, Server, setupCode, type Browser, type Challenged } from "./server.ts";
 
 const minute = 60;
 
@@ -47,6 +47,13 @@ test("the first account takes the setup code, which works once", async () => {
 test("there's no login provider", async () => {
   await server.browser().call("GET", "/auth/login", 404);
   await server.browser().call("GET", "/auth/callback", 404);
+});
+
+test("Apple is told which apps for iPhone may use the passkeys", async () => {
+  const res = await server.browser().request("GET", "/.well-known/apple-app-site-association");
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("Content-Type"), "application/json");
+  assert.deepEqual(await res.json(), { webcredentials: { apps: [appleApp] } });
 });
 
 test("signing in takes the passkey", async () => {

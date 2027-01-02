@@ -21,10 +21,10 @@ const texts = {
       account: { ...usual.account, agents: "Let one fill in your property" },
       agents: englishAgents({
         name: "Homestead",
-        text: "Let an assistant such as Claude fill in your property from what you tell it, and answer questions about what’s there.",
+        text: "Let an assistant such as Claude fill in your property from what you tell it, draw its map and floor plans, and answer questions about what’s there.",
         hint: "What it does shows up for everyone who shares the property, and it can’t undo it. Save a file first if it’s going to change a lot.",
         what: "your properties",
-        can: "It can read all your properties, with their things, notes and contacts. In those you can edit, it can add, change and delete all of that. It can also add new properties.",
+        can: "It can read all your properties, with their things, notes, contacts, guides, maps and floor plans. In those you can edit, it can add, change and delete all of that. It can also add new properties.",
       }),
     };
   },
@@ -40,10 +40,10 @@ const texts = {
       account: { ...usual.account, agents: "Låt en assistent fylla i din fastighet" },
       agents: swedishAgents({
         name: "Homestead",
-        text: "Låt en assistent, till exempel Claude, fylla i din fastighet utifrån det du berättar, och svara på frågor om vad som finns där.",
+        text: "Låt en assistent, till exempel Claude, fylla i din fastighet utifrån det du berättar, rita kartan och planritningarna, och svara på frågor om vad som finns där.",
         hint: "Det den gör syns direkt för alla som är med i fastigheten, och den kan inte ångra det. Spara en fil först om den ska ändra mycket.",
         what: "dina fastigheter",
-        can: "Den kan läsa alla dina fastigheter, med saker, anteckningar och kontakter. I dem som du får ändra kan den lägga till, ändra och ta bort allt det. Den kan också lägga till nya fastigheter.",
+        can: "Den kan läsa alla dina fastigheter, med saker, anteckningar, kontakter, guider, kartor och planritningar. I dem som du får ändra kan den lägga till, ändra och ta bort allt det. Den kan också lägga till nya fastigheter.",
       }),
     };
   },

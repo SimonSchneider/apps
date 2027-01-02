@@ -21,7 +21,9 @@ export const ROOF_PAINTS = ["grey", "black", "tiles", "green", "light"] as const
 export type RoofPaint = (typeof ROOF_PAINTS)[number];
 
 export const OPENINGS = ["door", "window", "gate", "chimney"] as const;
-export type OpeningKind = (typeof OPENINGS)[number];
+/** What's between the rooms. */
+export const INDOORS = ["door", "doorway", "stairs"] as const;
+export type OpeningKind = (typeof OPENINGS)[number] | (typeof INDOORS)[number];
 
 /** What's usual for each kind. */
 export const USUAL_OPENING: Record<OpeningKind, { width: number; height: number; up: number }> = {
@@ -29,6 +31,8 @@ export const USUAL_OPENING: Record<OpeningKind, { width: number; height: number;
   window: { width: 1.2, height: 1.1, up: 0.9 },
   gate: { width: 2.6, height: 2.4, up: 0 },
   chimney: { width: 0.7, height: 0.6, up: 0 },
+  doorway: { width: 1.2, height: 2, up: 0 },
+  stairs: { width: 0.9, height: 2.5, up: 0 },
 };
 
 /** What can be on the ground. An area has corners, a line has bends, and the others stand at each of their points. */
@@ -175,14 +179,20 @@ export interface OpeningShape {
   width: number;
   height: number;
   up: number;
+  floor: number;
+  turned: number;
+  length: number;
 }
+
+/** Floors have whole numbers. */
+export const floorOf = (floor: number | null): number => Math.round(between(floor, -5, 50, 0));
 
 /** A door, a window or a chimney as it's drawn, kept inside its building. */
 export function openingOf(opening: Opening, shape: Pick<Shape, "length" | "width">): OpeningShape | undefined {
-  if (!(OPENINGS as readonly string[]).includes(opening.kind)) return undefined;
+  if (!Object.hasOwn(USUAL_OPENING, opening.kind)) return undefined;
   const kind = opening.kind as OpeningKind;
   const usual = USUAL_OPENING[kind];
-  const wall = kind === "chimney" ? "" : (WALLS as readonly string[]).includes(opening.wall) ? (opening.wall as Wall) : "";
+  const wall = kind === "chimney" || kind === "doorway" || kind === "stairs" ? "" : (WALLS as readonly string[]).includes(opening.wall) ? (opening.wall as Wall) : "";
   return {
     id: opening.id,
     kind,
@@ -192,6 +202,9 @@ export function openingOf(opening: Opening, shape: Pick<Shape, "length" | "width
     width: between(opening.width, ...LIMITS.opening, usual.width),
     height: between(opening.height, ...LIMITS.opening, usual.height),
     up: between(opening.up, 0, 50, usual.up),
+    floor: floorOf(opening.floor),
+    turned: between(opening.turned, ...LIMITS.turned, 0),
+    length: between(opening.length, ...LIMITS.opening, 2.5),
   };
 }
 

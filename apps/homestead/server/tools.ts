@@ -3,17 +3,27 @@
 import { Problem, type Input } from "../../../server/mcp.ts";
 import type { Tools } from "../../../server/tools.ts";
 import type { Row, Store } from "platform/sync/store.ts";
-import { about, byName, inOrder, kindOf, mayHold, parentOf, unplaced, wayTo, withAllInPlace, type Place, type Thing } from "../web/src/places.ts";
+import { mentions, withItsOwn } from "../web/src/guides.ts";
+import { about, inOrder, kindOf, mayHold, parentOf, unplaced, wayTo, withAllInPlace, type Place, type Thing } from "../web/src/places.ts";
+import { afterMove, NO_SPOT } from "../web/src/plans.ts";
 import { maxLength } from "../web/src/schema.ts";
+import { checkDay, different, existing, filled, findProperty, idOf, line, nameOf, object, property, several, sorted, toChange, upTo } from "./common.ts";
+import { guideInShort, guideTools } from "./guides.ts";
+import { mapTools } from "./map-tools.ts";
 
-const instructions = `Homestead is the binder of a property, such as a house with its outbuildings and land: what's there, how it works and who to call. These tools read the properties that the user can see, and add to, change and delete what's in them. They can't read or change guides, add or show photos and manuals, or share or delete a property: the user does that in the app.
+const instructions = `Homestead is the binder of a property, such as a house with its outbuildings and land: what's there, how it works and who to call. These tools read the properties that the user can see, and add to, change and delete what's in them. They can't add or show photos and manuals, or share or delete a property: the user does that in the app.
 
 - A place is a building, a room or an area outdoors. Places are in places: rooms in their building.
 - A thing is something worth knowing about, such as the heat pump, the stove or the main valve. It's in a place, the innermost one that's known.
 - A fact is a line about a place or a thing, with a label and a value: "Filter" is "G4, 250 × 300 mm". Use facts for what someone will look up, one for each, and the note for what takes sentences. Make, model, serial number, purchase and warranty of a thing have fields of their own.
 - A contact is someone to call, such as the plumber or a neighbour.
+- A guide says how something is done, such as closing the house for winter or lighting the stove. Its text is Markdown, of which the app has headings, lists, "- [ ]" for a step to tick off, **bold**, *slanted* and links. Write what to do as steps, in the order to do it, each with one thing to do, and lists inside them for the details. Two spaces in front put a line under the step above. Link to what's on the property with its id: [the pump](thing:<id>), and likewise place:, guide: and contact:. A link to a manual is [the manual](file:<id>).
+- People tick the steps of a guide while they do it, and everyone sees that. It isn't in the text. A step keeps its tick as long as its words stay the same. Only say that a step is done if the user said so.
+- The map is drawn from the buildings' measurements and what's on the ground around them, and a building's floor plans from the corners of its rooms. A thing can have its spot on them. draw_buildings, draw_ground, draw_floor and place_things draw them.
 
 Start with list_properties and read_property, and add only what isn't there yet. Places have to be there before what's in them, so add buildings first, then rooms, then things. Write in the language that the property is written in. Only write what the user told you or what you read in something reliable, such as the manual for that very model, and say what you looked up. Don't guess serial numbers, sizes or days.
+
+To draw, ask for what you need: how long and wide the buildings are, how they stand to each other, which way is north, and a sketch, a photo of a floor plan or the rooms' sizes. Rough measurements are fine if you say so. Everything is in metres. Every tool that draws answers with what doesn't fit, such as rooms that overlap. Correct that before you go on, and ask the user to look at the result in the app.
 
 Changes show on the devices of everyone who shares the property at once, and you can't undo them. Before you delete something, say what goes with it and ask.
 
@@ -60,19 +70,7 @@ interface ContactChange extends Common {
   about?: string;
 }
 
-const oneLine = (text: string) => text.trim().replace(/\s+/g, " ");
-/** Without what's empty, which says nothing. */
-const filled = <T extends object>(all: T): Partial<T> => Object.fromEntries(Object.entries(all).filter(([, value]) => value !== "" && value !== null && value !== undefined)) as Partial<T>;
-/** Names are sorted in no certain language, as the server doesn't know which one they're in. */
-const sorted = <T extends { id: string; name: string }>(rows: readonly T[]) => byName(rows, "en");
-
 // Reading
-
-function findProperty(data: Store, id: string): Row<"property"> {
-  const property = data.get("property", id);
-  if (!property) throw new Problem("There's no such property, or the user can't see it. list_properties has those that there are.");
-  return property;
-}
 
 const readOnly = (data: Store, scope: string) => !data.can("editor", scope) && { read_only: true };
 
@@ -108,12 +106,12 @@ function readProperty(data: Store, id: string) {
     places: inside(null),
     ...(nowhere.length > 0 && { things_without_a_place: nowhere }),
     contacts: sorted(data.all("contact", id)).map((c) => contactOf(data, c)),
+    guides: sorted(data.all("guide", id)).map((g) => guideInShort(data, g)),
   };
 }
 
 /** A file is a photo, or else a manual, which is a PDF. */
 const isPhoto = (file: Row<"file">): boolean => file.format.startsWith("image/");
-const named = (as: string, files: Row<"file">[]) => (files.length > 0 ? { [as]: files.map((f) => f.name) } : {});
 
 /** All there is to know about a place or a thing. */
 function show(data: Store, row: Place | Thing) {
@@ -122,7 +120,9 @@ function show(data: Store, row: Place | Thing) {
   const inPlace = row.type === "place" ? undefined : places.find((p) => p.id === row.place);
   const way = row.type === "place" ? wayTo(places, row) : inPlace ? [...wayTo(places, inPlace), inPlace] : [];
   const { facts, files } = about(data, scope, new Set([id]));
+  const [photos, manuals] = [files.filter(isPhoto), files.filter((file) => !isPhoto(file))];
   const contacts = sorted(data.all("contact", scope).filter((c) => c.about === id));
+  const guides = sorted(data.all("guide", scope).filter((g) => g.about === id || mentions(g, id)));
   return {
     id,
     type: row.type,
@@ -134,9 +134,11 @@ function show(data: Store, row: Place | Thing) {
       : filled({ make: row.make, model: row.model, serial: row.serial, bought: row.bought, warranty_until: row.warrantyUntil })),
     ...filled({ note }),
     facts: inOrder(facts).map((f) => ({ id: f.id, label: f.label, value: f.value })),
-    ...named("photos", inOrder(files.filter(isPhoto))),
-    ...named("manuals", inOrder(files.filter((f) => !isPhoto(f)))),
+    ...(photos.length > 0 && { photos: inOrder(photos).map((f) => f.name) }),
+    // With their ids, as a guide can link to one.
+    ...(manuals.length > 0 && { manuals: inOrder(manuals).map((f) => ({ id: f.id, name: f.name })) }),
     ...(contacts.length > 0 && { contacts: contacts.map((c) => ({ id: c.id, name: c.name, ...filled({ role: c.role }) })) }),
+    ...(guides.length > 0 && { guides: guides.map((g) => ({ id: g.id, name: g.name })) }),
   };
 }
 
@@ -144,44 +146,6 @@ function readDetails(data: Store, ids: string[]) {
   const found = [...new Set(ids)].map((id) => data.get("place", id) ?? data.get("thing", id) ?? id);
   const missing = found.filter((row) => typeof row === "string");
   return { found: found.filter((row) => typeof row !== "string").map((row) => show(data, row)), ...(missing.length > 0 && { not_found: missing }) };
-}
-
-// Changing. Nothing is saved if a tool ends with a Problem, so what comes
-// before one doesn't have to be taken back.
-
-function toChange(data: Store, id: string): Row<"property"> {
-  const property = findProperty(data, id);
-  if (!data.can("editor", id)) throw new Problem("The user may see this property, but not change it.");
-  return property;
-}
-
-/** Something that's there already, by the id that the agent gave, or undefined for something new. */
-function existing<T extends "place" | "thing" | "fact" | "contact">(data: Store, type: T, scope: string, id: string | undefined): Row<T> | undefined {
-  if (id === undefined) return undefined;
-  const row = data.get(type, id);
-  if (row?.scope !== scope) throw new Problem(`There's no ${type} "${id}" in this property. Leave out the id of a new one.`);
-  return row;
-}
-
-function nameOf(what: string, given: string | undefined, known: { name: string } | undefined): string {
-  const name = given === undefined ? known?.name : oneLine(given);
-  if (!name) throw new Problem(`A ${what} needs a name.`);
-  return name;
-}
-
-/** An optional line: undefined stays undefined, which means that it stays as it is. */
-const line = (text: string | undefined) => (text === undefined ? undefined : oneLine(text));
-
-function checkDay(day: string | undefined): string | undefined {
-  if (!day) return day;
-  const date = new Date(`${day}T00:00:00Z`);
-  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== day) throw new Problem(`There's no such day as ${day}. Write it as 2026-12-24.`);
-  return day;
-}
-
-/** What's given and not that already. */
-function different<T extends object>(row: T | undefined, fields: { [K in keyof T]?: T[K] | undefined }): Partial<T> {
-  return Object.fromEntries(Object.entries(fields).filter(([name, value]) => value !== undefined && value !== row?.[name as keyof T])) as Partial<T>;
 }
 
 function setFacts(data: Store, scope: string, subject: string, facts: FactChange[]): void {
@@ -209,6 +173,8 @@ function setPlaces(data: Store, scope: string, changes: PlaceChange[]) {
       // As the app suggests for a new one.
       kind: change.kind ? KIND[change.kind] : place ? undefined : inside ? "room" : "building",
       inside,
+      // Its outline doesn't fit another building.
+      ...(place && inside !== undefined && afterMove(data.all("place", scope), place, inside)),
       note: change.note?.trim(),
     });
     const id = place?.id ?? data.create("place", scope, { ...fields, createdAt: Date.now() });
@@ -223,9 +189,11 @@ function setThings(data: Store, scope: string, changes: ThingChange[]) {
   toChange(data, scope);
   const ids = changes.map((change) => {
     const thing = existing(data, "thing", scope, change.id);
+    const place = change.place === undefined ? undefined : (existing(data, "place", scope, change.place || undefined)?.id ?? null);
     const fields = different(thing, {
       name: nameOf("thing", change.name, thing),
-      place: change.place === undefined ? undefined : (existing(data, "place", scope, change.place || undefined)?.id ?? null),
+      place,
+      ...(thing && place !== undefined && place !== thing.place && NO_SPOT),
       make: line(change.make),
       model: line(change.model),
       serial: line(change.serial),
@@ -267,36 +235,43 @@ function deleteItems(data: Store, scope: string, ids: string[]) {
   const contacts = new Map<string, Row<"contact">>();
   const facts = new Map<string, Row<"fact">>();
   const files = new Map<string, Row<"file">>();
+  const tasks = new Map<string, Row<"task">>();
   const openings = new Map<string, Row<"opening">>();
+  const guides = new Map<string, Row<"guide">>();
+  const ofGuides = new Map<string, Row<"step" | "tick">>();
   const collect = <T extends { id: string }>(into: Map<string, T>, rows: T[]) => rows.forEach((row) => into.set(row.id, row));
   for (const id of ids) {
-    const row = data.get("place", id) ?? data.get("thing", id) ?? data.get("contact", id) ?? data.get("fact", id);
-    if (row?.scope !== scope) throw new Problem(`There's no place, thing, contact or fact "${id}" in this property. Nothing was deleted.`);
+    const row = data.get("place", id) ?? data.get("thing", id) ?? data.get("contact", id) ?? data.get("guide", id) ?? data.get("fact", id);
+    if (row?.scope !== scope) throw new Problem(`There's no place, thing, contact, guide or fact "${id}" in this property. Nothing was deleted.`);
     if (row.type === "contact") contacts.set(id, row);
     else if (row.type === "fact") facts.set(id, row);
+    else if (row.type === "guide") {
+      for (const own of withItsOwn(data, row)) {
+        if (own.type === "guide") guides.set(own.id, own);
+        else if (own.type === "file") files.set(own.id, own);
+        else ofGuides.set(own.id, own);
+      }
+    }
     else {
       const all = row.type === "place" ? withAllInPlace(data, row) : { places: [], things: [row], openings: [], ...about(data, scope, new Set([id])) };
       collect(places, all.places);
       collect(things, all.things);
       collect(facts, all.facts);
       collect(files, all.files);
+      collect(tasks, all.tasks);
       collect(openings, all.openings);
     }
   }
-  const all = [openings, files, facts, contacts, things, places];
+  const all = [tasks, openings, ofGuides, files, facts, contacts, guides, things, places];
   for (const rows of all) for (const row of rows.values()) data.remove(row);
   const names = (rows: Map<string, { name: string }>) => [...rows.values()].map((row) => row.name);
-  const gone = [...files.values()];
-  return { deleted: { places: names(places), things: names(things), contacts: names(contacts), facts: [...facts.values()].map((f) => f.label), photos: gone.filter(isPhoto).length, manuals: gone.length - gone.filter(isPhoto).length } };
+  const manuals = [...files.values()].filter((file) => !isPhoto(file)).length;
+  return { deleted: { places: names(places), things: names(things), contacts: names(contacts), guides: names(guides), facts: [...facts.values()].map((f) => f.label), photos: files.size - manuals, ...(manuals > 0 && { manuals }), ...(tasks.size > 0 && { tasks: names(tasks) }) } };
 }
 
 // Describing
 
-const upTo = (length: number, description?: string): Input => ({ type: "string", maxLength: length, ...(description && { description }) });
-const object = (properties: Record<string, Input>, required: string[] = []): Input => ({ type: "object", properties, required });
-const property: Input = { type: "string", description: "The property's id, from list_properties" };
 const day = (description: string): Input => ({ type: "string", pattern: "^(\\d{4}-\\d{2}-\\d{2})?$", description: `${description}, as YYYY-MM-DD. Empty if unknown` });
-const idOf = (what: string): Input => ({ type: "string", description: `The id of a ${what} to change. Leave it out to add one` });
 const note = (length: number) => upTo(length, "The whole note, in place of the one that's there. So read that first");
 const facts: Input = {
   type: "array",
@@ -304,7 +279,6 @@ const facts: Input = {
   description: "Facts to add, or to change if you give their id. The others stay",
   items: object({ id: idOf("fact"), label: upTo(maxLength.fact.label, "Such as Filter, or Paint on the walls"), value: upTo(maxLength.fact.value) }),
 };
-const several = (description: string, properties: Record<string, Input>): Input => ({ type: "array", minItems: 1, maxItems: 100, description, items: object(properties) });
 
 export const tools: Tools = {
   instructions,
@@ -321,7 +295,7 @@ export const tools: Tools = {
       name: "read_property",
       title: "Read a property",
       readOnly: true,
-      description: "What's in a property: its places as they are in each other, the things in them, and the contacts. read_details has the facts and notes.",
+      description: "What's in a property: its places as they are in each other, the things in them, the contacts and the guides. read_details has the facts and notes, and read_guides what the guides say.",
       input: object({ property }, ["property"]),
       call: ({ data }, { property: id }: { property: string }) => readProperty(data, id),
     },
@@ -329,7 +303,7 @@ export const tools: Tools = {
       name: "read_details",
       title: "Read places and things",
       readOnly: true,
-      description: "All there is to know about places and things: facts, notes, serial numbers, warranties, what their photos show, which manuals they have and who looks after them. Read several at once rather than one by one.",
+      description: "All there is to know about places and things: facts, notes, serial numbers, warranties, what their photos show, which manuals they have, who looks after them and which guides are about them. Read several at once rather than one by one.",
       input: object({ ids: { type: "array", minItems: 1, maxItems: 100, items: { type: "string" }, description: "Ids of places and things, from read_property" } }, ["ids"]),
       call: ({ data }, { ids }: { ids: string[] }) => readDetails(data, ids),
     },
@@ -415,11 +389,13 @@ export const tools: Tools = {
     },
     {
       name: "delete_items",
-      title: "Delete places, things, contacts or facts",
+      title: "Delete places, things, contacts, guides or facts",
       destructive: true,
-      description: "Deletes them for everyone, all or none of them. A place goes with every place and thing in it, and places and things with their facts, photos and manuals. You can't undo it. Returns what was deleted.",
+      description: "Deletes them for everyone, all or none of them. A place goes with every place and thing in it, and places and things with their facts, photos and manuals. Guides about them stay. You can't undo it. Returns what was deleted.",
       input: object({ property, ids: { type: "array", minItems: 1, maxItems: 100, items: { type: "string" } } }, ["property", "ids"]),
       call: ({ data }, args: { property: string; ids: string[] }) => deleteItems(data, args.property, args.ids),
     },
+    ...guideTools,
+    ...mapTools,
   ],
 };

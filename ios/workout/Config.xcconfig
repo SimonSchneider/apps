@@ -1,9 +1,12 @@
-// Where the web app is, and what the app is called among all apps. The app for
-// Apple Watch is called the same with .watchkitapp after it. To build it for a
-// server of your own, put your values for APP_HOST and APP_ID in a file called
+// Where the web app is, what the app is called among all apps, and the team at
+// Apple that signs it. The app for Apple Watch is called the same with
+// .watchkitapp after it. The server names the team and the app too, as
+// WORKOUT_APPLE_APPS, so that the app may use the passkeys made there. To build
+// it for a server of your own, put your values for all three in a file called
 // Local.xcconfig next to this one. It isn't committed.
 APP_HOST = workout.simon-9a2.workers.dev
 APP_ID = dev.workers.simon-9a2.workout
+DEVELOPMENT_TEAM = 8FZ9HKYACK
 
 #include? "Local.xcconfig"
 

@@ -8,12 +8,15 @@ Everything about a property with several buildings in one place, for those who l
 - **Photos** of a thing or a place, such as the rating plate or where the valve is. Every device keeps all of them, so they're there without a connection, also on a screen that it never opened.
 - **Manuals** of a thing or a place, and drawings and other papers, as PDFs of up to 25 MB. They're read in the app, page under page, and every device keeps them like the photos. "Save a copy" gives the file itself, to print or send on.
 - **Guides** say how something is done: closing for winter, lighting the stove. A guide can be a short list of steps, or a text of your own with headings, lists, photos and links to the things, places, contacts, manuals and other guides that it's about. Tick the steps off while doing it, and everyone in the property sees how far it's come. It's written in [Markdown](#writing-a-guide), with buttons for what's awkward to type.
+- **Upkeep** is what has to be done again and again, such as sweeping the chimney: some time after it was last done, on certain days, or once. Tick it off, and it's due again when it's time. A building shows what it and everything in it needs.
+- **The log** is what was done, when, by whom and at what cost, with photos. Ticking off a task writes a line, and you can add others. It's by year, with what each year cost.
 - **The map** draws the buildings as a model from their measurements: how long, wide and high they are, the kind of roof, doors, windows and chimneys, and where they stand. Water, grass, paths and trees go around them. Tap a building to open it, and turn the map to see it from another side. In a wide window it stays next to what's open.
+- **Floor plans** show a building's rooms, doors and stairs, a floor at a time, with a dot for each thing that has a spot there, so that anyone can find the main valve or the fuse box. Things outdoors have their spot on the map.
 - **Contacts** are who to call, such as the plumber, with a button that calls them.
 - **AI assistants** such as Claude can [fill in your property](#let-an-assistant-fill-it-in), if you let them.
 - It's in **English and Swedish**. It follows the phone's language, and Account has the choice.
 
-Upkeep, search and floor plans are on their way.
+Search is on its way.
 
 A few PDFs don't look right yet: scans in the formats JBIG2 and JPEG 2000 come out without their pictures, and text in a font that the PDF doesn't carry is shown in another one. Save a copy and open it in another app.
 
@@ -43,7 +46,7 @@ What's ticked isn't in the text. It stays with a step when lines move or others 
 
 ## Let an assistant fill it in
 
-Homestead is an [MCP](https://modelcontextprotocol.io) server, so you can tell an AI assistant what's on your property and have it write that down: places, things, what's good to know about them, and contacts. It can also answer questions about what's there, and change and delete it. It sees what the photos and manuals of something are called, but not what's in them. It can't read or change guides, add photos or manuals, or share or delete a property. It takes an account.
+Homestead is an [MCP](https://modelcontextprotocol.io) server, so you can tell an AI assistant what's on your property and have it write that down: places, things, what's good to know about them, contacts, and guides. It can draw too. Give it the buildings' measurements, a sketch or a photo of an old floor plan, and it draws the map, the floor plans and where things are. It sees what doesn't fit, such as two rooms that overlap, and corrects it. It can also answer questions about what's there, tick off the steps of a guide, and change and delete what's there. It sees what the photos and manuals of something are called, but not what's in them. It can't add photos or manuals, or share or delete a property. It takes an account.
 
 Under Account, then AI assistants, is the address to add in the assistant, as a custom connector. In Claude that's under Settings, then Connectors. Homestead then asks you to allow it. What the assistant reads goes to whoever runs it. The same place shows what's connected, and lets you remove it. What it changes can't be undone, so save a file first if it's going to change a lot.
 

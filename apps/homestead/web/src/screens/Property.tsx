@@ -6,6 +6,7 @@ import { useStore } from "../ui/context.tsx";
 import { ContactSheet, GuideSheet, PlaceSheet } from "../ui/forms.tsx";
 import { PropertyMap, usePlot } from "../ui/map.tsx";
 import { AllGuides, ContactRows, PlaceRows, ThingRows } from "../ui/parts.tsx";
+import { UpkeepLink } from "../ui/upkeep.tsx";
 import { Icon, Screen, useWide } from "../ui/widgets.tsx";
 import { words } from "../words.ts";
 import { Missing } from "./Missing.tsx";
@@ -53,6 +54,7 @@ export function Property({ id }: { id: string }) {
     >
       {!wide && map}
       {!canEdit && <p class="lead">{words.viewOnly}</p>}
+      <UpkeepLink scope={id} />
       <h2>{t.places}</h2>
       {places.length === 0 && <p class="lead">{t.noPlaces}</p>}
       <PlaceRows places={placesIn(places, null)} />

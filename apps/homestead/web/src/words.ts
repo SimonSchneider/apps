@@ -2,6 +2,7 @@
 // language, and the type check fails if one of them misses something.
 import type { FilesInApp } from "platform/app.ts";
 import type { Kind } from "./places.ts";
+import type { Unit } from "./say.ts";
 import type { GroundKind, OpeningKind, Paint, Roof, RoofPaint, Wall } from "./shapes.ts";
 
 export type LanguageId = "en" | "sv";
@@ -190,6 +191,85 @@ export interface Words {
     call: (name: string) => string;
     delete: string;
   };
+  /** As in "due today" and "12 days late". */
+  days: { today: string; tomorrow: string; yesterday: string; late: (n: number) => string };
+  upkeep: {
+    title: string;
+    text: string;
+    /** The tab with what's left to do, next to the log. */
+    due: string;
+    late: string;
+    /** What's due after this month. */
+    later: string;
+    nothing: string;
+    doneToday: string;
+    /** For the whole property: "2 late", "3 more this month". */
+    countLate: (n: number) => string;
+    countMonth: (n: number) => string;
+    new: string;
+    create: string;
+    editing: string;
+    nameHint: string;
+    repeat: string;
+    /** After it was last done, on certain days, or once. */
+    kinds: { after: string; on: string; once: string };
+    between: string;
+    unit: string;
+    units: Record<Unit, string>;
+    pattern: string;
+    patterns: { week: string; month: string; year: string };
+    weekdays: string;
+    monthday: string;
+    monthdayHint: string;
+    yearday: string;
+    first: string;
+    firstHint: string;
+    once: string;
+    /** "Every 3 months", "Every Monday and Thursday", "On day 15 of every month", "Every year on 1 October". */
+    repeats: { every: (n: number, unit: Unit) => string; weekly: (days: string) => string; monthly: (day: string) => string; yearly: (date: string) => string; once: string };
+    dueOn: (day: string) => string;
+    wasDue: (day: string) => string;
+    finished: string;
+    /** What the round button is called: "Done: Sweep the chimney". */
+    tick: (name: string) => string;
+    done: string;
+    doneEarlier: string;
+    move: string;
+    doneWhen: (name: string) => string;
+    moveTo: (name: string) => string;
+    otherDay: string;
+    didIt: (name: string, next: string | undefined) => string;
+    notDone: (name: string) => string;
+    moved: (name: string, day: string) => string;
+    history: string;
+    delete: string;
+  };
+  log: {
+    title: string;
+    text: string;
+    new: string;
+    create: string;
+    editing: string;
+    what: string;
+    whatHint: string;
+    day: string;
+    by: string;
+    cost: (currency: string) => string;
+    /** What a cost is called where it isn’t typed. */
+    costs: string;
+    costWrong: string;
+    about: string;
+    task: string;
+    all: string;
+    seeAll: string;
+    /** "6 entries". */
+    entries: (n: number) => string;
+    /** "2 photos", for those who can't see the picture of a camera. */
+    photos: (n: number) => string;
+    photosText: string;
+    currency: string;
+    delete: string;
+  };
   map: {
     /** What the drawing is, for those who can't see it: "Map of Solbacka". */
     of: (property: string) => string;
@@ -222,6 +302,10 @@ export interface Words {
     tall: string;
     what: string;
     nameHint: string;
+    /** On a thing outdoors without a spot. */
+    show: string;
+    /** Things outdoors that aren't on the map, to put there. */
+    thingsLeft: string;
     opens: string;
     opensNothing: string;
     delete: string;
@@ -232,6 +316,8 @@ export interface Words {
     size: (length: string, width: string) => string;
     notYet: string;
     text: string;
+    /** Leads to where people connect one. */
+    assistant: string;
     put: string;
     takeOff: string;
     off: (name: string) => string;
@@ -267,6 +353,38 @@ export interface Words {
     editOpening: string;
     create: string;
     delete: string;
+  };
+  plan: {
+    title: string;
+    /** "Plan of Main house, upstairs", for those who can't see it. */
+    of: (building: string, floor: string) => string;
+    /** In a sentence, and on the button that opens it. 0 is the ground floor. */
+    floor: (floor: number) => string;
+    short: (floor: number) => string;
+    floorsLabel: string;
+    floors: (n: number) => string;
+    placed: (n: number) => string;
+    notYet: string;
+    none: string;
+    start: string;
+    adjust: string;
+    onFloor: string;
+    drag: string;
+    wall: (n: number) => string;
+    across: string;
+    deep: string;
+    newCorner: string;
+    takeOff: string;
+    off: (name: string) => string;
+    turn: string;
+    roomsLeft: string;
+    thingsLeft: string;
+    between: string;
+    overlap: (a: string, b: string) => string;
+    outside: (room: string, metres: string) => string;
+    tangled: (room: string) => string;
+    /** On a thing without a spot. */
+    show: string;
   };
   missing: { title: string; page: string; looking: string; gone: string };
   viewOnly: string;
