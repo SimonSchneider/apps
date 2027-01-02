@@ -2,12 +2,11 @@ import { useState } from "preact/hooks";
 import { app } from "platform/app.ts";
 import { goBack, Link } from "platform/ui/router.tsx";
 import { address, change, chores, dueBefore } from "../chores.ts";
-import { near } from "../days.ts";
-import { describe } from "../due.ts";
+import { describe, near } from "../say.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { ChoreForm } from "../ui/form.tsx";
 import { ChooseDay, lateBy, useActions } from "../ui/rows.tsx";
-import { useToday } from "../ui/today.ts";
+import { useToday } from "platform/ui/today.ts";
 import { count, Icon, Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
 

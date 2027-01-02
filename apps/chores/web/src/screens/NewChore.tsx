@@ -3,7 +3,7 @@ import type { Row, Store } from "platform/sync/store.ts";
 import { goBack } from "platform/ui/router.tsx";
 import { useApp, useStore } from "../ui/context.tsx";
 import { ChoreForm } from "../ui/form.tsx";
-import { useToday } from "../ui/today.ts";
+import { useToday } from "platform/ui/today.ts";
 import { Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
 

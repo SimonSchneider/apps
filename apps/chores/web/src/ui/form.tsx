@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { address, type Values } from "../chores.ts";
-import { show } from "../days.ts";
-import { weekdays } from "../due.ts";
+import { show, weekdays } from "../say.ts";
 import { describeInterval, formatInterval, parseInterval } from "../interval.ts";
 import { maxLength } from "../schema.ts";
 

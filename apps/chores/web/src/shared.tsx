@@ -2,7 +2,7 @@ import type { App } from "platform/app.ts";
 import { english, englishAgents, englishFiles } from "platform/english.tsx";
 import { usualLook } from "platform/ui/look.tsx";
 import { data } from "./data.ts";
-import { dayAt } from "./days.ts";
+import { dayAt } from "./say.ts";
 import { copying } from "./files.ts";
 import { Confirm, CopyLink, Screen, Welcome } from "./ui/widgets.tsx";
 
