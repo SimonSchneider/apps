@@ -20,7 +20,7 @@ export const files: FilesTest = {
     store.create("fact", property, { about: pump, label: "Filter", value: "G4, 250 × 300 mm", createdAt: 4 });
     store.create("fact", property, { about: house, label: "Wall paint", value: "Falu red", guests: true, createdAt: 5 });
     store.create("file", property, { about: pump, upload: "11111111-2222-4333-8444-555555555555", name: "The rating plate", format: "image/jpeg", createdAt: 9 });
-    const manual = store.create("file", property, { about: pump, upload: "33333333-4444-4555-8666-777777777777", name: "Installation and care", format: "application/pdf", createdAt: 13 });
+    const manual = store.create("file", property, { about: pump, upload: "33333333-4444-4555-8666-777777777777", name: "Installation and care", format: "application/pdf", words: "44444444-5555-4666-8777-888888888888", createdAt: 13 });
     const filter = store.create("task", property, { name: "Change the filter", about: pump, note: "From the shop in the village", repeat: "months", interval: 3, createdOn: "2026-09-01", createdAt: 10 });
     store.create("record", property, { text: "Change the filter", about: pump, task: filter, day: "2026-12-01", due: "2026-12-01", by: "Anna", cost: 249.5, note: "The old one was black", createdAt: 11 });
     const karin = store.create("contact", property, { name: "Karin Berg", role: "Plumber", phone: "070-123 45 67", email: "karin@example.com", about: pump, note: "Installed it", guests: true, createdAt: 8 });

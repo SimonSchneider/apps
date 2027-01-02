@@ -192,6 +192,11 @@ export function plainText(inline: readonly Inline[]): string {
     .join("");
 }
 
+/** What a text says in plain words, with a line for each heading, paragraph and item. For search, for one. */
+export function linesOf(blocks: readonly Block[]): string[] {
+  return blocks.flatMap((block) => (block.kind === "list" ? block.items.flatMap((item) => [plainText(item.children), ...linesOf(item.inside)]) : [plainText(block.children)]));
+}
+
 /** Every item of every list, in the order in which they're written. */
 export function itemsOf(blocks: readonly Block[]): Item[] {
   return blocks.flatMap((block) => (block.kind === "list" ? block.items.flatMap((item) => [item, ...itemsOf(item.inside)]) : []));

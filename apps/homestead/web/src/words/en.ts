@@ -111,6 +111,16 @@ export const en: Words = {
       unsent: (n) => (n === 1 ? "1 file" : `${n} files`),
     },
   },
+  search: {
+    title: "Search",
+    label: (property) => `Search ${property}`,
+    hint: "A name, a serial number, a word from a guide or from a manual: it looks in everything on the property.",
+    nothing: "Nothing here has that.",
+    page: (n) => `Page ${n}`,
+    morePages: (n) => (n === 1 ? "and on 1 more page" : `and on ${n} more pages`),
+    more: (n) => `${n} more. Another word narrows it down.`,
+    reading: (n) => (n === 1 ? "Reading 1 manual, to look in it too…" : `Reading ${n} manuals, to look in them too…`),
+  },
   manuals: {
     title: "Manuals",
     text: "Manuals, drawings and other papers, as PDFs. Every device keeps them, so they’re there without a connection too.",

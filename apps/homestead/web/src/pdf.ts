@@ -7,6 +7,8 @@ export interface Pdf {
   pages: number;
   /** How tall a page is for its width. */
   shape(page: number): Promise<number>;
+  /** The text on a page, in the order that it's in the PDF. A scan has none. */
+  text(page: number): Promise<string>;
   /** Draws a page on a canvas, that many pixels wide. */
   draw(page: number, canvas: HTMLCanvasElement, width: number): Drawing;
   /** Lets go of what it holds. Nothing can be asked of it afterwards. */

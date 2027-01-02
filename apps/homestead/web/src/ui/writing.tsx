@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { NotAPhoto } from "platform/uploads/photo.ts";
 import { insert, insertLine, linkTo, mark, newLine, startLines, type Writing } from "platform/writing.ts";
 import { addressOf, saveText, type Guide, type Linked } from "../guides.ts";
+import { isManual } from "../manuals.ts";
 import { byName, pathName } from "../places.ts";
 import { maxLength } from "../schema.ts";
 import { words } from "../words.ts";
 import { useApp, useStore } from "./context.tsx";
-import { PDF } from "./manuals.tsx";
 import { keepPhoto } from "./photos.tsx";
 import { Icon, Sheet, type IconName } from "./widgets.tsx";
 
@@ -183,7 +183,7 @@ function LinkSheet({ guide, onPick, onClose }: { guide: Guide; onPick: (name: st
     { kind: "thing", title: words.place.things, icon: "thing", rows: store.all("thing", scope) },
     { kind: "guide", title: words.guides.title, icon: "guide", rows: store.all("guide", scope).filter((other) => other.id !== guide.id) },
     { kind: "contact", title: words.contacts.title, icon: "person", rows: store.all("contact", scope) },
-    { kind: "file", title: words.manuals.title, icon: "manual", rows: store.all("file", scope).filter((file) => file.format === PDF && file.name) },
+    { kind: "file", title: words.manuals.title, icon: "manual", rows: store.all("file", scope).filter((file) => isManual(file) && file.name) },
   ];
   const wanted = search.trim().toLocaleLowerCase(words.locale);
   const found = groups.map((group) => ({ ...group, rows: byName(group.rows.filter((row) => row.name.toLocaleLowerCase(words.locale).includes(wanted)), words.locale) })).filter((group) => group.rows.length > 0);

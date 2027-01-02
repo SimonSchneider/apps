@@ -46,7 +46,7 @@ A new root type also needs a place in the app's screens for sharing and invitati
 
 ## Files
 
-People can save everything in a file and open it in another account, where it gets new ids. So say in `web/src/files.ts` how things of a new type get theirs, or the type check fails: `"random"`, or a function for an id that's made of something. In `web/test/files.ts`, make an example of the new type. `make test` then checks that all its fields come back. If a field has the id of a photo or another file, say so there as `uploads`, and the file has the photos too. If people write a text that can have ids in it, as in a link to something, say so as `idsWithin`, and a copy links to the copies.
+People can save everything in a file and open it in another account, where it gets new ids. So say in `web/src/files.ts` how things of a new type get theirs, or the type check fails: `"random"`, or a function for an id that's made of something. In `web/test/files.ts`, make an example of the new type. `make test` then checks that all its fields come back. If a field has the id of a photo or another file, say so there as `uploads`, and the file has the photos too. A type can have several such fields. If people write a text that can have ids in it, as in a link to something, say so as `idsWithin`, and a copy links to the copies.
 
 ## Tests
 

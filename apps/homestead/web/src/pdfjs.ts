@@ -25,6 +25,10 @@ export async function open(data: ArrayBuffer): Promise<Pdf> {
         const { width, height } = (await doc.getPage(n)).getViewport({ scale: 1 });
         return height / width;
       },
+      async text(n) {
+        const { items } = await (await doc.getPage(n)).getTextContent();
+        return items.map((item) => ("str" in item ? item.str + (item.hasEOL ? "\n" : "") : "")).join("");
+      },
       draw(n, canvas, width) {
         let stopped = false;
         let stop = () => {};

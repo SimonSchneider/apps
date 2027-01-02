@@ -54,6 +54,10 @@ export function Property({ id }: { id: string }) {
     >
       {!wide && map}
       {!canEdit && <p class="lead">{words.viewOnly}</p>}
+      {/* It looks like the field that it leads to. */}
+      <Link href={`/p/${id}/search`} class="search-link">
+        <Icon name="search" /> {words.search.label(property.name)}
+      </Link>
       <Reports scope={id} />
       <UpkeepLink scope={id} />
       <h2>{t.places}</h2>

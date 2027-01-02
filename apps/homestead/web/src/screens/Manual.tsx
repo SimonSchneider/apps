@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { useUploadUrl } from "platform/ui/photo.tsx";
-import { goUp } from "platform/ui/router.tsx";
+import { goUp, useSearch } from "platform/ui/router.tsx";
+import { isManual } from "../manuals.ts";
 import { openPdf, type Pdf } from "../pdf.ts";
+import { keepWords } from "../read-manual.ts";
 import { maxLength } from "../schema.ts";
 import { useApp, useStore } from "../ui/context.tsx";
-import { PDF } from "../ui/manuals.tsx";
 import { aboveNote, useAbout } from "../ui/parts.tsx";
 import { Icon, Screen, Sheet } from "../ui/widgets.tsx";
 import { words } from "../words.ts";
@@ -25,9 +26,11 @@ export function Manual({ property, id }: { property: string; id: string }) {
   /** Counts up when a file arrives, to try again to open one that wasn't on the device. */
   const [arrived, setArrived] = useState(0);
   const file = store.get("file", id);
-  const found = file?.scope === property && file.format === PDF ? file : undefined;
+  const found = file?.scope === property && isManual(file) ? file : undefined;
   const about = useAbout(property, found?.about ?? null);
   const upload = found?.upload;
+  // Search opens a manual at the page that it found: ?page=12.
+  const from = Number(new URLSearchParams(useSearch()).get("page")) || 1;
   const waits = open === "missing";
   useEffect(() => (waits ? uploads.subscribe(() => setArrived((n) => n + 1)) : undefined), [waits, uploads]);
   useEffect(() => {
@@ -41,8 +44,11 @@ export function Manual({ property, id }: { property: string; id: string }) {
       try {
         pdf = await openPdf(await data.arrayBuffer());
         const shape = await pdf.shape(1);
-        if (here) setOpen({ pdf, shape });
-        else pdf.close();
+        if (!here) return pdf.close();
+        setOpen({ pdf, shape });
+        // One from before manuals had their text for search gets it now.
+        const manual = store.get("file", id);
+        if (manual) void keepWords(store, uploads, manual, pdf);
       } catch {
         if (here) setOpen("failed");
       }
@@ -73,16 +79,20 @@ export function Manual({ property, id }: { property: string; id: string }) {
           <Copy manual={found} />
         </>
       )}
-      {typeof open === "object" && <Pages key={upload} pdf={open.pdf} shape={open.shape} />}
+      {typeof open === "object" && <Pages key={upload} pdf={open.pdf} shape={open.shape} from={from} />}
       {editing && <ManualSheet manual={found} back={back} onClose={() => setEditing(false)} />}
     </Screen>
   );
 }
 
 /** Every page in its place from the start, so that the screen is as long as the manual. Only those near the screen are drawn. */
-function Pages({ pdf, shape }: { pdf: Pdf; shape: number }) {
+function Pages({ pdf, shape, from }: { pdf: Pdf; shape: number; from: number }) {
   const list = useRef<HTMLOListElement>(null);
-  const [at, setAt] = useState(1);
+  const [at, setAt] = useState(Math.min(from, pdf.pages));
+  useEffect(() => {
+    // Every page has its place already, so the one to start at can be gone to.
+    if (from > 1) list.current!.children[Math.min(from, pdf.pages) - 1]?.scrollIntoView();
+  }, []);
   useEffect(() => {
     let asked = 0;
     const find = () => {

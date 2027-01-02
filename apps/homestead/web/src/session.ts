@@ -30,7 +30,7 @@ export async function openSession(user: User | undefined): Promise<Session> {
     },
   });
   const { store } = session;
-  const uploads = new Uploads(storage!, user ? api : nowhere, { used: () => store.all("file").map((file) => file.upload) });
+  const uploads = new Uploads(storage!, user ? api : nowhere, { used: () => store.all("file").flatMap((file) => (file.words ? [file.upload, file.words] : [file.upload])) });
   await uploads.check();
   session.onSynced = () => {
     // What has a photo comes before the photo, in both directions.

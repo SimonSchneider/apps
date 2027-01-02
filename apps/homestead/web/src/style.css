@@ -1768,3 +1768,48 @@ section + button.wide.below {
   color: var(--text);
   background: var(--card);
 }
+
+/* Search */
+
+.search-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  margin-bottom: 0.875rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  text-decoration: none;
+  color: var(--muted);
+  background: var(--card);
+}
+
+main > .search {
+  margin-bottom: 0.875rem;
+}
+
+.found .row-link {
+  align-items: flex-start;
+  padding: 0.5rem 0;
+}
+
+.found .row-link > svg {
+  margin-top: 0.5rem;
+}
+
+/* What it says around the words, on a few lines at most. */
+.found .says {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  color: var(--text);
+}
+
+mark {
+  border-radius: 0.125rem;
+  color: inherit;
+  background: light-dark(#f6dfa4, #6b5314);
+}

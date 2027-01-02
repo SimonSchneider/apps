@@ -17,7 +17,7 @@ export function LogEntry({ property, id }: { property: string; id: string }) {
   const [editing, setEditing] = useState(false);
   const entry = store.get("record", id);
   const about = useAbout(property, entry?.about ?? null);
-  const back = above(`/p/${property}/log`, "/p/:property", "/p/:property/upkeep", "/p/:property/places/:id", "/p/:property/things/:id", "/p/:property/tasks/:id");
+  const back = above(`/p/${property}/log`, "/p/:property", "/p/:property/search", "/p/:property/upkeep", "/p/:property/places/:id", "/p/:property/things/:id", "/p/:property/tasks/:id");
   if (!entry || entry.scope !== property) return <Missing thing back={back} />;
   const t = words.log;
   const canEdit = store.can("editor", property);

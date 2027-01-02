@@ -23,7 +23,7 @@ export function Task({ property, id }: { property: string; id: string }) {
   const t = words.upkeep;
   const { task, done, due } = upkeep;
   const canEdit = store.can("editor", property);
-  const back = above(`/p/${property}/upkeep`, "/p/:property", "/p/:property/places/:id", "/p/:property/things/:id");
+  const back = above(`/p/${property}/upkeep`, "/p/:property", "/p/:property/search", "/p/:property/places/:id", "/p/:property/things/:id");
   const today = done.find((entry) => entry.day === now);
   const was = movedFrom(upkeep);
   return (

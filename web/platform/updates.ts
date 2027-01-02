@@ -31,16 +31,21 @@ if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
  *
  * A page that stayed open while a newer version arrived can't get the parts of
  * its own version any more, as the server and the service worker only have the
- * newest. It then loads again, as the newer version.
+ * newest. It then loads again, as the newer version, once that loses nothing:
+ * the same is asked as before any other time that it loads again. Until then
+ * the part isn't there, and the banner offers the newer version.
  */
 export async function part<T>(load: () => Promise<T>): Promise<T> {
   try {
     return await load();
   } catch (err) {
-    if (outdated) location.reload();
+    if (outdated && (await (mayLoadAgain?.() ?? true))) location.reload();
     throw err;
   }
 }
+
+/** What followUpdates was given: whether loading the page again is all right now. */
+let mayLoadAgain: (() => Promise<boolean>) | undefined;
 
 /** Whether to offer loading the page again for a newer version. */
 export function useOutdated(): boolean {
@@ -60,6 +65,7 @@ for (const type of ["pointerdown", "keydown", "wheel"]) addEventListener(type, (
  */
 export function followUpdates(mayReload: () => Promise<boolean>): void {
   if (!("serviceWorker" in navigator)) return;
+  mayLoadAgain = mayReload;
   let timer: ReturnType<typeof setTimeout>;
   const reloadSoon = () => {
     clearTimeout(timer);

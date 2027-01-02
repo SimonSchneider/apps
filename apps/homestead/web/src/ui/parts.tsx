@@ -4,11 +4,12 @@ import type { Row } from "platform/sync/store.ts";
 import { above, Link } from "platform/ui/router.tsx";
 import type { Store } from "platform/sync/store.ts";
 import { mentions, occasionKey, occasionsOf, readGuide, type Contact, type Guide, type Linked } from "../guides.ts";
+import { isManual } from "../manuals.ts";
 import { byName, inOrder, kindOf, mayHold, parentOf, pathName, type Place, type Thing } from "../places.ts";
 import { maxLength } from "../schema.ts";
 import { words } from "../words.ts";
 import { useApp, useStore } from "./context.tsx";
-import { manualUrl, PDF } from "./manuals.tsx";
+import { manualUrl } from "./manuals.tsx";
 import { Icon } from "./widgets.tsx";
 
 export const placeUrl = (place: Pick<Place, "id" | "scope">): string => `/p/${place.scope}/places/${place.id}`;
@@ -22,24 +23,24 @@ export const entryUrl = (entry: Pick<Row<"record">, "id" | "scope">): string => 
 /** Above a place: the one that it's in, or else the map or the plan that it was opened from. */
 export function abovePlace(store: Store, place: Place): string {
   const outer = parentOf(store.all("place", place.scope), place);
-  return above(outer ? placeUrl(outer) : `/p/${place.scope}`, "/p/:property", "/p/:property/map", "/p/:property/places/:id/plan");
+  return above(outer ? placeUrl(outer) : `/p/${place.scope}`, "/p/:property", "/p/:property/search", "/p/:property/map", "/p/:property/places/:id/plan");
 }
 
 /** Above a thing: the place that it's in, or else the list, the map or the plan that it was opened from. */
 export function aboveThing(store: Store, thing: Thing): string {
   const place = store.get("place", thing.place ?? "");
-  return above(place ? placeUrl(place) : `/p/${thing.scope}`, "/p/:property", "/p/:property/map", "/p/:property/places/:id", "/p/:property/places/:id/plan");
+  return above(place ? placeUrl(place) : `/p/${thing.scope}`, "/p/:property", "/p/:property/search", "/p/:property/map", "/p/:property/places/:id", "/p/:property/places/:id/plan");
 }
 
 /** Above a guide, a contact or a manual: what it's about, or else the list that it was opened from. */
 export const aboveNote = (scope: string, about: { href: string } | undefined): string =>
-  above(about?.href ?? `/p/${scope}`, "/p/:property", "/p/:property/places/:id", "/p/:property/things/:id");
+  above(about?.href ?? `/p/${scope}`, "/p/:property", "/p/:property/search", "/p/:property/places/:id", "/p/:property/things/:id");
 
 /** Where something that a guide's text links to is opened, if it's on the property. Of files, that's a manual. */
 export function linkedUrl(store: Store, scope: string, kind: Linked | "file", id: string): string | undefined {
   if (kind === "file") {
     const file = store.get("file", id);
-    return file?.scope === scope && file.format === PDF ? manualUrl(file) : undefined;
+    return file?.scope === scope && isManual(file) ? manualUrl(file) : undefined;
   }
   const row = store.get(kind, id);
   return row?.scope === scope ? { place: placeUrl, thing: thingUrl, guide: guideUrl, contact: contactUrl }[kind](row) : undefined;
