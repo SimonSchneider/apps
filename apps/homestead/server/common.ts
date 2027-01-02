@@ -29,6 +29,9 @@ export function findSubject(data: Store, scope: string, id: string): Place | Thi
   return subject;
 }
 
+/** People without an account read it, so an agent should think twice about what it writes there. */
+export const shownToGuests = (row: { guests: boolean }) => row.guests && { shown_to_guests: true };
+
 // Changing. Nothing is saved if a tool ends with a Problem, so what comes
 // before one doesn't have to be taken back.
 
