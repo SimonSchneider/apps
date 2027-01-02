@@ -81,6 +81,55 @@ export interface Words {
     deleteLabel: (label: string) => string;
   };
   note: { title: string; hint: string };
+  guides: {
+    title: string;
+    text: string;
+    new: string;
+    create: string;
+    editing: string;
+    occasion: string;
+    occasionHint: string;
+    /** Among the occasions to choose from: guides for any of them. */
+    all: string;
+    about: string;
+    wholeProperty: string;
+    delete: string;
+    /** "6 steps". */
+    steps: (n: number) => string;
+    noSteps: string;
+    nextStep: string;
+    stepHint: string;
+    /** "3 of 8 done". */
+    done: (n: number, of: number) => string;
+    allDone: string;
+    startOver: string;
+    startedOver: string;
+    /** What the round button of a step is called: "Step 3 is done". */
+    tick: (n: number) => string;
+    editStep: (n: number) => string;
+    editingStep: string;
+    stepText: string;
+    /** The thing or the place to open from a step. */
+    leadsTo: string;
+    nowhere: string;
+    moveUp: string;
+    moveDown: string;
+    deleteStep: string;
+    stepGone: string;
+  };
+  contacts: {
+    title: string;
+    text: string;
+    new: string;
+    create: string;
+    editing: string;
+    role: string;
+    phone: string;
+    email: string;
+    about: string;
+    call: (name: string) => string;
+    delete: string;
+  };
   missing: { title: string; page: string; looking: string; gone: string };
   viewOnly: string;
 }

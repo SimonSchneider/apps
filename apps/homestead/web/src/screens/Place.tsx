@@ -1,8 +1,8 @@
 import { useState } from "preact/hooks";
 import { parentOf, placesIn, wayTo } from "../places.ts";
 import { useStore } from "../ui/context.tsx";
-import { PlaceSheet, ThingSheet } from "../ui/forms.tsx";
-import { Facts, Note, PlaceRows, placeUrl, ThingRows } from "../ui/parts.tsx";
+import { ContactSheet, GuideSheet, PlaceSheet, ThingSheet } from "../ui/forms.tsx";
+import { Facts, Note, PlaceRows, placeUrl, Related, ThingRows } from "../ui/parts.tsx";
 import { Icon, Screen } from "../ui/widgets.tsx";
 import { words } from "../words.ts";
 import { Missing } from "./Missing.tsx";
@@ -10,7 +10,7 @@ import { Missing } from "./Missing.tsx";
 /** A building, a room or an area: the places in it, its things, and what's good to know about it. */
 export function Place({ property, id }: { property: string; id: string }) {
   const store = useStore();
-  const [sheet, setSheet] = useState<"place" | "thing" | "edit">();
+  const [sheet, setSheet] = useState<"place" | "thing" | "edit" | "guide" | "contact">();
   const place = store.get("place", id);
   if (!place || place.scope !== property) return <Missing thing back={`/p/${property}`} />;
   const t = words.place;
@@ -50,8 +50,11 @@ export function Place({ property, id }: { property: string; id: string }) {
       )}
       <Facts about={id} scope={property} />
       <Note key={id} row={place} />
+      <Related about={id} scope={property} onNew={setSheet} />
       {sheet === "place" && <PlaceSheet scope={property} inside={id} onClose={close} />}
       {sheet === "thing" && <ThingSheet scope={property} place={id} onClose={close} />}
+      {sheet === "guide" && <GuideSheet scope={property} about={id} onClose={close} />}
+      {sheet === "contact" && <ContactSheet scope={property} about={id} onClose={close} />}
       {sheet === "edit" && <PlaceSheet scope={property} inside={place.inside} place={place} onClose={close} />}
     </Screen>
   );

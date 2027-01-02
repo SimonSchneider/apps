@@ -1,8 +1,8 @@
 import { useState } from "preact/hooks";
 import { Link } from "platform/ui/router.tsx";
 import { useStore } from "../ui/context.tsx";
-import { ThingSheet } from "../ui/forms.tsx";
-import { Facts, Note, pathName, placeUrl } from "../ui/parts.tsx";
+import { ContactSheet, GuideSheet, ThingSheet } from "../ui/forms.tsx";
+import { Facts, Note, pathName, placeUrl, Related } from "../ui/parts.tsx";
 import { Icon, Screen } from "../ui/widgets.tsx";
 import { day, words } from "../words.ts";
 import { Missing } from "./Missing.tsx";
@@ -10,7 +10,8 @@ import { Missing } from "./Missing.tsx";
 /** Something in a place: what it is, and what's good to know about it. */
 export function Thing({ property, id }: { property: string; id: string }) {
   const store = useStore();
-  const [editing, setEditing] = useState(false);
+  const [sheet, setSheet] = useState<"edit" | "guide" | "contact">();
+  const close = () => setSheet(undefined);
   const thing = store.get("thing", id);
   if (!thing || thing.scope !== property) return <Missing thing back={`/p/${property}`} />;
   const t = words.thing;
@@ -30,7 +31,7 @@ export function Thing({ property, id }: { property: string; id: string }) {
       back={place ? placeUrl(place) : `/p/${property}`}
       action={
         canEdit && (
-          <button type="button" class="icon-button" aria-label={t.editing} onClick={() => setEditing(true)}>
+          <button type="button" class="icon-button" aria-label={t.editing} onClick={() => setSheet("edit")}>
             <Icon name="edit" />
           </button>
         )
@@ -57,7 +58,10 @@ export function Thing({ property, id }: { property: string; id: string }) {
       </dl>
       <Facts about={id} scope={property} />
       <Note key={id} row={thing} />
-      {editing && <ThingSheet scope={property} place={thing.place} thing={thing} onClose={() => setEditing(false)} />}
+      <Related about={id} scope={property} onNew={setSheet} />
+      {sheet === "edit" && <ThingSheet scope={property} place={thing.place} thing={thing} onClose={close} />}
+      {sheet === "guide" && <GuideSheet scope={property} about={id} onClose={close} />}
+      {sheet === "contact" && <ContactSheet scope={property} about={id} onClose={close} />}
     </Screen>
   );
 }

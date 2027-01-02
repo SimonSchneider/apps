@@ -5,9 +5,11 @@ Everything about a property with several buildings in one place, for those who l
 - **Places** are the buildings, their rooms, and the areas outdoors. A place can be in another one.
 - **Things** are what's worth knowing about, such as the heat pump or the mower: make, model, serial number, when it was bought and how long its warranty lasts.
 - **Good to know** are lines of your own on a thing or a place, such as the size of a filter or the code of a paint.
+- **Guides** say how something is done, step by step: closing for winter, lighting the stove. Tick the steps off while doing it, and everyone in the property sees how far it's come. A step can lead to the thing that it's about.
+- **Contacts** are who to call, such as the plumber, with a button that calls them.
 - It's in **English and Swedish**. It follows the phone's language, and Account has the choice.
 
-Manuals and other files, guides, upkeep, search and a map are on their way.
+Manuals and other files, upkeep, search and a map are on their way.
 
 ## Run it on Cloudflare
 

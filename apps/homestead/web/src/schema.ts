@@ -54,6 +54,48 @@ export const schema = define({
       createdAt: number(),
     },
   },
+  /** How something is done, step by step: closing the house for winter. */
+  guide: {
+    fields: {
+      name: text(200),
+      /** The place or the thing that it's about, or null for the whole property. */
+      about: ref(),
+      /** When it's for, in people's own words: "Winter". Guides with the same one are shown together. */
+      occasion: text(50),
+      createdAt: number(),
+    },
+  },
+  /** One thing to do in a guide. */
+  step: {
+    fields: {
+      guide: ref(),
+      /** Where it comes among the guide's steps, see platform/order.ts. */
+      position: number(),
+      text: text(2000, { merge: "words" }),
+      /** A thing or a place to open from the step, or null. */
+      about: ref(),
+      /**
+       * When it was done in the round that's under way, in milliseconds, or
+       * null. It's here and not on the device, so that two people who close
+       * the house together see what the other has done.
+       */
+      doneAt: number(),
+    },
+  },
+  /** Someone to call: the plumber, the chimney sweep, a neighbour. */
+  contact: {
+    fields: {
+      name: text(100),
+      /** What they're called for: "Plumber". */
+      role: text(100),
+      phone: text(50),
+      email: text(200),
+      /** The place or the thing that they look after, or null. */
+      about: ref(),
+      note: text(5000, { merge: "words" }),
+      createdAt: number(),
+    },
+  },
 });
 
 export type Types = TypesOf<typeof schema.declared>;
