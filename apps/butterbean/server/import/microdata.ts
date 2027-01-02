@@ -1,6 +1,6 @@
 // Some sites describe their recipes in the attributes of the page's visible
 // elements, as microdata: itemscope, itemtype and itemprop.
-import type { Hidden, Tag } from "./markup.ts";
+import type { Hidden, Tag } from "../../../../server/markup.ts";
 
 /** An item in the form that it'd have in JSON-LD. */
 export type Item = Record<string, unknown>;

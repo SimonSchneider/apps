@@ -28,6 +28,8 @@ export interface BillLine {
   event: Row<"event"> | undefined;
   /** Who it is paid to, from its link: "Example" for https://www.example.com/pay. */
   company: string;
+  /** The website that its link leads to, whose icon is shown: "www.example.com". Empty for none. */
+  site: string;
   /** For a Bill by the year whose Bill account doesn't pay once a month: the warning that its year doesn't add up. */
   yearlyOff: string | undefined;
 }
@@ -66,6 +68,12 @@ export function company(link: string): string {
   }
   const name = host.split(".").at(-2) ?? "";
   return name === "" ? "" : name[0]!.toUpperCase() + name.slice(1);
+}
+
+/** The name of the public website that a link leads to, or nothing for any other link. */
+export function site(link: string): string {
+  const url = URL.parse(link);
+  return url && /^https?:$/.test(url.protocol) && /\.[a-z][a-z0-9-]*$/.test(url.hostname) ? url.hostname : "";
 }
 
 /** The currencies that Bill Amounts are in and that have no rate to the Default Currency, as the calculations were given the rates. */
@@ -160,6 +168,7 @@ export function billList(h: Household): BillList {
           category: bill.category === null ? undefined : categories.get(bill.category),
           event: bill.event === null ? undefined : events.get(bill.event),
           company: company(bill.url),
+          site: site(bill.url),
           yearlyOff: off?.bills.includes(bill.id) ? yearlyOffSaid(off, account.recurrence, [names.get(bill.id)!]) : undefined,
         };
       });

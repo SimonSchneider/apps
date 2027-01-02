@@ -80,7 +80,7 @@ function Page({ economy, household, bill }: { economy: Row<"economy">; household
               hint="It pays the bill, on its days. Choosing another one moves the bill."
             />
             <CategoryPicker label="Budget category" {...f.field("category")} />
-            <LinkField label="Link" {...f.field("url")} maxLength={maxLength.bill.url} hint="Where it is paid or cancelled. The list says whose it is." />
+            <LinkField label="Link" {...f.field("url")} maxLength={maxLength.bill.url} hint="Where it is paid or cancelled. The list says whose it is, with the website’s icon." />
             <EventPicker
               label="Event"
               value={bill.event}
