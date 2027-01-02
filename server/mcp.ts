@@ -56,6 +56,8 @@ export interface ToolInfo {
   destructive?: boolean;
   /** Calling it again with the same arguments changes nothing more. */
   idempotent?: boolean;
+  /** It asks other websites. */
+  openWorld?: boolean;
 }
 
 export interface Info {
@@ -155,12 +157,12 @@ function decode(value: string): string {
   return inner === undefined ? value : Buffer.from(inner, "base64").toString();
 }
 
-const describe = ({ name, title, description, input, readOnly = false, destructive = false, idempotent = readOnly }: ToolInfo) => ({
+const describe = ({ name, title, description, input, readOnly = false, destructive = false, idempotent = readOnly, openWorld = false }: ToolInfo) => ({
   name,
   title,
   description,
   inputSchema: strict(input),
-  annotations: { readOnlyHint: readOnly, destructiveHint: destructive, idempotentHint: idempotent, openWorldHint: false },
+  annotations: { readOnlyHint: readOnly, destructiveHint: destructive, idempotentHint: idempotent, openWorldHint: openWorld },
 });
 
 /** Says that objects have nothing but what's described. */

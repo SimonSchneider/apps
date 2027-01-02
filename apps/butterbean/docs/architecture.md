@@ -178,7 +178,11 @@ Some websites refuse the server. Don't work around that. People can copy the who
 
 - **Changes** go through the same checks and merging as a device's, as the user, and wake everyone's devices. A clock may be ahead by a minute, so the server's stamps are made greater than those of what it changes (`clock.see`).
 - **`update_recipe`** takes whole lists of ingredients and steps, where lines keep their ids. As what's left out is deleted, it also takes the `version` that was read, and is refused if anything changed since. An edit from a device that was offline then is combined with the agent's when it arrives. Use this for any tool that replaces something.
-- **`list_ingredients`** includes editable household names and IDs, visible custom category names and category choices. A household choice can affect every list that uses it. No tool reads the items on a shopping list, reads a meal plan or deletes a recipe.
+- **`create_recipe`** puts a recipe in the book that got one last, unless the agent says which. An `idempotency_key` is kept in the recipe's `importId`, so that calling again after an error makes no second one.
+- **Another book** in `update_recipe` moves the recipe with `moveRecipe`, so it gets a new ID.
+- **`set_photo`** stores a picture on the server as it is, as only browsers make them smaller. So it takes at most 1.9 MB, which is what fits in a row on Cloudflare. It gets web addresses with the same guard as imports, and finds the picture of a recipe's page too.
+- **`list_queue`, `add_to_queue` and `remove_from_queue`** are for the queues of meal plans. An agent has to say which plan if the user can edit several.
+- **`list_ingredients`** includes editable household names and IDs, visible custom category names and category choices. A household choice can affect every list that uses it. No tool reads the items on a shopping list, reads the calendar of a meal plan or deletes a recipe.
 - **`set_preparations` and `set_ingredient_categories`** validate the batch before applying it. Missing or null values fail the call. Supply an explicit empty string to remove a preparation or reset a category. Each category batch takes 1–200 choices.
 - **Reading costs money** on Cloudflare, and agents go through hundreds of recipes. A recipe's parts are found with the index `recipe_parts`.
 

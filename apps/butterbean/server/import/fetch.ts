@@ -50,6 +50,18 @@ export async function importPhoto(fetchPublic: FetchPublic, address: string): Pr
   return { data, type };
 }
 
+/** Gets the photo at an address, or the one of the recipe on the page there. */
+export async function findPhoto(fetchPublic: FetchPublic, address: string): Promise<{ data: Uint8Array<ArrayBuffer>; type: string }> {
+  try {
+    return await importPhoto(fetchPublic, address);
+  } catch (err) {
+    if (!(err instanceof Refusal) || err.message !== noPhoto().message) throw err;
+    const { photoUrl } = await importRecipe(fetchPublic, address).catch(() => ({ photoUrl: "" }));
+    if (!photoUrl) throw err;
+    return importPhoto(fetchPublic, photoUrl);
+  }
+}
+
 /** The type of an image by its contents, or nothing if it's anything but a plain picture. SVG isn't one, as it can hold scripts. */
 export function photoType(data: Uint8Array): string | undefined {
   const start = Buffer.from(data.subarray(0, 14)).toString("latin1");

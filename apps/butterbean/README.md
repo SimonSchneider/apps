@@ -6,7 +6,7 @@ Butterbean is being built in stages. So far there are shared shopping lists, rec
 
 - One file with everything inside, and one SQLite file for the data
 - Recipes [imported from websites](docs/architecture.md#online-only-features), or pasted from those that refuse, and [from AnyList](docs/anylist.md)
-- [AI assistants](#let-an-assistant-tidy-up-your-recipes) such as Claude can tidy up your recipes, if you let them
+- [AI assistants](#let-an-assistant-work-on-your-recipes) such as Claude can add and tidy up your recipes, if you let them
 - Installable web app that opens and works without a connection
 - Sign-in through your own OpenID Connect provider, such as [PocketID](https://pocket-id.org), with [passkeys](#passkeys), or both
 
@@ -127,9 +127,9 @@ That's the same data as in an export, as JSON: your households, lists, recipe bo
 
 A token can't change anything. It works until you remove it in the same place.
 
-### Let an assistant tidy up your recipes
+### Let an assistant work on your recipes
 
-Butterbean is an [MCP](https://modelcontextprotocol.io) server, so an AI assistant can work on your recipes: correct and tag them, group ingredients under headings, write down how to prepare each ingredient for when you cook, and choose shopping categories. There is no tool to delete recipes, read shopping list items or read meal plans. To help with categories, an assistant can see the names and IDs of households you can edit, visible custom category names from your lists and ingredient category choices. Its category choices can affect everyone in a household.
+Butterbean is an [MCP](https://modelcontextprotocol.io) server, so an AI assistant can work on your recipes: add them with a picture, correct and tag them, move them between books, put them in the queue of a meal plan, group ingredients under headings, write down how to prepare each ingredient for when you cook, and choose shopping categories. There is no tool to delete recipes, read shopping list items or read the calendar of a meal plan. An assistant sees the ratings of recipes, and can sort by when they were last cooked. To help with categories, an assistant can see the names and IDs of households you can edit, visible custom category names from your lists and ingredient category choices. Its category choices can affect everyone in a household.
 
 - **In Claude,** add a custom connector with the address `https://food.example.com/mcp`, using your own. Claude on the web and on phones connects from Anthropic's servers, so Butterbean has to be reachable from the internet.
 - **In Claude Code,** run `claude mcp add --transport http butterbean https://food.example.com/mcp`, and then `/mcp` to sign in.

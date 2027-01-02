@@ -6,15 +6,17 @@ import { Clock, newDeviceId } from "../web/platform/sync/clock.ts";
 import type { Op } from "../web/platform/sync/protocol.ts";
 import { Store as Data } from "../web/platform/sync/store.ts";
 import { first } from "./database.ts";
+import type { Server } from "./app.ts";
 import type { Body } from "./http.ts";
 import { Problem, type ToolInfo } from "./mcp.ts";
-import type { Store } from "./store.ts";
 
 export interface Use {
   /** As the web app has it. Edits to it are saved after the tool, all or none of them. */
   data: Data;
   /** What the user is called. */
   name: string;
+  /** For what isn't an edit. */
+  server: Server;
   /** Has edits not be saved, for when the agent only wants to know what would happen. */
   discard(): void;
 }
@@ -30,7 +32,8 @@ export interface Tools {
 }
 
 /** Runs a tool for a user. Returns its answer, and who should sync. */
-export async function useTool(store: Store, app: string, user: string, tool: Tool, args: Body): Promise<{ answer: unknown; affected: string[] }> {
+export async function useTool(server: Server, app: string, user: string, tool: Tool, args: Body): Promise<{ answer: unknown; affected: string[] }> {
+  const { store } = server;
   const ops: Op[] = [];
   const { scopes, changes } = store.everything(user);
   const snapshot = { entities: changes, scopes, outbox: [], clockOffset: 0 };
@@ -43,7 +46,7 @@ export async function useTool(store: Store, app: string, user: string, tool: Too
   const data = await Data.open(user, kept, undefined, new Clock(newDeviceId(), store.now));
   const { name } = first<{ name: string }>(store.db, "SELECT name FROM users WHERE id = ?", user)!;
   let keep = true;
-  const answer = await tool.call({ data, name, discard: () => (keep = false) }, args as never);
+  const answer = await tool.call({ data, name, server, discard: () => (keep = false) }, args as never);
   await data.saved();
   if (!keep || ops.length === 0) return { answer, affected: [] };
   if (tool.readOnly) throw new Error(`${tool.name} says that it's read-only, but it made edits`);
