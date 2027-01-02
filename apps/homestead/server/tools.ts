@@ -14,12 +14,13 @@ import { guideInShort, guideTools } from "./guides.ts";
 import { mapTools } from "./map-tools.ts";
 import { upkeepTools } from "./upkeep.ts";
 
-const instructions = `Homestead is the binder of a property, such as a house with its outbuildings and land: what's there, how it works, what it needs, what was done and who to call. These tools read the properties that the user can see, and add to, change and delete what's in them. They can't add or show photos, or share or delete a property: the user does that in the app.
+const instructions = `Homestead is the binder of a property, such as a house with its outbuildings and land: what's there, how it works, what it needs, what was done and who to call. These tools read the properties that the user can see, and add to, change and delete what's in them. They can't add or show photos, choose what guests see, or share or delete a property: the user does that in the app.
 
 - A place is a building, a room or an area outdoors. Places are in places: rooms in their building.
 - A thing is something worth knowing about, such as the heat pump, the stove or the main valve. It's in a place, the innermost one that's known.
 - A fact is a line about a place or a thing, with a label and a value: "Filter" is "G4, 250 × 300 mm". Use facts for what someone will look up, one for each, and the note for what takes sentences. Make, model, serial number, purchase and warranty of a thing have fields of their own.
 - A contact is someone to call, such as the plumber or a neighbour.
+- Guests see the facts and contacts that say shown_to_guests, by a code in the house and without an account. So before you change one of those, say that guests will see it, and never put anything private there.
 - A guide says how something is done, such as closing the house for winter or lighting the stove. Its text is Markdown, of which the app has headings, lists, "- [ ]" for a step to tick off, **bold**, *slanted* and links. Write what to do as steps, in the order to do it, each with one thing to do, and lists inside them for the details. Two spaces in front put a line under the step above. Link to what's on the property with its id: [the pump](thing:<id>), and likewise place:, guide: and contact:.
 - People tick the steps of a guide while they do it, and everyone sees that. It isn't in the text. A step keeps its tick as long as its words stay the same. Only say that a step is done if the user said so.
 - A task is upkeep that comes back, such as sweeping the chimney: some time after it was last done, on certain days, or once. So saying that it's done decides when it's due the next time. "due" is the next day to do it. Before today, it's late. Without it, there's nothing left to do.
@@ -88,9 +89,12 @@ function listProperties(data: Store) {
 const kindName = (place: Place): KindName => kindOf(place) || "other";
 const thingInShort = ({ id, name, make, model }: Thing) => ({ id, name, ...filled({ make, model }) });
 
+/** People without an account read it, so an agent should think twice about what it writes there. */
+const forGuests = (row: { guests: boolean }) => row.guests && { shown_to_guests: true };
+
 function contactOf(data: Store, contact: Row<"contact">) {
   const { id, name, role, phone, email, note } = contact;
-  return { id, name, ...filled({ role, phone, email, note }), ...aboutOf(data, contact) };
+  return { id, name, ...filled({ role, phone, email, note }), ...aboutOf(data, contact), ...forGuests(contact) };
 }
 
 function readProperty(data: Store, id: string) {
@@ -135,7 +139,7 @@ function show(data: Store, row: Place | Thing) {
       ? { kind: kindName(row) }
       : filled({ make: row.make, model: row.model, serial: row.serial, bought: row.bought, warranty_until: row.warrantyUntil })),
     ...filled({ note }),
-    facts: inOrder(facts).map((f) => ({ id: f.id, label: f.label, value: f.value })),
+    facts: inOrder(facts).map((f) => ({ id: f.id, label: f.label, value: f.value, ...forGuests(f) })),
     ...(files.length > 0 && { photos: inOrder(files).map((f) => f.name) }),
     ...(contacts.length > 0 && { contacts: contacts.map((c) => ({ id: c.id, name: c.name, ...filled({ role: c.role }) })) }),
     ...(tasks.length > 0 && { tasks: tasks.map((t) => ({ id: t.id, name: t.name })) }),
