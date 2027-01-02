@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import { goBack, Link } from "platform/ui/router.tsx";
 import { inOrder, type Place } from "../places.ts";
-import { LIMITS, newShape, openingOf, OPENINGS, PAINTS, plotOf, ROOF_PAINTS, ROOFS, shapeOf, USUAL_OPENING, WALLS, type OpeningKind, type OpeningShape, type Shape as BuildingShape, type Wall } from "../shapes.ts";
+import { LIMITS, newShape, openingOf, OPENINGS, PAINTS, plotOf, ROOF_PAINTS, ROOFS, shapeOf, USUAL_OPENING, WALLS, type OpeningShape, type Shape as BuildingShape, type Wall } from "../shapes.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { BuildingPreview, PropertyMap, usePlot } from "../ui/map.tsx";
 import { Choice, Measure, Segments } from "../ui/measures.tsx";
@@ -53,7 +53,8 @@ export function Shape({ property, id }: { property: string; id: string }) {
     );
   }
   const rows = inOrder(store.all("opening", property).filter((o) => o.place === id));
-  const openings = rows.flatMap((o) => openingOf(o, shape) ?? []);
+  // Those inside are on the floor plans.
+  const openings = rows.flatMap((o) => openingOf(o, shape) ?? []).filter((o) => o.wall || o.kind === "chimney");
   const takeOff = () => {
     // Its doors and windows stay, for when it's put back.
     store.update(place, { x: null, y: null });
@@ -112,19 +113,23 @@ export function Shape({ property, id }: { property: string; id: string }) {
   );
 }
 
+const FLOORS = ["-1", "0", "1", "2"];
+/** How far apart floors usually are, for how high a window upstairs is. */
+const STOREY = 2.6;
+
 /** A new door, window, gate or chimney, or one that's there. */
 function OpeningSheet(props: { place: Place; shape: BuildingShape; opening: OpeningShape | undefined; onClose: () => void }) {
   const store = useStore();
   const { toast } = useApp();
   const { place, shape, opening } = props;
   const t = words.shape;
-  const [fields, setFields] = useState<Omit<OpeningShape, "id">>(opening ?? { kind: "window", wall: "front", x: shape.length / 2, y: shape.width / 2, ...USUAL_OPENING.window });
+  const [fields, setFields] = useState<Omit<OpeningShape, "id">>(opening ?? { kind: "window", wall: "front", x: shape.length / 2, y: shape.width / 2, floor: 0, turned: 0, length: 1, ...USUAL_OPENING.window });
   const set = (changed: Partial<typeof fields>) => setFields({ ...fields, ...changed });
   const chimney = fields.kind === "chimney";
   const wall: Wall = fields.wall || "front";
   const save = () => {
-    const { kind, x, y, width, height, up } = fields;
-    const written = { kind, wall: chimney ? "" : wall, x, y, width, height, up };
+    const { kind, x, y, width, height, up, floor } = fields;
+    const written = { kind, wall: chimney ? "" : wall, x, y, width, height, up, floor };
     const row = opening && store.get("opening", opening.id);
     if (row) store.update(row, Object.fromEntries(Object.entries(written).filter(([name, value]) => value !== row[name as keyof typeof written])));
     else store.create("opening", place.scope, { place: place.id, ...written, createdAt: Date.now() });
@@ -149,7 +154,7 @@ function OpeningSheet(props: { place: Place; shape: BuildingShape; opening: Open
         }}
       >
         <BuildingPreview shape={{ ...shape, turned: 0 }} wall={chimney ? undefined : wall} openings={[...plotOpenings(store.all("opening", place.scope), place.id, opening?.id, shape), { id: "", ...fields, wall: chimney ? "" : wall }]} />
-        <Segments label={t.kind} all={OPENINGS} names={t.kinds} value={fields.kind} onChange={(kind: OpeningKind) => set({ kind, ...USUAL_OPENING[kind] })} />
+        <Segments label={t.kind} all={OPENINGS} names={t.kinds} value={fields.kind as (typeof OPENINGS)[number]} onChange={(kind) => set({ kind, floor: 0, ...USUAL_OPENING[kind] })} />
         {!chimney && <Choice label={t.wall} all={WALLS} names={t.wallsBy} value={wall} onChange={(wall) => set({ wall })} />}
         {!chimney && <p class="hint">{t.sides}</p>}
         <div class="even-fields">
@@ -158,6 +163,7 @@ function OpeningSheet(props: { place: Place; shape: BuildingShape; opening: Open
           <Measure label={t.openingWidth} value={fields.width} limits={LIMITS.opening} onChange={(width) => set({ width })} />
           <Measure label={chimney ? t.above : t.openingHeight} value={fields.height} limits={LIMITS.opening} onChange={(height) => set({ height })} />
           {!chimney && <Measure label={t.up} value={fields.up} limits={[0, 50]} onChange={(up) => set({ up })} />}
+          {!chimney && <Choice label={words.plan.floorsLabel} all={FLOORS} names={Object.fromEntries(FLOORS.map((f) => [f, words.plan.short(Number(f))]))} value={String(fields.floor)} onChange={(f) => set({ floor: Number(f), up: Math.max(0, USUAL_OPENING[fields.kind].up + STOREY * Number(f)) })} />}
         </div>
         <button type="submit" class="primary wide">
           {opening ? words.save : t.create}
