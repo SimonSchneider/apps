@@ -1,6 +1,6 @@
 // Reads the tags of a page that may hold anything. However odd a page is, this
 // goes over it once: pages come from strangers, and everyone waits meanwhile.
-import { decode } from "../../web/src/recipes/html.ts";
+import { decode } from "../web/platform/html.ts";
 
 export interface Tag {
   /** In lower case. */

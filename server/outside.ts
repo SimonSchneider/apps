@@ -78,3 +78,21 @@ export const fetchFromWorker: FetchPublic = async (url, headers, signal) => {
   if (url.hostname === "localhost" || (literal && !isPublic(url.hostname))) throw new Error(`${url.hostname} isn't public`);
   return fetch(url, { headers, signal, redirect: "manual" });
 };
+
+/** Whether an address is one of the web, without a name and a password in it. */
+export const isWebAddress = (url: URL): boolean => /^https?:$/.test(url.protocol) && !!url.hostname && !url.username && !url.password;
+
+const MAX_REDIRECTS = 5;
+
+/** Makes a request, and goes where it's sent on to. It fails if that's nowhere, and else gives the last answer and its address. */
+export async function follow(fetchPublic: FetchPublic, url: URL, headers: Record<string, string>, signal: AbortSignal): Promise<{ res: Response; url: URL }> {
+  for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
+    const res = await fetchPublic(url, headers, signal);
+    if (![301, 302, 303, 307, 308].includes(res.status)) return { res, url };
+    await res.body?.cancel();
+    const next = URL.parse(res.headers.get("Location") ?? "", url);
+    if (!next || !isWebAddress(next)) throw new Error(`${url.host} leads nowhere`);
+    url = next;
+  }
+  throw new Error(`${url.host} leads on and on`);
+}

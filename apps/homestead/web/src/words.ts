@@ -2,6 +2,7 @@
 // language, and the type check fails if one of them misses something.
 import type { FilesInApp } from "platform/app.ts";
 import type { Kind } from "./places.ts";
+import type { GroundKind, OpeningKind, Paint, Roof, RoofPaint, Wall } from "./shapes.ts";
 
 export type LanguageId = "en" | "sv";
 
@@ -117,9 +118,12 @@ export interface Words {
     about: string;
     wholeProperty: string;
     delete: string;
-    /** "6 steps". */
+    /** "6 steps", for the boxes that a guide has to tick. */
     steps: (n: number) => string;
+    /** In a guide that says nothing yet, for those who can write it. */
     noSteps: string;
+    /** And for those who can't. */
+    empty: string;
     nextStep: string;
     stepHint: string;
     /** "3 of 8 done". */
@@ -127,18 +131,30 @@ export interface Words {
     allDone: string;
     startOver: string;
     startedOver: string;
-    /** What the round button of a step is called: "Step 3 is done". */
+    /** What the round button of a box is called: "Step 3 is done". */
     tick: (n: number) => string;
-    editStep: (n: number) => string;
-    editingStep: string;
-    stepText: string;
-    /** The thing or the place to open from a step. */
-    leadsTo: string;
-    nowhere: string;
-    moveUp: string;
-    moveDown: string;
-    deleteStep: string;
-    stepGone: string;
+    /** Opens the text to change it. */
+    write: string;
+    writing: {
+      /** What the field is called. */
+      text: string;
+      hint: string;
+      /** Under the field: how it's written. */
+      help: string;
+      /** What the buttons above the field are called, together and each. */
+      tools: string;
+      heading: string;
+      bold: string;
+      list: string;
+      boxes: string;
+      link: string;
+      photo: string;
+      /** Over everything that a text can link to. */
+      linkTo: string;
+      search: string;
+      nothing: string;
+      noRoom: string;
+    };
   };
   contacts: {
     title: string;
@@ -188,6 +204,84 @@ export interface Words {
       again: string;
     };
   };
+  map: {
+    /** What the drawing is, for those who can't see it: "Map of Solbacka". */
+    of: (property: string) => string;
+    title: string;
+    adjust: string;
+    /** On a property without one: what it is, and how it starts. */
+    none: string;
+    start: string;
+    turn: string;
+    /** "One square is 5 m." */
+    square: (metres: number) => string;
+    drag: string;
+    plan: string;
+    /** What a building that can be dragged, or a corner of something, is called. */
+    move: (name: string) => string;
+    corner: (n: number) => string;
+    newCorner: (n: number) => string;
+    removeCorner: string;
+    notDrawn: string;
+    ground: string;
+    noGround: string;
+    add: string;
+    grounds: Record<GroundKind, string>;
+    /** While something is being drawn: where to tap. */
+    tap: Record<"area" | "line" | "point", string>;
+    done: string;
+    takeBack: string;
+    /** How wide a path is, and how tall a tree is. */
+    wide: string;
+    tall: string;
+    what: string;
+    nameHint: string;
+    opens: string;
+    opensNothing: string;
+    delete: string;
+  };
+  shape: {
+    title: string;
+    /** "9 × 6 m · gable roof". */
+    size: (length: string, width: string) => string;
+    notYet: string;
+    text: string;
+    put: string;
+    takeOff: string;
+    off: (name: string) => string;
+    preview: string;
+    length: string;
+    width: string;
+    walls: string;
+    roof: string;
+    roofs: Record<Roof, string>;
+    /** In a sentence: "gable roof". */
+    roofed: Record<Roof, string>;
+    roofHeight: string;
+    turned: string;
+    paint: string;
+    paints: Record<Paint, string>;
+    roofPaint: string;
+    roofPaints: Record<RoofPaint, string>;
+    stands: string;
+    openings: string;
+    kinds: Record<OpeningKind, string>;
+    kind: string;
+    wall: string;
+    wallsBy: Record<Wall, string>;
+    /** Which side is the front. */
+    sides: string;
+    fromLeft: string;
+    fromBack: string;
+    openingWidth: string;
+    openingHeight: string;
+    up: string;
+    above: string;
+    newOpening: string;
+    editOpening: string;
+    create: string;
+    delete: string;
+  };
   missing: { title: string; page: string; looking: string; gone: string };
   viewOnly: string;
 }
@@ -205,3 +299,6 @@ export function day(text: string): string {
   if (!y || !m || !d) return "";
   return new Date(y, m - 1, d).toLocaleDateString(words.locale, { day: "numeric", month: "short", year: "numeric" });
 }
+
+/** "2.4", or "2,4" in Swedish. */
+export const amount = (n: number): string => n.toLocaleString(words.locale, { maximumFractionDigits: 2, useGrouping: false });

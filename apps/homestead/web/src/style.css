@@ -531,6 +531,15 @@ select:disabled {
   color: var(--muted);
 }
 
+/* It's that close to a heading, which has room above it. Other things need their own. */
+.way + :is(.lead, .text, .writing) {
+  margin-top: 1.625rem;
+}
+
+.way + .writing {
+  margin-top: 1.125rem;
+}
+
 .tile {
   display: grid;
   place-items: center;
@@ -667,13 +676,64 @@ textarea {
   flex: none;
 }
 
-.steps {
-  margin: 0 0 0.875rem;
-  padding: 0;
+/* What people wrote in a guide */
+
+.text {
+  margin: 0.875rem 0;
+  overflow-wrap: anywhere;
+}
+
+.text > * {
+  margin: 0 0 0.75rem;
+  color: inherit;
+}
+
+.text :is(h2, h3) {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.1875rem;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.text h3 {
+  font-size: 1.0625rem;
+}
+
+.text > :first-child {
+  margin-top: 0;
+}
+
+.text :is(ul, ol) {
+  padding-left: 1.5rem;
+  color: inherit;
+}
+
+.text li :is(ul, ol) {
+  margin: 0.25rem 0 0;
+}
+
+.text li {
+  padding: 0.125rem 0;
+}
+
+.text code {
+  padding: 0.0625rem 0.3125rem;
+  border-radius: 0.375rem;
+  font-size: 0.9375rem;
+  background: var(--track);
+}
+
+/* A list of boxes has those in place of its dots, and a line between its items. */
+.text .boxes {
+  padding-left: 0;
   list-style: none;
 }
 
-.steps li {
+.text .boxes .boxes {
+  padding-left: 0.5rem;
+}
+
+.text .boxes > li {
   display: flex;
   align-items: flex-start;
   gap: 0.25rem;
@@ -681,21 +741,103 @@ textarea {
   border-bottom: 1px solid var(--line);
 }
 
-.steps li > div {
+.text .boxes .boxes > li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.text .boxes > li > div {
   flex: 1;
   min-width: 0;
   padding-top: 0.5625rem;
-  overflow-wrap: anywhere;
 }
 
-.steps p {
-  margin: 0;
-  white-space: pre-line;
+/* One without a box is in line with the others' words. */
+.text .boxes > li:not(.box) {
+  padding-left: 2.5rem;
 }
 
-.steps .done p {
-  text-decoration: line-through;
+.text .box:has(> .tick[aria-pressed="true"]) > div {
   color: var(--muted);
+}
+
+/* A photo in the text. Tapping it shows all of it. */
+.figure {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  margin: 0.5rem 0;
+  padding: 0;
+  overflow: hidden;
+  font-weight: inherit;
+  text-align: left;
+}
+
+.figure .photo {
+  aspect-ratio: 4 / 3;
+}
+
+.figure small {
+  display: block;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* Writing one */
+
+.writing {
+  margin-top: 0.875rem;
+}
+
+/* Saving and the buttons for writing stay in sight in a long text. */
+.above {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.5rem 0 0.125rem;
+  background: var(--bg);
+}
+
+.above .buttons {
+  margin: 0 0 0.5rem;
+}
+
+.tools {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.tools > * {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  font-weight: 700;
+}
+
+.writing textarea {
+  min-height: 14rem;
+  /* Room for its outline, which would be under what's above it. */
+  margin-top: 0.375rem;
+  field-sizing: content;
+}
+
+/* Something to choose, which looks like the rows that are opened. */
+button.row-link {
+  padding: 0;
+  border: 0;
+  white-space: normal;
+  font-weight: inherit;
+  text-align: left;
+  background: none;
+}
+
+.sheet input[type="search"] {
+  margin-bottom: 0.875rem;
+}
+
+.writing .hint {
+  margin: 0.5rem 0 0;
 }
 
 /* The round button is smaller than what takes the tap. */
@@ -733,20 +875,6 @@ textarea {
 
 .tick[aria-pressed="true"]::before {
   background: var(--accent);
-}
-
-.leads {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.125rem;
-  min-height: 2.75rem;
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-
-.leads .icon {
-  width: 1rem;
-  height: 1rem;
 }
 
 /* Two or more buttons that share the width. */
@@ -894,4 +1022,326 @@ textarea {
     width: 9cm;
     border-radius: 0;
   }
+}
+
+/* The map, and plans from above */
+
+.map {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--land);
+  --land: light-dark(#e7eee0, #232b20);
+  --meadow: light-dark(#d5e3c6, #2c3827);
+}
+
+.map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.land {
+  fill: var(--land);
+}
+
+.meadow {
+  fill: var(--meadow);
+}
+
+.ground {
+  stroke: none;
+}
+
+.ground.grass {
+  fill: light-dark(#c8dbb4, #34452c);
+}
+
+.ground.field {
+  fill: light-dark(#d9c9a3, #4d4430);
+}
+
+.ground.forest {
+  fill: light-dark(#a9c39a, #243a25);
+}
+
+.ground.gravel {
+  fill: light-dark(#e4ddcf, #47443c);
+}
+
+.ground.paving {
+  fill: light-dark(#d3d4d1, #454845);
+}
+
+.ground.deck {
+  fill: light-dark(#b89f7e, #6a5a45);
+}
+
+.ground.water {
+  fill: light-dark(#b5d3e6, #23404f);
+}
+
+polyline.ground {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ground.path {
+  stroke: light-dark(#efe9dc, #57534a);
+}
+
+.ground.fence {
+  stroke: light-dark(#9b8d79, #85796a);
+}
+
+.ground.hedge {
+  stroke: #5d8b57;
+}
+
+.ground.spruce {
+  fill: #356a4d;
+}
+
+.ground.tree {
+  fill: #54804c;
+}
+
+.ground.bush {
+  fill: #68955d;
+}
+
+.plant {
+  pointer-events: none;
+}
+
+.area {
+  fill: transparent;
+}
+
+.map a {
+  cursor: pointer;
+  outline: none;
+}
+
+.map a:is(:focus-visible, [aria-current]) > polygon {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.name rect {
+  fill: var(--card);
+  stroke: var(--line);
+}
+
+.name text {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--text);
+}
+
+.name.selected rect {
+  fill: var(--accent);
+}
+
+.name.selected text {
+  fill: var(--on-accent);
+}
+
+.icon-button.turn {
+  position: absolute;
+  right: 0.25rem;
+  bottom: 0.25rem;
+  color: var(--muted);
+}
+
+.icon-button.turn .icon {
+  padding: 0.25rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--card);
+}
+
+.grid line {
+  stroke: var(--text);
+  stroke-opacity: 0.09;
+}
+
+.tappable {
+  cursor: crosshair;
+}
+
+/* A finger that drags one of these doesn't scroll the page. */
+.handle {
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+
+.handle.still {
+  cursor: pointer;
+  touch-action: auto;
+}
+
+.house {
+  fill: var(--card);
+  stroke: var(--muted);
+  stroke-width: 1.2;
+}
+
+.house.selected,
+.handle:focus-visible .house {
+  fill: light-dark(#f6e6e2, #4a2a23);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.handle:is(:focus-visible, [aria-pressed="true"]) > .ground:not(polyline) {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+/* A path can be too thin for a finger. */
+polyline.reach {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 24;
+}
+
+.touch {
+  fill: transparent;
+}
+
+.corner circle:not(.touch),
+.between circle:not(.touch) {
+  fill: var(--card);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.corner:is(:focus-visible, [aria-pressed="true"]) circle:not(.touch) {
+  fill: var(--accent);
+}
+
+.adding polyline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.adding circle {
+  fill: var(--accent);
+}
+
+.under {
+  margin-top: 0.5rem;
+}
+
+.first {
+  margin-top: 1.25rem;
+}
+
+.three,
+.even-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  column-gap: 0.5rem;
+}
+
+.even-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.unit {
+  position: relative;
+  display: block;
+}
+
+.unit input {
+  padding-right: 1.75rem;
+}
+
+.unit > span {
+  position: absolute;
+  inset: 0 0.75rem 0 auto;
+  display: grid;
+  align-items: center;
+  font-size: 0.9375rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.unit [aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.segments {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0.875rem 0;
+  padding: 0.25rem;
+  border-radius: 0.875rem;
+  background: var(--track);
+}
+
+.segments button {
+  flex: 1;
+  min-width: 0;
+  padding: 0 0.25rem;
+  border-color: transparent;
+  border-radius: 0.625rem;
+  font-size: 0.9375rem;
+  color: var(--muted);
+  background: none;
+}
+
+.segments [aria-pressed="true"] {
+  color: var(--text);
+  background: var(--card);
+}
+
+button.row-link {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-weight: inherit;
+  text-align: start;
+  background: none;
+}
+
+button.row-link > span:first-child {
+  flex: 1;
+}
+
+/* In a wide window, the map stays next to what's open. */
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(22rem, 2fr);
+  gap: 1.5rem;
+}
+
+.beside {
+  position: sticky;
+  top: 1rem;
+  align-self: start;
+}
+
+.two > .rest > :is(h2, section:first-child > h2):first-child {
+  margin-top: 0;
+}
+
+.two > .rest > .first:first-child {
+  margin-top: -0.5rem;
+}
+
+.rest > button.wide {
+  margin-top: 0.25rem;
+}
+
+#app:has(> .two) > :is(.top, main, .banner) {
+  max-width: 76rem;
 }

@@ -1,7 +1,10 @@
-// Where the web app is, and what the app is called among all apps. To build it
-// for a server of your own, put your values in a file called Local.xcconfig
-// next to this one. It isn't committed.
+// Where the web app is, and what the app is called among all apps. The app for
+// Apple Watch is called the same with .watchkitapp after it. To build it for a
+// server of your own, put your values for APP_HOST and APP_ID in a file called
+// Local.xcconfig next to this one. It isn't committed.
 APP_HOST = workout.simon-9a2.workers.dev
-PRODUCT_BUNDLE_IDENTIFIER = dev.workers.simon-9a2.workout
+APP_ID = dev.workers.simon-9a2.workout
 
 #include? "Local.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = $(APP_ID)
