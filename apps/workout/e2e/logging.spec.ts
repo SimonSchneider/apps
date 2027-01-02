@@ -67,9 +67,10 @@ for (const size of [
 
       // An exercise with a name of several lines changes nothing about it.
       await page.getByRole("button", { name: "Next exercise" }).click();
+      // It shows from the top, though the button that led to it was further down.
       await pick(page, "Single-arm dumbbell row with a pause at the top, left side first");
-      await page.evaluate(() => scrollTo(0, 0));
-      expect(await log.boundingBox()).toEqual(before);
+      await expect.poll(() => log.boundingBox()).toEqual(before);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
     });
   });
 }
