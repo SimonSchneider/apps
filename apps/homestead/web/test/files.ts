@@ -18,12 +18,12 @@ export const files: FilesTest = {
     store.create("ground", property, { kind: "field", points: "0,0 5,0 5,4 0,4", size: 1, name: "Potatoes", place: garden, createdAt: 12 });
     const pump = store.create("thing", property, { name: "Heat pump", place: hall, make: "Nibe", model: "F2040-8", serial: "0123", bought: "2021-06-14", warrantyUntil: "2026-06-14", note: "Serviced every other year", createdAt: 3, x: 1, y: 2.5, floor: 1, spotIn: house });
     store.create("fact", property, { about: pump, label: "Filter", value: "G4, 250 × 300 mm", createdAt: 4 });
-    store.create("fact", property, { about: house, label: "Wall paint", value: "Falu red", createdAt: 5 });
+    store.create("fact", property, { about: house, label: "Wall paint", value: "Falu red", guests: true, createdAt: 5 });
     store.create("file", property, { about: pump, upload: "11111111-2222-4333-8444-555555555555", name: "The rating plate", format: "image/jpeg", createdAt: 9 });
     const manual = store.create("file", property, { about: pump, upload: "33333333-4444-4555-8666-777777777777", name: "Installation and care", format: "application/pdf", createdAt: 13 });
     const filter = store.create("task", property, { name: "Change the filter", about: pump, note: "From the shop in the village", repeat: "months", interval: 3, createdOn: "2026-09-01", createdAt: 10 });
     store.create("record", property, { text: "Change the filter", about: pump, task: filter, day: "2026-12-01", due: "2026-12-01", by: "Anna", cost: 249.5, note: "The old one was black", createdAt: 11 });
-    const karin = store.create("contact", property, { name: "Karin Berg", role: "Plumber", phone: "070-123 45 67", email: "karin@example.com", about: pump, note: "Installed it", createdAt: 8 });
+    const karin = store.create("contact", property, { name: "Karin Berg", role: "Plumber", phone: "070-123 45 67", email: "karin@example.com", about: pump, note: "Installed it", guests: true, createdAt: 8 });
     // A guide's text links to what's on the property, which is something else in a copy.
     const winter = store.create("guide", property, { name: "Closing for winter", about: house, occasion: "Winter", createdAt: 6 });
     const valve = store.create("file", property, { about: winter, upload: "22222222-3333-4444-8555-666666666666", format: "image/jpeg", createdAt: 10 });

@@ -1,12 +1,13 @@
 import { useState } from "preact/hooks";
 import { Link } from "platform/ui/router.tsx";
+import { pathName } from "../places.ts";
 import { buildingOf, floorIn, hasPlan, planOf, spotOf } from "../plans.ts";
 import { isEmpty, plotOf, shapeOf } from "../shapes.ts";
 import { useStore } from "../ui/context.tsx";
 import { ContactSheet, GuideSheet, ThingSheet } from "../ui/forms.tsx";
 import { FloorPlan } from "../ui/floor.tsx";
 import { PropertyMap } from "../ui/map.tsx";
-import { Facts, Note, pathName, placeUrl, Related } from "../ui/parts.tsx";
+import { Facts, Note, placeUrl, Related } from "../ui/parts.tsx";
 import { Manuals } from "../ui/manuals.tsx";
 import { Photos } from "../ui/photos.tsx";
 import { UpkeepHere } from "../ui/upkeep.tsx";

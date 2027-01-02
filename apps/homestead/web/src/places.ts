@@ -53,6 +53,9 @@ export function wayTo(places: readonly Place[], place: Place): Place[] {
   return way;
 }
 
+/** "Main house › Hall", for where something is. */
+export const pathName = (places: readonly Place[], place: Place): string => [...wayTo(places, place), place].map((p) => p.name).join(" › ");
+
 /** The things whose place isn't there, or was never said. */
 export function unplaced(places: readonly Place[], things: readonly Thing[]): Thing[] {
   const ids = new Set(places.map((p) => p.id));

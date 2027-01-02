@@ -13,6 +13,7 @@ Everything about a property with several buildings in one place, for those who l
 - **The map** draws the buildings as a model from their measurements: how long, wide and high they are, the kind of roof, doors, windows and chimneys, and where they stand. Water, grass, paths and trees go around them. Tap a building to open it, and turn the map to see it from another side. In a wide window it stays next to what's open.
 - **Floor plans** show a building's rooms, doors and stairs, a floor at a time, with a dot for each thing that has a spot there, so that anyone can find the main valve or the fuse box. Things outdoors have their spot on the map.
 - **Contacts** are who to call, such as the plumber, with a button that calls them.
+- **Guests** scan a QR code that an owner prints, and see what was chosen for them, such as where the fire extinguisher is and who to call. They need no account. The code can be turned off at any time.
 - **AI assistants** such as Claude can [fill in your property](#let-an-assistant-fill-it-in), if you let them.
 - It's in **English and Swedish**. It follows the phone's language, and Account has the choice.
 
@@ -46,7 +47,7 @@ What's ticked isn't in the text. It stays with a step when lines move or others 
 
 ## Let an assistant fill it in
 
-Homestead is an [MCP](https://modelcontextprotocol.io) server, so you can tell an AI assistant what's on your property and have it write that down: places, things, what's good to know about them, contacts, and guides. It can draw too. Give it the buildings' measurements, a sketch or a photo of an old floor plan, and it draws the map, the floor plans and where things are. It sees what doesn't fit, such as two rooms that overlap, and corrects it. It can also answer questions about what's there, tick off the steps of a guide, and change and delete what's there. It sees what the photos and manuals of something are called, but not what's in them. It can't add photos or manuals, or share or delete a property. It takes an account.
+Homestead is an [MCP](https://modelcontextprotocol.io) server, so you can tell an AI assistant what's on your property and have it write that down: places, things, what's good to know about them, contacts, guides, and upkeep. Tell it that the chimney was swept and what it cost, and it writes that in the log. It can draw too. Give it the buildings' measurements, a sketch or a photo of an old floor plan, and it draws the map, the floor plans and where things are. It sees what doesn't fit, such as two rooms that overlap, and corrects it. It can also answer questions about what's there, say what's due, tick off the steps of a guide, and change and delete what's there. It sees what the photos and manuals of something are called, but not what's in them. It can't add photos or manuals, or share or delete a property. It takes an account.
 
 Under Account, then AI assistants, is the address to add in the assistant, as a custom connector. In Claude that's under Settings, then Connectors. Homestead then asks you to allow it. What the assistant reads goes to whoever runs it. The same place shows what's connected, and lets you remove it. What it changes can't be undone, so save a file first if it's going to change a lot.
 
