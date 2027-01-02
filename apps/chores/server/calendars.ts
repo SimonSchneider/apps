@@ -6,8 +6,8 @@ import { json, nothing } from "../../../server/http.ts";
 import { hashToken, newId, newToken } from "../../../server/secrets.ts";
 import type { Store } from "../../../server/store.ts";
 import { defaults, type Types } from "../web/src/schema.ts";
-import { add } from "../web/src/days.ts";
-import { nextDue, type LastDone } from "../web/src/due.ts";
+import { add } from "platform/days.ts";
+import { nextDue, type LastDone } from "platform/due.ts";
 
 export function calendars(server: Server): void {
   const { store } = server;

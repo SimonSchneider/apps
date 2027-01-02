@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { chores } from "../chores.ts";
-import { show } from "../days.ts";
+import { show } from "../say.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { count, Icon, Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";

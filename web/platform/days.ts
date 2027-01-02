@@ -3,7 +3,7 @@ const DAY = 86_400_000;
 
 const pad = (n: number, length = 2) => String(n).padStart(length, "0");
 
-/** A day by its number since 1970, as the old app counts them. */
+/** A day by its number since 1970. */
 export const fromNumber = (n: number): string => new Date(n * DAY).toISOString().slice(0, 10);
 
 /** NaN if it isn't a day. */
@@ -32,24 +32,15 @@ export function within(year: number, month: number, day: number): string {
   return last.toISOString().slice(0, 10);
 }
 
-/** "24 December", with the weekday or the year if they help. */
-export function show(day: string, options: Intl.DateTimeFormatOptions = { day: "numeric", month: "long" }): string {
+/** The same day so many months later, or the last one of a shorter month. */
+export function addMonths(day: string, months: number): string {
+  if (Number.isNaN(toNumber(day))) return day;
+  const [year, month, date] = day.split("-").map(Number) as [number, number, number];
+  return within(year, month + months, date);
+}
+
+/** A day in words of a language. What isn't a day stays as it is. */
+export function formatDay(day: string, locale: string, options: Intl.DateTimeFormatOptions): string {
   const n = toNumber(day);
-  return Number.isNaN(n) ? day : new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" }).format(n * DAY);
-}
-
-/** The day of a moment, here: "24 December", with the year if it's another one than now. */
-export function dayAt(ms: number, now = today()): string {
-  const day = today(new Date(ms));
-  return show(day, day.slice(0, 4) === now.slice(0, 4) ? undefined : { day: "numeric", month: "long", year: "numeric" });
-}
-
-/** A day as people say it: "Today", "Tomorrow", "Friday", "24 December". */
-export function near(day: string, now: string): string {
-  const days = between(now, day);
-  if (days === 0) return "Today";
-  if (days === 1) return "Tomorrow";
-  if (days === -1) return "Yesterday";
-  if (days > 1 && days < 7) return show(day, { weekday: "long" });
-  return show(day, day.slice(0, 4) === now.slice(0, 4) ? undefined : { day: "numeric", month: "long", year: "numeric" });
+  return Number.isNaN(n) ? day : new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(n * DAY);
 }
