@@ -3,6 +3,7 @@
 import { builtIn, guessCategory, type BuiltIn } from "./guess.ts";
 import { nameKey, readName } from "./names.ts";
 import type { Offer } from "./offers/offers.ts";
+import { atEnd, byPosition, move, type Placed } from "platform/order.ts";
 import { addQuantities as add, subtractQuantities } from "platform/sync/quantities.ts";
 import { parseIngredient } from "./recipes/ingredient.ts";
 import { maxLength, type Types } from "./schema.ts";
@@ -49,34 +50,10 @@ export function hash(text: string): string {
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
 
-// Order
-
-interface Placed {
-  id: string;
-  position: number;
-}
-
-const byPosition = (a: Placed, b: Placed) => a.position - b.position || (a.id < b.id ? -1 : 1);
-
-/** The new positions that move one of the sorted rows. Usually that's one. */
-export function move(rows: Placed[], from: number, to: number): Placed[] {
-  const order = [...rows];
-  const [row] = order.splice(from, 1);
-  if (!row || from === to) return [];
-  order.splice(to, 0, row);
-  const before = order[to - 1]?.position ?? -Infinity;
-  const after = order[to + 1]?.position ?? Infinity;
-  const position = before === -Infinity ? after - 1 : after === Infinity ? before + 1 : (before + after) / 2;
-  if (before < position && position < after) return [{ id: row.id, position }];
-  return order.map(({ id }, i) => ({ id, position: i }));
-}
-
 /** The scope for what's only about the user, and not on one list. Makes one if there's none. */
 export function ownPlace(store: Store): string {
   return store.all("tastes").sort((a, b) => (a.id < b.id ? -1 : 1))[0]?.id ?? store.createRoot("tastes", { name: "Only me" });
 }
-
-const next = (rows: Placed[]) => Math.max(-1, ...rows.map((r) => r.position)) + 1;
 
 // Categories
 
@@ -109,7 +86,7 @@ export function categories(store: Store, list: string, shop?: string): Category[
 export function addCategory(store: Store, list: string, name: string): string {
   const all = everyCategory(store, list);
   const known = all.find((c) => sameName(c.name) === sameName(name));
-  if (!known) return store.create("category", list, { name: name.trim(), position: next(all) });
+  if (!known) return store.create("category", list, { name: name.trim(), position: atEnd(all) });
   if (known.hidden) store.put("category", known.id, list, { hidden: false });
   return known.id;
 }
@@ -144,7 +121,7 @@ export function chainOf(name: string): string {
 }
 
 export function addShop(store: Store, list: string, name: string): string {
-  return store.create("shop", list, { name: name.trim(), chain: chainOf(name), position: next(shops(store, list)) });
+  return store.create("shop", list, { name: name.trim(), chain: chainOf(name), position: atEnd(shops(store, list)) });
 }
 
 export function renameShop(store: Store, shop: Row<"shop">, name: string): void {

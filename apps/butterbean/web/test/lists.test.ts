@@ -117,19 +117,6 @@ test("categories can be renamed, removed, added and ordered per shop", async () 
   assert.ok(names().includes("Greens"));
 });
 
-test("moving works in every direction, however often", () => {
-  let rows = ["a", "b", "c", "d"].map((id, position) => ({ id, position }));
-  const apply = (from: number, to: number) => {
-    const want = rows.map((r) => r.id);
-    want.splice(to, 0, ...want.splice(from, 1));
-    const changed = new Map(lists.move(rows, from, to).map((r) => [r.id, r.position]));
-    rows = rows.map((r) => ({ id: r.id, position: changed.get(r.id) ?? r.position })).sort((x, y) => x.position - y.position);
-    assert.deepEqual(rows.map((r) => r.id), want);
-  };
-  for (let from = 0; from < 4; from++) for (let to = 0; to < 4; to++) apply(from, to);
-  for (let i = 0; i < 200; i++) apply(3, 1);
-});
-
 test("items keep the order they were added in", async () => {
   const { store, list } = await newList();
   const names = Array.from({ length: 50 }, (_, i) => `Item ${i}`);

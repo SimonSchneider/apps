@@ -13,9 +13,12 @@ test("properties are kept with what's in them, and are in the backup", async () 
     anna.write("place", "property-aaa", "place-aaaaa", { name: "Barn", kind: "building", createdAt: 1 }),
     anna.write("thing", "property-aaa", "thing-aaaaa", { name: "Mower", place: "place-aaaaa", createdAt: 2 }),
     anna.write("fact", "property-aaa", "fact-aaaaaa", { about: "thing-aaaaa", label: "Blades", value: "3 of 5938428-02", createdAt: 3 }),
+    anna.write("guide", "property-aaa", "guide-aaaaa", { name: "Closing for winter", about: "place-aaaaa", occasion: "Winter", createdAt: 4 }),
+    anna.write("step", "property-aaa", "step-aaaaaa", { guide: "guide-aaaaa", position: 0, text: "Drain the mower", about: "thing-aaaaa", doneAt: 5 }),
+    anna.write("contact", "property-aaa", "contact-aaa", { name: "Karin Berg", role: "Plumber", phone: "070-123 45 67", createdAt: 6 }),
   );
   assert.deepEqual(
     (await anna.backup<Export>()).entities.map((e) => [e.type, e.fields["name"] ?? e.fields["label"]]),
-    [["property", "The cottage"], ["place", "Barn"], ["thing", "Mower"], ["fact", "Blades"]],
+    [["property", "The cottage"], ["place", "Barn"], ["thing", "Mower"], ["fact", "Blades"], ["guide", "Closing for winter"], ["step", undefined], ["contact", "Karin Berg"]],
   );
 });

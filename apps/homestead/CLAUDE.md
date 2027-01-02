@@ -6,6 +6,7 @@ What's special about this app. The top of the repository says how to work on eve
 - **The app knows no property.** Buildings, rooms, things and what's good to know about them are all data that people or an assistant put in. Nothing about a certain place goes in the code.
 - **It's in English and Swedish.** Every text of its own is in `web/src/words/en.ts` and `sv.ts`, which have the same type, so a text that's missing in one fails the type check. Screens take them from `words`. What people write isn't translated. Swedish has two genders, so write what works for both: "togs bort", not "är borttagen".
 - **Places are in places**: rooms in buildings, by `inside`. Two people can put places in each other without knowing, so only `web/src/places.ts` says what's in what.
-- A thing whose place is gone is still found, under "Without a place".
+- A thing whose place is gone is still found, under "Without a place". A guide or a contact about something that's gone is still among the property's.
+- **Which steps of a guide are done is synced**, as `doneAt` on each step, so that two people who close the house together see each other's ticks. "Start over" clears them. Steps are in the order of `position`, see `web/platform/order.ts`.
 - Deleting a place deletes what's in it, and undo brings all of it back. Nothing asks first.
 - `/` opens the property that was open last on the device. `/properties` lists them.

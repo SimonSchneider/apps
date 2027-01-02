@@ -2,6 +2,7 @@
 import { useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { Link } from "platform/ui/router.tsx";
+import { occasionKey, occasionsOf, stepsOf, type Contact, type Guide } from "../guides.ts";
 import { byName, inOrder, kindOf, mayHold, wayTo, type Place, type Thing } from "../places.ts";
 import { maxLength } from "../schema.ts";
 import { words } from "../words.ts";
@@ -10,6 +11,8 @@ import { Icon } from "./widgets.tsx";
 
 export const placeUrl = (place: Pick<Place, "id" | "scope">): string => `/p/${place.scope}/places/${place.id}`;
 export const thingUrl = (thing: Pick<Thing, "id" | "scope">): string => `/p/${thing.scope}/things/${thing.id}`;
+export const guideUrl = (guide: Pick<Guide, "id" | "scope">): string => `/p/${guide.scope}/guides/${guide.id}`;
+export const contactUrl = (contact: Pick<Contact, "id" | "scope">): string => `/p/${contact.scope}/contacts/${contact.id}`;
 
 /** "Main house › Hall", for where something is. */
 export const pathName = (places: readonly Place[], place: Place): string => [...wayTo(places, place), place].map((p) => p.name).join(" › ");
@@ -127,10 +130,10 @@ export function Facts({ about, scope }: { about: string; scope: string }) {
   );
 }
 
-/** Free text about a thing or a place. It saves when people leave it. */
-export function Note({ row }: { row: Place | Thing }) {
+/** Free text about a thing, a place or a contact. It saves when people leave it. */
+export function Note({ row }: { row: Place | Thing | Contact }) {
   const store = useStore();
-  const [draft, setDraft] = useState<{ text: string; from: Place | Thing }>();
+  const [draft, setDraft] = useState<{ text: string; from: Place | Thing | Contact }>();
   const canEdit = store.can("editor", row.scope);
   if (!row.note && !canEdit) return null;
   const save = () => {
@@ -174,3 +177,160 @@ export function PlaceChoice(props: { label: string; scope: string; value: string
   );
 }
 
+
+/** The place or the thing that something is about, if it's there: what it's called, and where to open it. */
+export function useAbout(scope: string, id: string | null): { name: string; href: string } | undefined {
+  const store = useStore();
+  const place = store.get("place", id ?? "");
+  if (place?.scope === scope) return { name: pathName(store.all("place", scope), place), href: placeUrl(place) };
+  const thing = store.get("thing", id ?? "");
+  return thing?.scope === scope ? { name: thing.name, href: thingUrl(thing) } : undefined;
+}
+
+/** What something is about: the whole property, or one of its places or things. */
+export function AboutChoice(props: { label: string; none: string; scope: string; value: string | null; onChange: (about: string | null) => void }) {
+  const store = useStore();
+  const places = store.all("place", props.scope);
+  const things = store.all("thing", props.scope);
+  const known = props.value === null || places.some((p) => p.id === props.value) || things.some((t) => t.id === props.value);
+  return (
+    <label class="field">
+      <span>{props.label}</span>
+      {/* What it was about may be gone, and then it's about nothing. */}
+      <select value={known ? (props.value ?? "") : ""} onChange={(e) => props.onChange(e.currentTarget.value || null)}>
+        <option value="">{props.none}</option>
+        {places.length > 0 && (
+          <optgroup label={words.property.places}>
+            {byName(places.map((place) => ({ id: place.id, name: pathName(places, place) })), words.locale).map((place) => (
+              <option key={place.id} value={place.id}>
+                {place.name}
+              </option>
+            ))}
+          </optgroup>
+        )}
+        {things.length > 0 && (
+          <optgroup label={words.place.things}>
+            {byName(things, words.locale).map((thing) => (
+              <option key={thing.id} value={thing.id}>
+                {thing.name}
+              </option>
+            ))}
+          </optgroup>
+        )}
+      </select>
+    </label>
+  );
+}
+
+function GuideRow({ guide, where }: { guide: Guide; where: boolean }) {
+  const store = useStore();
+  const about = useAbout(guide.scope, guide.about);
+  const steps = stepsOf(store.all("step", guide.scope), guide.id).length;
+  return (
+    <li>
+      <Link href={guideUrl(guide)} class="row-link">
+        <span class="tile">
+          <Icon name="guide" />
+        </span>
+        <span>
+          {guide.name}
+          <small>{[words.guides.steps(steps), where && about?.name, guide.occasion.trim()].filter((part) => !!part).join(" · ")}</small>
+        </span>
+        <Icon name="next" />
+      </Link>
+    </li>
+  );
+}
+
+/** Guides to open. where says what each is about, for a list across the property. */
+export function GuideRows({ guides, where = false }: { guides: Guide[]; where?: boolean }) {
+  if (guides.length === 0) return null;
+  return (
+    <ul class="rows">
+      {byName(guides, words.locale).map((guide) => (
+        <GuideRow key={guide.id} guide={guide} where={where} />
+      ))}
+    </ul>
+  );
+}
+
+/** All guides of a property, and a way to see only those for one occasion. */
+export function AllGuides({ scope }: { scope: string }) {
+  const guides = useStore().all("guide", scope);
+  const [chosen, setChosen] = useState("");
+  const occasions = occasionsOf(guides, words.locale);
+  // The occasion may go away while it's chosen, as when its last guide is deleted elsewhere.
+  const only = occasions.find((occasion) => occasionKey(occasion) === chosen);
+  return (
+    <>
+      {occasions.length > 0 && (
+        <div class="chips">
+          {["", ...occasions].map((occasion) => (
+            <button key={occasion} type="button" aria-pressed={occasionKey(occasion) === (only ? chosen : "")} onClick={() => setChosen(occasionKey(occasion))}>
+              {occasion || words.guides.all}
+            </button>
+          ))}
+        </div>
+      )}
+      <GuideRows guides={only ? guides.filter((guide) => occasionKey(guide.occasion) === chosen) : guides} where />
+    </>
+  );
+}
+
+/** A number to call, as phones want it. Undefined if there's no digit in it. */
+export const callUrl = (phone: string): string | undefined => (/\d/.test(phone) ? `tel:${phone.replace(/[^\d+]/g, "")}` : undefined);
+
+/** People to open, each with a button that calls them. */
+export function ContactRows({ contacts }: { contacts: Contact[] }) {
+  if (contacts.length === 0) return null;
+  return (
+    <ul class="rows">
+      {byName(contacts, words.locale).map((contact) => {
+        const call = callUrl(contact.phone);
+        return (
+          <li key={contact.id}>
+            <Link href={contactUrl(contact)} class="row-link">
+              <span class="tile">
+                <Icon name="person" />
+              </span>
+              <span>
+                {contact.name}
+                {(contact.role || contact.phone) && <small>{[contact.role, contact.phone].filter((part) => part).join(" · ")}</small>}
+              </span>
+            </Link>
+            {call && (
+              <a href={call} class="icon-button" aria-label={words.contacts.call(contact.name)}>
+                <Icon name="phone" />
+              </a>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The guides and the contacts that are about a place or a thing. */
+export function Related({ about, scope, onNew }: { about: string; scope: string; onNew: (what: "guide" | "contact") => void }) {
+  const store = useStore();
+  const guides = store.all("guide", scope).filter((guide) => guide.about === about);
+  const contacts = store.all("contact", scope).filter((contact) => contact.about === about);
+  return (
+    <>
+      {guides.length > 0 && <h2>{words.guides.title}</h2>}
+      <GuideRows guides={guides} />
+      {contacts.length > 0 && <h2>{words.contacts.title}</h2>}
+      <ContactRows contacts={contacts} />
+      {store.can("editor", scope) && (
+        <div class="buttons more">
+          <button type="button" onClick={() => onNew("guide")}>
+            <Icon name="plus" /> {words.guides.new}
+          </button>
+          <button type="button" onClick={() => onNew("contact")}>
+            <Icon name="plus" /> {words.contacts.new}
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
