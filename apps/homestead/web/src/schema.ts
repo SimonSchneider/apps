@@ -156,6 +156,8 @@ export const schema = define({
       about: ref(),
       /** When it's for, in people's own words: "Winter". Guides with the same one are shown together. */
       occasion: text(50),
+      /** Guests can read it, with the photos in its text. */
+      guests: bool(),
       createdAt: number(),
     },
   },
@@ -208,6 +210,15 @@ export const schema = define({
       createdAt: number(),
     },
   },
+  /** What a guest said is wrong, see guests.ts. It's there until someone has taken care of it. */
+  report: {
+    fields: {
+      text: text(2000),
+      /** What the guest is called, if they said so. */
+      from: text(100),
+      createdAt: number(),
+    },
+  },
   /**
    * Something that has to be done, often again and again: sweeping the chimney.
    * When it's due isn't stored. It follows from these fields and from when it
@@ -242,6 +253,8 @@ export const schema = define({
       about: ref(),
       /** The task that it was, or null. */
       task: ref(),
+      /** The guide that was followed to its end, or null. */
+      guide: ref(),
       day: text(10),
       /** For a task: the day it was due then, before anyone moved it. */
       due: text(10),

@@ -4,20 +4,22 @@ import type { Item } from "platform/markdown.ts";
 import { Markdown } from "platform/ui/markdown.tsx";
 import { Photo } from "platform/ui/photo.tsx";
 import { Link } from "platform/ui/router.tsx";
-import { addBox, readAddress, readGuide, setTick, startOver, withText, type Guide as GuideRow } from "../guides.ts";
+import { addBox, began, readAddress, readGuide, setTick, startOver, withText, type Guide as GuideRow } from "../guides.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { GuideSheet } from "../ui/forms.tsx";
 import { aboveNote, linkedUrl, useAbout } from "../ui/parts.tsx";
 import { PhotoSheet } from "../ui/photos.tsx";
 import { Icon, Screen } from "../ui/widgets.tsx";
+import { EntryRows } from "../ui/upkeep.tsx";
 import { GuideEditor } from "../ui/writing.tsx";
+import { finish, timesDone } from "../upkeep.ts";
 import { words } from "../words.ts";
 import { Missing } from "./Missing.tsx";
 
 /** How something is done: what people wrote, with its boxes, which are ticked off while doing it. */
 export function Guide({ property, id }: { property: string; id: string }) {
   const store = useStore();
-  const { toast, uploads } = useApp();
+  const { toast, uploads, user } = useApp();
   const [details, setDetails] = useState(false);
   /** The guide as it was when someone began to write. */
   const [writing, setWriting] = useState<GuideRow>();
@@ -31,6 +33,16 @@ export function Guide({ property, id }: { property: string; id: string }) {
   const done = boxes.filter((box) => box.done).length;
   const canEdit = store.can("editor", property);
   const photo = store.get("file", shown?.file ?? "");
+
+  const finished = boxes.length > 0 && done === boxes.length;
+  const times = timesDone(store, guide);
+  // The round began with its first tick. Two people who each did a part of it offline have all of it ticked and no line.
+  const since = began(store, guide);
+  const logged = since !== undefined && times.some((entry) => entry.day >= since);
+  const log = () => {
+    const undo = finish(store, guide, user?.name ?? "");
+    if (undo) toast({ text: t.logged(guide.name), action: { label: words.undo, run: undo } });
+  };
 
   // What the text links to is opened in the app, if it's still there.
   const link = (href: string, children: ComponentChildren) => {
@@ -49,11 +61,16 @@ export function Guide({ property, id }: { property: string; id: string }) {
       </button>
     );
   };
+  const tick = (key: string, on: boolean) => {
+    setTick(store, guide, key, on);
+    // The last one says that the whole guide was done.
+    if (on && !logged && boxes.every((box) => box.done || box.key === key)) log();
+  };
   // Ticking is an edit like any other, so those who can only view see the round, and can't tick.
   const box = (_: Item, n: number) => {
     const { key, done } = boxes[n - 1]!;
     return (
-      <button type="button" class="tick" aria-label={t.tick(n)} aria-pressed={done} disabled={!canEdit} onClick={() => setTick(store, guide, key, !done)}>
+      <button type="button" class="tick" aria-label={t.tick(n)} aria-pressed={done} disabled={!canEdit} onClick={() => tick(key, !done)}>
         {done && <Icon name="check" />}
       </button>
     );
@@ -85,7 +102,7 @@ export function Guide({ property, id }: { property: string; id: string }) {
           {boxes.length > 0 && (
             <div class="progress">
               <progress value={done} max={boxes.length} aria-label={t.done(done, boxes.length)} />
-              <span>{done === boxes.length ? t.allDone : t.done(done, boxes.length)}</span>
+              <span>{finished ? t.allDone : t.done(done, boxes.length)}</span>
               {/* Also when nothing is ticked, so that nothing moves with the first tick. */}
               <button
                 type="button"
@@ -99,6 +116,11 @@ export function Guide({ property, id }: { property: string; id: string }) {
                 {t.startOver}
               </button>
             </div>
+          )}
+          {finished && !logged && canEdit && (
+            <button type="button" class="wide below" onClick={log}>
+              <Icon name="check" /> {t.log}
+            </button>
           )}
           {blocks.length > 0 && (
             <div class="text">
@@ -127,6 +149,12 @@ export function Guide({ property, id }: { property: string; id: string }) {
             </button>
           )}
         </>
+      )}
+      {!writing && times.length > 0 && (
+        <section>
+          <h2>{words.upkeep.history}</h2>
+          <EntryRows entries={times} year />
+        </section>
       )}
       {details && <GuideSheet scope={property} about={guide.about} guide={guide} onClose={() => setDetails(false)} />}
       {photo && shown && <PhotoSheet photo={photo} shows={shown.shows} onClose={() => setShown(undefined)} />}

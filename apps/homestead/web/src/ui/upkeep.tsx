@@ -7,7 +7,7 @@ import { useToday } from "platform/ui/today.ts";
 import type { Place, Thing } from "../places.ts";
 import { cost as costText, inLine, near, partsOf, repeats, short, weekday, type Unit } from "../say.ts";
 import { maxLength } from "../schema.ts";
-import { change, complete, currencyOf, idsIn, laterDays, latestFirst, move, newTask, parseCost, planned, upkeepOf, type Entry, type TaskValues, type Upkeep } from "../upkeep.ts";
+import { change, complete, currencyOf, idsIn, laterDays, latestFirst, move, newTask, parseCost, planned, upkeepOf, type Entry, type Expected, type TaskValues, type Upkeep } from "../upkeep.ts";
 import { words } from "../words.ts";
 import { useApp, useStore } from "./context.tsx";
 import { changedIn, Text } from "./forms.tsx";
@@ -109,6 +109,34 @@ export function EntryRows({ entries, where = false, year = false }: { entries: r
     <ul class="rows">
       {entries.map((entry) => (
         <EntryRow key={entry.id} entry={entry} where={where} year={year} photos={photos.get(entry.id) ?? 0} currency={currency} />
+      ))}
+    </ul>
+  );
+}
+
+function ExpectedRow({ expected: { upkeep, day } }: { expected: Expected }) {
+  const { task } = upkeep;
+  const about = useAbout(task.scope, task.about);
+  return (
+    <li>
+      <Link href={taskUrl(task)} class="row-link entry">
+        <span class="date">{short(day)}</span>
+        <span>
+          {task.name}
+          <small>{about ? `${about.name} · ${inLine(repeats(task))}` : repeats(task)}</small>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/** Tasks on the days they're expected, which may be long from now, so they can't be ticked off. */
+export function ExpectedRows({ expected }: { expected: readonly Expected[] }) {
+  if (expected.length === 0) return null;
+  return (
+    <ul class="rows">
+      {expected.map((e) => (
+        <ExpectedRow key={e.upkeep.task.id} expected={e} />
       ))}
     </ul>
   );

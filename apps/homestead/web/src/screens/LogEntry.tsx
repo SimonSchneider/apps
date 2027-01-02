@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import { above, goUp, Link } from "platform/ui/router.tsx";
 import { cost } from "../say.ts";
 import { useApp, useStore } from "../ui/context.tsx";
-import { contactUrl, Note, taskUrl, useAbout } from "../ui/parts.tsx";
+import { contactUrl, guideUrl, Note, taskUrl, useAbout } from "../ui/parts.tsx";
 import { Photos } from "../ui/photos.tsx";
 import { EntrySheet } from "../ui/upkeep.tsx";
 import { Icon, Screen } from "../ui/widgets.tsx";
@@ -22,6 +22,7 @@ export function LogEntry({ property, id }: { property: string; id: string }) {
   const t = words.log;
   const canEdit = store.can("editor", property);
   const task = store.get("task", entry.task ?? "");
+  const guide = store.get("guide", entry.guide ?? "");
   const contact = store.all("contact", property).find((c) => c.name === entry.by);
   return (
     <Screen
@@ -58,6 +59,14 @@ export function LogEntry({ property, id }: { property: string; id: string }) {
           <div>
             <dt>{t.costs}</dt>
             <dd>{cost(entry.cost, currencyOf(store.get("property", property)))}</dd>
+          </div>
+        )}
+        {guide && (
+          <div>
+            <dt>{t.guide}</dt>
+            <dd>
+              <Link href={guideUrl(guide)}>{guide.name}</Link>
+            </dd>
           </div>
         )}
         {task && (

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { loginUrl } from "platform/api.ts";
 import { api, errorMessage } from "../api.ts";
+import { readGuide, type Reads } from "../guides.ts";
 import { callable, factsAbout } from "../guests.ts";
+import { byName } from "../places.ts";
 import { drawing, qrCode } from "../qr.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { Confirm, CopyLink, Screen, Sheet } from "../ui/widgets.tsx";
@@ -15,12 +17,23 @@ export function Guests({ id }: { id: string }) {
   if (!property) return <Missing thing />;
   const t = words.guests;
   const canEdit = store.can("editor", id);
-  const rows = { all: <T extends Parameters<typeof store.all>[0]>(type: T) => store.all(type, id) };
+  const rows: Reads = { all: (type) => store.all(type, id), get: (type, id) => store.get(type, id) };
   return (
     <Screen title={t.title} back={`/p/${id}/sharing`}>
       <p class="lead">{t.text}</p>
       <h2>{t.code.title}</h2>
       <GuestCode property={id} name={property.name} />
+      <Chosen
+        texts={t.guides}
+        canEdit={canEdit}
+        choices={byName(store.all("guide", id), words.locale).map((guide) => ({
+          id: guide.id,
+          name: guide.name,
+          detail: [words.guides.steps(readGuide(store, guide).boxes.length), guide.occasion.trim()].filter((part) => part).join(" · "),
+          chosen: guide.guests,
+          choose: (guests) => store.update(guide, { guests }),
+        }))}
+      />
       <Chosen
         texts={t.facts}
         canEdit={canEdit}

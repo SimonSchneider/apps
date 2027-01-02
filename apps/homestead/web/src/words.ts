@@ -118,6 +118,7 @@ export interface Words {
     all: string;
     about: string;
     wholeProperty: string;
+    guests: string;
     delete: string;
     /** "6 steps", for the boxes that a guide has to tick. */
     steps: (n: number) => string;
@@ -130,6 +131,9 @@ export interface Words {
     /** "3 of 8 done". */
     done: (n: number, of: number) => string;
     allDone: string;
+    /** What finishing a guide says, and the button for it if that wasn't written by itself. */
+    logged: (name: string) => string;
+    log: string;
     startOver: string;
     startedOver: string;
     /** What the round button of a box is called: "Step 3 is done". */
@@ -191,9 +195,12 @@ export interface Words {
     };
     /** On the paper with the code. */
     poster: { title: (property: string) => string; text: string };
+    guides: { title: string; none: string; nothing: string; choose: string };
     facts: { title: string; none: string; nothing: string; choose: string };
     contacts: { title: string; none: string; nothing: string; choose: string };
     done: string;
+    /** What guests reported, for those who take care of it. */
+    reports: { title: string; done: string; doneLabel: (text: string) => string; gone: string };
     /** What guests read themselves. */
     view: {
       title: (property: string) => string;
@@ -203,6 +210,7 @@ export interface Words {
       gone: { title: string; text: string };
       offline: string;
       again: string;
+      report: { open: string; text: string; hint: string; from: string; note: string; send: string; sent: string; failed: string; tooMany: string };
     };
   };
   /** As in "due today" and "12 days late". */
@@ -217,6 +225,14 @@ export interface Words {
     later: string;
     nothing: string;
     doneToday: string;
+    /** The year at a glance: its buttons, and what the two marks mean. */
+    yearBefore: string;
+    yearAfter: string;
+    marks: { done: string; expected: string };
+    /** "7 to do · 3 done", for a month or for the year. */
+    counts: (expected: number, done: number) => string;
+    nothingIn: string;
+    everything: string;
     /** For the whole property: "2 late", "3 more this month". */
     countLate: (n: number) => string;
     countMonth: (n: number) => string;
@@ -274,6 +290,7 @@ export interface Words {
     costWrong: string;
     about: string;
     task: string;
+    guide: string;
     all: string;
     seeAll: string;
     /** "6 entries". */

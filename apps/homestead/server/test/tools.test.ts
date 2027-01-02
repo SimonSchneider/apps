@@ -96,7 +96,7 @@ test("an agent deletes a place with all that's in it", async () => {
   await anna.sync(anna.write("file", property, "file-aaaaaa", { about: pump!.id, upload: "upload-aaaa", name: "The plate", format: "image/jpeg", createdAt: 1 }));
   await assert.rejects(use("delete_items", { ids: [house!.id, "no-such-id"] }), /Nothing was deleted/);
   assert.deepEqual(await use("delete_items", { ids: [pump!.id, house!.id, barn!.facts[0]!.id] }), {
-    deleted: { places: ["House", "Hall"], things: ["Pump"], contacts: [], guides: [], facts: ["Filter", "Roof"], photos: 1 },
+    deleted: { places: ["House", "Hall"], things: ["Pump"], contacts: [], guides: [], facts: ["Filter", "Roof"], tasks: [], log: [], photos: 1 },
   });
   assert.deepEqual(names((await read()).places), [["Barn"]]);
   const { entities } = await anna.backup<{ entities: { type: string }[] }>();
@@ -115,6 +115,10 @@ test("an agent can do what its user can", async () => {
     ["set_things", { things: [{ name: "Saw" }] }],
     ["set_contacts", { contacts: [{ name: "Karin" }] }],
     ["set_guides", { guides: [{ name: "Winter" }] }],
+    ["set_tasks", { today: "2027-01-02", tasks: [{ name: "Sweep", days_between: 1 }] }],
+    ["complete_task", { task: "no-such-id", day: "2027-01-02" }],
+    ["move_task", { task: "no-such-id", day: "2027-01-02" }],
+    ["set_log", { log: [{ text: "Roof", day: "2026-01-02" }] }],
     ["delete_items", { ids: [barn!.id] }],
   ] as const;
   for (const [tool, args] of tries) {
@@ -182,7 +186,7 @@ test("an agent writes a guide, changes it and ticks it off", async () => {
   await guides({ id, text: `Hi\n\n${shown}`, version });
 
   const { deleted } = await use<{ deleted: object }>("delete_items", { ids: [id] });
-  assert.deepEqual(deleted, { places: [], things: [], contacts: [], guides: ["Closing for winter"], facts: [], photos: 1 });
+  assert.deepEqual(deleted, { places: [], things: [], contacts: [], guides: ["Closing for winter"], facts: [], tasks: [], log: [], photos: 1 });
   const { entities } = await anna.backup<{ entities: { type: string }[] }>();
   assert.deepEqual(entities.map((e) => e.type), ["property"]);
 });
@@ -199,4 +203,16 @@ test("an agent changes a guide from before guides had a text", async () => {
   assert.deepEqual([text, steps.map((s) => s.done)], ["- [ ] Drain\n- [ ] Lock", [true, false]]);
   const changed = await use<{ guides: Guide[] }>("set_guides", { guides: [{ id: "guide-aaaaa", text: `${text}\n- [ ] Leave`, version }] });
   assert.deepEqual(changed.guides[0]!.steps.map((s) => [s.step, s.done]), [["Drain", true], ["Lock", false], ["Leave", false]]);
+});
+
+test("an agent sees what guests see, and can't choose it", async () => {
+  const { anna, property, use, places } = await home();
+  const [house] = await places({ name: "House", facts: [{ label: "Wi-Fi", value: "torpet" }, { label: "Alarm", value: "1234" }] });
+  const [wifi, alarm] = house!.facts;
+  const { contacts } = await use<{ contacts: { id: string }[] }>("set_contacts", { contacts: [{ name: "Karin", phone: "070" }] });
+  await anna.sync(anna.write("fact", property, wifi!.id, { guests: true }), anna.write("contact", property, contacts[0]!.id, { guests: true }));
+  const [changed] = await places({ id: house!.id, facts: [{ id: wifi!.id, value: "torpet-5g" }] });
+  assert.deepEqual(changed!.facts, [{ ...wifi, value: "torpet-5g", shown_to_guests: true }, alarm]);
+  assert.deepEqual((await use<{ contacts: object[] }>("read_property")).contacts, [{ ...contacts[0], shown_to_guests: true }]);
+  await assert.rejects(places({ id: house!.id, facts: [{ id: alarm!.id, shown_to_guests: true }] }), /no argument/);
 });

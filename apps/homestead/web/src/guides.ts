@@ -5,12 +5,16 @@
 // Which boxes are ticked isn't in the text. It's the round of doing the guide
 // that's under way, with a `tick` for each, so that ticking never changes what
 // someone else is writing.
+import { today } from "platform/days.ts";
 import { hash } from "platform/hash.ts";
 import { inlineOf, itemsOf, plainText, readMarkdown, type Block } from "platform/markdown.ts";
 import { byPosition } from "platform/order.ts";
 import type { Row, Store } from "platform/sync/store.ts";
 import { addLine, linkTo } from "platform/writing.ts";
 import { maxLength } from "./schema.ts";
+
+/** What reading a guide takes, which the server has too. */
+export type Reads = Pick<Store, "all" | "get">;
 
 export type Guide = Row<"guide">;
 export type Step = Row<"step">;
@@ -79,7 +83,7 @@ export function stepsOf(steps: readonly Step[], guide: string): Step[] {
 }
 
 /** The steps of a guide that has no text, if it has any. */
-function oldSteps(store: Store, guide: Guide): Step[] | undefined {
+function oldSteps(store: Reads, guide: Guide): Step[] | undefined {
   if (guide.text.trim()) return undefined;
   const steps = stepsOf(store.all("step", guide.scope), guide.id);
   return steps.length > 0 ? steps : undefined;
@@ -101,7 +105,7 @@ export function textFrom(steps: readonly Step[], link: (id: string) => string | 
 }
 
 /** A link to a place or a thing as it's written in a text, if it's there. */
-function linkIn(store: Store, scope: string): (id: string) => string | undefined {
+function linkIn(store: Reads, scope: string): (id: string) => string | undefined {
   return (id) => {
     for (const kind of ["place", "thing"] as const) {
       const found = store.get(kind, id);
@@ -119,7 +123,7 @@ export interface Reading {
   boxes: { key: string; done: boolean }[];
 }
 
-export function readGuide(store: Store, guide: Guide): Reading {
+export function readGuide(store: Reads, guide: Guide): Reading {
   const old = oldSteps(store, guide);
   const text = old ? textFrom(old, linkIn(store, guide.scope)) : guide.text;
   const blocks = blocksOf(text);
@@ -154,6 +158,12 @@ export function setTick(store: Store, guide: Guide, box: string, done: boolean, 
   if (isTicked(tick) === done) return;
   if (done) store.put("tick", tickId(id, box), scope, { guide: id, item: box, doneAt: now });
   else store.update(tick!, { doneAt: null });
+}
+
+/** The day of the first tick of the round that's under way, or undefined if nothing is ticked. */
+export function began(store: Store, guide: Guide): string | undefined {
+  const times = store.all("tick", guide.scope).flatMap((tick) => (tick.guide === guide.id && tick.doneAt !== null ? [tick.doneAt] : []));
+  return times.length > 0 ? today(new Date(Math.min(...times))) : undefined;
 }
 
 /** Ends the round, so that the next one starts with nothing ticked. Returns a way to take that back. */

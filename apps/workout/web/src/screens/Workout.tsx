@@ -43,6 +43,9 @@ export function Workout({ session }: { session: Session }) {
   const openPicker = (swap?: string) => {
     training.pickerPushed = true;
     training.swap = swap;
+    // The exercise that's picked shows from the top, as one that's switched to
+    // does. Coming back goes to where the screen was left, so it's left there.
+    scroller().scrollTop = 0;
     navigate("/pick");
   };
   const switchTo = (id: string) => {
