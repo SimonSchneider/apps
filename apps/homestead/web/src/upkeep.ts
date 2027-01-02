@@ -3,7 +3,7 @@
 import { add, today } from "platform/days.ts";
 import { dueBefore, moveTo, nextDue, reschedules, staysMoved, unmoved } from "platform/due.ts";
 import type { Row, Store } from "platform/sync/store.ts";
-import { withAllInside, type Place } from "./places.ts";
+import { withAllInside, wayTo, type Place } from "./places.ts";
 import type { Types } from "./schema.ts";
 
 export type Task = Row<"task">;
@@ -65,6 +65,32 @@ export function planned(all: readonly Upkeep[], now: string): Plan {
     (upkeep.due < now ? plan.late : upkeep.due.slice(0, 7) === now.slice(0, 7) ? plan.month : plan.later).push(upkeep);
   }
   return plan;
+}
+
+/** How much is late, and how much is due this month. */
+export interface Mark {
+  late: number;
+  month: number;
+}
+
+/** What needs something now, by id: things and places, and the places that those are in. */
+export function marksOf(store: Store, scope: string, now: string): Map<string, Mark> {
+  const marks = new Map<string, Mark>();
+  const plan = planned(upkeepOf(store, scope), now);
+  const places = store.all("place", scope);
+  for (const when of ["late", "month"] as const) {
+    for (const { task } of plan[when]) {
+      const thing = store.get("thing", task.about ?? "");
+      const place = places.find((p) => p.id === (thing ? thing.place : task.about));
+      for (const row of [thing, place, ...(place ? wayTo(places, place) : [])]) {
+        if (!row) continue;
+        const mark = marks.get(row.id) ?? { late: 0, month: 0 };
+        mark[when]++;
+        marks.set(row.id, mark);
+      }
+    }
+  }
+  return marks;
 }
 
 /**

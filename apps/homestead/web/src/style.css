@@ -1203,6 +1203,17 @@ polyline.ground {
   fill: var(--on-accent);
 }
 
+.mark {
+  fill: light-dark(#e09a1a, #f0c05a);
+  stroke: var(--card);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.mark.is-late {
+  fill: var(--danger);
+}
+
 .icon-button.turn {
   position: absolute;
   right: 0.25rem;
