@@ -59,11 +59,19 @@ export function moveWorkout(log: Log, moved: { session: Session; sets: WorkoutSe
   return edit(log, { put: [...typed("session", [moved.session]), ...typed("set", moved.sets)] });
 }
 
-/** Adds a set like the last one of the exercise. Returns its id. */
-export function addSet(log: Log, session: Session, exerciseId: string, now = Date.now()): string {
+/** What a set is, apart from when and where it was done. */
+export type Lifted = Pick<WorkoutSet, "weight" | "reps" | "warmup">;
+
+/** What another set of the exercise probably is: the same as the last one. */
+export function likeLast(log: Log, session: Session, exerciseId: string): Lifted {
   const [sessions, sets] = [log.all("session"), log.all("set")];
   const { weight, reps, warmup } = setsOf(sets, session.id, exerciseId).at(-1) ?? suggestSet({ sessions, sets, sessionId: session.id, exerciseId });
-  return log.put("set", { sessionId: session.id, exerciseId, weight, reps, warmup, at: timeForNewSet(session, sets, exerciseId, now) });
+  return { weight, reps, warmup };
+}
+
+/** Adds a set, like the last one of the exercise unless it's given. Returns its id. */
+export function addSet(log: Log, session: Session, exerciseId: string, lifted = likeLast(log, session, exerciseId), now = Date.now()): string {
+  return log.put("set", { sessionId: session.id, exerciseId, ...lifted, at: timeForNewSet(session, log.all("set"), exerciseId, now) });
 }
 
 /** Makes sure there's an exercise with this name. Returns its id, or undefined for what isn't a name. */

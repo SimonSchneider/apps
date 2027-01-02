@@ -3,9 +3,9 @@ import { useEffect, useState } from "preact/hooks";
 import { AccountLink } from "platform/ui/account.tsx";
 import { Dialog } from "platform/ui/dialog.tsx";
 import { BackLink } from "platform/ui/router.tsx";
-import { edit } from "../log/edits.ts";
-import { fmtSet, fmtWeight, parseNumber, stepValue } from "../log/logic.ts";
-import type { WorkoutSet } from "../log/types.ts";
+import { addSet, edit, ensureExercise, likeLast, type Lifted } from "../log/edits.ts";
+import { exerciseId, fmtSet, fmtWeight, parseNumber, setsOf, stepValue } from "../log/logic.ts";
+import type { Session, WorkoutSet } from "../log/types.ts";
 import { useApp, useTraining } from "./context.tsx";
 import { useWide } from "./wide.ts";
 
@@ -129,26 +129,8 @@ export function SetChip(props: { set: WorkoutSet; prs: Set<string>; edit?: numbe
 function EditSet({ set, number, onDeleted }: { set: WorkoutSet; number: number; onDeleted: ((undo: () => void) => void) | undefined }) {
   const { show, log, toast } = useApp();
   const { nameOf } = useTraining();
-  const [{ weight, reps, warmup }, setFields] = useState(set);
-  const change = (fields: Partial<WorkoutSet>) => setFields((before) => ({ ...before, ...fields }));
   return (
-    <Sheet>
-      <h2>
-        {nameOf(set.exerciseId)}, set {number}
-      </h2>
-      <WeightStepper value={weight} onChange={(v) => change({ weight: v })} />
-      <Stepper label="reps" value={reps} step={1} min={1} onChange={(v) => change({ reps: v })} />
-      <WarmupToggle on={warmup} onChange={(v) => change({ warmup: v })} />
-      <button
-        type="button"
-        class="btn primary"
-        onClick={() => {
-          show();
-          log.put("set", { id: set.id, weight, reps, warmup });
-        }}
-      >
-        Save
-      </button>
+    <SetSheet title={`${nameOf(set.exerciseId)}, set ${number}`} set={set} action="Save" onSave={(lifted) => log.put("set", { id: set.id, ...lifted })}>
       <button
         type="button"
         class="btn danger"
@@ -161,6 +143,44 @@ function EditSet({ set, number, onDeleted }: { set: WorkoutSet; number: number; 
       >
         Delete set
       </button>
+    </SetSheet>
+  );
+}
+
+/** Adds a set to an earlier workout. An exercise that's new is only made with its first set. */
+export function AddSet({ session, name, onAdded }: { session: Session; name: string; onAdded?: () => void }) {
+  const { log } = useApp();
+  const id = exerciseId(name);
+  const number = setsOf(log.all("set"), session.id, id).length + 1;
+  const save = (lifted: Lifted) => {
+    ensureExercise(log, name);
+    addSet(log, session, id, lifted);
+    onAdded?.();
+  };
+  return <SetSheet title={`${name}, set ${number}`} set={likeLast(log, session, id)} action="Add set" onSave={save} />;
+}
+
+function SetSheet(props: { title: string; set: Lifted; action: string; onSave: (lifted: Lifted) => void; children?: ComponentChildren }) {
+  const { show } = useApp();
+  const [{ weight, reps, warmup }, setFields] = useState(props.set);
+  const change = (fields: Partial<Lifted>) => setFields((before) => ({ ...before, ...fields }));
+  return (
+    <Sheet>
+      <h2>{props.title}</h2>
+      <WeightStepper value={weight} onChange={(v) => change({ weight: v })} />
+      <Stepper label="reps" value={reps} step={1} min={1} onChange={(v) => change({ reps: v })} />
+      <WarmupToggle on={warmup} onChange={(v) => change({ warmup: v })} />
+      <button
+        type="button"
+        class="btn primary"
+        onClick={() => {
+          show();
+          props.onSave({ weight, reps, warmup });
+        }}
+      >
+        {props.action}
+      </button>
+      {props.children}
       <button type="button" class="btn ghost" onClick={() => show()}>
         Cancel
       </button>

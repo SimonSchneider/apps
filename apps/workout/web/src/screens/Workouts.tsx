@@ -10,7 +10,7 @@ import { exercisePath, idIn, workoutPath } from "../ui/address.ts";
 import { useApp, useTraining } from "../ui/context.tsx";
 import { date, dateValue, fullDate, int, readStart, timeValue } from "../ui/format.ts";
 import { ExerciseNames, Field, FilterList, type Group } from "../ui/lists.tsx";
-import { useWide } from "../ui/wide.ts";
+import { isWide, useWide } from "../ui/wide.ts";
 import { plural, Sheet } from "../ui/widgets.tsx";
 import { useRoutines } from "./Routines.tsx";
 
@@ -61,11 +61,9 @@ export function Workouts({ id }: { id?: string | undefined }) {
       title="Workouts"
       filter="Filter by exercise"
       action={
-        wide && (
-          <button type="button" class="button small" onClick={() => show(<AddPastWorkout />)}>
-            Add past workout
-          </button>
-        )
+        <button type="button" class="button small" onClick={() => show(<AddPastWorkout />)}>
+          Add past workout
+        </button>
       }
       groups={months}
       text={(session) => namesIn(session).join(" ")}
@@ -147,7 +145,7 @@ function Detail({ session, prs, onRemove }: { session: Session; prs: Set<string>
 }
 
 /** When a workout was. Saves when a field is left, as a date field reports half-typed years. */
-function When({ session }: { session: Session }) {
+export function When({ session }: { session: Session }) {
   const { log, toast } = useApp();
   const training = useTraining();
   const saved = {
@@ -378,7 +376,7 @@ export function AddPastWorkout() {
     const id = log.put("session", { startedAt, endedAt });
     const from = log.get("session", source);
     if (from) log.putAll(S.copySets(from, training.sets(), { id, startedAt, endedAt }).map((s) => ({ ...s, type: "set" as const })));
-    else focus.name = true;
+    else focus.name = isWide();
     navigate(workoutPath(id));
   };
   return (

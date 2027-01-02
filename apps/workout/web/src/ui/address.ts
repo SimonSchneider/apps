@@ -2,6 +2,8 @@
 import { match } from "platform/ui/router.tsx";
 
 export const workoutPath = (id: string): string => `/session/${encodeURIComponent(id)}`;
+/** Where a phone picks another exercise for an earlier workout. */
+export const addToWorkoutPath = (id: string): string => `${workoutPath(id)}/add`;
 export const exercisePath = (id: string): string => `/exercises/${encodeURIComponent(id)}`;
 export const routinePath = (id: string): string => `/routines/${encodeURIComponent(id)}`;
 

@@ -97,9 +97,14 @@ for (const size of [
       }
 
       await open("/session", "Workouts");
+      await page.getByRole("button", { name: "Add past workout" }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await fits();
+      await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
       await page.getByRole("region", { name: "Workouts" }).getByRole("link").first().click();
       await expect(page.getByRole("button", { name: "Delete workout" })).toBeVisible();
       await fits();
+      for (const field of ["Date", "Started", "Length"]) await inWindow(page, page.getByLabel(field));
       await open("/exercises", "Exercises");
       await page.getByRole("link", { name: LONG_EXERCISE }).click();
       await expect(page.getByRole("heading", { level: 1, name: LONG_EXERCISE })).toBeVisible();

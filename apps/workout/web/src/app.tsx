@@ -14,7 +14,7 @@ import { Brought } from "./screens/Brought.tsx";
 import { Exercises } from "./screens/Exercises.tsx";
 import { Invite } from "./screens/Invite.tsx";
 import { Overview } from "./screens/Overview.tsx";
-import { PastWorkout } from "./screens/PastWorkout.tsx";
+import { AddToWorkout, PastWorkout } from "./screens/PastWorkout.tsx";
 import { Pick } from "./screens/Pick.tsx";
 import { AddToRoutine, EditRoutine, Routines } from "./screens/Routines.tsx";
 import { Workout } from "./screens/Workout.tsx";
@@ -155,6 +155,11 @@ function CurrentScreen() {
     }
     // Deleted while it was on screen: the screen is being left, and its message with Undo stays.
     if (shown.current === id) return <GoHome quiet />;
+  }
+  if ((id = idIn("/session/:id/add", path))) {
+    const session = log.get("session", id);
+    if (wide) return at("session", <Workouts id={id} />);
+    if (session?.endedAt) return own(<AddToWorkout session={session} />);
   }
   if (path === "/exercises") return at("exercises", <Exercises />);
   if ((id = idIn("/exercises/:id", path))) return at("exercises", <Exercises id={id} />);

@@ -579,6 +579,12 @@ span.chip {
   font-weight: 800;
 }
 
+.chip.add {
+  border-style: dashed;
+  background: none;
+  color: var(--muted);
+}
+
 .chip.pr {
   border-color: var(--accent);
 }
