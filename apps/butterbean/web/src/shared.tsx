@@ -26,10 +26,10 @@ export const butterbean: App = {
   texts: {
     ...usual,
     signIn: { ...usual.signIn, newHere: "New here? Ask someone who uses this Butterbean for an invitation." },
-    account: { ...usual.account, agents: "Let one tidy up your recipes" },
+    account: { ...usual.account, agents: "Let one work on your recipes" },
     agents: englishAgents({
       name: "Butterbean",
-      text: "Let an assistant such as Claude tidy up your recipes: correct them, tag them, and write down how to prepare each ingredient.",
+      text: "Let an assistant such as Claude work on your recipes: add them with a picture, correct and tag them, write down how to prepare each ingredient, and put them in the queue.",
       hint: "What it changes can’t be undone here. Make an export first if it’s going through many recipes.",
       what: "your recipes",
       can: (

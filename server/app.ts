@@ -190,7 +190,7 @@ export class Server {
   answerAgent(request: Request, user: string, { instructions, list }: Tools): Promise<Response> {
     const { id, name: title } = this.app;
     return answerAgent(request, { name: id, title, instructions }, list, async (name, args) => {
-      const { answer, affected } = await useTool(this.store, id, user, list.find((t) => t.name === name)!, args);
+      const { answer, affected } = await useTool(this, id, user, list.find((t) => t.name === name)!, args);
       this.notify(affected);
       return answer;
     });
