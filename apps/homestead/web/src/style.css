@@ -531,6 +531,15 @@ select:disabled {
   color: var(--muted);
 }
 
+/* It's that close to a heading, which has room above it. Other things need their own. */
+.way + :is(.lead, .text, .writing) {
+  margin-top: 1.625rem;
+}
+
+.way + .writing {
+  margin-top: 1.125rem;
+}
+
 .tile {
   display: grid;
   place-items: center;
@@ -667,13 +676,64 @@ textarea {
   flex: none;
 }
 
-.steps {
-  margin: 0 0 0.875rem;
-  padding: 0;
+/* What people wrote in a guide */
+
+.text {
+  margin: 0.875rem 0;
+  overflow-wrap: anywhere;
+}
+
+.text > * {
+  margin: 0 0 0.75rem;
+  color: inherit;
+}
+
+.text :is(h2, h3) {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.1875rem;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.text h3 {
+  font-size: 1.0625rem;
+}
+
+.text > :first-child {
+  margin-top: 0;
+}
+
+.text :is(ul, ol) {
+  padding-left: 1.5rem;
+  color: inherit;
+}
+
+.text li :is(ul, ol) {
+  margin: 0.25rem 0 0;
+}
+
+.text li {
+  padding: 0.125rem 0;
+}
+
+.text code {
+  padding: 0.0625rem 0.3125rem;
+  border-radius: 0.375rem;
+  font-size: 0.9375rem;
+  background: var(--track);
+}
+
+/* A list of boxes has those in place of its dots, and a line between its items. */
+.text .boxes {
+  padding-left: 0;
   list-style: none;
 }
 
-.steps li {
+.text .boxes .boxes {
+  padding-left: 0.5rem;
+}
+
+.text .boxes > li {
   display: flex;
   align-items: flex-start;
   gap: 0.25rem;
@@ -681,21 +741,103 @@ textarea {
   border-bottom: 1px solid var(--line);
 }
 
-.steps li > div {
+.text .boxes .boxes > li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.text .boxes > li > div {
   flex: 1;
   min-width: 0;
   padding-top: 0.5625rem;
-  overflow-wrap: anywhere;
 }
 
-.steps p {
-  margin: 0;
-  white-space: pre-line;
+/* One without a box is in line with the others' words. */
+.text .boxes > li:not(.box) {
+  padding-left: 2.5rem;
 }
 
-.steps .done p {
-  text-decoration: line-through;
+.text .box:has(> .tick[aria-pressed="true"]) > div {
   color: var(--muted);
+}
+
+/* A photo in the text. Tapping it shows all of it. */
+.figure {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  margin: 0.5rem 0;
+  padding: 0;
+  overflow: hidden;
+  font-weight: inherit;
+  text-align: left;
+}
+
+.figure .photo {
+  aspect-ratio: 4 / 3;
+}
+
+.figure small {
+  display: block;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* Writing one */
+
+.writing {
+  margin-top: 0.875rem;
+}
+
+/* Saving and the buttons for writing stay in sight in a long text. */
+.above {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.5rem 0 0.125rem;
+  background: var(--bg);
+}
+
+.above .buttons {
+  margin: 0 0 0.5rem;
+}
+
+.tools {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.tools > * {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  font-weight: 700;
+}
+
+.writing textarea {
+  min-height: 14rem;
+  /* Room for its outline, which would be under what's above it. */
+  margin-top: 0.375rem;
+  field-sizing: content;
+}
+
+/* Something to choose, which looks like the rows that are opened. */
+button.row-link {
+  padding: 0;
+  border: 0;
+  white-space: normal;
+  font-weight: inherit;
+  text-align: left;
+  background: none;
+}
+
+.sheet input[type="search"] {
+  margin-bottom: 0.875rem;
+}
+
+.writing .hint {
+  margin: 0.5rem 0 0;
 }
 
 /* The round button is smaller than what takes the tap. */
@@ -733,20 +875,6 @@ textarea {
 
 .tick[aria-pressed="true"]::before {
   background: var(--accent);
-}
-
-.leads {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.125rem;
-  min-height: 2.75rem;
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-
-.leads .icon {
-  width: 1rem;
-  height: 1rem;
 }
 
 /* Two or more buttons that share the width. */

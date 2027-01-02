@@ -1,7 +1,7 @@
 // Reads lidl.se. Offers are the same in the whole country, on a handful of
 // pages that the front page links to, for this week and the next.
+import { decode } from "../../../../web/platform/html.ts";
 import type { Offer } from "../../web/src/offers/offers.ts";
-import { decode } from "../../web/src/recipes/html.ts";
 import type { Source } from "./service.ts";
 import { dayOf, formatDeal, inSweden, known, parseCompare } from "./text.ts";
 

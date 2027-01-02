@@ -1,63 +1,87 @@
-# Apps for iPhone
+# Apps for iPhone and Apple Watch
 
-A prototype: Workout as an app for iPhone, which can do what a web app can't,
-such as saving workouts to Apple Health. It's a thin shell. The app shows the
-web app at its own address in a web view, so everything else is the web app as
-it is, and a new version of that needs no new version of this.
+A prototype: Workout as an app for iPhone, which can do what a web app can't.
+It saves workouts to Apple Health, and has Apple Watch record them with heart
+rate and calories.
+
+The app for iPhone is a thin shell. It shows the web app at its own address in
+a web view, so everything else is the web app as it is, and a new version of
+that needs no new version of this. The app for Apple Watch is small as well: it
+records a workout, and that's all.
+
+They stay thin on purpose. Whoever changes the web app can run it and its tests
+anywhere. What's in Swift only gets compiled, by CI on a Mac, and whether it
+works shows on a phone and a wrist. So what's decided is decided in the web
+app, where it's tested, and the apps here only do the few things that take
+Apple's own code.
 
 | | |
 | --- | --- |
-| `shell` | What every such app has, in Swift: the web view (`WebApp.swift`), answers to what the web app asks about Apple Health (`HealthBridge.swift`), and saving workouts there (`Workouts.swift`) |
-| `workout` | Workout's app: its name, icon and address, and what it says when iOS asks about Health |
+| `shell` | What every such app for iPhone has, in Swift: the web view (`WebApp.swift`), what the web app can ask (`HealthBridge.swift`), workouts in Apple Health (`Workouts.swift`), and hearing from the watch (`WatchLink.swift`) |
+| `watch` | What every such app for Apple Watch has: recording a workout (`Recorder.swift`), and its screen (`Recording.swift`) |
+| `workout` | Workout's apps: their name, icon and address, and what they say when iOS asks about Health |
 | `build` | Builds them for the simulator, as CI does on a Mac |
 
 ## Run it on your phone
 
-It takes a Mac with Xcode, and an Apple Account. A free one will do.
+It takes a Mac with Xcode, and an Apple Account. A free one will do for the
+phone. Whether it does for the watch too isn't tried.
 
 1. Open `ios/workout/Workout.xcodeproj` in Xcode. Under Xcode, Settings, Accounts, add your Apple Account.
-2. Select the project at the top of the list on the left, then the target Workout, then *Signing & Capabilities*, and choose your team. Xcode writes that into the project file, so leave that change out of commits.
-3. Connect the iPhone by cable and choose it at the top of the window. The first time, the phone asks to trust the Mac, and to turn on Developer Mode, which is under Settings, Privacy & Security, and restarts it.
+2. Select the project at the top of the list on the left, then the target Workout, then *Signing & Capabilities*, and choose your team. Do the same for the target WorkoutWatch. Xcode writes that into the project file, so leave that change out of commits.
+3. Connect the iPhone by cable and choose it at the top of the window. The first time, the phone asks to trust the Mac, and to turn on Developer Mode, which is under Settings, Privacy & Security, and restarts it. The watch asks the same when Xcode first installs something on it.
 4. Run it, with the button at the top left. The first time, the phone refuses to open the app until you trust yourself as its developer: Settings, General, VPN & Device Management.
+5. The app for the watch comes with the one for the phone. If it isn't on the watch after a minute, install it from the Watch app on the phone, under *Available Apps*. Or choose the scheme WorkoutWatch and the watch at the top of Xcode's window, and run that.
 
-With a free account the app stops opening after 7 days. Run it from Xcode again, and everything in it is still there.
+With a free account the apps stop opening after 7 days. Run them from Xcode again, and everything in them is still there.
 
 For a server of your own, make `ios/workout/Local.xcconfig` with its address and a name for the app that nobody else has:
 
 ```
 APP_HOST = workout.example.com
-PRODUCT_BUNDLE_IDENTIFIER = com.example.workout
+APP_ID = com.example.workout
 ```
 
 ## What to try
 
-This is what the prototype is for, as it only shows on a phone.
+This is what the prototype is for, as it only shows on a phone and a wrist.
 
-1. **Apple Health.** Under Account, *Save workouts to Apple Health*, and allow it. Log a set, finish the workout, and look for it in Fitness and in Health, as strength training with the right times. Delete the workout in Workout, and it should go there too. *Save earlier workouts too* saves all of them.
-2. **Without a connection.** Open the app once, then turn on flight mode, close the app from the app switcher, and open it again. It should start and log as usual.
-3. **Keeping what's logged.** Without an account, what you log is only in the app. See that it's there after a few days, and after the phone was restarted.
-4. **Files.** *Export backup* should offer to save the file, and *Import backup* should take one.
+1. **Apple Health.** Under Account, *Save workouts to Apple Health*, and allow all that it asks for. Log a set, finish the workout, and look for it in Fitness and in Health, as strength training with the right times. Delete the workout in Workout, and it should go there too. *Save earlier workouts too* saves all of them.
+2. **Apple Watch.** With that turned on, start a workout on the phone. The watch should tap your wrist and show the time, heart rate and calories, and the phone the heart rate next to the time, at the top. Finish on the phone: the watch should say that it saved, and Fitness should have one workout for it, with a heart rate, and not a second one without.
+3. **When they lose each other.** Apple's own way for the phone and the watch to follow a workout together has been failing for some since iOS 26. If the phone shows no heart rate, or says that it couldn't reach the watch, end the workout with the button on the watch. Health should still get one workout, though for up to a minute it may have two.
+4. **Without a connection.** Open the app once, then turn on flight mode, close the app from the app switcher, and open it again. It should start and log as usual.
+5. **Keeping what's logged.** Without an account, what you log is only in the app. See that it's there after a few days, and after the phone was restarted.
+6. **Files.** *Export backup* should offer to save the file, and *Import backup* should take one.
 
 Signing in with a passkey can't work yet. A passkey belongs to the web app's address, and iOS only lets an app use it if the app and the address name each other. That takes the capability Associated Domains, which a free account doesn't have, and a file that the server doesn't serve yet. Signing in through a login provider opens the browser and not the app, so that doesn't work either. Until then the app is without an account. To have your own log in it, import a backup.
 
-When something doesn't work: Xcode's console has what Health refused, under the category `health`. Safari on the Mac can look into the web view, under Develop and the phone's name.
+When something doesn't work: under Account, the part about Apple Health has the last thing that Health or the watch answered. Xcode's console has more, under the categories `health` and `watch`. Safari on the Mac can look into the web view, under Develop and the phone's name.
 
 ## How it works
 
-The web app asks, and the app answers. `web/platform/native.ts` finds who answers, as `window.webkit.messageHandlers`, and in a browser there's nobody. For Apple Health:
+The web app asks, and the app answers. `web/platform/native.ts` finds who answers, as `window.webkit.messageHandlers`, and in a browser there's nobody. Each thing asked is one thing done. Times are Unix milliseconds.
 
 | The web app asks | The app answers |
 | --- | --- |
-| `{ask: "allow"}` | `{allowed}`, after asking the person if iOS never did |
-| `{ask: "workouts", workouts: [{id, start, end}], removed: [id]}` | `{saved, removed, failed, there}` |
+| `{ask: "allow"}` | `{allowed}`, after asking the person about what iOS never asked them |
+| `{ask: "list", from}` | `{workouts: [{start, end, by, id?}]}`: every workout that the phone saved for the web app (`by: "phone"`, with the web app's `id` for it), and everyone's that ended since `from` (`"watch"` for this app's on Apple Watch, `"other"` for the rest) |
+| `{ask: "save", id, start, end}` | `{}`, after saving it as strength training in place of what it saved for `id` before |
+| `{ask: "delete", id}` | `{deleted}`, how many it deleted of what the phone saved for `id` |
+| `{ask: "record"}` | `{}`, after starting the app on Apple Watch, which starts recording |
+| `{ask: "stop", save}` | `{stopped}`, whether the watch could be told to end, and to save or throw away what it has |
+| `{ask: "recording"}` | `{state, heartRate?, energy?}`, with `state` one of `no`, `starting`, `yes` and `lost` |
 
-The web app names all finished workouts and all deleted ones every time, and the app compares that with what it saved. So it doesn't matter on which device a workout was added, moved or deleted, and what Health didn't take is tried again. `apps/workout/web/src/health.ts` is the web app's side of it.
+What can't be done is an error with the reason.
 
-- **Health has the times and the type, not what was lifted.** It has no fields for sets, reps and weights. No calories either, as nothing measures them.
+`apps/workout/web/src/health.ts` is what Workout makes of it. Each time it starts, changes or is looked at again, it lists what Health has, and saves, replaces and deletes so that each finished workout is there once. It remembers nothing about Health, so it doesn't matter on which device a workout was added, moved or deleted, or whether the app was installed again. A workout that the watch recorded for most of that time counts, and so does one of another app, such as Apple's own on the watch: then the phone saves none.
+
+- **Health has the times and the type, not what was lifted.** It has no fields for sets, reps and weights. What the phone saves has no calories either, as only the watch measures them.
 - **An app can only delete what it saved itself**, and a workout there can't be changed. So a changed one is deleted and saved again.
+- **The watch's workout is the watch's.** It begins when the watch starts, a few seconds after the workout here, and it stays in Health when the workout is deleted here.
+- **The watch records, and watchOS measures.** The app starts a workout session for strength training, and the heart rate and calories are what the watch makes of it, as in Apple's own Workout app. The phone starts the watch's app, and can't start Apple's.
 - **The web app's address is an app-bound domain** (`Info.plist`), as a web view only runs a service worker for those. Other addresses open in the browser.
 - **Only the web app's own page may ask**, and not a frame in it or another address.
 
 ## Not there yet
 
-Signing in, which takes the paid Apple Developer Program. Reading from Health, such as the heart rate of a workout. Telling a workout that an Apple Watch recorded from the same one saved here, which would be there twice. Anything while the app isn't open. Logging from the Lock Screen.
+Signing in, which takes the paid Apple Developer Program. Sets on the watch: it shows nothing of what's logged, and logs nothing. Deleting the watch's workout from here. Anything while the app for iPhone isn't open, such as ending the watch's workout when the workout was finished on another device. Logging from the Lock Screen.

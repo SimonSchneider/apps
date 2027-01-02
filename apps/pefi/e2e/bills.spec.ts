@@ -432,3 +432,28 @@ test("someone who may only look sees every bill and changes none, nor fetches a 
   // The link can still be followed.
   await expect(bert.getByRole("link", { name: "Link: open" })).toHaveAttribute("href", "https://www.forsakring.example.se/mina-sidor");
 });
+
+test("a bill shows the icon of its website, which the device keeps, and its first letter without one", async ({ browser }) => {
+  const anna = await signIn(browser, unique("Anna"));
+  await rateServer(anna, { EURSEK: 11.5 });
+  const asked: string[] = [];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="teal"/></svg>`;
+  await anna.route("**/api/icons/*", (route) => {
+    asked.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ json: { icon: `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}` } });
+  });
+  await openMade(anna, withBills());
+  await anna.goto("/money/bills");
+  const icon = (name: string) => billsOf(anna, "Home").filter({ hasText: name }).locator(".bill-icon");
+  const drawn = () => icon("Insurance").locator("img").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0);
+  await expect.poll(drawn).toBe(true);
+  await expect(icon("Rent").locator("img")).toHaveCount(0);
+  await expect(icon("Rent")).toHaveAttribute("data-letter", "R");
+  // Only the website's name, and nothing more of the link.
+  expect(asked).toEqual(["/api/icons/www.forsakring.example.se"]);
+
+  // The device has it from now on.
+  await anna.reload();
+  await expect.poll(drawn).toBe(true);
+  expect(asked).toHaveLength(1);
+});

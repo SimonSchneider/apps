@@ -1,0 +1,154 @@
+{
+ "app": "homestead",
+ "version": 1,
+ "entities": [
+  {
+   "id": "d711c510-5a66-40ad-8334-c818594d44c3",
+   "type": "property",
+   "scope": "d711c510-5a66-40ad-8334-c818594d44c3",
+   "fields": {
+    "name": "The cottage"
+   }
+  },
+  {
+   "id": "22073655-9bf5-45df-aa8b-9623a23fc044",
+   "type": "place",
+   "scope": "d711c510-5a66-40ad-8334-c818594d44c3",
+   "fields": {
+    "name": "Main house",
+    "kind": "building",
+    "note": "Built in 1921",
+    "createdAt": 1
+   }
+  },
+  {
+   "id": "b951ff93-1a14-4845-9d4f-0ec744499480",
+   "type": "place",
+   "scope": "d711c510-5a66-40ad-8334-c818594d44c3",
+   "fields": {
+    "name": "Hall",
+    "inside": "22073655-9bf5-45df-aa8b-9623a23fc044",
+    "kind": "room",
+    "createdAt": 2
+   }
+  },
+  {
+   "id": "c73c9128-a5bc-48d7-8f45-2c94b3dc2710",
+   "type": "thing",
+   "scope": "d711c510-5a66-40ad-8334-c818594d44c3",
+   "fields": {
+    "name": "Heat pump",
+    "place": "b951ff93-1a14-4845-9d4f-0ec744499480",
+    "make": "Nibe",
+    "model": "F2040-8",
+    "serial": "0123",
+    "bought": "2021-06-14",
+    "warrantyUntil": "2026-06-14",
+    "note": "Serviced every other year",
+    "createdAt": 3
+   }
+  },
+  {
+   "id": "2ec0f356-fcf9-4373-a880-7c0605cedc18",
+   "type": "fact",
+   "scope": "d711c510-5a66-40ad-8334-c818594d44c3",
+   "fields": {
+    "about": "c73c9128-a5bc-48d7-8f45-2c94b3dc2710",
+    "label": "Filter",
+    "value": "G4, 250 × 300 mm",
+    "createdAt": 4
+   }
+  },
+  {
+   "id": "ba4f6d8c-600d-4c6c-9df9-e41533781887",
+   "type": "fact",
+   "scope": "d711c510-5a66-40ad-8334-c818594d44c3",
+   "fields": {
+    "about": "22073655-9bf5-45df-aa8b-9623a23fc044",
+    "label": "Wall paint",
+    "value": "Falu red",
+    "createdAt": 5
+   }
+  },
+  {
+   "id": "5b95afb1-81ec-4ac7-96bc-f132b7792b29",
+   "type": "guide",
+   "scope": "d711c510-5a66-40ad-8334-c818594d44c3",
+   "fields": {
+    "name": "Closing for winter",
+    "about": "22073655-9bf5-45df-aa8b-9623a23fc044",
+    "occasion": "Winter",
+    "createdAt": 6
+   }
+  },
+  {
+   "id": "e630caad-e97f-47d3-bb53-c29aac9a61f3",
+   "type": "guide",
+   "scope": "d711c510-5a66-40ad-8334-c818594d44c3",
+   "fields": {
+    "name": "Lighting the stove",
+    "createdAt": 12
+   }
+  },
+  {
+   "id": "aac71c28-4a76-49af-8ea2-1b2c265904dd",
+   "type": "step",
+   "scope": "d711c510-5a66-40ad-8334-c818594d44c3",
+   "fields": {
+    "guide": "5b95afb1-81ec-4ac7-96bc-f132b7792b29",
+    "position": 0,
+    "text": "Close the main valve",
+    "doneAt": 7
+   }
+  },
+  {
+   "id": "c8e21ee3-6dd6-4a3d-9154-37a5e72b9873",
+   "type": "step",
+   "scope": "d711c510-5a66-40ad-8334-c818594d44c3",
+   "fields": {
+    "guide": "5b95afb1-81ec-4ac7-96bc-f132b7792b29",
+    "position": 1,
+    "text": "Set the heat pump to 8°",
+    "about": "c73c9128-a5bc-48d7-8f45-2c94b3dc2710"
+   }
+  },
+  {
+   "id": "ab540986-21b0-4c06-841d-c0bf2557363a",
+   "type": "step",
+   "scope": "d711c510-5a66-40ad-8334-c818594d44c3",
+   "fields": {
+    "guide": "5b95afb1-81ec-4ac7-96bc-f132b7792b29",
+    "position": 2,
+    "text": "Lock the door.\nThe key goes to the neighbour.",
+    "about": "b951ff93-1a14-4845-9d4f-0ec744499480",
+    "doneAt": 11
+   }
+  },
+  {
+   "id": "db778915-bf30-41a9-89cb-f0b2b5d566d6",
+   "type": "contact",
+   "scope": "d711c510-5a66-40ad-8334-c818594d44c3",
+   "fields": {
+    "name": "Karin Berg",
+    "role": "Plumber",
+    "phone": "070-123 45 67",
+    "email": "karin@example.com",
+    "about": "c73c9128-a5bc-48d7-8f45-2c94b3dc2710",
+    "note": "Installed it",
+    "createdAt": 8
+   }
+  },
+  {
+   "id": "cc31a895-33ff-44dd-aa30-a0098e9e5c4f",
+   "type": "file",
+   "scope": "d711c510-5a66-40ad-8334-c818594d44c3",
+   "fields": {
+    "about": "c73c9128-a5bc-48d7-8f45-2c94b3dc2710",
+    "upload": "11111111-2222-4333-8444-555555555555",
+    "name": "The rating plate",
+    "format": "image/jpeg",
+    "createdAt": 9
+   }
+  }
+ ]
+}

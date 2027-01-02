@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "preact/hooks";
 import { navigate, scroller } from "platform/ui/router.tsx";
+import { useChanges } from "platform/ui/hooks.ts";
+import type { Watch } from "../health.ts";
 import { fmtClock, fmtDuration, fmtSet, inferWarmup, prSetIds, sessionSets, summarize } from "../log/logic.ts";
 import type { Session, WorkoutSet } from "../log/types.ts";
 import type { Draft } from "../training.ts";
@@ -53,7 +55,13 @@ export function Workout({ session }: { session: Session }) {
       <span class="switch-name">{nameOf(id)}</span>
     </button>
   );
-  const elapsed = <Elapsed since={session.startedAt} />;
+  // On one line, so that the bar is as high with a heart rate as without.
+  const elapsed = (
+    <span class="times">
+      <Elapsed since={session.startedAt} />
+      <Pulse />
+    </span>
+  );
   return (
     <main class="view workout">
       <Header
@@ -195,6 +203,21 @@ function useNow(): number {
   }, []);
   return now;
 }
+
+/** The heart rate that Apple Watch measures, in the app for iPhone while the watch records the workout. */
+function Pulse() {
+  const { health } = useApp();
+  const { watch } = useChanges(health ?? STILL);
+  if (watch.state !== "yes" || watch.heartRate === undefined) return null;
+  return (
+    <span class="pulse num" aria-label={`Heart rate ${Math.round(watch.heartRate)}`}>
+      ♥ {Math.round(watch.heartRate)}
+    </span>
+  );
+}
+
+/** Stands in where there's no Apple Watch to hear from. */
+const STILL = { watch: { state: "no" } as Watch, subscribe: () => () => {} };
 
 function Elapsed({ since }: { since: number }) {
   return <span class="num">{fmtDuration(Math.max(0, useNow() - since))}</span>;
