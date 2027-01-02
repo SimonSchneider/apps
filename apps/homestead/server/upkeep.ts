@@ -5,7 +5,7 @@ import { around, checkDay, dayInput, repeatsInput, repeatsOf, scheduleOf, type R
 import type { Tool } from "../../../server/tools.ts";
 import type { Store } from "platform/sync/store.ts";
 import { maxLength } from "../web/src/schema.ts";
-import { byYear, change, complete, currencyOf, idsIn, latestFirst, move, movedFrom, newTask, upkeepOf, type Entry, type Upkeep } from "../web/src/upkeep.ts";
+import { byYear, change, complete, currencyOf, finish, idsIn, latestFirst, move, movedFrom, newTask, timesDone, upkeepOf, type Entry, type Upkeep } from "../web/src/upkeep.ts";
 import { aboutOf, different, existing, filled, findProperty, findSubject, idOf, line, nameOf, object, property, toChange, upTo } from "./common.ts";
 
 interface TaskChange extends Repeats {
@@ -49,7 +49,7 @@ const showEntry = (data: Store, entry: Entry) => ({
   day: entry.day,
   text: entry.text,
   ...aboutOf(data, entry),
-  ...filled({ task: entry.task, by: entry.by, cost: entry.cost, note: entry.note }),
+  ...filled({ task: entry.task, guide: entry.guide, by: entry.by, cost: entry.cost, note: entry.note }),
 });
 
 function findTask(data: Store, scope: string, id: string): Upkeep {
@@ -160,7 +160,8 @@ function setLog(data: Store, scope: string, changes: EntryChange[]) {
       note: a.note?.trim(),
     });
     if (!(fields.text ?? entry?.text) || !(fields.day ?? entry?.day)) throw new Problem("A line in the log needs a text and a day.");
-    if (entry?.task && fields.day && data.all("record", scope).some((other) => other.task === entry.task && other.day === fields.day)) throw new Problem(`The task was done on ${fields.day} already.`);
+    const same = (other: Entry) => !!entry && (entry.task ? other.task === entry.task : !!entry.guide && other.guide === entry.guide);
+    if (fields.day && data.all("record", scope).some((other) => same(other) && other.day === fields.day)) throw new Problem(`The log says already that this was done on ${fields.day}.`);
     if (entry && Object.keys(fields).length > 0) data.update(entry, fields);
     return entry?.id ?? data.create("record", scope, { ...fields, createdAt: Date.now() + i });
   });
@@ -243,6 +244,19 @@ export const upkeepTools: Tool[] = [
     },
   },
   {
+    name: "finish_guide",
+    title: "Say that a guide was done",
+    idempotent: true,
+    description: "Writes in the log that someone did all of a guide on a day, such as closing the house for winter. A day has it once. It doesn't tick anything: tick_steps does, and starts over for the next time. Returns the line in the log.",
+    input: object({ property, guide: { type: "string", description: "The guide's id" }, day: dayInput("When it was done"), by }, ["property", "guide", "day"]),
+    call({ data, name }, a: { property: string; guide: string; day: string; by?: string }) {
+      toChange(data, a.property);
+      const guide = existing(data, "guide", a.property, a.guide)!;
+      finish(data, guide, line(a.by) ?? name, checkDone(a.day));
+      return showEntry(data, timesDone(data, guide).find(({ day }) => day === a.day)!);
+    },
+  },
+  {
     name: "read_log",
     title: "Read the log",
     readOnly: true,
@@ -264,7 +278,7 @@ export const upkeepTools: Tool[] = [
     name: "set_log",
     title: "Add to or change the log",
     destructive: true,
-    description: "Adds lines to the log for what was done and isn't a task, such as a repair, or changes those whose id you give. Then only give what changes. For a task, use complete_task. Saves all of them or none, and returns them.",
+    description: "Adds lines to the log for what was done and isn't a task, such as a repair, or changes those whose id you give. Then only give what changes. For a task, use complete_task, and for a guide finish_guide. Saves all of them or none, and returns them.",
     input: object(
       {
         property,

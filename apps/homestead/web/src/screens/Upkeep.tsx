@@ -2,13 +2,13 @@ import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { goAside, keep, kept, Link } from "platform/ui/router.tsx";
 import { useToday } from "platform/ui/today.ts";
-import { formatDay } from "platform/days.ts";
 import { byName, placesIn } from "../places.ts";
-import { cost } from "../say.ts";
+import { cost, monthName } from "../say.ts";
 import { useStore } from "../ui/context.tsx";
-import { EntryRows, EntrySheet, TaskRows, TaskSheet } from "../ui/upkeep.tsx";
+import { EntryRows, EntrySheet, ExpectedRows, TaskRows, TaskSheet } from "../ui/upkeep.tsx";
 import { Icon, Screen } from "../ui/widgets.tsx";
-import { byYear, currencyOf, idsIn, planned, upkeepOf } from "../upkeep.ts";
+import { YearChart } from "../ui/year.tsx";
+import { byYear, currencyOf, idsIn, monthsOf, planned, upkeepOf } from "../upkeep.ts";
 import { words } from "../words.ts";
 import { Missing } from "./Missing.tsx";
 
@@ -46,34 +46,67 @@ function Around(props: { scope: string; tab: "upkeep" | "log"; children: Compone
   );
 }
 
-/** What there's left to do on a property, by when. */
+/** What there's left to do on a property: the year at a glance, and by when. */
 export function Upkeep({ id }: { id: string }) {
   const store = useStore();
   const now = useToday();
+  // "2027", or "2027-03" for a month of it that was tapped. It's there again after a look at a task.
+  const [chosen, setChosen] = useState(() => {
+    const was = kept();
+    return typeof was === "string" && /^\d{4}(-\d\d)?$/.test(was) ? was : now.slice(0, 4);
+  });
   if (!store.get("property", id)) return <Missing thing />;
   const t = words.upkeep;
   const all = upkeepOf(store, id);
+  const entries = store.all("record", id);
   const { late, month, later } = planned(all, now);
-  const today = store.all("record", id).filter((entry) => entry.day === now);
-  const name = formatDay(now, words.locale, { month: "long" });
+  const today = entries.filter((entry) => entry.day === now);
+  const year = chosen.slice(0, 4);
+  const months = monthsOf(year, all, entries, now);
+  const only = months.find((m) => m.month === chosen);
+  const choose = (chosen: string) => {
+    setChosen(chosen);
+    keep(chosen);
+  };
+  if (all.length === 0 && entries.length === 0) {
+    return (
+      <Around scope={id} tab="upkeep">
+        <p class="lead below">{t.text}</p>
+      </Around>
+    );
+  }
+  const first = entries.reduce((first, { day }) => (day < first ? day : first), now).slice(0, 4);
   return (
     <Around scope={id} tab="upkeep">
-      {all.length === 0 ? (
-        <p class="lead below">{t.text}</p>
+      <YearChart year={year} months={months} chosen={only?.month} now={now} first={first} onChoose={choose} />
+      {only ? (
+        <>
+          <div class="year">
+            <h2>{monthName(only.month)}</h2>
+            <button type="button" class="plain" onClick={() => choose(year)}>
+              {t.everything}
+            </button>
+          </div>
+          {only.expected.length + only.done.length === 0 && <p class="lead">{t.nothingIn}</p>}
+          {only.expected.length > 0 && <h3 class="part">{t.marks.expected}</h3>}
+          <ExpectedRows expected={only.expected} />
+          {only.done.length > 0 && <h3 class="part">{t.marks.done}</h3>}
+          <EntryRows entries={only.done} where />
+        </>
       ) : (
         <>
           {late.length > 0 && <h2>{t.late}</h2>}
           <TaskRows tasks={late} where />
-          <h2>{name.charAt(0).toLocaleUpperCase(words.locale) + name.slice(1)}</h2>
+          <h2>{monthName(now)}</h2>
           {month.length === 0 && <p class="lead">{t.nothing}</p>}
           <TaskRows tasks={month} where />
           {later.length > 0 && <h2>{t.later}</h2>}
           <TaskRows tasks={later} where />
+          {/* To open and say what it cost, or to add a photo. */}
+          {today.length > 0 && <h2>{t.doneToday}</h2>}
+          <EntryRows entries={today} where />
         </>
       )}
-      {/* To open and say what it cost, or to add a photo. */}
-      {today.length > 0 && <h2>{t.doneToday}</h2>}
-      <EntryRows entries={today} where />
     </Around>
   );
 }

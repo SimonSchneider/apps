@@ -102,9 +102,30 @@ export interface Words {
       all: string;
       toSend: (n: number) => string;
       toFetch: (n: number) => string;
-      /** What signing out would lose: "2 photos". */
+      /** What signing out would lose: "2 files", which are photos and manuals. */
       unsent: (n: number) => string;
     };
+  };
+  manuals: {
+    title: string;
+    text: string;
+    add: string;
+    /** What a manual is called that has no name. */
+    untitled: string;
+    notPdf: string;
+    tooLarge: string;
+    noRoom: string;
+    opening: string;
+    notHere: string;
+    failed: string;
+    pageFailed: string;
+    /** "Page 12 of 96", for where someone is in it. */
+    page: (n: number, of: number) => string;
+    /** What a page is called: "Page 12". */
+    pageNumber: (n: number) => string;
+    editing: string;
+    copy: string;
+    delete: string;
   };
   guides: {
     title: string;
@@ -131,6 +152,9 @@ export interface Words {
     /** "3 of 8 done". */
     done: (n: number, of: number) => string;
     allDone: string;
+    /** What finishing a guide says, and the button for it if that wasn't written by itself. */
+    logged: (name: string) => string;
+    log: string;
     startOver: string;
     startedOver: string;
     /** What the round button of a box is called: "Step 3 is done". */
@@ -222,6 +246,14 @@ export interface Words {
     later: string;
     nothing: string;
     doneToday: string;
+    /** The year at a glance: its buttons, and what the two marks mean. */
+    yearBefore: string;
+    yearAfter: string;
+    marks: { done: string; expected: string };
+    /** "7 to do · 3 done", for a month or for the year. */
+    counts: (expected: number, done: number) => string;
+    nothingIn: string;
+    everything: string;
     /** For the whole property: "2 late", "3 more this month". */
     countLate: (n: number) => string;
     countMonth: (n: number) => string;
@@ -279,6 +311,7 @@ export interface Words {
     costWrong: string;
     about: string;
     task: string;
+    guide: string;
     all: string;
     seeAll: string;
     /** "6 entries". */

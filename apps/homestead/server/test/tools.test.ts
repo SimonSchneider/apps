@@ -93,10 +93,15 @@ test("an agent deletes a place with all that's in it", async () => {
   const [house, barn] = await places({ name: "House" }, { name: "Barn", facts: [{ label: "Roof", value: "2019" }] });
   const [hall] = await places({ name: "Hall", inside: house!.id });
   const [pump] = await things({ name: "Pump", place: hall!.id, facts: [{ label: "Filter", value: "G4" }] });
-  await anna.sync(anna.write("file", property, "file-aaaaaa", { about: pump!.id, upload: "upload-aaaa", name: "The plate", format: "image/jpeg", createdAt: 1 }));
+  await anna.sync(
+    anna.write("file", property, "file-aaaaaa", { about: pump!.id, upload: "upload-aaaa", name: "The plate", format: "image/jpeg", createdAt: 1 }),
+    anna.write("file", property, "file-bbbbbb", { about: pump!.id, upload: "upload-bbbb", name: "Installation", format: "application/pdf", createdAt: 2 }),
+  );
+  const { found } = await anna.use<{ found: { photos: string[]; manuals: object[] }[] }>("read_details", { ids: [pump!.id] });
+  assert.deepEqual([found[0]!.photos, found[0]!.manuals], [["The plate"], [{ id: "file-bbbbbb", name: "Installation" }]]);
   await assert.rejects(use("delete_items", { ids: [house!.id, "no-such-id"] }), /Nothing was deleted/);
   assert.deepEqual(await use("delete_items", { ids: [pump!.id, house!.id, barn!.facts[0]!.id] }), {
-    deleted: { places: ["House", "Hall"], things: ["Pump"], contacts: [], guides: [], facts: ["Filter", "Roof"], tasks: [], log: [], reports: 0, photos: 1 },
+    deleted: { places: ["House", "Hall"], things: ["Pump"], contacts: [], guides: [], facts: ["Filter", "Roof"], tasks: [], log: [], reports: 0, photos: 1, manuals: 1 },
   });
   assert.deepEqual(names((await read()).places), [["Barn"]]);
   const { entities } = await anna.backup<{ entities: { type: string }[] }>();
@@ -171,15 +176,24 @@ test("an agent writes a guide, changes it and ticks it off", async () => {
 
   // A photo that someone put in stays.
   const shown = `${changed!.text}\n\n![The cock](file:file-aaaaaa)`;
-  await anna.sync(anna.write("file", property, "file-aaaaaa", { about: id, upload: "upload-aaaa", format: "image/jpeg" }), anna.write("guide", property, id, { text: shown }));
+  await anna.sync(
+    anna.write("file", property, "file-aaaaaa", { about: id, upload: "upload-aaaa", format: "image/jpeg" }),
+    anna.write("file", property, "file-bbbbbb", { about: pump!.id, upload: "upload-bbbb", name: "Installation", format: "application/pdf" }),
+    anna.write("guide", property, id, { text: shown }),
+  );
   const { version } = await readAll(id);
   for (const [wrong, why] of [
     ["No photo", /would delete photos/],
     ["", /all of the text/],
     [`${shown}\n![x](file:other)`, /Only the user can add photos/],
+    [`${shown}\n![x](file:file-bbbbbb)`, /Only the user can add photos/],
     [`${shown}\n**[x](thing:no-such-id)**`, /no thing with that id/],
   ] as const) await assert.rejects(guides({ id, text: wrong, version }), why);
   assert.equal((await readAll(id)).text, shown);
+  // A manual can be linked to, with its id from read_details.
+  const [linked] = await guides({ id, text: `${shown}\n\nSee [the manual](file:file-bbbbbb).`, version });
+  assert.match(linked!.text, /file:file-bbbbbb/);
+  await guides({ id, text: shown, version: linked!.version });
   // Without the text, it takes no version. What it links to can go, and it can still be changed.
   await guides({ id, name: "Closing for winter" });
   await use("delete_items", { ids: [pump!.id] });

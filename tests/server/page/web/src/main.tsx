@@ -1,5 +1,6 @@
-// The page of the test's web app. It only has a worker to ask, which
-// web.test.ts does from a browser.
+// The page of the test's web app. It has a worker to ask, and a part that it
+// only loads when it's asked for, which web.test.ts does from a browser.
+import { part } from "platform/updates.ts";
 import { startWork } from "platform/worker.ts";
 import type { Answer, Question } from "./worker.ts";
 
@@ -14,6 +15,8 @@ interface Asked {
 declare global {
   interface Window {
     ask(question: Question): Promise<Asked>;
+    /** The version of the part that's loaded late. */
+    later(): Promise<number>;
   }
 }
 
@@ -36,3 +39,5 @@ window.ask = async (question) => {
   if (cancelled) await new Promise((wait) => setTimeout(wait, 200));
   return { answers, finished, late };
 };
+
+window.later = async () => (await part(() => import("./later.ts"))).VERSION;

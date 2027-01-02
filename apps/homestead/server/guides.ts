@@ -54,7 +54,12 @@ function checkText(data: Store, guide: Guide, text: string, before: string): voi
   const old = new Set(addressesIn(before));
   for (const address of addressesIn(text)) {
     const to = old.has(address) ? undefined : readAddress(address);
-    if (to?.kind === "file") throw new Problem("Only the user can add photos to a guide, in the app.");
+    if (to?.kind === "file") {
+      // A manual can be linked to. A photo is only shown, and only the user can add one.
+      const file = data.get("file", to.id);
+      if (file?.scope === guide.scope && file.format === "application/pdf" && !photosIn(text).includes(to.id)) continue;
+      throw new Problem("Only the user can add photos to a guide, in the app. A link to a manual is [its name](file:<id>), with its id from read_details.");
+    }
     if (to && data.get(to.kind, to.id)?.scope !== guide.scope) throw new Problem(`The text links to ${address}, but there's no ${to.kind} with that id in this property.`);
   }
   const left = new Set(photosIn(text));

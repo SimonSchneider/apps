@@ -5,6 +5,7 @@
 // Which boxes are ticked isn't in the text. It's the round of doing the guide
 // that's under way, with a `tick` for each, so that ticking never changes what
 // someone else is writing.
+import { today } from "platform/days.ts";
 import { hash } from "platform/hash.ts";
 import { inlineOf, itemsOf, plainText, readMarkdown, type Block } from "platform/markdown.ts";
 import { byPosition } from "platform/order.ts";
@@ -22,7 +23,8 @@ export type Contact = Row<"contact">;
 
 /**
  * What a guide's text can link to, by its id: [the pump](thing:<id>). A photo
- * is ![what it shows](file:<id>), of a `file` that's about the guide.
+ * is ![what it shows](file:<id>), of a `file` that's about the guide, and a
+ * link to a `file` that's a manual opens it: [the manual](file:<id>).
  */
 export const LINKED = ["place", "thing", "guide", "contact"] as const;
 export type Linked = (typeof LINKED)[number];
@@ -157,6 +159,12 @@ export function setTick(store: Store, guide: Guide, box: string, done: boolean, 
   if (isTicked(tick) === done) return;
   if (done) store.put("tick", tickId(id, box), scope, { guide: id, item: box, doneAt: now });
   else store.update(tick!, { doneAt: null });
+}
+
+/** The day of the first tick of the round that's under way, or undefined if nothing is ticked. */
+export function began(store: Store, guide: Guide): string | undefined {
+  const times = store.all("tick", guide.scope).flatMap((tick) => (tick.guide === guide.id && tick.doneAt !== null ? [tick.doneAt] : []));
+  return times.length > 0 ? today(new Date(Math.min(...times))) : undefined;
 }
 
 /** Ends the round, so that the next one starts with nothing ticked. Returns a way to take that back. */

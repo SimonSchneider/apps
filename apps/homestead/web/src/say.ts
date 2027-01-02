@@ -48,3 +48,9 @@ export const cost = (amount: number, currency: string): string =>
 
 /** For the middle of a line, where "Every month" starts with a small letter. */
 export const inLine = (text: string): string => text.charAt(0).toLocaleLowerCase(words.locale) + text.slice(1);
+
+/** "March", of "2027-03" or a day in it. */
+export function monthName(month: string): string {
+  const name = formatDay(`${month.slice(0, 7)}-01`, words.locale, { month: "long" });
+  return name.charAt(0).toLocaleUpperCase(words.locale) + name.slice(1);
+}
