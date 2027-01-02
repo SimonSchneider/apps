@@ -6,13 +6,16 @@ Everything about a property with several buildings in one place, for those who l
 - **Things** are what's worth knowing about, such as the heat pump or the mower: make, model, serial number, when it was bought and how long its warranty lasts.
 - **Good to know** are lines of your own on a thing or a place, such as the size of a filter or the code of a paint.
 - **Photos** of a thing or a place, such as the rating plate or where the valve is. Every device keeps all of them, so they're there without a connection, also on a screen that it never opened.
-- **Guides** say how something is done: closing for winter, lighting the stove. A guide can be a short list of steps, or a text of your own with headings, lists, photos and links to the things, places, contacts and other guides that it's about. Tick the steps off while doing it, and everyone in the property sees how far it's come. It's written in [Markdown](#writing-a-guide), with buttons for what's awkward to type.
+- **Manuals** of a thing or a place, and drawings and other papers, as PDFs of up to 25 MB. They're read in the app, page under page, and every device keeps them like the photos. "Save a copy" gives the file itself, to print or send on.
+- **Guides** say how something is done: closing for winter, lighting the stove. A guide can be a short list of steps, or a text of your own with headings, lists, photos and links to the things, places, contacts, manuals and other guides that it's about. Tick the steps off while doing it, and everyone in the property sees how far it's come. It's written in [Markdown](#writing-a-guide), with buttons for what's awkward to type.
 - **The map** draws the buildings as a model from their measurements: how long, wide and high they are, the kind of roof, doors, windows and chimneys, and where they stand. Water, grass, paths and trees go around them. Tap a building to open it, and turn the map to see it from another side. In a wide window it stays next to what's open.
 - **Contacts** are who to call, such as the plumber, with a button that calls them.
 - **AI assistants** such as Claude can [fill in your property](#let-an-assistant-fill-it-in), if you let them.
 - It's in **English and Swedish**. It follows the phone's language, and Account has the choice.
 
-Manuals, upkeep, search and floor plans are on their way.
+Upkeep, search and floor plans are on their way.
+
+A few PDFs don't look right yet: scans in the formats JBIG2 and JPEG 2000 come out without their pictures, and text in a font that the PDF doesn't carry is shown in another one. Save a copy and open it in another app.
 
 ## Writing a guide
 
@@ -40,7 +43,7 @@ What's ticked isn't in the text. It stays with a step when lines move or others 
 
 ## Let an assistant fill it in
 
-Homestead is an [MCP](https://modelcontextprotocol.io) server, so you can tell an AI assistant what's on your property and have it write that down: places, things, what's good to know about them, and contacts. It can also answer questions about what's there, and change and delete it. It can't read or change guides, see or add photos, or share or delete a property. It takes an account.
+Homestead is an [MCP](https://modelcontextprotocol.io) server, so you can tell an AI assistant what's on your property and have it write that down: places, things, what's good to know about them, and contacts. It can also answer questions about what's there, and change and delete it. It sees what the photos and manuals of something are called, but not what's in them. It can't read or change guides, add photos or manuals, or share or delete a property. It takes an account.
 
 Under Account, then AI assistants, is the address to add in the assistant, as a custom connector. In Claude that's under Settings, then Connectors. Homestead then asks you to allow it. What the assistant reads goes to whoever runs it. The same place shows what's connected, and lets you remove it. What it changes can't be undone, so save a file first if it's going to change a lot.
 
@@ -48,7 +51,7 @@ Under Account, then AI assistants, is the address to add in the assistant, as a 
 
 GitHub deploys it with the other apps, see [Deploying](../../README.md#deploying). Then open its address, choose "Sign in", and create the first account with the setup code. Others get in with an invitation to a property.
 
-Photos are in a bucket in R2 called `homestead-files`, which deploying makes. So the account needs R2, and the token to deploy with may edit it, as the template "Edit Cloudflare Workers" lets it.
+Photos and manuals are in a bucket in R2 called `homestead-files`, which deploying makes. So the account needs R2, and the token to deploy with may edit it, as the template "Edit Cloudflare Workers" lets it.
 
 If you lose every passkey, set a variable `HOMESTEAD_RECOVER` to the name of the account. A link that lets you add a new one shows up in the Worker's logs. Remove the variable afterwards.
 
@@ -76,15 +79,15 @@ Then point a reverse proxy at port 8080.
 | `HOMESTEAD_OIDC_ISSUER` | Address of an OpenID Connect provider, to use instead of passkeys or next to them. Its callback URL is `/auth/callback`. | |
 | `HOMESTEAD_OIDC_CLIENT_ID`, `HOMESTEAD_OIDC_CLIENT_SECRET` | | |
 | `HOMESTEAD_DB` | Database file | `homestead.db`, in Docker `/data/homestead.db` |
-| `HOMESTEAD_FILES` | Folder for photos | next to the database: `homestead-files`, in Docker `/data/homestead-files` |
+| `HOMESTEAD_FILES` | Folder for photos and manuals | next to the database: `homestead-files`, in Docker `/data/homestead-files` |
 | `HOMESTEAD_ADDR` | Address to listen on | `:8080` |
 | `HOMESTEAD_SESSION_TTL` | How long a device stays signed in | `2160h` (90 days) |
 
 The secrets can be read from files instead, with `_FILE` after the name.
 
 - **Lost every passkey?** `docker exec homestead /homestead recover Anna` prints a link that lets Anna add a new one.
-- **Back up your own properties** from anywhere with a token from the account page. [The script](../../README.md#back-up) does it for all apps. The account page can also save them in a file, photos and all, without a token or an account, and opens both kinds.
-- **Back up** the whole server with `docker exec homestead /homestead backup /data/backup.db`. Don't copy the live file. Photos aren't in the database: copy the folder `/data/homestead-files` as it is, after the database. A photo never changes once it's there.
+- **Back up your own properties** from anywhere with a token from the account page. [The script](../../README.md#back-up) does it for all apps. The account page can also save them in a file, photos, manuals and all, without a token or an account, and opens both kinds.
+- **Back up** the whole server with `docker exec homestead /homestead backup /data/backup.db`. Don't copy the live file. Photos and manuals aren't in the database: copy the folder `/data/homestead-files` as it is, after the database. A file there never changes.
 
 ## Develop
 

@@ -8,6 +8,7 @@ import { byName, inOrder, kindOf, mayHold, wayTo, type Place, type Thing } from 
 import { maxLength } from "../schema.ts";
 import { words } from "../words.ts";
 import { useApp, useStore } from "./context.tsx";
+import { manualUrl, PDF } from "./manuals.tsx";
 import { Icon } from "./widgets.tsx";
 
 export const placeUrl = (place: Pick<Place, "id" | "scope">): string => `/p/${place.scope}/places/${place.id}`;
@@ -15,8 +16,12 @@ export const thingUrl = (thing: Pick<Thing, "id" | "scope">): string => `/p/${th
 export const guideUrl = (guide: Pick<Guide, "id" | "scope">): string => `/p/${guide.scope}/guides/${guide.id}`;
 export const contactUrl = (contact: Pick<Contact, "id" | "scope">): string => `/p/${contact.scope}/contacts/${contact.id}`;
 
-/** Where something that a guide's text links to is opened, if it's on the property. */
-export function linkedUrl(store: Store, scope: string, kind: Linked, id: string): string | undefined {
+/** Where something that a guide's text links to is opened, if it's on the property. Of files, that's a manual. */
+export function linkedUrl(store: Store, scope: string, kind: Linked | "file", id: string): string | undefined {
+  if (kind === "file") {
+    const file = store.get("file", id);
+    return file?.scope === scope && file.format === PDF ? manualUrl(file) : undefined;
+  }
   const row = store.get(kind, id);
   return row?.scope === scope ? { place: placeUrl, thing: thingUrl, guide: guideUrl, contact: contactUrl }[kind](row) : undefined;
 }

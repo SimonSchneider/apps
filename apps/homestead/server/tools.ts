@@ -6,7 +6,7 @@ import type { Row, Store } from "platform/sync/store.ts";
 import { about, byName, inOrder, kindOf, mayHold, parentOf, unplaced, wayTo, withAllInPlace, type Place, type Thing } from "../web/src/places.ts";
 import { maxLength } from "../web/src/schema.ts";
 
-const instructions = `Homestead is the binder of a property, such as a house with its outbuildings and land: what's there, how it works and who to call. These tools read the properties that the user can see, and add to, change and delete what's in them. They can't read or change guides, add or show photos, or share or delete a property: the user does that in the app.
+const instructions = `Homestead is the binder of a property, such as a house with its outbuildings and land: what's there, how it works and who to call. These tools read the properties that the user can see, and add to, change and delete what's in them. They can't read or change guides, add or show photos and manuals, or share or delete a property: the user does that in the app.
 
 - A place is a building, a room or an area outdoors. Places are in places: rooms in their building.
 - A thing is something worth knowing about, such as the heat pump, the stove or the main valve. It's in a place, the innermost one that's known.
@@ -111,6 +111,10 @@ function readProperty(data: Store, id: string) {
   };
 }
 
+/** A file is a photo, or else a manual, which is a PDF. */
+const isPhoto = (file: Row<"file">): boolean => file.format.startsWith("image/");
+const named = (as: string, files: Row<"file">[]) => (files.length > 0 ? { [as]: files.map((f) => f.name) } : {});
+
 /** All there is to know about a place or a thing. */
 function show(data: Store, row: Place | Thing) {
   const { id, scope, name, note } = row;
@@ -130,7 +134,8 @@ function show(data: Store, row: Place | Thing) {
       : filled({ make: row.make, model: row.model, serial: row.serial, bought: row.bought, warranty_until: row.warrantyUntil })),
     ...filled({ note }),
     facts: inOrder(facts).map((f) => ({ id: f.id, label: f.label, value: f.value })),
-    ...(files.length > 0 && { photos: inOrder(files).map((f) => f.name) }),
+    ...named("photos", inOrder(files.filter(isPhoto))),
+    ...named("manuals", inOrder(files.filter((f) => !isPhoto(f)))),
     ...(contacts.length > 0 && { contacts: contacts.map((c) => ({ id: c.id, name: c.name, ...filled({ role: c.role }) })) }),
   };
 }
@@ -281,7 +286,8 @@ function deleteItems(data: Store, scope: string, ids: string[]) {
   const all = [openings, files, facts, contacts, things, places];
   for (const rows of all) for (const row of rows.values()) data.remove(row);
   const names = (rows: Map<string, { name: string }>) => [...rows.values()].map((row) => row.name);
-  return { deleted: { places: names(places), things: names(things), contacts: names(contacts), facts: [...facts.values()].map((f) => f.label), photos: files.size } };
+  const gone = [...files.values()];
+  return { deleted: { places: names(places), things: names(things), contacts: names(contacts), facts: [...facts.values()].map((f) => f.label), photos: gone.filter(isPhoto).length, manuals: gone.length - gone.filter(isPhoto).length } };
 }
 
 // Describing
@@ -323,7 +329,7 @@ export const tools: Tools = {
       name: "read_details",
       title: "Read places and things",
       readOnly: true,
-      description: "All there is to know about places and things: facts, notes, serial numbers, warranties, what their photos show and who looks after them. Read several at once rather than one by one.",
+      description: "All there is to know about places and things: facts, notes, serial numbers, warranties, what their photos show, which manuals they have and who looks after them. Read several at once rather than one by one.",
       input: object({ ids: { type: "array", minItems: 1, maxItems: 100, items: { type: "string" }, description: "Ids of places and things, from read_property" } }, ["ids"]),
       call: ({ data }, { ids }: { ids: string[] }) => readDetails(data, ids),
     },
@@ -411,7 +417,7 @@ export const tools: Tools = {
       name: "delete_items",
       title: "Delete places, things, contacts or facts",
       destructive: true,
-      description: "Deletes them for everyone, all or none of them. A place goes with every place and thing in it, and places and things with their facts and photos. You can't undo it. Returns what was deleted.",
+      description: "Deletes them for everyone, all or none of them. A place goes with every place and thing in it, and places and things with their facts, photos and manuals. You can't undo it. Returns what was deleted.",
       input: object({ property, ids: { type: "array", minItems: 1, maxItems: 100, items: { type: "string" } } }, ["property", "ids"]),
       call: ({ data }, args: { property: string; ids: string[] }) => deleteItems(data, args.property, args.ids),
     },

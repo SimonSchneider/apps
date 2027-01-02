@@ -101,9 +101,30 @@ export interface Words {
       all: string;
       toSend: (n: number) => string;
       toFetch: (n: number) => string;
-      /** What signing out would lose: "2 photos". */
+      /** What signing out would lose: "2 files", which are photos and manuals. */
       unsent: (n: number) => string;
     };
+  };
+  manuals: {
+    title: string;
+    text: string;
+    add: string;
+    /** What a manual is called that has no name. */
+    untitled: string;
+    notPdf: string;
+    tooLarge: string;
+    noRoom: string;
+    opening: string;
+    notHere: string;
+    failed: string;
+    pageFailed: string;
+    /** "Page 12 of 96", for where someone is in it. */
+    page: (n: number, of: number) => string;
+    /** What a page is called: "Page 12". */
+    pageNumber: (n: number) => string;
+    editing: string;
+    copy: string;
+    delete: string;
   };
   guides: {
     title: string;

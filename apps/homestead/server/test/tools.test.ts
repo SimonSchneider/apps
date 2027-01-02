@@ -93,10 +93,15 @@ test("an agent deletes a place with all that's in it", async () => {
   const [house, barn] = await places({ name: "House" }, { name: "Barn", facts: [{ label: "Roof", value: "2019" }] });
   const [hall] = await places({ name: "Hall", inside: house!.id });
   const [pump] = await things({ name: "Pump", place: hall!.id, facts: [{ label: "Filter", value: "G4" }] });
-  await anna.sync(anna.write("file", property, "file-aaaaaa", { about: pump!.id, upload: "upload-aaaa", name: "The plate", format: "image/jpeg", createdAt: 1 }));
+  await anna.sync(
+    anna.write("file", property, "file-aaaaaa", { about: pump!.id, upload: "upload-aaaa", name: "The plate", format: "image/jpeg", createdAt: 1 }),
+    anna.write("file", property, "file-bbbbbb", { about: pump!.id, upload: "upload-bbbb", name: "Installation", format: "application/pdf", createdAt: 2 }),
+  );
+  const { found } = await anna.use<{ found: { photos: string[]; manuals: string[] }[] }>("read_details", { ids: [pump!.id] });
+  assert.deepEqual([found[0]!.photos, found[0]!.manuals], [["The plate"], ["Installation"]]);
   await assert.rejects(use("delete_items", { ids: [house!.id, "no-such-id"] }), /Nothing was deleted/);
   assert.deepEqual(await use("delete_items", { ids: [pump!.id, house!.id, barn!.facts[0]!.id] }), {
-    deleted: { places: ["House", "Hall"], things: ["Pump"], contacts: [], facts: ["Filter", "Roof"], photos: 1 },
+    deleted: { places: ["House", "Hall"], things: ["Pump"], contacts: [], facts: ["Filter", "Roof"], photos: 1, manuals: 1 },
   });
   assert.deepEqual(names((await read()).places), [["Barn"]]);
   const { entities } = await anna.backup<{ entities: { type: string }[] }>();

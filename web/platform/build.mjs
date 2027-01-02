@@ -4,6 +4,9 @@
 //
 // An app with web/src/worker.ts gets a second script, which platform/worker.ts
 // starts as a Web Worker.
+//
+// What an app takes in with import() is a script of its own, which the page
+// only loads when it gets there. That's for what's large and seldom needed.
 import { createHash } from "node:crypto";
 import { access, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
@@ -34,12 +37,16 @@ const result = await build({
   ...hashed,
   entryPoints: { app: join(root, "src/main.tsx"), style: join(root, "src/style.css") },
   format: "esm",
+  splitting: true,
+  chunkNames: "[name]-[hash]",
   jsx: "automatic",
   jsxImportSource: "preact",
   ...(worker && { define: { WORKER_SCRIPT: JSON.stringify(worker) } }),
 });
-const outputs = built(result);
-const only = (ext) => outputs.find((f) => f.endsWith(ext));
+const outputs = built(result).filter((f) => !f.endsWith(".map"));
+// The page starts with the first of these, which loads the others.
+const started = Object.entries(result.metafile.outputs).find(([, output]) => output.entryPoint?.endsWith("src/main.tsx"));
+const only = (ext) => (ext === ".js" ? `/assets/${basename(started[0])}` : outputs.find((f) => f.endsWith(ext)));
 
 // Without these, an installed app has no icon, and nothing else notices.
 const { icons } = JSON.parse(await readFile(join(dist, "manifest.webmanifest"), "utf8"));
@@ -50,7 +57,7 @@ const html = await readFile(join(dist, "index.html"), "utf8");
 await writeFile(join(dist, "index.html"), html.replace("%CSS%", only(".css")).replace("%JS%", only(".js")));
 
 // The service worker's version covers every file, so any change replaces its cache.
-const files = [...(await readdir(join(root, "static"))).map((f) => `/${f}`), only(".js"), only(".css"), ...(worker ? [worker] : [])].sort();
+const files = [...(await readdir(join(root, "static"))).map((f) => `/${f}`), ...outputs, ...(worker ? [worker] : [])].sort();
 const hash = createHash("sha256");
 for (const f of files) hash.update(f).update(await readFile(join(dist, f)));
 await build({

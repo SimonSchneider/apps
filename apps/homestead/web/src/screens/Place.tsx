@@ -5,6 +5,7 @@ import { useStore } from "../ui/context.tsx";
 import { ContactSheet, GuideSheet, PlaceSheet, ThingSheet } from "../ui/forms.tsx";
 import { PropertyMap, usePlot } from "../ui/map.tsx";
 import { Facts, Note, PlaceRows, placeUrl, Related, ThingRows } from "../ui/parts.tsx";
+import { Manuals } from "../ui/manuals.tsx";
 import { Photos } from "../ui/photos.tsx";
 import { Icon, Screen } from "../ui/widgets.tsx";
 import { words } from "../words.ts";
@@ -62,6 +63,7 @@ export function Place({ property, id }: { property: string; id: string }) {
       )}
       <Facts about={id} scope={property} />
       <Photos about={id} scope={property} />
+      <Manuals about={id} scope={property} />
       <Note key={id} row={place} />
       <Related about={id} scope={property} onNew={setSheet} />
       {sheet === "place" && <PlaceSheet scope={property} inside={id} onClose={close} />}

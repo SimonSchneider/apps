@@ -19,11 +19,12 @@ export const files: FilesTest = {
     store.create("fact", property, { about: pump, label: "Filter", value: "G4, 250 × 300 mm", createdAt: 4 });
     store.create("fact", property, { about: house, label: "Wall paint", value: "Falu red", createdAt: 5 });
     store.create("file", property, { about: pump, upload: "11111111-2222-4333-8444-555555555555", name: "The rating plate", format: "image/jpeg", createdAt: 9 });
+    const manual = store.create("file", property, { about: pump, upload: "33333333-4444-4555-8666-777777777777", name: "Installation and care", format: "application/pdf", createdAt: 13 });
     const karin = store.create("contact", property, { name: "Karin Berg", role: "Plumber", phone: "070-123 45 67", email: "karin@example.com", about: pump, note: "Installed it", createdAt: 8 });
     // A guide's text links to what's on the property, which is something else in a copy.
     const winter = store.create("guide", property, { name: "Closing for winter", about: house, occasion: "Winter", createdAt: 6 });
     const valve = store.create("file", property, { about: winter, upload: "22222222-3333-4444-8555-666666666666", format: "image/jpeg", createdAt: 10 });
-    const text = `## Water\n- [ ] Close the main valve in the [hall](place:${hall})\n  ![the valve](file:${valve})\n- [ ] Set the [heat pump](thing:${pump}) to 8°\n\nCall [Karin](contact:${karin}) if it leaks.`;
+    const text = `## Water\n- [ ] Close the main valve in the [hall](place:${hall})\n  ![the valve](file:${valve})\n- [ ] Set the [heat pump](thing:${pump}) to 8°\n\nCall [Karin](contact:${karin}) if it leaks. The [manual](file:${manual}) has more.`;
     store.update(store.get("guide", winter)!, { text });
     setTick(store, store.get("guide", winter)!, "close the main valve in the hall the valve", true, 7);
     // One from before guides had a text.

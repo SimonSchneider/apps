@@ -19,7 +19,8 @@ export type Contact = Row<"contact">;
 
 /**
  * What a guide's text can link to, by its id: [the pump](thing:<id>). A photo
- * is ![what it shows](file:<id>), of a `file` that's about the guide.
+ * is ![what it shows](file:<id>), of a `file` that's about the guide, and a
+ * link to a `file` that's a manual opens it: [the manual](file:<id>).
  */
 export const LINKED = ["place", "thing", "guide", "contact"] as const;
 export type Linked = (typeof LINKED)[number];
