@@ -30,7 +30,7 @@ export function Overview() {
     return (
       <main class="page">
         <h1>Nothing logged yet</h1>
-        <p class="lead">{wide ? `Start a workout here or on your phone, add one you did earlier, or import a backup. ${later}` : later}</p>
+        <p class="lead">{wide ? `Start a workout here or on your phone, add one you did earlier, or import a backup under Account. ${later}` : later}</p>
         {wide && (
           <button type="button" class="button" onClick={() => show(<AddPastWorkout />)}>
             Add a past workout

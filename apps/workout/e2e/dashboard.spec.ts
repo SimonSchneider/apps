@@ -4,9 +4,21 @@ import { backup, importFile, logSet, start, WIDE } from "./helpers.ts";
 test.describe("on a computer", () => {
   test.use(WIDE);
   test.beforeEach(async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/account");
     await importFile(page, { app: "workout", version: 1, records: backup(5) });
     await expect(page.getByText("Imported 21 records")).toBeVisible();
+    await page.getByRole("link", { name: "Overview" }).click();
+  });
+
+  test("the sidebar has the account at the bottom, and nothing about backups", async ({ page }) => {
+    const side = page.getByRole("complementary");
+    await expect(side.getByRole("button", { name: /backup/ })).toHaveCount(0);
+    const account = side.getByRole("link", { name: "Account" });
+    const box = (await account.boundingBox())!;
+    expect(box.y + box.height).toBeGreaterThan(WIDE.viewport.height - 40);
+    await account.click();
+    await expect(page.getByRole("button", { name: "Export backup" })).toBeVisible();
+    await expect(account).toHaveAttribute("aria-current", "page");
   });
 
   test("sets are edited in a table", async ({ page }) => {
