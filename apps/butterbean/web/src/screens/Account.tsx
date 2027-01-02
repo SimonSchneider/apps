@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import { Account as Shared, AccountRow } from "platform/ui/account.tsx";
 import { useApp } from "../ui/context.tsx";
 import { useWaitingPhotos } from "../ui/photo.tsx";
-import { count } from "../ui/widgets.tsx";
+import { count, Credit } from "../ui/widgets.tsx";
 import { AtHome } from "./AtHome.tsx";
 
 export function Account() {
@@ -28,6 +28,7 @@ export function Account() {
         </>
       }
     >
+      <Credit />
       {atHome && <AtHome always onClose={() => setAtHome(false)} />}
     </Shared>
   );

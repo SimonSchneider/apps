@@ -6,7 +6,7 @@ import type { Offer } from "../offers/offers.ts";
 import type { Row } from "platform/sync/store.ts";
 import { useApp, useOffers, useStore } from "../ui/context.tsx";
 import { OfferPicture } from "../ui/offer-picture.tsx";
-import { Credit, Icon, Screen } from "../ui/widgets.tsx";
+import { Icon, Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
 
 /** Whether the server has yet to read this store's offers. Asks again for a minute, as it may be doing that right now. */
@@ -112,7 +112,6 @@ export function Offers(props: { list: string; shop: string }) {
             </section>
           ),
       )}
-      {all.length > 0 && status?.credit && <Credit />}
     </Screen>
   );
 }

@@ -302,10 +302,10 @@ export function count(n: number, noun: string): string {
   return `${n} ${noun}${n === 1 ? "" : "s"}`;
 }
 
-/** Primat's terms ask for this wherever its prices show. */
+/** Where prices come from. It's only under Account, to keep it out of the way. */
 export function Credit() {
   return (
-    <p class="hint credit">
+    <p class="hint">
       Prisdata från{" "}
       <a href="https://primat.nu" target="_blank" rel="noreferrer">
         primat.nu
