@@ -215,6 +215,8 @@ export interface Words {
     size: (length: string, width: string) => string;
     notYet: string;
     text: string;
+    /** Leads to where people connect one. */
+    assistant: string;
     put: string;
     takeOff: string;
     off: (name: string) => string;

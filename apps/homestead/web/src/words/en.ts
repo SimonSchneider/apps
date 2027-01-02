@@ -201,6 +201,7 @@ export const en: Words = {
     size: (length, width) => `${length} × ${width} m`,
     notYet: "Not on the map yet",
     text: "The map draws the building from its measurements. Rough ones are fine, and you can change them at any time.",
+    assistant: "Or let an AI assistant draw it",
     put: "Put it on the map",
     takeOff: "Take it off the map",
     off: (name) => `${name} is off the map`,
