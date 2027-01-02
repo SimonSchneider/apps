@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useEffect } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { useApp, useStore } from "./context.tsx";
 import { englishBanner } from "platform/english.tsx";
 import { swedishBanner } from "platform/swedish.tsx";
@@ -9,12 +9,29 @@ import { Dialog } from "platform/ui/dialog.tsx";
 import { BackLink } from "platform/ui/router.tsx";
 import { words } from "../words.ts";
 
+const WIDE = "(min-width: 64rem)";
+
+/** Whether the window has room for two things next to each other. */
+export function useWide(): boolean {
+  const [wide, setWide] = useState(() => matchMedia(WIDE).matches);
+  useEffect(() => {
+    const query = matchMedia(WIDE);
+    const update = () => setWide(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return wide;
+}
+
 export function Screen(props: {
   title: string;
   back?: string;
   action?: ComponentChildren;
+  /** What's next to the screen in a wide window, such as the map. Elsewhere it doesn't show. */
+  beside?: ComponentChildren;
   children: ComponentChildren;
 }) {
+  const wide = useWide();
   useEffect(() => {
     document.title = props.title === "Homestead" ? props.title : `${props.title} · Homestead`;
   }, [props.title]);
@@ -31,7 +48,14 @@ export function Screen(props: {
         <AccountLink class="icon-button" />
       </header>
       <SyncBanner />
-      <main>{props.children}</main>
+      {wide && props.beside ? (
+        <main class="two">
+          <div class="beside">{props.beside}</div>
+          <div class="rest">{props.children}</div>
+        </main>
+      ) : (
+        <main>{props.children}</main>
+      )}
     </>
   );
 }
@@ -134,6 +158,8 @@ const icons = {
   camera: "M4 8h3.500l1.500-3h6l1.500 3H20v11H4zM12 16.500a3.500 3.500 0 100-7 3.500 3.500 0 000 7z",
   up: "M6 15l6-6 6 6",
   down: "M6 9l6 6 6-6",
+  map: "M3 6.500l6-2.500 6 2.500 6-2.500v13.500l-6 2.500-6-2.500-6 2.500zM9 4v13.500M15 6.500V20",
+  turn: "M4 12a8 8 0 0113.700-5.700L20 8.500M20 4v4.500h-4.500M20 12a8 8 0 01-13.700 5.700L4 15.500M4 20v-4.500h4.500",
 };
 
 export type IconName = keyof typeof icons;
