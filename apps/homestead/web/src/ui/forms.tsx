@@ -3,6 +3,7 @@ import { useState } from "preact/hooks";
 import { goBack, navigate } from "platform/ui/router.tsx";
 import { withItsOwn, type Contact, type Guide } from "../guides.ts";
 import { about, KINDS, kindOf, parentOf, withAllInPlace, type Kind, type Place, type Thing } from "../places.ts";
+import { afterMove, NO_SPOT } from "../plans.ts";
 import { maxLength } from "../schema.ts";
 import { words } from "../words.ts";
 import { useApp, useStore } from "./context.tsx";
@@ -38,7 +39,7 @@ export function PlaceSheet(props: { scope: string; inside: string | null; place?
 
   const save = () => {
     if (!name.trim()) return;
-    if (place) store.update(place, { name: name.trim(), kind, ...(inside !== place.inside && { inside }) });
+    if (place) store.update(place, { name: name.trim(), kind, ...(inside !== place.inside && { inside, ...afterMove(store.all("place", scope), place, inside) }) });
     else store.create("place", scope, { name: name.trim(), kind, inside, createdAt: Date.now() });
     props.onClose();
   };
@@ -108,7 +109,7 @@ export function ThingSheet(props: { scope: string; place: string | null; thing?:
     const written = { ...fields, name, make: fields.make.trim(), model: fields.model.trim(), serial: fields.serial.trim() };
     if (thing) {
       const changed = changedIn(written, thing);
-      if (Object.keys(changed).length > 0) store.update(thing, changed);
+      if (Object.keys(changed).length > 0) store.update(thing, { ...changed, ...("place" in changed && thing.x !== null && NO_SPOT) });
     } else store.create("thing", scope, { ...written, createdAt: Date.now() });
     props.onClose();
   };

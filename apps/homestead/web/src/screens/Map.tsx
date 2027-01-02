@@ -1,12 +1,13 @@
 import { useState } from "preact/hooks";
 import { Link } from "platform/ui/router.tsx";
 import { byName, kindOf } from "../places.ts";
+import { buildingOf, NO_SPOT, spotOf } from "../plans.ts";
 import { maxLength } from "../schema.ts";
 import { fewest, GROUND_KINDS, GROUNDS, groundOf, LIMITS, plotOf, writePoints, type GroundKind, type GroundShape, type Point } from "../shapes.ts";
 import { useApp, useStore } from "../ui/context.tsx";
-import { PropertyMap, usePlot } from "../ui/map.tsx";
+import { outdoorSpots, PropertyMap, usePlot } from "../ui/map.tsx";
 import { Choice, Measure } from "../ui/measures.tsx";
-import { PlaceChoice, placeUrl } from "../ui/parts.tsx";
+import { PlaceChoice, placeUrl, thingUrl } from "../ui/parts.tsx";
 import { plotBox, PlotPlan, squareOf } from "../ui/plan.tsx";
 import { Icon, Screen } from "../ui/widgets.tsx";
 import { words } from "../words.ts";
@@ -34,6 +35,10 @@ export function Map({ id }: { id: string }) {
   const building = plot.buildings.find((b) => b.place.id === selected);
   const ground = plot.ground.find((g) => g.id === selected);
   const waiting = byName(store.all("place", id).filter((p) => kindOf(p) === "building" && !plot.buildings.some((b) => b.place.id === p.id)), words.locale);
+  const places = store.all("place", id);
+  const spots = outdoorSpots(store, id);
+  const spot = spots.find((s) => s.thing.id === selected);
+  const loose = byName(store.all("thing", id).filter((thing) => !spotOf(places, thing) && !buildingOf(places, places.find((p) => p.id === thing.place))), words.locale);
   const select = (next: string | undefined) => {
     setSelected(next);
     setCorner(undefined);
@@ -63,6 +68,11 @@ export function Map({ id }: { id: string }) {
           select(place);
         }}
         onMoveGround={save}
+        spots={spots}
+        onMoveThing={(thing, [x, y]) => {
+          store.update(thing, { x, y });
+          select(thing.id);
+        }}
         onTap={adding && (([x, y]) => setAdding({ ...adding, points: [...adding.points, [Math.round(x * 10) / 10, Math.round(y * 10) / 10]] }))}
       >
         {(view) => {
@@ -91,7 +101,7 @@ export function Map({ id }: { id: string }) {
         </>
       ) : (
         <p class="lead under">
-          {t.drag} {t.square(squareOf(plotBox(plot)))}
+          {t.drag} {t.square(squareOf(plotBox(plot, false, spots)))}
         </p>
       )}
       {building && !adding && (
@@ -112,6 +122,26 @@ export function Map({ id }: { id: string }) {
           }}
         />
       )}
+      {spot && !adding && (
+        <section class="chosen">
+          <h3>
+            <Link href={thingUrl(spot.thing)}>{spot.thing.name}</Link>
+          </h3>
+          <div class="buttons more">
+            <button
+              type="button"
+              class="danger"
+              onClick={() => {
+                const { x, y, spotIn } = spot.thing;
+                store.update(spot.thing, NO_SPOT);
+                toast({ text: words.shape.off(spot.thing.name), action: { label: words.undo, run: () => store.update(store.get("thing", spot.thing.id) ?? spot.thing, { x, y, spotIn }) } });
+              }}
+            >
+              {words.shape.takeOff}
+            </button>
+          </div>
+        </section>
+      )}
       {!adding && (
         <>
           {waiting.length > 0 && (
@@ -130,6 +160,27 @@ export function Map({ id }: { id: string }) {
                   </li>
                 ))}
               </ul>
+            </>
+          )}
+          {loose.length > 0 && (
+            <>
+              <h2>{t.thingsLeft}</h2>
+              <div class="chips">
+                {loose.map((thing) => (
+                  <button
+                    key={thing.id}
+                    type="button"
+                    onClick={() => {
+                      const box = plotBox(plot, plot.buildings.length > 0);
+                      store.update(thing, { x: Math.round((box.x0 + box.x1) / 2), y: Math.round(box.y1 - 3), floor: null, spotIn: null });
+                      select(thing.id);
+                      scrollTo({ top: 0 });
+                    }}
+                  >
+                    <Icon name="plus" /> {thing.name}
+                  </button>
+                ))}
+              </div>
             </>
           )}
           <h2>{t.ground}</h2>
