@@ -139,6 +139,7 @@ export interface Words {
     all: string;
     about: string;
     wholeProperty: string;
+    guests: string;
     delete: string;
     /** "6 steps", for the boxes that a guide has to tick. */
     steps: (n: number) => string;
@@ -212,9 +213,12 @@ export interface Words {
     };
     /** On the paper with the code. */
     poster: { title: (property: string) => string; text: string };
+    guides: { title: string; none: string; nothing: string; choose: string };
     facts: { title: string; none: string; nothing: string; choose: string };
     contacts: { title: string; none: string; nothing: string; choose: string };
     done: string;
+    /** What guests reported, for those who take care of it. */
+    reports: { title: string; done: string; doneLabel: (text: string) => string; gone: string };
     /** What guests read themselves. */
     view: {
       title: (property: string) => string;
@@ -224,6 +228,7 @@ export interface Words {
       gone: { title: string; text: string };
       offline: string;
       again: string;
+      report: { open: string; text: string; hint: string; from: string; note: string; send: string; sent: string; failed: string; tooMany: string };
     };
   };
   /** As in "due today" and "12 days late". */

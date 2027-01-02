@@ -115,6 +115,22 @@ test("in a wide window the map stays next to what's open", async ({ browser }) =
   await expect(page.getByRole("heading", { name: "Main house", level: 1 })).toBeVisible();
 });
 
+test("what's late is marked on the map until it's done", async ({ page }) => {
+  const property = await newProperty(page, "The cottage");
+  await newPlace(page, "Main house");
+  await putOnMap(page);
+  await page.goBack();
+  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("dialog").getByLabel("Name").fill("Sweep the chimney");
+  await page.getByRole("dialog").getByLabel("First time").fill("2020-01-01");
+  await page.getByRole("button", { name: "Create task" }).click();
+  await page.goto(property);
+  await drawing(page).getByRole("link", { name: "Main house, 1 late" }).click();
+  await page.getByRole("button", { name: "Done: Sweep the chimney" }).click();
+  await page.goto(property);
+  await expect(drawing(page).getByRole("link", { name: "Main house", exact: true })).toBeVisible();
+});
+
 test("the map changes on everyone's devices", async ({ browser }) => {
   const name = unique("anna");
   const page = await signIn(browser, name);

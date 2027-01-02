@@ -19,5 +19,6 @@ export const copying: Copying = {
     file: "random",
     task: "random",
     record: "random",
+    report: "random",
   },
 };

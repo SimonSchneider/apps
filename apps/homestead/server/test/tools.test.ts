@@ -218,3 +218,15 @@ test("an agent changes a guide from before guides had a text", async () => {
   const changed = await use<{ guides: Guide[] }>("set_guides", { guides: [{ id: "guide-aaaaa", text: `${text}\n- [ ] Leave`, version }] });
   assert.deepEqual(changed.guides[0]!.steps.map((s) => [s.step, s.done]), [["Drain", true], ["Lock", false], ["Leave", false]]);
 });
+
+test("an agent sees what guests see, and can't choose it", async () => {
+  const { anna, property, use, places } = await home();
+  const [house] = await places({ name: "House", facts: [{ label: "Wi-Fi", value: "torpet" }, { label: "Alarm", value: "1234" }] });
+  const [wifi, alarm] = house!.facts;
+  const { contacts } = await use<{ contacts: { id: string }[] }>("set_contacts", { contacts: [{ name: "Karin", phone: "070" }] });
+  await anna.sync(anna.write("fact", property, wifi!.id, { guests: true }), anna.write("contact", property, contacts[0]!.id, { guests: true }));
+  const [changed] = await places({ id: house!.id, facts: [{ id: wifi!.id, value: "torpet-5g" }] });
+  assert.deepEqual(changed!.facts, [{ ...wifi, value: "torpet-5g", shown_to_guests: true }, alarm]);
+  assert.deepEqual((await use<{ contacts: object[] }>("read_property")).contacts, [{ ...contacts[0], shown_to_guests: true }]);
+  await assert.rejects(places({ id: house!.id, facts: [{ id: alarm!.id, shown_to_guests: true }] }), /no argument/);
+});
