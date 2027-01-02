@@ -1,4 +1,4 @@
-import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { logIn } from "platform/e2e/helpers.ts";
 
 export { deviceWithPasskeys, goOffline, leavesAccount, openedAgain, reachesAccount, synced, unique } from "platform/e2e/helpers.ts";
@@ -54,4 +54,27 @@ export async function addFact(page: Page, label: string, value: string): Promise
   await page.getByLabel("Is", { exact: true }).fill(value);
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByRole("definition").filter({ hasText: value })).toBeVisible();
+}
+
+export const picture = (name: string) => new URL(`../web/static/${name}`, import.meta.url).pathname;
+
+export const thumbnails = (page: Page): Locator => page.locator(".photos button");
+
+/** Whether each photo is really on screen, and not only a box for it. */
+export const drawn = (images: Locator) => images.evaluateAll((all) => all.map((img) => (img as HTMLImageElement).naturalWidth > 0));
+
+export async function addPhotos(page: Page, ...names: string[]): Promise<void> {
+  const before = await thumbnails(page).count();
+  await page.getByLabel("Add photos").setInputFiles(names.map(picture));
+  await expect(thumbnails(page)).toHaveCount(before + names.length);
+}
+
+/** A property with a heat pump in the hall, whose screen is open. Returns its address. */
+export async function heatPump(page: Page): Promise<string> {
+  await newProperty(page, "The cottage");
+  await newPlace(page, "Hall");
+  await newThing(page, "Heat pump");
+  await page.getByRole("link", { name: /^Heat pump/ }).click();
+  await expect(page.getByRole("heading", { name: "Heat pump", level: 1 })).toBeVisible();
+  return new URL(page.url()).pathname;
 }

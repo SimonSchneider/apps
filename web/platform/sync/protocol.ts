@@ -81,4 +81,6 @@ export interface SavedFile {
   app: string;
   version: number;
   entities: Saved[];
+  /** The photos and other files that the entities refer to, in an app that has them. See transfer.ts for where they are. */
+  uploads?: { id: string; type: string; size: number }[];
 }

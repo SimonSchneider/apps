@@ -44,6 +44,9 @@ export interface FilesInApp {
     opened: (copies: number) => string;
     /** The name of something that's still here under its own. */
     copyOf: (name: string) => string;
+    /** In an app with photos: said after `saved` when some of them couldn't be had, and when there's no room on the device for those of a file. */
+    withoutUploads?: (missing: number) => string;
+    noRoom?: string;
   };
 }
 

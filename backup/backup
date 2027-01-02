@@ -2,16 +2,18 @@
 """Downloads what you have in each app, for a server at home.
 
     backup FOLDER                      download from every app in apps.json
-    backup pack FOLDER/APP/DAY.json    make an export file with the photos
+    backup pack FOLDER/APP/DAY.json    make a file with the photos, for the app to open
 
 In each app, create a backup token under your account, and save it as
 FOLDER/tokens/APP. The first command makes FOLDER/APP/DAY.json if anything
 changed since the last time, and downloads photos that aren't there yet to
-FOLDER/APP/photos. It never deletes anything. If an app fails it carries on
-with the others, and ends with an error.
+FOLDER/APP/photos, or FOLDER/APP/uploads for Homestead. It never deletes
+anything. If an app fails it carries on with the others, and ends with an
+error.
 
-The second is for Butterbean, whose data and photos are apart here. It makes the
-kind of file that the app imports. Workout imports its JSON as it is.
+The second is for Butterbean and Homestead, whose data and photos are apart
+here. It makes the kind of file that the app opens. The others open their JSON
+as it is.
 
 It needs only Python, 3.9 or later.
 """
@@ -30,6 +32,7 @@ from pathlib import Path
 ID = re.compile(r"[A-Za-z0-9_-]{8,64}")
 NAME = re.compile(r"[a-z0-9-]+")
 DAY = re.compile(r"\d{4}-\d\d-\d\d")
+KINDS = ["photos", "uploads"]
 
 
 class Problem(Exception):
@@ -100,18 +103,20 @@ def back_up(app, folder):
         raise Problem("the answer isn't a backup") from None
 
     # Photos come first, so that the data never mentions one that isn't here.
+    # Butterbean calls them photos, and apps that came later uploads.
     new = 0
-    for photo in contents.get("photos", []):
-        if not ID.fullmatch(photo["id"]):
-            raise Problem("a photo has a strange id")
-        path = folder / name / "photos" / photo["id"]
-        if path.exists() and path.stat().st_size == photo["size"]:
-            continue
-        image = download(f"{url}/api/backup/photos/{photo['id']}", token)
-        if len(image) != photo["size"]:
-            raise Problem(f"the photo {photo['id']} isn't complete")
-        write(path, image)
-        new += 1
+    for kind in KINDS:
+        for photo in contents.get(kind, []):
+            if not ID.fullmatch(photo["id"]):
+                raise Problem("a photo has a strange id")
+            path = folder / name / kind / photo["id"]
+            if path.exists() and path.stat().st_size == photo["size"]:
+                continue
+            image = download(f"{url}/api/backup/{kind}/{photo['id']}", token)
+            if len(image) != photo["size"]:
+                raise Problem(f"the photo {photo['id']} isn't complete")
+            write(path, image)
+            new += 1
 
     days = sorted(p for p in (folder / name).glob("*.json") if DAY.fullmatch(p.stem))
     if days and days[-1].read_bytes() == data:
@@ -126,16 +131,25 @@ def back_up(app, folder):
 def pack(path):
     data = path.read_bytes()
     contents = json.loads(data)
-    if "photos" not in contents:
-        raise Problem("only Butterbean's backups have photos to add")
-    photos = [(path.parent / "photos" / p["id"], p["size"]) for p in contents["photos"] if ID.fullmatch(p["id"])]
+    kind = next((k for k in KINDS if k in contents), None)
+    if not kind:
+        raise Problem("this backup has no photos to add. The app opens it as it is.")
+    photos = [(path.parent / kind / p["id"], p["size"]) for p in contents[kind] if ID.fullmatch(p["id"])]
     missing = [str(p) for p, size in photos if not p.exists() or p.stat().st_size != size]
-    if missing or len(photos) != len(contents["photos"]):
+    if missing or len(photos) != len(contents[kind]):
         raise Problem("some photos are missing: " + ", ".join(missing))
-    # docs/architecture.md in Butterbean describes the format.
-    out = path.with_suffix(".butterbean")
-    write(out, b"".join([b"Butterbean export 1 %d\n" % len(data), data, *(p.read_bytes() for p, _ in photos)]))
-    return f"made {out}. Import it in the app under Account, Export and import."
+    if kind == "photos":
+        # docs/architecture.md in Butterbean describes the format.
+        name, first, where = "butterbean", b"Butterbean export 1 %d\n", "Import it in the app under Account, Export and import."
+    else:
+        # web/platform/transfer.ts describes this one, which starts with the app's name.
+        name = contents.get("app")
+        if not isinstance(name, str) or not NAME.fullmatch(name):
+            raise Problem("the backup doesn't say which app it's from")
+        first, where = name.encode() + b" file 1 %d\n", "Open it in the app under Account, Files."
+    out = path.with_suffix("." + name)
+    write(out, b"".join([first % len(data), data, *(p.read_bytes() for p, _ in photos)]))
+    return f"made {out}. {where}"
 
 
 def main():
