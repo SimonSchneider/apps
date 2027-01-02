@@ -33,7 +33,7 @@ final class Recorder: NSObject, ObservableObject, HKWorkoutSessionDelegate, HKLi
     private var told = Date.distantPast
 
     /// Strength training indoors, as the phone saves it.
-    static var strength: HKWorkoutConfiguration {
+    nonisolated static var strength: HKWorkoutConfiguration {
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = .traditionalStrengthTraining
         configuration.locationType = .indoor
