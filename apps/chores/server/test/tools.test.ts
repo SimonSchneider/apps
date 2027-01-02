@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { acceptInvite, createInvite } from "../../../../server/sharing.ts";
 import { VIEWER } from "../../../../server/store.ts";
 import { Person, start } from "../../../../server/testing.ts";
-import { add } from "../../web/src/days.ts";
+import { add } from "platform/days.ts";
 import { app } from "../app.ts";
 
 interface Chore {

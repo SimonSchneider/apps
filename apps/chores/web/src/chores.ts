@@ -1,7 +1,7 @@
 // What people can do with chores, for every screen that has them.
 import type { Row, Store } from "platform/sync/store.ts";
-import { add, between, today } from "./days.ts";
-import { nextDue, unmoved } from "./due.ts";
+import { add, between, today } from "platform/days.ts";
+import { dueBefore as before, moveTo, nextDue, reschedules, staysMoved, unmoved } from "platform/due.ts";
 import type { Types } from "./schema.ts";
 
 /** A chore with what follows from when it was done. */
@@ -68,10 +68,8 @@ export function grouped(all: Iterable<Chore>, now = today()): Group[] {
 export function complete(store: Store, { row, dones }: Chore, by: string, day = today()): () => void {
   const last = dones[0];
   const id = `${row.id}-${day}`;
-  const before = dones.find((d) => d.id === id);
-  // Doing it ends a move, as it's then done on another day than before. This is
-  // for doing it a second time on the same day.
-  const again = row.movedTo && row.movedFrom === day && last?.day === day;
+  const replaced = dones.find((d) => d.id === id);
+  const again = staysMoved(row, last, day);
   const { movedTo } = row;
   store.batch(() => {
     store.put("done", id, row.scope, { chore: row.id, day, due: unmoved(row, last), name: by });
@@ -79,7 +77,7 @@ export function complete(store: Store, { row, dones }: Chore, by: string, day = 
   });
   return () =>
     store.batch(() => {
-      if (before) store.put("done", id, row.scope, { chore: row.id, day, due: before.due, name: before.name });
+      if (replaced) store.put("done", id, row.scope, { chore: row.id, day, due: replaced.due, name: replaced.name });
       else {
         const done = store.get("done", id);
         if (done) store.remove(done);
@@ -94,9 +92,8 @@ export type Values = Pick<Types["chore"], "name" | "link" | "repeat" | "interval
 /** Changes what someone said about a chore. */
 export function change(store: Store, { row, dones }: Chore, values: Values): void {
   const changed: Partial<Types["chore"]> = Object.fromEntries(Object.entries(values).filter(([name, value]) => value !== row[name as keyof Values]));
-  const scheduled = ["repeat", "interval", "on", "date"].some((name) => name in changed);
+  const scheduled = reschedules(changed);
   store.batch(() => {
-    // Where it was moved to, and which day it was done for, are about how it used to repeat.
     if (scheduled && row.movedTo) Object.assign(changed, { movedTo: "", movedFrom: "" });
     if (scheduled && dones[0]?.due) store.update(dones[0], { due: "" });
     if (Object.keys(changed).length > 0) store.update(row, changed);
@@ -104,15 +101,12 @@ export function change(store: Store, { row, dones }: Chore, values: Values): voi
 }
 
 /** The day that a chore was due before someone moved it, or undefined if nobody did, or it was done since. */
-export function dueBefore({ row, dones, due }: Chore): string | undefined {
-  const moved = due !== undefined && row.movedTo === due && row.movedFrom === (dones[0]?.day ?? "");
-  return moved ? unmoved(row, dones[0]) : undefined;
-}
+export const dueBefore = ({ row, dones }: Chore): string | undefined => before(row, dones[0], dones.length);
 
 /** Moves a chore to another day until it's done, and returns a way to undo that. */
 export function move(store: Store, { row, dones }: Chore, day: string): () => void {
   const { movedTo, movedFrom } = row;
-  store.update(row, { movedTo: day, movedFrom: dones[0]?.day ?? "" });
+  store.update(row, moveTo(day, dones[0]));
   return () => store.update(row, { movedTo, movedFrom });
 }
 

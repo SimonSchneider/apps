@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { api, errorMessage, type CalendarLink } from "../api.ts";
-import { dayAt } from "../days.ts";
+import { dayAt } from "../say.ts";
 import { useApp } from "./context.tsx";
 import { Confirm, CopyLink } from "./widgets.tsx";
 

@@ -1,9 +1,10 @@
 import { useState } from "preact/hooks";
 import { keep, kept, Link } from "platform/ui/router.tsx";
 import { chores } from "../chores.ts";
-import { add, near, show, toNumber, weekday, within } from "../days.ts";
+import { add, toNumber, weekday, within } from "platform/days.ts";
+import { near, show } from "../say.ts";
 import { useStore } from "../ui/context.tsx";
-import { useToday } from "../ui/today.ts";
+import { useToday } from "platform/ui/today.ts";
 import { count, Icon, Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
 

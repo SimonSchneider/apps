@@ -7,7 +7,7 @@ import { chores as allChores, grouped, type Chore } from "../chores.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { useGlide } from "../ui/glide.ts";
 import { ChooseDay, ChoreRow, useActions, type Leaving } from "../ui/rows.tsx";
-import { useToday } from "../ui/today.ts";
+import { useToday } from "platform/ui/today.ts";
 import { Icon, Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
 import { NewList } from "./NewList.tsx";
