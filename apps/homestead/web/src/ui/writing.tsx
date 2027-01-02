@@ -4,11 +4,10 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { NotAPhoto } from "platform/uploads/photo.ts";
 import { insert, insertLine, linkTo, mark, newLine, startLines, type Writing } from "platform/writing.ts";
 import { addressOf, saveText, type Guide, type Linked } from "../guides.ts";
-import { byName } from "../places.ts";
+import { byName, pathName } from "../places.ts";
 import { maxLength } from "../schema.ts";
 import { words } from "../words.ts";
 import { useApp, useStore } from "./context.tsx";
-import { pathName } from "./parts.tsx";
 import { keepPhoto } from "./photos.tsx";
 import { Icon, Sheet, type IconName } from "./widgets.tsx";
 

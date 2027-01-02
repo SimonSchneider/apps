@@ -173,6 +173,41 @@ export interface Words {
     call: (name: string) => string;
     delete: string;
   };
+  guests: {
+    title: string;
+    text: string;
+    /** In the settings of a property, the way to that screen. */
+    open: string;
+    code: {
+      title: string;
+      none: string;
+      local: string;
+      notOwner: string;
+      create: string;
+      label: string;
+      text: string;
+      print: string;
+      look: string;
+      turnOff: string;
+      turningOff: { title: string; text: string; action: string };
+      off: string;
+    };
+    /** On the paper with the code. */
+    poster: { title: (property: string) => string; text: string };
+    facts: { title: string; none: string; nothing: string; choose: string };
+    contacts: { title: string; none: string; nothing: string; choose: string };
+    done: string;
+    /** What guests read themselves. */
+    view: {
+      title: (property: string) => string;
+      text: string;
+      empty: string;
+      getting: string;
+      gone: { title: string; text: string };
+      offline: string;
+      again: string;
+    };
+  };
   /** As in "due today" and "12 days late". */
   days: { today: string; tomorrow: string; yesterday: string; late: (n: number) => string };
   upkeep: {

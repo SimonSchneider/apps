@@ -4,7 +4,7 @@ import type { Row } from "platform/sync/store.ts";
 import { Link } from "platform/ui/router.tsx";
 import type { Store } from "platform/sync/store.ts";
 import { mentions, occasionKey, occasionsOf, readGuide, type Contact, type Guide, type Linked } from "../guides.ts";
-import { byName, inOrder, kindOf, mayHold, wayTo, type Place, type Thing } from "../places.ts";
+import { byName, inOrder, kindOf, mayHold, pathName, type Place, type Thing } from "../places.ts";
 import { maxLength } from "../schema.ts";
 import { words } from "../words.ts";
 import { useApp, useStore } from "./context.tsx";
@@ -23,9 +23,6 @@ export function linkedUrl(store: Store, scope: string, kind: Linked, id: string)
   const row = store.get(kind, id);
   return row?.scope === scope ? { place: placeUrl, thing: thingUrl, guide: guideUrl, contact: contactUrl }[kind](row) : undefined;
 }
-
-/** "Main house › Hall", for where something is. */
-export const pathName = (places: readonly Place[], place: Place): string => [...wayTo(places, place), place].map((p) => p.name).join(" › ");
 
 /** Places to open, each with what's in it. */
 export function PlaceRows({ places }: { places: Place[] }) {
