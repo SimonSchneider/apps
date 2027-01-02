@@ -15,6 +15,9 @@ export const thingUrl = (thing: Pick<Thing, "id" | "scope">): string => `/p/${th
 export const guideUrl = (guide: Pick<Guide, "id" | "scope">): string => `/p/${guide.scope}/guides/${guide.id}`;
 export const contactUrl = (contact: Pick<Contact, "id" | "scope">): string => `/p/${contact.scope}/contacts/${contact.id}`;
 
+export const taskUrl = (task: Pick<Row<"task">, "id" | "scope">): string => `/p/${task.scope}/tasks/${task.id}`;
+export const entryUrl = (entry: Pick<Row<"record">, "id" | "scope">): string => `/p/${entry.scope}/log/${entry.id}`;
+
 /** Where something that a guide's text links to is opened, if it's on the property. */
 export function linkedUrl(store: Store, scope: string, kind: Linked, id: string): string | undefined {
   const row = store.get(kind, id);
@@ -134,10 +137,12 @@ export function Facts({ about, scope }: { about: string; scope: string }) {
   );
 }
 
-/** Free text about a thing, a place or a contact. It saves when people leave it. */
-export function Note({ row }: { row: Place | Thing | Contact }) {
+type Noted = Place | Thing | Contact | Row<"task"> | Row<"record">;
+
+/** Free text about a thing, a place, a contact, a task or what was done. It saves when people leave it. */
+export function Note({ row }: { row: Noted }) {
   const store = useStore();
-  const [draft, setDraft] = useState<{ text: string; from: Place | Thing | Contact }>();
+  const [draft, setDraft] = useState<{ text: string; from: Noted }>();
   const canEdit = store.can("editor", row.scope);
   if (!row.note && !canEdit) return null;
   const save = () => {

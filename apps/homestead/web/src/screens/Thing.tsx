@@ -9,6 +9,7 @@ import { FloorPlan } from "../ui/floor.tsx";
 import { PropertyMap } from "../ui/map.tsx";
 import { Facts, Note, placeUrl, Related } from "../ui/parts.tsx";
 import { Photos } from "../ui/photos.tsx";
+import { UpkeepHere } from "../ui/upkeep.tsx";
 import { Icon, Screen, useWide } from "../ui/widgets.tsx";
 import { day, words } from "../words.ts";
 import { Missing } from "./Missing.tsx";
@@ -89,6 +90,7 @@ export function Thing({ property, id }: { property: string; id: string }) {
         )
       )}
       <Facts about={id} scope={property} />
+      <UpkeepHere about={thing} />
       <Photos about={id} scope={property} />
       <Note key={id} row={thing} />
       <Related about={id} scope={property} onNew={setSheet} />

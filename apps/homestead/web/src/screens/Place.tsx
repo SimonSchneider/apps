@@ -10,6 +10,7 @@ import { FloorPlan } from "../ui/floor.tsx";
 import { PropertyMap, usePlot } from "../ui/map.tsx";
 import { Facts, Note, PlaceRows, placeUrl, Related, ThingRows } from "../ui/parts.tsx";
 import { Photos } from "../ui/photos.tsx";
+import { UpkeepHere } from "../ui/upkeep.tsx";
 import { Icon, Screen, useWide } from "../ui/widgets.tsx";
 import { words } from "../words.ts";
 import { Missing } from "./Missing.tsx";
@@ -84,6 +85,7 @@ export function Place({ property, id }: { property: string; id: string }) {
         </button>
       )}
       <Facts about={id} scope={property} />
+      <UpkeepHere about={place} />
       <Photos about={id} scope={property} />
       <Note key={id} row={place} />
       <Related about={id} scope={property} onNew={setSheet} />

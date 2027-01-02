@@ -31,6 +31,15 @@ export function ShapeRow({ place, title }: { place: Place; title?: string }) {
   );
 }
 
+/** Assistants can draw all of this, so people don't have to. */
+export function AskAssistant() {
+  return (
+    <p class="lead under">
+      <Link href="/account/assistants">{words.shape.assistant}</Link>
+    </p>
+  );
+}
+
 /** A building's measurements, its doors and windows, and where it stands. */
 export function Shape({ property, id }: { property: string; id: string }) {
   const store = useStore();
@@ -49,6 +58,7 @@ export function Shape({ property, id }: { property: string; id: string }) {
         <button type="button" class="primary wide" onClick={() => set(newShape(plot))}>
           {t.put}
         </button>
+        <AskAssistant />
       </Screen>
     );
   }

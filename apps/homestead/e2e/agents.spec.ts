@@ -22,6 +22,18 @@ test("an assistant fills in a property while someone looks at it, and can be rem
   await expect(phone.getByRole("definition").filter({ hasText: "SAE 30, 0.6 l" })).toBeVisible();
   expect(await use("delete_items", { property, ids: ["no-such-thing"] })).toContain("Nothing was deleted");
 
+  // It draws, and the phone shows it.
+  const house = places[0].id;
+  const drawn = await use("draw_buildings", { property, buildings: [{ place: house, length: 10, width: 6, paint: "red", openings: [{ kind: "gate", wall: "front", x: 5 }] }] });
+  expect(drawn.doesnt_fit).toBeUndefined();
+  const { places: rooms } = await use("set_places", { property, places: [{ name: "Workshop", inside: house }] });
+  expect(await use("draw_floor", { property, building: house, floor: 0, rooms: [{ place: rooms[0].id, corners: [[0, 0], [11, 0], [11, 6], [0, 6]] }] })).toMatchObject({ doesnt_fit: ['"Workshop" on floor 0 sticks out of the building by 1 m.'] });
+  await use("draw_floor", { property, building: house, floor: 0, rooms: [{ place: rooms[0].id, corners: [[0, 0], [10, 0], [10, 6], [0, 6]] }] });
+  await phone.goto(`/p/${property}`);
+  await phone.getByRole("group", { name: "Map of The cottage" }).getByRole("link", { name: "Barn" }).click();
+  await phone.getByRole("link", { name: "Floor plans 1 floor · 0 things placed" }).click();
+  await expect(phone.getByRole("group", { name: "Plan of Barn, ground floor" }).getByRole("link", { name: "Workshop" })).toBeVisible();
+
   await phone.goto("/account");
   await phone.getByRole("link", { name: "AI assistants" }).click();
   await phone.getByRole("button", { name: "Remove Claude" }).click();

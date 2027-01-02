@@ -10,7 +10,7 @@ import { useApp, useStore } from "./context.tsx";
 import { AboutChoice, guideUrl, PlaceChoice, placeUrl, useAbout } from "./parts.tsx";
 import { Sheet } from "./widgets.tsx";
 
-function Text(props: { label: string; value: string; max: number; kind?: "date" | "tel" | "email"; hint?: string; onInput: (value: string) => void }) {
+export function Text(props: { label: string; value: string; max: number; kind?: "date" | "tel" | "email"; hint?: string; onInput: (value: string) => void }) {
   const input = { value: props.value, autocomplete: "off", onInput: (e: { currentTarget: HTMLInputElement }) => props.onInput(e.currentTarget.value) };
   const text = { ...input, maxLength: props.max, ...(props.hint !== undefined && { placeholder: props.hint }) };
   return (
@@ -23,7 +23,7 @@ function Text(props: { label: string; value: string; max: number; kind?: "date" 
 }
 
 /** Only what they changed, so that what someone else changed meanwhile stays. */
-function changedIn<T extends object>(written: T, row: { [K in keyof T]: unknown }): Partial<T> {
+export function changedIn<T extends object>(written: T, row: { [K in keyof T]: unknown }): Partial<T> {
   return Object.fromEntries(Object.entries(written).filter(([field, value]) => value !== row[field as keyof T])) as Partial<T>;
 }
 
@@ -45,11 +45,11 @@ export function PlaceSheet(props: { scope: string; inside: string | null; place?
   };
   const remove = (place: Place) => {
     const above = parentOf(store.all("place", scope), place);
-    const { places, things, facts, files, openings } = withAllInPlace(store, place);
-    store.batch(() => [...openings, ...files, ...facts, ...things, ...places].forEach((row) => store.remove(row)));
+    const { places, things, facts, files, openings, tasks } = withAllInPlace(store, place);
+    store.batch(() => [...tasks, ...openings, ...files, ...facts, ...things, ...places].forEach((row) => store.remove(row)));
     toast({
       text: t.deleted(place.name, places.length - 1, things.length),
-      action: { label: words.undo, run: () => store.batch(() => [...places, ...things, ...facts, ...files, ...openings].forEach((row) => store.restore(row))) },
+      action: { label: words.undo, run: () => store.batch(() => [...places, ...things, ...facts, ...files, ...openings, ...tasks].forEach((row) => store.restore(row))) },
     });
     goBack(above ? placeUrl(above) : `/p/${scope}`);
   };
@@ -115,9 +115,9 @@ export function ThingSheet(props: { scope: string; place: string | null; thing?:
   };
   const remove = (thing: Thing) => {
     const place = store.get("place", thing.place ?? "");
-    const { facts, files } = about(store, scope, new Set([thing.id]));
-    store.batch(() => [...files, ...facts, thing].forEach((row) => store.remove(row)));
-    toast({ text: words.gone(thing.name), action: { label: words.undo, run: () => store.batch(() => [thing, ...facts, ...files].forEach((row) => store.restore(row))) } });
+    const { facts, files, tasks } = about(store, scope, new Set([thing.id]));
+    store.batch(() => [...tasks, ...files, ...facts, thing].forEach((row) => store.remove(row)));
+    toast({ text: words.gone(thing.name), action: { label: words.undo, run: () => store.batch(() => [thing, ...facts, ...files, ...tasks].forEach((row) => store.restore(row))) } });
     goBack(place ? placeUrl(place) : `/p/${scope}`);
   };
   return (

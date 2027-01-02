@@ -7,6 +7,7 @@ import { Leave, People } from "platform/ui/people.tsx";
 import { useSharing } from "platform/ui/sharing.ts";
 import { Link, navigate } from "platform/ui/router.tsx";
 import { Confirm, Screen } from "../ui/widgets.tsx";
+import { CURRENCIES, currencyOf } from "../upkeep.ts";
 import { words } from "../words.ts";
 import { Missing } from "./Missing.tsx";
 
@@ -22,11 +23,21 @@ function SharingOf({ property }: { property: Row<"property"> }) {
   const { user, status } = useApp();
   const sharing = useSharing(property.id, store, status);
   const [confirming, setConfirming] = useState(false);
+  const currency = currencyOf(property);
   const isOwner = store.can("owner", property.id);
 
   return (
     <Screen title={t.settings} back={`/p/${property.id}`}>
       <NameField label={t.nameOf} value={property.name} maxLength={maxLength.property.name} disabled={!store.can("editor", property.id)} onSave={(name) => store.update(property, { name })} />
+
+      <label class="field">
+        <span>{words.log.currency}</span>
+        <select value={currency} disabled={!store.can("editor", property.id)} onChange={(e) => store.update(property, { currency: e.currentTarget.value })}>
+          {[...new Set([...CURRENCIES, currency])].map((code) => (
+            <option key={code}>{code}</option>
+          ))}
+        </select>
+      </label>
 
       <People sharing={sharing} name={property.name} user={user?.id} />
 

@@ -24,8 +24,8 @@ export interface Schedule {
   date: string;
   /** The day it was made. */
   createdOn: string;
-  /** How often to do it in all, or null for as long as it's there. */
-  times: number | null;
+  /** How often to do it in all, or null for as long as it's there, if the app has such a limit. */
+  times?: number | null;
   /**
    * Someone moved it to another day, "tomorrow" for example. That only counts
    * while the day it was last done is still movedFrom, which is "" for never.
@@ -52,7 +52,7 @@ export function nextDue(c: Schedule, last: LastDone | undefined, count: number):
   return unmoved(c, last);
 }
 
-export const isFinished = (c: Pick<Schedule, "repeat" | "times">, count: number): boolean => (!c.repeat && count > 0) || (c.times !== null && count >= c.times);
+export const isFinished = (c: Pick<Schedule, "repeat" | "times">, count: number): boolean => (!c.repeat && count > 0) || (c.times != null && count >= c.times);
 
 /** The same if nobody had moved it. */
 export function unmoved(c: Schedule, last: LastDone | undefined): string {

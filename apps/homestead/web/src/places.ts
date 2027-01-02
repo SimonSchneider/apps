@@ -62,10 +62,10 @@ export function unplaced(places: readonly Place[], things: readonly Thing[]): Th
   return things.filter((t) => !t.place || !ids.has(t.place));
 }
 
-/** The facts and photos of places and things, which are deleted and brought back with them. */
-export function about(store: Store, scope: string, ids: ReadonlySet<string>): { facts: Fact[]; files: Row<"file">[] } {
+/** The facts, photos and tasks of places and things, which are deleted and brought back with them. What was done stays in the log. */
+export function about(store: Store, scope: string, ids: ReadonlySet<string>): { facts: Fact[]; files: Row<"file">[]; tasks: Row<"task">[] } {
   const of = (row: { about: string | null }) => ids.has(row.about ?? "");
-  return { facts: store.all("fact", scope).filter(of), files: store.all("file", scope).filter(of) };
+  return { facts: store.all("fact", scope).filter(of), files: store.all("file", scope).filter(of), tasks: store.all("task", scope).filter(of) };
 }
 
 /** Everything that goes when a place is deleted: itself and every place in it, their things, their doors and windows, and what's about any of those. */

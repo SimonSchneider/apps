@@ -11,6 +11,7 @@ import { placeUrl, thingUrl } from "../ui/parts.tsx";
 import { Icon, Screen } from "../ui/widgets.tsx";
 import { amount, words } from "../words.ts";
 import { Missing } from "./Missing.tsx";
+import { AskAssistant } from "./Shape.tsx";
 
 /** The floors that a room can be put on, besides those that are there. */
 const USUAL_FLOORS = [-1, 0, 1, 2];
@@ -90,6 +91,7 @@ export function Plan({ property, id }: { property: string; id: string }) {
               {hasPlan(plan) ? t.adjust : t.start}
             </button>
           )}
+          {canEdit && !hasPlan(plan) && <AskAssistant />}
         </>
       )}
     </Screen>
