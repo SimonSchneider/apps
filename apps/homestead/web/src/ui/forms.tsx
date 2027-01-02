@@ -50,7 +50,7 @@ export function PlaceSheet(props: { scope: string; inside: string | null; place?
     const ids = new Set(places.map((p) => p.id));
     const things = store.all("thing", scope).filter((thing) => ids.has(thing.place ?? ""));
     const about = new Set([...ids, ...things.map((thing) => thing.id)]);
-    const facts = [...store.all("fact", scope).filter((fact) => about.has(fact.about ?? "")), ...photosOf(store.all("file", scope), about)];
+    const facts = [...store.all("fact", scope).filter((fact) => about.has(fact.about ?? "")), ...photosOf(store.all("file", scope), about), ...store.all("opening", scope).filter((opening) => ids.has(opening.place ?? ""))];
     store.batch(() => [...facts, ...things, ...places].forEach((row) => store.remove(row)));
     toast({
       text: t.deleted(place.name, places.length - 1, things.length),
