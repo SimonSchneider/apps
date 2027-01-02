@@ -1,7 +1,9 @@
 // The Bills of one Bill account, each with what it costs a month and a year
 // today, in the Default Currency. The list of Bills and a Bill account's own
 // page both show them.
+import { useState } from "preact/hooks";
 import { Link } from "platform/ui/router.tsx";
+import { useSiteIcon } from "../../../icons/device.ts";
 import { amount } from "../../../ui/format.ts";
 import { Icon } from "../../../ui/widgets.tsx";
 import { type BillLine, billStateNames } from "./list.ts";
@@ -32,13 +34,29 @@ export function Costs(props: { monthly: number | undefined; yearly: number | und
   );
 }
 
+/**
+ * The icon of the website that a Bill's link leads to. Without one it is the
+ * Bill's first letter, which the style sheet writes, as it isn't a text to read.
+ */
+function BillIcon({ line }: { line: BillLine }) {
+  const icon = useSiteIcon(line.site);
+  const [broken, setBroken] = useState<string>();
+  const shown = icon !== undefined && icon !== broken;
+  const letter = [...line.bill.name.trim()][0]?.toUpperCase() ?? "";
+  return (
+    <span class="bill-icon" aria-hidden="true" data-letter={shown ? undefined : letter}>
+      {shown && <img src={icon} alt="" onError={() => setBroken(icon)} />}
+    </span>
+  );
+}
+
 function BillRow({ line, currency }: { line: BillLine; currency: string }) {
   const { bill, shown, state } = line;
-  // The link's domain as words. pefigo also showed the site's icon, which meant telling someone else which sites the bills are from.
   const facts = [line.company, line.category?.name, shown?.currentPeriod === "yearly" ? "By the year" : undefined].filter((fact) => fact);
   return (
     <li>
-      <Link href={billPlace(bill.id)} class="bill-row">
+      <Link href={billPlace(bill.id)} class="bill-row bill-one">
+        <BillIcon line={line} />
         <span class="bill-who">
           <span class="bill-name">{bill.name || "No name"}</span>
           {facts.length > 0 && <small>{facts.join(" · ")}</small>}

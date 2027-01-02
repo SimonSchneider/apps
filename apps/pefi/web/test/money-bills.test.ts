@@ -9,7 +9,7 @@ import { givenOf, household } from "../src/calc/plans/index.ts";
 import type { Book } from "../src/model/book.ts";
 import { bookOfExport, convert } from "./pefigo.ts";
 import { DEFAULT_BILL_RECURRENCE, amountDaysError, billAccountError, currencyError, endDateError, eventError, nameError, periodError, recurrenceError } from "../src/screens/money/bills/checks.ts";
-import { billList, company, listed, missingRates, missingSaid } from "../src/screens/money/bills/list.ts";
+import { billList, company, listed, missingRates, missingSaid, site } from "../src/screens/money/bills/list.ts";
 import { ECONOMY, bookOf, cases, givenOf as givenOfCase, pefiId } from "./calc-cases-read.ts";
 import { file, row } from "./made.ts";
 
@@ -203,6 +203,12 @@ test("who a Bill is paid to is read from its link, as pefigo reads it", () => {
   assert.equal(company("https://example.se"), "Example");
   assert.equal(company("https://localhost"), "");
   assert.equal(company(""), "");
+});
+
+test("only the name of a public website is asked for its icon", () => {
+  assert.equal(site("https://www.Example.com/pay?customer=123"), "www.example.com");
+  assert.equal(site("http://user:pw@example.se:8080/"), "example.se");
+  for (const link of ["", "example.com", "ftp://example.com", "https://localhost/", "https://192.168.1.1/", "https://[::1]/"]) assert.equal(site(link), "", link);
   assert.equal(company("not a link"), "");
 });
 

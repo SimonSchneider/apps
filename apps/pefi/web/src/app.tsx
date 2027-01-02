@@ -7,6 +7,7 @@ import { useChanges } from "platform/ui/hooks.ts";
 import { match, navigate, usePath } from "platform/ui/router.tsx";
 import { showToast, Toasts } from "platform/ui/toast.tsx";
 import { keepForecastsIn } from "./forecast/device.ts";
+import { siteIcons } from "./icons/device.ts";
 import { openEconomy } from "./model/economy.ts";
 import { Account } from "./screens/Account.tsx";
 import { AccountPage } from "./screens/accounts/AccountPage.tsx";
@@ -47,8 +48,11 @@ import { AppContext, useApp, type App as AppValue } from "./ui/context.tsx";
 export function App({ session }: { session: Session }) {
   const { user, signOut } = session;
   const store = useChanges(session.store);
-  // Finished forecasts are kept in the database of whoever uses the app, which is deleted when they sign out.
-  useMemo(() => keepForecastsIn(session.storage), [session]);
+  // Finished forecasts and the icons of websites are kept in the database of whoever uses the app, which is deleted when they sign out.
+  useMemo(() => {
+    keepForecastsIn(session.storage);
+    siteIcons.keepIn(session.storage, session.user !== undefined);
+  }, [session]);
   const status = useStatus(session);
   const [wanted, setWanted] = useState(chosen);
   const [settled, setSettled] = useState(false);
