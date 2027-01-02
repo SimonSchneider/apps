@@ -10,7 +10,7 @@ import { saveCooking, savedCooking, type Cooking, type CookTimer, type Stage } f
 import type { Row, Store } from "platform/sync/store.ts";
 import { useStore } from "../ui/context.tsx";
 import { Photo } from "../ui/photo.tsx";
-import { goBack } from "platform/ui/router.tsx";
+import { goUp } from "platform/ui/router.tsx";
 import { Icon, Screen } from "../ui/widgets.tsx";
 import { useWide } from "../ui/wide.ts";
 import { Missing } from "./Missing.tsx";
@@ -288,7 +288,7 @@ function Enjoy(props: { recipe: Row<"recipe">; cooked: Cooked }) {
       hero={recipe.photo ? <Photo id={recipe.photo} class="hero" alt={recipe.title} /> : <div class="hero beans" />}
       footer={
         <div class="bar">
-          <button type="button" class="primary" onClick={() => goBack(back)}>
+          <button type="button" class="primary" onClick={() => goUp(back)}>
             Done
           </button>
         </div>

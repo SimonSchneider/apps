@@ -7,7 +7,7 @@ import { Link } from "platform/ui/router.tsx";
 import { addBox, began, readAddress, readGuide, setTick, startOver, withText, type Guide as GuideRow } from "../guides.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { GuideSheet } from "../ui/forms.tsx";
-import { linkedUrl, useAbout } from "../ui/parts.tsx";
+import { aboveNote, linkedUrl, useAbout } from "../ui/parts.tsx";
 import { PhotoSheet } from "../ui/photos.tsx";
 import { Icon, Screen } from "../ui/widgets.tsx";
 import { EntryRows } from "../ui/upkeep.tsx";
@@ -78,7 +78,7 @@ export function Guide({ property, id }: { property: string; id: string }) {
   return (
     <Screen
       title={guide.name}
-      back={about?.href ?? `/p/${property}`}
+      back={aboveNote(property, about)}
       action={
         canEdit && (
           <button type="button" class="icon-button" aria-label={t.editing} onClick={() => setDetails(true)}>

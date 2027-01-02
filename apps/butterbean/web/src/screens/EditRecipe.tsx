@@ -9,14 +9,14 @@ import { maxLength } from "../schema.ts";
 import { saveDraft, savedDraft, type RecipeDraft } from "../session.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { Photo } from "../ui/photo.tsx";
-import { goBack, navigate } from "platform/ui/router.tsx";
+import { above, goBack, navigate } from "platform/ui/router.tsx";
 import { Screen } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
 import { NewShared } from "./NewShared.tsx";
 import { TagField } from "./Tags.tsx";
 
 export function NewRecipe() {
-  return <RecipeForm title="New recipe" back="/recipes" book={new URLSearchParams(location.search).get("book") ?? undefined} draft={useDraft("new")} />;
+  return <RecipeForm title="New recipe" back={above("/recipes", "/books/:id")} book={new URLSearchParams(location.search).get("book") ?? undefined} draft={useDraft("new")} />;
 }
 
 export function EditRecipe(props: { id: string }) {
@@ -167,7 +167,7 @@ function Form(props: FormProps) {
   }, [changed, draft, tags, photo, book]);
   if (!book) {
     return (
-      <Screen title={props.title} back="/recipes">
+      <Screen title={props.title} back={props.back}>
         <div class="empty">
           <p>{props.start?.fields.title ? `“${props.start.fields.title}” needs a recipe book to go in.` : "Recipes go in a recipe book. Make your first one to start."}</p>
           <button type="button" class="primary" onClick={() => setMakingBook(true)}>

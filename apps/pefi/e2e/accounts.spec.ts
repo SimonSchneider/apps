@@ -167,6 +167,16 @@ test("an account’s page changes what it is, and says what can’t be saved nex
   await row(page, "Checking").click();
   await expect(page.getByRole("list", { name: "Used by" })).toContainText("Buffer");
   await expect(page.getByRole("list", { name: "Used by" })).toContainText("pays its growth out to here");
+  // From one account to another, Back leads up to all of them, and only the browser's own way back goes through each.
+  await page.getByRole("list", { name: "Used by" }).getByRole("link", { name: "Buffer" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Buffer" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Checking" })).toBeVisible();
+  await page.goForward();
+  await expect(page.getByRole("heading", { level: 1, name: "Buffer" })).toBeVisible();
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page).toHaveURL("/balances/accounts");
+  await expect(row(page, "Checking")).toBeVisible();
 });
 
 test("an uncertain balance in an account’s history keeps its ≈ with its amount", async ({ page }) => {

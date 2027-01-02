@@ -1,10 +1,10 @@
 // What the screens of a place and of a thing have in common.
 import { useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
-import { Link } from "platform/ui/router.tsx";
+import { above, Link } from "platform/ui/router.tsx";
 import type { Store } from "platform/sync/store.ts";
 import { mentions, occasionKey, occasionsOf, readGuide, type Contact, type Guide, type Linked } from "../guides.ts";
-import { byName, inOrder, kindOf, mayHold, pathName, type Place, type Thing } from "../places.ts";
+import { byName, inOrder, kindOf, mayHold, parentOf, pathName, type Place, type Thing } from "../places.ts";
 import { maxLength } from "../schema.ts";
 import { words } from "../words.ts";
 import { useApp, useStore } from "./context.tsx";
@@ -18,6 +18,22 @@ export const contactUrl = (contact: Pick<Contact, "id" | "scope">): string => `/
 
 export const taskUrl = (task: Pick<Row<"task">, "id" | "scope">): string => `/p/${task.scope}/tasks/${task.id}`;
 export const entryUrl = (entry: Pick<Row<"record">, "id" | "scope">): string => `/p/${entry.scope}/log/${entry.id}`;
+
+/** Above a place: the one that it's in, or else the map or the plan that it was opened from. */
+export function abovePlace(store: Store, place: Place): string {
+  const outer = parentOf(store.all("place", place.scope), place);
+  return above(outer ? placeUrl(outer) : `/p/${place.scope}`, "/p/:property", "/p/:property/map", "/p/:property/places/:id/plan");
+}
+
+/** Above a thing: the place that it's in, or else the list, the map or the plan that it was opened from. */
+export function aboveThing(store: Store, thing: Thing): string {
+  const place = store.get("place", thing.place ?? "");
+  return above(place ? placeUrl(place) : `/p/${thing.scope}`, "/p/:property", "/p/:property/map", "/p/:property/places/:id", "/p/:property/places/:id/plan");
+}
+
+/** Above a guide, a contact or a manual: what it's about, or else the list that it was opened from. */
+export const aboveNote = (scope: string, about: { href: string } | undefined): string =>
+  above(about?.href ?? `/p/${scope}`, "/p/:property", "/p/:property/places/:id", "/p/:property/things/:id");
 
 /** Where something that a guide's text links to is opened, if it's on the property. Of files, that's a manual. */
 export function linkedUrl(store: Store, scope: string, kind: Linked | "file", id: string): string | undefined {

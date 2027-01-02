@@ -3,7 +3,7 @@
 // with other dates for Events, and the two ways of sampling side by side.
 import { useMemo } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
-import { navigate, useSearch } from "platform/ui/router.tsx";
+import { above, navigate, useSearch } from "platform/ui/router.tsx";
 import { dateOf, dayOf } from "../../../calc/day.ts";
 import { parseDuration } from "../../../calc/duration.ts";
 import { bounds } from "../../../calc/plans/index.ts";
@@ -59,7 +59,7 @@ export function ForecastPage(_: { economy: Row<"economy"> }) {
   const counted = only && events![only.id] !== null;
   const title = only ? `${counted ? "With" : "Without"} ${only.name || "the Event"}, and as planned` : "This view, and as planned";
   return (
-    <Screen title="Forecast" back="/future" roomy>
+    <Screen title="Forecast" back={above("/future", "/future/events/:id")} roomy>
       <div class="forecast-page">
         <div class="forecast-main">
           <section class="card forecast-chart" aria-label="Forecast">

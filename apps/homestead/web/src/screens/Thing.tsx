@@ -7,7 +7,7 @@ import { useStore } from "../ui/context.tsx";
 import { ContactSheet, GuideSheet, ThingSheet } from "../ui/forms.tsx";
 import { FloorPlan } from "../ui/floor.tsx";
 import { PropertyMap } from "../ui/map.tsx";
-import { Facts, Note, placeUrl, Related } from "../ui/parts.tsx";
+import { aboveThing, Facts, Note, placeUrl, Related } from "../ui/parts.tsx";
 import { Manuals } from "../ui/manuals.tsx";
 import { Photos } from "../ui/photos.tsx";
 import { UpkeepHere } from "../ui/upkeep.tsx";
@@ -48,7 +48,7 @@ export function Thing({ property, id }: { property: string; id: string }) {
     <Screen
       title={thing.name}
       beside={map}
-      back={place ? placeUrl(place) : `/p/${property}`}
+      back={aboveThing(store, thing)}
       action={
         canEdit && (
           <button type="button" class="icon-button" aria-label={t.editing} onClick={() => setSheet("edit")}>

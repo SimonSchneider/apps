@@ -1,4 +1,4 @@
-import { goBack, navigate } from "platform/ui/router.tsx";
+import { above, goBack, navigate } from "platform/ui/router.tsx";
 import { exerciseId, exerciseOrder, fmtSet } from "../log/logic.ts";
 import { byAt, type Session, type WorkoutSet } from "../log/types.ts";
 import { useTraining } from "../ui/context.tsx";
@@ -16,7 +16,7 @@ export function Pick({ session }: { session: Session }) {
   return (
     <ExercisePicker
       title={swap ? `Instead of ${nameOf(swap)}` : "Exercise"}
-      back="/"
+      back={above("/", "/workout")}
       groups={[
         ["Up next", named(suggested.filter((id) => id !== swap))],
         ["Your exercises", named(recent)],

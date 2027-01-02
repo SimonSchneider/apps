@@ -7,7 +7,7 @@ import type { Branch } from "../offers/offers.ts";
 import type { Row } from "platform/sync/store.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { NameField } from "platform/ui/fields.tsx";
-import { goBack, Link } from "platform/ui/router.tsx";
+import { above, goUp, Link } from "platform/ui/router.tsx";
 import { Sortable } from "../ui/sortable.tsx";
 import { AddBar, Icon, Screen, Sheet } from "../ui/widgets.tsx";
 import { Missing } from "./Missing.tsx";
@@ -25,7 +25,7 @@ export function Shops(props: { list: string }) {
   return (
     <Screen
       title="Stores"
-      back={`/lists/${list.id}`}
+      back={above(`/lists/${list.id}`, "/sharing/:id")}
       footer={canEdit && <AddBar label="Add another store" maxLength={maxLength.shop.name} onAdd={add} />}
     >
       <p class="hint">
@@ -87,7 +87,7 @@ export function Shop(props: { list: string; id: string }) {
             onClick={() => {
               store.remove(shop);
               toast({ text: `Removed ${shop.name}`, action: { label: "Undo", run: () => store.restore(shop) } });
-              goBack(back);
+              goUp(back);
             }}
           >
             Remove this store

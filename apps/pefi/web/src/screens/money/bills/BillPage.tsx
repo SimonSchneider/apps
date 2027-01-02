@@ -1,6 +1,6 @@
 // One Bill: what it costs today, its amounts and Ends, and what it is.
 import type { Row } from "platform/sync/store.ts";
-import { goBack, Link, match, usePath } from "platform/ui/router.tsx";
+import { goUp, Link, match, usePath } from "platform/ui/router.tsx";
 import { type Household, defaultCurrency } from "../../../calc/plans/index.ts";
 import { useHousehold } from "../../../model/useHousehold.ts";
 import { maxLength } from "../../../schema.ts";
@@ -14,6 +14,7 @@ import { YearlyOffNote } from "./BillRows.tsx";
 import { billAccountError, eventError, nameError } from "./checks.ts";
 import { type BillLine, billList, billStateNames } from "./list.ts";
 import { RateNotice } from "./RateNotice.tsx";
+import { aboveEntry } from "../../../ui/above.ts";
 
 const LIST = "/money/bills";
 
@@ -44,15 +45,15 @@ function Page({ economy, household, bill }: { economy: Row<"economy">; household
   const list = billList(household);
   const account = list.accounts.find((l) => l.account.id === bill.billAccount);
   const line = account?.bills.find((l) => l.bill.id === bill.id);
-  const home = account ? `${LIST}/${account.account.id}` : LIST;
+  const back = aboveEntry(account ? `${LIST}/${account.account.id}` : LIST, LIST);
   const event = book.event.find((e) => e.id === bill.event);
   const accounts = household.stored.billAccounts;
   const remove = () => {
     deleteWithUndo(app, book, bill, bill.name || "The bill");
-    goBack(home);
+    goUp(back);
   };
   return (
-    <Screen title={bill.name || "Bill"} back={home} roomy>
+    <Screen title={bill.name || "Bill"} back={back} roomy>
       {line?.shown && !line.shown.inBaseline && (
         <p class="note" role="status">
           <span>

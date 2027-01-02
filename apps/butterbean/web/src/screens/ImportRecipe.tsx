@@ -5,7 +5,7 @@ import { parseIngredientLines } from "../recipes/lines.ts";
 import { readPage, readPasted, type Pasted } from "../recipes/pasted.ts";
 import type { RecipeContent } from "../recipes/recipes.ts";
 import { useStore } from "../ui/context.tsx";
-import { Link } from "platform/ui/router.tsx";
+import { above, Link } from "platform/ui/router.tsx";
 import { Screen } from "../ui/widgets.tsx";
 import { RecipeForm, useDraft, type Draft } from "./EditRecipe.tsx";
 
@@ -93,7 +93,7 @@ export function ImportRecipe() {
     return (
       <RecipeForm
         title="Check and save"
-        back="/recipes"
+        back={above("/recipes", "/books/:id")}
         book={params.get("book") ?? undefined}
         start={start}
         suggestedPhoto={pasted?.photo}
@@ -109,7 +109,7 @@ export function ImportRecipe() {
     );
   }
   return (
-    <Screen title="Import a recipe" back="/recipes">
+    <Screen title="Import a recipe" back={above("/recipes", "/books/:id")}>
       <form
         onSubmit={(e) => {
           e.preventDefault();

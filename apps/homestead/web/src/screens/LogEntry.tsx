@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { goBack, Link } from "platform/ui/router.tsx";
+import { above, goUp, Link } from "platform/ui/router.tsx";
 import { cost } from "../say.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { contactUrl, guideUrl, Note, taskUrl, useAbout } from "../ui/parts.tsx";
@@ -17,7 +17,7 @@ export function LogEntry({ property, id }: { property: string; id: string }) {
   const [editing, setEditing] = useState(false);
   const entry = store.get("record", id);
   const about = useAbout(property, entry?.about ?? null);
-  const back = `/p/${property}/log`;
+  const back = above(`/p/${property}/log`, "/p/:property", "/p/:property/upkeep", "/p/:property/places/:id", "/p/:property/things/:id", "/p/:property/tasks/:id");
   if (!entry || entry.scope !== property) return <Missing thing back={back} />;
   const t = words.log;
   const canEdit = store.can("editor", property);
@@ -88,7 +88,7 @@ export function LogEntry({ property, id }: { property: string; id: string }) {
           onClose={() => setEditing(false)}
           onDelete={() => {
             toast({ text: words.gone(entry.text), action: { label: words.undo, run: removeEntry(store, entry) } });
-            goBack(back);
+            goUp(back);
           }}
         />
       )}

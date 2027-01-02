@@ -9,7 +9,7 @@ import { savedCooking } from "../session.ts";
 import type { Row } from "platform/sync/store.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { Photo } from "../ui/photo.tsx";
-import { BackLink, goBack, Link } from "platform/ui/router.tsx";
+import { above, BackLink, goUp, Link } from "platform/ui/router.tsx";
 import { Icon, Screen, Stars } from "../ui/widgets.tsx";
 import { useWide } from "../ui/wide.ts";
 import { Calories, Cost, useCost } from "./Estimates.tsx";
@@ -35,6 +35,9 @@ export function Recipe(props: { id: string }) {
   const [changing, setChanging] = useState<string>();
   if (!full) return <Missing what="recipe" back="/recipes" />;
   const { recipe, ingredients, steps, tags } = full;
+  // Every place that people choose recipes in, and the recipes that this one is a part of.
+  const whole = store.all("subrecipe").filter((link) => link.uses === recipe.id);
+  const back = above(`/books/${recipe.scope}`, "/recipes", "/books/:id", "/plan", "/plan/queue", "/plan/swipe", "/lists/:id", ...whole.map((link) => `/recipes/${link.recipe}`));
   const ruled = applyRules(store, ingredients);
   const used = ruled.filter((i) => !i.skip);
   const canEdit = store.can("editor", recipe.scope);
@@ -99,7 +102,7 @@ export function Recipe(props: { id: string }) {
   return (
     <Screen
       title={recipe.title}
-      back={`/books/${recipe.scope}`}
+      back={back}
       full
       bare={wide}
       action={edit}
@@ -119,7 +122,7 @@ export function Recipe(props: { id: string }) {
           {recipe.photo ? <Photo id={recipe.photo} class="hero" alt={recipe.title} /> : <div class="hero beans" />}
           <div>
             <div class="with-action">
-              <BackLink href={`/books/${recipe.scope}`} class="back-link">
+              <BackLink href={back} class="back-link">
                 <Icon name="back" /> Back
               </BackLink>
               {edit}
@@ -205,7 +208,7 @@ export function Recipe(props: { id: string }) {
                 class="danger wide"
                 onClick={() => {
                   const undo = removeRecipe(store, recipe);
-                  goBack(`/books/${recipe.scope}`);
+                  goUp(back);
                   toast({ text: `Deleted ${recipe.title}`, action: { label: "Undo", run: undo } });
                 }}
               >

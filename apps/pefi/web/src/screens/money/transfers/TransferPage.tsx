@@ -1,6 +1,6 @@
 // One Transfer Template: what it does today, and everything it is made of.
 import type { Row } from "platform/sync/store.ts";
-import { goBack, Link, match, navigate, usePath } from "platform/ui/router.tsx";
+import { goUp, Link, match, navigate, usePath } from "platform/ui/router.tsx";
 import { dateOf } from "../../../calc/day.ts";
 import { type Household, type TemplateShown, transferTemplates } from "../../../calc/plans/index.ts";
 import { answer, useHousehold } from "../../../model/useHousehold.ts";
@@ -17,6 +17,7 @@ import { Ends } from "./Ends.tsx";
 import { markOf, rowOf } from "./list.ts";
 import { amountTypes } from "./NewTransfer.tsx";
 import { directionOf, recurrenceLong } from "./said.ts";
+import { aboveEntry } from "../../../ui/above.ts";
 
 const LIST = "/money/transfers";
 
@@ -90,9 +91,10 @@ function Page({ household, transfer }: { household: Household; transfer: Row<"tr
   const verb = direction === "income" ? "Brings" : direction === "expense" ? "Takes" : "Moves";
   const once = onceOnStart(transfer);
   const startDay = shownDay({ date: transfer.start, offset: transfer.startOffset }, event);
+  const back = aboveEntry(LIST);
   const remove = () => {
     deleteWithUndo(app, book, transfer, transfer.name || "The transfer");
-    goBack(LIST);
+    goUp(back);
   };
   const copy = () => {
     const id = duplicate(app.store, transfer, book.transferEnd);
@@ -100,7 +102,7 @@ function Page({ household, transfer }: { household: Household; transfer: Row<"tr
     app.toast({ text: `This is the copy of ${transfer.name || "the transfer"}` });
   };
   return (
-    <Screen title={transfer.name || "Transfer"} back={LIST} roomy>
+    <Screen title={transfer.name || "Transfer"} back={back} roomy>
       <div class="transfer-page">
         <div class="transfer-main">
           <section class="card transfer-now" aria-label="Today">

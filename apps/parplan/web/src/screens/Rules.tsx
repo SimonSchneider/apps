@@ -1,11 +1,12 @@
 import { DAYS_BEFORE_BIRTH, DAYS_FOR_SGI, DOUBLE_DAYS, DOUBLE_UNTIL_MONTHS, LAGSTA, LAST_KNOWN_YEAR, LEAST_SJUK, dailyRate, maxSgi, saveable, SJUK_FIRST } from "../plan/rules.ts";
 import { formatNumber, Screen } from "../ui/widgets.tsx";
+import { above } from "platform/ui/router.tsx";
 
 /** The rules that plans are checked against, and what isn't. */
 export function Rules() {
   const years = [LAST_KNOWN_YEAR - 1, LAST_KNOWN_YEAR];
   return (
-    <Screen title="Så räknar vi" back="/">
+    <Screen title="Så räknar vi" back={above("/", "/plans/:id", "/plans/:id/:tab")}>
       <p class="lead">Reglerna kommer från Försäkringskassan och socialförsäkringsbalken, och stämdes av i december 2026. Planen är en hjälp på vägen. Det är Försäkringskassan som avgör.</p>
       <h2>Dagarna</h2>
       <ul class="prose">

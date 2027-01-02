@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Row } from "platform/sync/store.ts";
 import { useUploadUrl } from "platform/ui/photo.tsx";
-import { goBack } from "platform/ui/router.tsx";
+import { goUp } from "platform/ui/router.tsx";
 import { openPdf, type Pdf } from "../pdf.ts";
 import { maxLength } from "../schema.ts";
 import { useApp, useStore } from "../ui/context.tsx";
 import { PDF } from "../ui/manuals.tsx";
-import { useAbout } from "../ui/parts.tsx";
+import { aboveNote, useAbout } from "../ui/parts.tsx";
 import { Icon, Screen, Sheet } from "../ui/widgets.tsx";
 import { words } from "../words.ts";
 import { Missing } from "./Missing.tsx";
@@ -54,7 +54,7 @@ export function Manual({ property, id }: { property: string; id: string }) {
   }, [upload, uploads, arrived]);
   if (!found) return <Missing thing back={`/p/${property}`} />;
   const t = words.manuals;
-  const back = about?.href ?? `/p/${property}`;
+  const back = aboveNote(property, about);
   return (
     <Screen
       title={found.name || t.untitled}
@@ -179,7 +179,7 @@ function ManualSheet({ manual, back, onClose }: { manual: Row<"file">; back: str
   const remove = () => {
     store.remove(manual);
     toast({ text: words.gone(manual.name || t.untitled), action: { label: words.undo, run: () => store.restore(manual) } });
-    goBack(back);
+    goUp(back);
   };
   return (
     <Sheet title={t.editing} onClose={onClose}>
