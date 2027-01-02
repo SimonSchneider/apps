@@ -62,19 +62,19 @@ export function Grid({ box, view, every }: { box: Box; view: PlanView; every: nu
 }
 
 /** Something to drag with a finger, or to move with the arrow keys. */
-export function Draggable(props: { view: PlanView; label: string; class?: string; pressed?: boolean; step?: number; onMove: (by: Point, done: boolean) => void; onSelect?: () => void; children: ComponentChildren }) {
+export function Draggable(props: { view: PlanView; label: string; class?: string; pressed?: boolean; /** It can only be chosen, as what covers much of the plan would otherwise keep a finger from scrolling the page. */ still?: boolean; step?: number; onMove: (by: Point, done: boolean) => void; onSelect?: () => void; children: ComponentChildren }) {
   const from = useRef<{ x: number; y: number; moved: boolean } | undefined>(undefined);
   const { view, step = 0.5 } = props;
   const by = (e: PointerEvent): Point => [(e.clientX - from.current!.x) / view.scale, (e.clientY - from.current!.y) / view.scale];
   return (
     <g
-      class={`handle ${props.class ?? ""}`}
+      class={`handle ${props.still ? "still" : ""} ${props.class ?? ""}`}
       role="button"
-      tabIndex={0}
+      tabindex={0} // in lower case, as SVG minds
       aria-label={props.label}
       aria-pressed={props.pressed}
       onPointerDown={(e) => {
-        if (e.button !== 0) return;
+        if (e.button !== 0 || props.still) return;
         e.currentTarget.setPointerCapture(e.pointerId);
         from.current = { x: e.clientX, y: e.clientY, moved: false };
       }}
@@ -94,10 +94,13 @@ export function Draggable(props: { view: PlanView; label: string; class?: string
         if (from.current?.moved) props.onMove([0, 0], true);
         from.current = undefined;
       }}
-      onClick={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (props.still) props.onSelect?.();
+      }}
       onKeyDown={(e) => {
         const way = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
-        if (way) props.onMove(way as unknown as Point, true);
+        if (way && !props.still) props.onMove(way as unknown as Point, true);
         else if (e.key === "Enter" || e.key === " ") props.onSelect?.();
         else return;
         e.preventDefault();
@@ -111,9 +114,9 @@ export function Draggable(props: { view: PlanView; label: string; class?: string
 /** To the decimetre, as a finger isn't more exact than that. */
 export const nudged = ([x, y]: Point, [dx, dy]: Point): Point => [round(Math.round((x + dx) * 10) / 10), round(Math.round((y + dy) * 10) / 10)];
 
-/** What a plan of a property shows, with room to drag things out of it. */
-export function plotBox(plot: Plot): Box {
-  const all = spanOf([...plot.buildings.flatMap((b) => corners(b.shape)), ...plot.ground.flatMap((g) => g.points)]) ?? { x0: 0, y0: 0, x1: 0, y1: 0 };
+/** What a plan of a property shows, with room to drag things out of it. near is only what's around the buildings. */
+export function plotBox(plot: Plot, near = false): Box {
+  const all = spanOf([...plot.buildings.flatMap((b) => corners(b.shape)), ...(near ? [] : plot.ground.flatMap((g) => g.points))]) ?? { x0: 0, y0: 0, x1: 0, y1: 0 };
   const more = Math.max(6, 15 - Math.max(all.x1 - all.x0, all.y1 - all.y0) / 2);
   return grown(all, more);
 }
@@ -121,7 +124,7 @@ export function plotBox(plot: Plot): Box {
 interface PlotPlanProps {
   plot: Plot;
   selected?: string | undefined;
-  /** Which buildings can be dragged: one, or all without it. */
+  /** The only building that can be dragged, with just what's around it. Without this, all can. */
   only?: string;
   onSelect?: (id: string) => void;
   onMoveBuilding: (id: string, to: Point) => void;
@@ -136,7 +139,7 @@ interface PlotPlanProps {
 export function PlotPlan(props: PlotPlanProps) {
   const { plot, selected, onMoveGround } = props;
   const [drag, setDrag] = useState<{ id: string; by: Point; corner?: number }>();
-  const box = plotBox(plot);
+  const box = plotBox(plot, props.only !== undefined);
   const moved = (ground: GroundShape): Point[] =>
     drag?.id !== ground.id ? ground.points : ground.points.map((p, i) => (drag.corner === undefined || drag.corner === i ? nudged(p, drag.by) : p));
   const move = (id: string, by: Point, done: boolean, save: () => void, corner?: number) => {
@@ -173,6 +176,7 @@ export function PlotPlan(props: PlotPlanProps) {
                 view={view}
                 label={words.map.move(name(ground))}
                 pressed={ground.id === selected}
+                still={ground.id !== selected}
                 onSelect={() => props.onSelect?.(ground.id)}
                 onMove={(by, done) => move(ground.id, by, done, () => onMoveGround(ground, ground.points.map((p) => nudged(p, by))))}
               >

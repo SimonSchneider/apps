@@ -318,7 +318,7 @@ function farthestFirst(all: Placed[]): Placed[] {
 const spanOfStrokes = (strokes: readonly Stroke[]): Box => spanOf(strokes.flatMap((s) => s.points))!;
 
 /** How far around the buildings the drawing goes, in metres. What's on the ground can go on beyond it. */
-const AROUND = 7;
+const AROUND = 5;
 
 /** The whole map, seen from a corner. spots are things outdoors, which have to be in view too. */
 export function drawMap(plot: Plot, { turns = 0, spots = [] }: { turns?: number; spots?: readonly Point[] } = {}): Scene {

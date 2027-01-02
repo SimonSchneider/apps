@@ -19,6 +19,7 @@ export function Measure(props: { label: string; value: number; limits: readonly 
       <span>{props.label}</span>
       <span class="unit">
         <input
+          aria-label={props.label}
           value={draft ?? amount(props.value)}
           inputMode="decimal"
           autocomplete="off"

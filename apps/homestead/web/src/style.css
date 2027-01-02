@@ -973,6 +973,11 @@ polyline.ground {
   outline: none;
 }
 
+.handle.still {
+  cursor: pointer;
+  touch-action: auto;
+}
+
 .house {
   fill: var(--card);
   stroke: var(--muted);
@@ -1120,6 +1125,10 @@ button.row-link > span:first-child {
 
 .two > .rest > :is(h2, section:first-child > h2):first-child {
   margin-top: 0;
+}
+
+.two > .rest > .first:first-child {
+  margin-top: -0.5rem;
 }
 
 .rest > button.wide {

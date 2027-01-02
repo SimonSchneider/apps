@@ -1,9 +1,9 @@
 // The map: the buildings drawn as a model, to open by tapping them.
 import type { ComponentChildren } from "preact";
-import { useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { Link } from "platform/ui/router.tsx";
 import { drawAlone, drawMap, type Scene, type Stroke } from "../drawing.ts";
-import type { OpeningShape, Plot, Point, Shape } from "../shapes.ts";
+import type { OpeningShape, Plot, Point, Shape, Wall } from "../shapes.ts";
 import { words } from "../words.ts";
 import { useStore } from "./context.tsx";
 import { placeUrl } from "./parts.tsx";
@@ -182,10 +182,13 @@ export function PropertyMap({ property, plot, selected, children }: { property: 
   );
 }
 
-/** One building as the map draws it. */
-export function BuildingPreview({ shape, openings }: { shape: Shape; openings: readonly OpeningShape[] }) {
+/** One building as the map draws it, from a side where a wall can be seen. */
+export function BuildingPreview({ shape, openings, wall }: { shape: Shape; openings: readonly OpeningShape[]; wall?: Wall | undefined }) {
   const [element, width] = useWidth();
   const [turns, setTurns] = useState(0);
+  useEffect(() => {
+    if (wall) setTurns(wall === "front" || wall === "right" ? 0 : 2);
+  }, [wall]);
   const scene = drawAlone(shape, openings, turns);
   const view = fit(scene, width, 0.6);
   return (

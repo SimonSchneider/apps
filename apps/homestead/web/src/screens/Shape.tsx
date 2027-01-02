@@ -83,7 +83,7 @@ export function Shape({ property, id }: { property: string; id: string }) {
       <h2>{t.stands}</h2>
       <PlotPlan plot={plot} only={id} selected={id} onMoveBuilding={(_, [x, y]) => set({ x, y })} />
       <p class="lead under">
-        {words.map.drag} {words.map.square(squareOf(plotBox(plot)))}
+        {words.map.drag} {words.map.square(squareOf(plotBox(plot, true)))}
       </p>
       <h2>{t.openings}</h2>
       <ul class="rows">
@@ -148,7 +148,7 @@ function OpeningSheet(props: { place: Place; shape: BuildingShape; opening: Open
           save();
         }}
       >
-        <BuildingPreview shape={shape} openings={[...plotOpenings(store.all("opening", place.scope), place.id, opening?.id, shape), { id: "", ...fields, wall: chimney ? "" : wall }]} />
+        <BuildingPreview shape={{ ...shape, turned: 0 }} wall={chimney ? undefined : wall} openings={[...plotOpenings(store.all("opening", place.scope), place.id, opening?.id, shape), { id: "", ...fields, wall: chimney ? "" : wall }]} />
         <Segments label={t.kind} all={OPENINGS} names={t.kinds} value={fields.kind} onChange={(kind: OpeningKind) => set({ kind, ...USUAL_OPENING[kind] })} />
         {!chimney && <Choice label={t.wall} all={WALLS} names={t.wallsBy} value={wall} onChange={(wall) => set({ wall })} />}
         {!chimney && <p class="hint">{t.sides}</p>}
