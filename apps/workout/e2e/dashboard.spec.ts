@@ -207,7 +207,52 @@ test("a phone says which routine an earlier workout was by, and when it started"
   await expect(rows.first()).toContainText(/[a-z]Squat3 sets · 825 kg · 1 h 00/);
   await expect(rows.last()).toContainText("Legs · Squat3 sets · 750 kg · 1 h 00");
   await rows.last().click();
-  await expect(page.getByText(/^Legs · started \d\d:\d\d · 1 h 00 · 3 sets$/)).toBeVisible();
+  await expect(page.getByText(/^Legs · 3 sets$/)).toBeVisible();
+  await expect(page.getByLabel("Started")).toHaveValue(/^\d\d:\d\d$/);
+  await expect(page.getByLabel("Length")).toHaveValue("60");
+});
+
+test("a phone adds a past workout, and changes it", async ({ page }) => {
+  await importFile(page, { app: "workout", version: 1, records: backup(2) });
+  await expect(page.getByText("Imported 9 records")).toBeVisible();
+  await page.getByRole("link", { name: "Workouts", exact: true }).click();
+  await page.getByRole("button", { name: "Add past workout" }).click();
+  await page.getByRole("dialog").getByLabel("Length").fill("45");
+  await page.getByRole("dialog").getByRole("button", { name: "Add workout" }).click();
+  await expect(page.getByText("0 sets")).toBeVisible();
+
+  // An exercise comes with its first set. One that's given up leaves nothing.
+  await page.getByRole("button", { name: "Add exercise" }).click();
+  await page.getByRole("searchbox").fill("Zercher squat");
+  await page.getByRole("button", { name: "Add “Zercher squat”" }).click();
+  await page.getByRole("dialog", { name: "Zercher squat, set 1" }).getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: /^Squat/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Squat, set 1" });
+  await expect(sheet.getByLabel("kg", { exact: true })).toHaveValue("55");
+  await sheet.getByLabel("kg", { exact: true }).fill("57.5");
+  await sheet.getByRole("button", { name: "Add set" }).click();
+  await expect(page.getByRole("button", { name: "Edit set 1: 57.5 × 5" })).toBeVisible();
+  // Another one is like the last.
+  await page.getByRole("button", { name: "Add a set of Squat" }).click();
+  await page.getByRole("dialog", { name: "Squat, set 2" }).getByRole("button", { name: "Add set" }).click();
+  await expect(page.getByRole("button", { name: "Edit set 2: 57.5 × 5" })).toBeVisible();
+
+  await page.getByLabel("Length").fill("90");
+  await page.getByLabel("Length").press("Enter");
+  await expect(page.getByText("Workout time changed")).toBeVisible();
+  const before = await page.getByLabel("Date").inputValue();
+  await page.getByLabel("Date").fill("2020-02-03");
+  await page.getByLabel("Date").blur();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Feb 3, 2020/);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByLabel("Date")).toHaveValue(before);
+
+  // Back leads to the list, past the exercises that were chosen from.
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page.getByRole("region", { name: "Workouts" }).getByRole("link").filter({ hasText: "2 sets · 575 kg · 1 h 30" })).toHaveCount(1);
+  await page.getByRole("link", { name: "Exercises" }).click();
+  await expect(page.getByRole("link", { name: /^Squat/ })).toBeVisible();
+  await expect(page.getByText("Zercher squat")).toBeHidden();
 });
 
 test("a phone shows the workout that's going on as such, with the way back to it", async ({ page }) => {

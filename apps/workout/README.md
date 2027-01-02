@@ -73,14 +73,15 @@ A phone has the same parts in its tabs as a computer has in the sidebar:
 
 While a workout is going on, *Resume workout* is on every one of them.
 
+An earlier workout can be changed: its date, start, length, sets and exercises.
+*Add past workout*, under *Workouts*, is for one you didn't log when you did it,
+optionally with the sets of a recent one.
+
 On a phone a workout's sets are corrected by tapping them. Tap a training day or a point in a chart to see what it is,
 and tap it again to open that workout.
 
-Windows of 1000 px and wider add what needs the room:
-
-- Sets in editable tables. Up, Down and Enter move between sets; type `BW` or 0 for bodyweight.
-- Changing a workout's date, start or length.
-- Adding a workout you did earlier, optionally with the sets of a recent one.
+Windows of 1000 px and wider have sets in editable tables. Up, Down and Enter
+move between sets; type `BW` or 0 for bodyweight.
 
 Deletes, merges and moved workouts can be undone for ten seconds, on a phone
 too. Lime marks the main action and records, nothing else.

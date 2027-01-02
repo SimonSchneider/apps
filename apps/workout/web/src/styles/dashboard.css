@@ -162,7 +162,7 @@
 
 /* 16px or more, or iPhones zoom in on the field. */
 .dash input:is([type='text'], [type='search'], [type='date'], [type='time']),
-.form input:not([type='checkbox']),
+:is(.form, .when) input,
 .form select {
   height: 44px;
   padding: 0 10px;
@@ -174,7 +174,7 @@
 }
 
 .dash input:is([type='text'], [type='search'], [type='date'], [type='time']):focus,
-.form :is(input, select):focus {
+:is(.form, .when) :is(input, select):focus {
   border-color: var(--muted);
 }
 
@@ -208,9 +208,32 @@
   width: 64px;
 }
 
+/* On a phone the date has a row of its own. */
 .when {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
+  font-size: 16px;
+}
+
+.when .field:has([type='date']) {
+  flex: 1 1 100%;
+}
+
+.when .field:has([type='time']) {
+  flex: 1;
+}
+
+/* iPhones make these as wide as they like otherwise, and center what's in them. */
+.when :is([type='date'], [type='time']) {
+  width: 100%;
+  min-width: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.when ::-webkit-date-and-time-value {
+  text-align: left;
 }
 
 /* ---- phone navigation ---- */
@@ -897,14 +920,24 @@ body:has(.resume) .toast {
   }
 
   .dash input:is([type='text'], [type='search'], [type='date'], [type='time']),
-  .form input:not([type='checkbox']),
+  :is(.form, .when) input,
   .form select {
     height: 36px;
     font-size: 15px;
   }
 
   .when {
+    flex-wrap: nowrap;
     gap: 20px;
+    font-size: inherit;
+  }
+
+  .when .field:is(:has([type='date']), :has([type='time'])) {
+    flex: none;
+  }
+
+  .when :is([type='date'], [type='time']) {
+    width: auto;
   }
 
   .section-head {

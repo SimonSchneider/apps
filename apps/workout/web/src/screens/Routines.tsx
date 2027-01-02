@@ -184,12 +184,9 @@ function RoutineName({ id, name }: { id: string; name: string }) {
   );
 }
 
-export function AddToRoutine({ id }: { id: string }) {
-  const { log } = useApp();
+/** Every exercise to choose from. Last used first, and kept still while tapping through them. */
+export function useExerciseGroups() {
   const training = useTraining();
-  const routines = useRoutines();
-  const { exercises } = routines.load(id);
-  /** Last used first, and kept still while tapping through them. */
   const [groups, setGroups] = useState((): Group[] => {
     const { recent, more } = suggestExercises({ sessions: [], sets: training.sets(), exercises: training.exercises() });
     return [
@@ -197,6 +194,14 @@ export function AddToRoutine({ id }: { id: string }) {
       [recent.length ? "More" : COMMON, more.map((name) => ({ id: exerciseId(name), name }))],
     ];
   });
+  return { groups, setGroups };
+}
+
+export function AddToRoutine({ id }: { id: string }) {
+  const { log } = useApp();
+  const routines = useRoutines();
+  const { exercises } = routines.load(id);
+  const { groups, setGroups } = useExerciseGroups();
   const done = () => goBack(routinePath(id));
   const toggle = (name: string) => {
     const exercise = ensureExercise(log, name);

@@ -1,16 +1,19 @@
-import { goBack } from "platform/ui/router.tsx";
+import { goBack, navigate } from "platform/ui/router.tsx";
 import { deleteWorkout } from "../log/edits.ts";
-import { fmtDay, fmtDuration, prSetIds, summarize } from "../log/logic.ts";
+import { cleanName, exerciseOrder, fmtDay, fmtDuration, prSetIds, summarize } from "../log/logic.ts";
 import type { Session } from "../log/types.ts";
 import { useWorkoutActions } from "../ui/actions.ts";
+import { addToWorkoutPath, workoutPath } from "../ui/address.ts";
 import { useApp, useTraining } from "../ui/context.tsx";
 import { timeValue } from "../ui/format.ts";
-import { Header, plural, SetChip } from "../ui/widgets.tsx";
-import { useRoutines } from "./Routines.tsx";
+import { ExercisePicker } from "../ui/picker.tsx";
+import { AddSet, Header, plural, SetChip } from "../ui/widgets.tsx";
+import { useExerciseGroups, useRoutines } from "./Routines.tsx";
+import { When } from "./Workouts.tsx";
 
 /** One workout, on a phone. */
 export function PastWorkout({ session }: { session: Session }) {
-  const { log, toast } = useApp();
+  const { log, toast, show } = useApp();
   const training = useTraining();
   const actions = useWorkoutActions();
   const routines = useRoutines();
@@ -27,10 +30,11 @@ export function PastWorkout({ session }: { session: Session }) {
     <main class="view session">
       <Header title={fmtDay(session.startedAt)} back="/" />
       <p class="stats num">
-        {[open && "In progress", training.routineName(session), `started ${timeValue(session.startedAt)}`, fmtDuration((session.endedAt ?? Date.now()) - session.startedAt), plural(count, "set")]
+        {[open && "In progress", training.routineName(session), open && `started ${timeValue(session.startedAt)}`, open && fmtDuration(Date.now() - session.startedAt), plural(count, "set")]
           .filter(Boolean)
           .join(" · ")}
       </p>
+      {!open && <When session={session} />}
       {open && (
         <button type="button" class="btn primary" onClick={actions.resume}>
           Resume workout
@@ -45,9 +49,19 @@ export function PastWorkout({ session }: { session: Session }) {
             {g.sets.map((s, i) => (
               <SetChip key={s.id} set={s} prs={prs} edit={i + 1} />
             ))}
+            {!open && (
+              <button type="button" class="chip add" aria-label={`Add a set of ${training.nameOf(g.exerciseId)}`} onClick={() => show(<AddSet session={session} name={training.nameOf(g.exerciseId)} />)}>
+                + Set
+              </button>
+            )}
           </div>
         </section>
       ))}
+      {!open && (
+        <button type="button" class="btn" onClick={() => navigate(addToWorkoutPath(session.id))}>
+          Add exercise
+        </button>
+      )}
       {training.canContinue(session) && (
         <button type="button" class="btn" onClick={() => actions.continue(session)}>
           Continue this workout
@@ -62,5 +76,23 @@ export function PastWorkout({ session }: { session: Session }) {
         Delete workout
       </button>
     </main>
+  );
+}
+
+/** Choosing an exercise that was done in an earlier workout, and its first set. */
+export function AddToWorkout({ session }: { session: Session }) {
+  const { show } = useApp();
+  const training = useTraining();
+  const { groups } = useExerciseGroups();
+  const done = new Set(exerciseOrder(training.sets(), session.id));
+  const back = workoutPath(session.id);
+  return (
+    <ExercisePicker
+      title="Add exercise"
+      back={back}
+      groups={groups}
+      onPick={(name) => show(<AddSet session={session} name={cleanName(name)} onAdded={() => goBack(back)} />)}
+      hint={(id) => (done.has(id) ? "✓" : "")}
+    />
   );
 }
