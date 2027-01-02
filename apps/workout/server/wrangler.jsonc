@@ -9,6 +9,11 @@
   // Settings are the environment variables in the README, under "vars". Secret
   // ones are in the dashboard, and deploying a new version leaves them alone.
   "keep_vars": true,
+  "vars": {
+    // The app for iPhone in ios/workout, which may use the passkeys made here:
+    // the id of the team at Apple that signs it, and the app's own.
+    "WORKOUT_APPLE_APPS": "8FZ9HKYACK.dev.workers.simon-9a2.workout"
+  },
   // Every version would have an address of its own, but they'd share the data.
   "preview_urls": false,
   "send_metrics": false,

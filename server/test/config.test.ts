@@ -32,6 +32,13 @@ test("passkeys are on where they can work, unless they're turned off", () => {
   assert.throws(() => read({ MY_APP_URL: "https://my.example.com", MY_APP_PASSKEYS: "off" }), /OIDC_ISSUER is not set/);
 });
 
+test("apps for iPhone that may use the passkeys are named as Apple names them", () => {
+  assert.equal(read(passkeys).appleApps, undefined);
+  assert.deepEqual(read({ ...passkeys, MY_APP_APPLE_APPS: "ABCDE12345.com.example.my-app, ABCDE12345.com.example.other" }).appleApps, ["ABCDE12345.com.example.my-app", "ABCDE12345.com.example.other"]);
+  assert.throws(() => read({ ...passkeys, MY_APP_APPLE_APPS: "com.example.my-app" }), /MY_APP_APPLE_APPS must have apps such as ABCDE12345.com.example.my-app, got "com.example.my-app"/);
+  assert.equal(read({ ...provider, MY_APP_PASSKEYS: "off", MY_APP_APPLE_APPS: "ABCDE12345.com.example.my-app" }).appleApps, undefined, "without passkeys there's nothing to use");
+});
+
 test("everything that's wrong is said at once", () => {
   assert.throws(() => read({}), { message: "MY_APP_URL is not set" });
   for (const [settings, message] of [

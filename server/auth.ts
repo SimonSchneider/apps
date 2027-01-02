@@ -47,6 +47,8 @@ export interface AuthConfig {
   sessionTtl: number;
   /** Missing if there are no passkeys. */
   site?: Site;
+  /** The apps for iPhone that may use the site's passkeys, each as Apple calls it: the id of its team, a dot, and its own. */
+  appleApps?: string[];
   /** Lets someone create the first account with a passkey. Everyone else is invited. */
   setupCode: string;
 }
@@ -191,6 +193,10 @@ export class Auth {
         throw new Refusal(422, this.texts(request).badPasskey);
       }
     };
+    // An iPhone only lets an app use a site's passkeys if the site names the app
+    // here. Apple's servers ask, and not the phone, and they keep the answer for a while.
+    const apps = this.config.appleApps ?? [];
+    if (apps.length > 0) routes.add("GET /.well-known/apple-app-site-association", () => json({ webcredentials: { apps } }));
     routes.add("POST /auth/passkeys/signin/challenge", () => json({ challenge: createChallenge(store, { purpose: "signin" }).challenge, site: site.id }));
     routes.add("POST /auth/passkeys/signin", answering(async (request) => {
       const answer = readAnswer(await readJson(request, MAX_ANSWER));
