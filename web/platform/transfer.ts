@@ -9,6 +9,7 @@
 import type { RootTypeName, Schema, TypeName } from "./schema.ts";
 import { FILE_VERSION, type Fields, type Saved, type SavedFile } from "./sync/protocol.ts";
 import type { Store } from "./sync/store.ts";
+import type { Uploads } from "./uploads/uploads.ts";
 
 /** What an app says about its types, so that a copy of something is like the original. */
 export interface Copying {
@@ -22,6 +23,11 @@ export interface Copying {
   ids: { [T in Exclude<TypeName, RootTypeName>]: "random" | ((scope: string, fields: Fields) => string | undefined) };
   /** Text fields that may hold an id, which ref() fields are known to, and what else they may say: { day: { leave: ["off"] } }. */
   idsIn?: { [T in TypeName]?: Record<string, readonly string[]> };
+  /**
+   * The fields that have the id of a photo or another file: { file: "upload" }.
+   * Those are saved along. They keep their ids in a copy, as a file never changes.
+   */
+  uploads?: { [T in TypeName]?: string };
   /** Types that tell the app's files from before they said whose they are. Without any there are none. */
   marks?: readonly TypeName[];
   /** Changes what's read from a file, or leaves it out. Values already are of the right kind. */
@@ -42,6 +48,55 @@ export function saveAll(store: Store, scopes?: readonly string[]): SavedFile {
     }),
   );
   return { app: store.app, version: FILE_VERSION, entities };
+}
+
+/** The ids of the photos and other files that saved things refer to. */
+export function uploadsOf(entities: readonly Saved[], fields: Copying["uploads"] = {}): string[] {
+  const ids = entities.flatMap((e) => {
+    const id = e.fields[(fields as Record<string, string>)[e.type] ?? ""];
+    return typeof id === "string" && VALID_ID.test(id) ? [id] : [];
+  });
+  return [...new Set(ids)];
+}
+
+// With photos, a file is a line with the length of the JSON, then the JSON,
+// and then the photos one after the other, as its `uploads` lists them. So
+// nobody has to have all of them in memory. backup/backup makes the same of a
+// backup. Without any, a file is the JSON alone.
+const head = (app: string): string => `${app} file 1 `;
+
+/** Makes what's saved into a file with its photos. Says how many couldn't be had, as when the device that has them is offline. */
+export async function packFile(saved: SavedFile, fields: Copying["uploads"], uploads: Pick<Uploads, "read">): Promise<{ file: Blob; missing: number }> {
+  const wanted = uploadsOf(saved.entities, fields);
+  const found: { id: string; data: Blob }[] = [];
+  for (const id of wanted) {
+    const data = await uploads.read(id);
+    if (data) found.push({ id, data });
+  }
+  const json = new Blob([JSON.stringify({ ...saved, uploads: found.map(({ id, data }) => ({ id, type: data.type, size: data.size })) } satisfies SavedFile)]);
+  return { file: new Blob([`${head(saved.app)}${json.size}\n`, json, ...found.map((f) => f.data)], { type: "application/octet-stream" }), missing: wanted.length - found.length };
+}
+
+/** The JSON of a file, and the photos that come after it, if any. Undefined for one that's cut short or damaged. */
+export async function unpackFile(app: string, file: Blob): Promise<{ text: string; uploads: { id: string; data: Blob }[] } | undefined> {
+  const start = await file.slice(0, 200).text();
+  if (!start.startsWith(head(app))) return { text: await file.text(), uploads: [] };
+  const line = start.split("\n", 1)[0]!;
+  const size = Number(line.slice(head(app).length));
+  if (line.length === start.length || !Number.isSafeInteger(size) || size < 0) return undefined;
+  let at = line.length + 1;
+  const text = await file.slice(at, (at += size)).text();
+  try {
+    const listed: unknown = (JSON.parse(text) as Partial<SavedFile>).uploads ?? [];
+    if (!Array.isArray(listed)) return undefined;
+    const uploads = listed.map(({ id, type, size }: { id: unknown; type: unknown; size: unknown }) => {
+      if (typeof id !== "string" || !VALID_ID.test(id) || !Number.isSafeInteger(size) || (size as number) < 0) throw new Error("a file is wrong");
+      return { id, data: file.slice(at, (at += size as number), String(type)) };
+    });
+    return at === file.size ? { text, uploads } : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**

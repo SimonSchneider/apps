@@ -1,28 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
-import { goOffline, newPlace, newProperty, newThing, signIn, synced, unique } from "./helpers.ts";
-
-const picture = (name: string) => new URL(`../web/static/${name}`, import.meta.url).pathname;
-
-const thumbnails = (page: Page): Locator => page.locator(".photos button");
-
-/** Whether each photo is really on screen, and not only a box for it. */
-const drawn = (images: Locator) => images.evaluateAll((all) => all.map((img) => (img as HTMLImageElement).naturalWidth > 0));
-
-async function addPhotos(page: Page, ...names: string[]): Promise<void> {
-  const before = await thumbnails(page).count();
-  await page.getByLabel("Add photos").setInputFiles(names.map(picture));
-  await expect(thumbnails(page)).toHaveCount(before + names.length);
-}
-
-/** A property with a heat pump in the hall, whose screen is open. Returns its address. */
-async function heatPump(page: Page): Promise<string> {
-  await newProperty(page, "The cottage");
-  await newPlace(page, "Hall");
-  await newThing(page, "Heat pump");
-  await page.getByRole("link", { name: /^Heat pump/ }).click();
-  await expect(page.getByRole("heading", { name: "Heat pump", level: 1 })).toBeVisible();
-  return new URL(page.url()).pathname;
-}
+import { expect, test } from "@playwright/test";
+import { addPhotos, drawn, goOffline, heatPump, newPlace, newProperty, newThing, picture, signIn, synced, thumbnails, unique } from "./helpers.ts";
 
 test("a thing has photos, which say what they show, without an account", async ({ page }) => {
   const thing = await heatPump(page);

@@ -56,13 +56,14 @@ Every app lets a program download what you see in it, with a token from your acc
 1. Create a backup token in each app, and save it as `tokens/<app>` in the folder for the backups: `/srv/backups/tokens/parplan`. Tokens give access to your data, so keep them out of the repository.
 2. Run it every day, such as with cron: `0 4 * * * /path/to/apps/backup/backup /srv/backups`
 
-It saves a file for each day on which something changed, and Butterbean's photos next to them. It never deletes anything. If an app fails it goes on with the others, and ends with an error.
+It saves a file for each day on which something changed, and the photos of Butterbean and Homestead next to them. It never deletes anything. If an app fails it goes on with the others, and ends with an error.
 
 To put data back:
 
 | | |
 | --- | --- |
 | Butterbean | `backup/backup pack /srv/backups/butterbean/<day>.json` makes a file with the photos, which the app imports |
+| Homestead | `backup/backup pack /srv/backups/homestead/<day>.json` makes a file with the photos, which the app opens under Account, as new properties that are your own |
 | Workout | The app imports the JSON file |
 | Chores | The app opens the JSON file under Account, as new lists that are your own |
 | Parplan | The app imports the JSON file, as new plans that are your own |

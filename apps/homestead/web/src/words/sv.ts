@@ -20,7 +20,7 @@ export const sv: Words = {
   welcome: { text: "Logga in för att synka mellan enheter och för att dela.", without: "Fortsätt utan konto" },
   files: {
     title: "Filer",
-    text: "Spara alla fastigheter som du ser här i en fil. När du läser in den blir de nya fastigheter som är dina egna, och de som redan finns ändras inte. Bilder följer inte med i filen.",
+    text: "Spara alla fastigheter som du ser här i en fil. När du läser in den blir de nya fastigheter som är dina egna, och de som redan finns ändras inte. Bilderna följer med i filen.",
     save: "Spara en fil",
     saved: (file) => `Sparad som ${file}`,
     open: "Läs in en fil",
@@ -28,6 +28,8 @@ export const sv: Words = {
     empty: "Det finns inga fastigheter i filen.",
     opened: (n) => (n === 1 ? "Fastigheten är inläst" : `${n} fastigheter är inlästa`),
     copyOf: (original) => `${original} (kopia)`,
+    withoutUploads: (n) => `${n === 1 ? "1 bild" : `${n} bilder`} som den här enheten inte har än följde inte med.`,
+    noRoom: "Det finns inte plats på den här enheten för bilderna i filen.",
   },
   properties: {
     title: "Fastigheter",

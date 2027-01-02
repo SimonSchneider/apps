@@ -20,7 +20,7 @@ export const en: Words = {
   welcome: { text: "Sign in to sync between devices, and to share.", without: "Continue without an account" },
   files: {
     title: "Files",
-    text: "Save all properties that you see here in a file. Opening it adds them as new properties of your own, and what’s already here doesn’t change. Photos aren’t in the file.",
+    text: "Save all properties that you see here in a file. Opening it adds them as new properties of your own, and what’s already here doesn’t change. Photos are in the file too.",
     save: "Save a file",
     saved: savedAs,
     open: "Open a file",
@@ -28,6 +28,8 @@ export const en: Words = {
     empty: "There are no properties in that file.",
     opened: (n) => `${count(n, "property", "properties")} added`,
     copyOf: (original) => `${original} (copy)`,
+    withoutUploads: (n) => `${count(n, "photo")} that this device doesn’t have yet ${n === 1 ? "isn’t" : "aren’t"} in it.`,
+    noRoom: "There’s no room on this device for the photos in that file.",
   },
   properties: {
     title: "Properties",

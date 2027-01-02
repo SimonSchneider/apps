@@ -10,6 +10,7 @@ import { canUsePasskeys, createPasskey } from "../passkeys.ts";
 import type { Session } from "../session.ts";
 import type { Store } from "../sync/store.ts";
 import type { SyncStatus } from "../sync/syncer.ts";
+import type { Uploads } from "../uploads/uploads.ts";
 import { Agents, Connect } from "./agents.tsx";
 import { Files } from "./files.tsx";
 import { useChanges } from "./hooks.ts";
@@ -73,6 +74,8 @@ export interface AccountProps {
   children?: ComponentChildren;
   /** What else would be lost by signing out now, such as "2 photos". */
   waiting?: string | undefined;
+  /** The photos and other files of an app that has them, which are saved in a file with everything else. */
+  uploads?: Uploads | undefined;
 }
 
 /** Who is signed in, and everything that's about them. Without an account, what people can do without one. */
@@ -81,7 +84,7 @@ export function Account(props: AccountProps) {
   return usePath() === DELETE && user ? <DeleteAccount user={user} signOut={signOut} /> : <Overview {...props} />;
 }
 
-function Overview({ user, status, signOut, back = "/", rows, children, waiting, ...props }: AccountProps) {
+function Overview({ user, status, signOut, back = "/", rows, children, waiting, uploads, ...props }: AccountProps) {
   const store = useChanges(props.store);
   const { look, texts } = app;
   const { classes } = look;
@@ -91,7 +94,7 @@ function Overview({ user, status, signOut, back = "/", rows, children, waiting, 
   const [confirming, setConfirming] = useState<"leave" | "others">();
   const way = back ?? (kept() === FROM_LINK ? "/" : undefined);
   const screen = { title: t.title, ...(way && { back: way }) };
-  const files = app.files !== "own" && <Files store={store} />;
+  const files = app.files !== "own" && <Files store={store} uploads={uploads} />;
   if (!user || status === "local") {
     return (
       <look.Screen {...screen}>
