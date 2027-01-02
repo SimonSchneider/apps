@@ -76,6 +76,7 @@ export function App({ session }: { session: Session }) {
   }, [session]);
 
   useEffect(() => {
+    if (session.health) session.health.say = value.toast;
     onNavigate(() => {
       setDialog(undefined);
       hideTip();

@@ -32,6 +32,9 @@ server adds to the shared one. They replaced an older app:
   at the bottom. `e2e/logging.spec.ts` has the sizes it must fit.
 - What isn't logged yet (the exercise that's open, what's dialled in, what was
   picked) is in `localStorage` until the workout ends: `training.ts`.
-- In the app for iPhone (`ios/`), `web/src/health.ts` tells that app which
-  workouts are finished and which were deleted, and it saves them to Apple
-  Health. In a browser there's nobody to tell, and nothing about it shows.
+- In the app for iPhone (`ios/`), `web/src/health.ts` keeps Apple Health as it
+  should be and has Apple Watch record the workout that's going on. That app
+  only does what it's asked, one thing at a time, and nothing there can be run
+  or tested here. So what's decided is decided in `health.ts`, and tested with
+  a stand-in for that app. In a browser there's nobody to ask, and nothing
+  about it shows.

@@ -816,6 +816,18 @@ span.chip {
   font-weight: 500;
 }
 
+.times {
+  white-space: nowrap;
+}
+
+/* The heart rate from Apple Watch, next to how long the workout has gone on. */
+.pulse.num {
+  margin-left: 0.6em;
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 500;
+}
+
 .bar-title {
   min-width: 0;
 }

@@ -13,7 +13,7 @@ Small web apps that work offline and sync, and that you can host yourself. Each 
 
 Each app's README says how to run it. [Several apps at home](workerd/README.md) says how to run any of them together, in one container.
 
-[Apps for iPhone](ios/README.md) is a prototype of Workout as an app that saves workouts to Apple Health.
+[Apps for iPhone and Apple Watch](ios/README.md) is a prototype of Workout as an app that saves workouts to Apple Health, and records them on the watch.
 
 ## Work on it
 
