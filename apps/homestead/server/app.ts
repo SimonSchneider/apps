@@ -4,6 +4,7 @@ import { english } from "../../../server/english.ts";
 import { swedish } from "../../../server/swedish.ts";
 import { documentType } from "../../../server/uploads.ts";
 import { schema } from "../web/src/schema.ts";
+import { tools } from "./tools.ts";
 
 export const app: App = {
   id: "homestead",
@@ -13,6 +14,7 @@ export const app: App = {
   policy: "img-src 'self' data: blob:",
   // Photos, which devices make smaller first, and later manuals.
   uploads: { in: [["file", "upload"]], max: 25 << 20, typeOf: documentType },
+  tools,
   texts: english("Homestead"),
   languages: { en: english("Homestead"), sv: swedish("Homestead") },
 };
