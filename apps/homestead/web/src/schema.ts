@@ -14,6 +14,8 @@ export const schema = define({
     root: true,
     fields: {
       name: text(100),
+      /** What the costs in the log are in, such as "EUR", or "" for Swedish kronor. */
+      currency: text(3),
     },
   },
   /** A building, a room, or an area outdoors. */
@@ -203,12 +205,57 @@ export const schema = define({
     },
   },
   /**
-   * A photo of a place or a thing, or one in a guide's text. The photo itself isn't synced like this:
+   * Something that has to be done, often again and again: sweeping the chimney.
+   * When it's due isn't stored. It follows from these fields and from when it
+   * was done, by the rules in platform/due.ts, which also says what these mean.
+   */
+  task: {
+    fields: {
+      name: text(200),
+      /** The place or the thing that it's about, or null for the whole property. */
+      about: ref(),
+      note: text(5000, { merge: "words" }),
+      repeat: text(10),
+      interval: number(),
+      on: text(40),
+      date: text(10),
+      createdOn: text(10),
+      movedTo: text(10),
+      movedFrom: text(10),
+      createdAt: number(),
+    },
+  },
+  /**
+   * A line in the log: something was done on a day. Doing a task writes one,
+   * and that's all that says that the task was done. Its id is then made of
+   * the task's and the day, see upkeep.ts.
+   */
+  record: {
+    fields: {
+      /** What was done. For a task, what it was called then. */
+      text: text(200),
+      /** The place or the thing that it was done to, or null. */
+      about: ref(),
+      /** The task that it was, or null. */
+      task: ref(),
+      day: text(10),
+      /** For a task: the day it was due then, before anyone moved it. */
+      due: text(10),
+      /** Who did it, in people's own words, or "" if nobody said. */
+      by: text(200),
+      /** In the property's currency, or null if nobody said. */
+      cost: number(),
+      note: text(5000, { merge: "words" }),
+      createdAt: number(),
+    },
+  },
+  /**
+   * A photo of a place, a thing or a line of the log, or one in a guide's text. The photo itself isn't synced like this:
    * devices fetch and keep it by the id that's here, see platform/uploads.
    */
   file: {
     fields: {
-      /** The place or the thing that it's of, or the guide that shows it. */
+      /** The place, the thing or the line of the log that it's of, or the guide that shows it. */
       about: ref(),
       /** The id of the photo itself. It's set once and never changes. */
       upload: text(64),
